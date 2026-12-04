@@ -11,10 +11,9 @@ namespace CAP_Core.Export;
 /// </summary>
 public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
 {
-    private const int FileNotFound = 2;
-    private const int WindowsPathNotFound = 3;
     private readonly ProcessLaunchFactory _launchFactory;
     private readonly Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<(int ExitCode, string Output, string Error)>> _runProbe;
+    private readonly Func<bool, IEnumerable<(string Path, string Source)>> _candidates;
 
     /// <summary>
     /// Initializes a new instance of <see cref="PythonDiscoveryService"/>.
@@ -25,16 +24,23 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
     {
     }
 
+    /// <param name="launchFactory">Factory used to build process start infos.</param>
+    /// <param name="runProbe">Runs one probe command; replaceable in tests.</param>
+    /// <param name="candidates">Candidate interpreters in priority order (argument: resolve
+    /// system commands to paths); defaults to the platform discovery sources.</param>
     internal PythonDiscoveryService(ProcessLaunchFactory? launchFactory,
-        Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<(int ExitCode, string Output, string Error)>> runProbe)
+        Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<(int ExitCode, string Output, string Error)>> runProbe,
+        Func<bool, IEnumerable<(string Path, string Source)>>? candidates = null)
     {
         _launchFactory = launchFactory ?? ProcessLaunchFactory.CreateDefault();
         _runProbe = runProbe;
+        _candidates = candidates ?? PlatformCandidates;
     }
 
     /// <summary>
     /// Discovers Python installations with Nazca in common locations.
     /// Searches system commands, active venv, and common venv directories.
+    /// A candidate that cannot be started is skipped; the search continues with the next one.
     /// </summary>
     /// <returns>List of Python installations that have Nazca installed.</returns>
     public virtual async Task<List<PythonInstallation>> DiscoverPythonWithNazcaAsync(CancellationToken cancellationToken = default)
@@ -42,66 +48,14 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
         cancellationToken.ThrowIfCancellationRequested();
         var found = new List<PythonInstallation>();
         var checkedPaths = new HashSet<string>();
-
-        // 1. Check active virtual environment
-        var venvPython = GetActiveVenvPython();
-        if (venvPython != null && checkedPaths.Add(venvPython))
+        foreach (var (path, source) in _candidates(true))
         {
-            var installation = await CheckPythonInstallation(venvPython, "Active venv", probeGdsFactory: true, cancellationToken: cancellationToken);
+            if (!checkedPaths.Add(path))
+                continue;
+            var installation = await CheckPythonInstallation(path, source, probeGdsFactory: true, cancellationToken: cancellationToken);
             if (installation?.HasNazca == true)
                 found.Add(installation);
         }
-
-        // 1b. Windows: full paths of installed interpreters (py-launcher / installer).
-        // These resolve to real python.exe files that run reliably from a GUI process,
-        // unlike the bare "py"/"python" PATH entries which are often Microsoft Store
-        // execution-alias stubs that fail when launched with redirected I/O.
-        foreach (var installPath in GetWindowsPythonInstallPaths())
-        {
-            if (checkedPaths.Add(installPath))
-            {
-                var installation = await CheckPythonInstallation(installPath, "Installed", probeGdsFactory: true, cancellationToken: cancellationToken);
-                if (installation?.HasNazca == true)
-                    found.Add(installation);
-            }
-        }
-
-        // 1c. macOS: full paths of installed interpreters (Homebrew, framework, pyenv).
-        foreach (var installPath in GetMacOsPythonInstallPaths())
-        {
-            if (checkedPaths.Add(installPath))
-            {
-                var installation = await CheckPythonInstallation(installPath, "Installed", probeGdsFactory: true, cancellationToken: cancellationToken);
-                if (installation?.HasNazca == true)
-                    found.Add(installation);
-            }
-        }
-
-        // 2. Check standard system commands
-        var systemCommands = GetSystemPythonCommands();
-        foreach (var cmd in systemCommands)
-        {
-            var resolvedPath = ResolvePythonPath(cmd);
-            if (resolvedPath != null && checkedPaths.Add(resolvedPath))
-            {
-                var installation = await CheckPythonInstallation(resolvedPath, "System", probeGdsFactory: true, cancellationToken: cancellationToken);
-                if (installation?.HasNazca == true)
-                    found.Add(installation);
-            }
-        }
-
-        // 3. Search common venv directories
-        var venvDirs = GetCommonVenvDirectories();
-        foreach (var venvPath in venvDirs)
-        {
-            if (checkedPaths.Add(venvPath))
-            {
-                var installation = await CheckPythonInstallation(venvPath, GetVenvSource(venvPath), probeGdsFactory: true, cancellationToken: cancellationToken);
-                if (installation?.HasNazca == true)
-                    found.Add(installation);
-            }
-        }
-
         return found;
     }
 
@@ -116,34 +70,46 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
     public async Task<string?> FindFirstNazcaPythonPathAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var venv = GetActiveVenvPython();
-        if (venv != null && await FirstWithNazca(venv, "Active venv", cancellationToken) is { } v)
-            return v;
-
-        foreach (var installPath in GetWindowsPythonInstallPaths())
-            if (await FirstWithNazca(installPath, "Installed", cancellationToken) is { } p)
-                return p;
-
-        foreach (var installPath in GetMacOsPythonInstallPaths())
-            if (await FirstWithNazca(installPath, "Installed", cancellationToken) is { } p)
-                return p;
-
-        foreach (var cmd in GetSystemPythonCommands())
-            if (await FirstWithNazca(cmd, "System", cancellationToken) is { } p)
-                return p;
-
-        foreach (var venvPath in GetCommonVenvDirectories())
-            if (await FirstWithNazca(venvPath, GetVenvSource(venvPath), cancellationToken) is { } p)
-                return p;
-
+        foreach (var (path, source) in _candidates(false))
+        {
+            var install = await CheckPythonInstallation(path, source, cancellationToken: cancellationToken);
+            if (install?.HasNazca == true)
+                return install.Path;
+        }
         return null;
     }
 
-    /// <summary>Returns the path if the candidate has nazca, otherwise null.</summary>
-    private async Task<string?> FirstWithNazca(string path, string source, CancellationToken cancellationToken)
+    /// <summary>
+    /// Candidate interpreters in priority order: active venv, installed interpreters
+    /// (Windows, macOS), standard system commands, common venv directories.
+    /// </summary>
+    /// <param name="resolveSystemCommands">Resolve system commands to full paths (for de-duplication).</param>
+    private IEnumerable<(string Path, string Source)> PlatformCandidates(bool resolveSystemCommands)
     {
-        var install = await CheckPythonInstallation(path, source, cancellationToken: cancellationToken);
-        return install?.HasNazca == true ? install.Path : null;
+        var venvPython = GetActiveVenvPython();
+        if (venvPython != null)
+            yield return (venvPython, "Active venv");
+
+        // Windows: full paths of installed interpreters (py-launcher / installer).
+        // These resolve to real python.exe files that run reliably from a GUI process,
+        // unlike the bare "py"/"python" PATH entries which are often Microsoft Store
+        // execution-alias stubs that fail when launched with redirected I/O.
+        foreach (var installPath in GetWindowsPythonInstallPaths())
+            yield return (installPath, "Installed");
+
+        // macOS: full paths of installed interpreters (Homebrew, framework, pyenv).
+        foreach (var installPath in GetMacOsPythonInstallPaths())
+            yield return (installPath, "Installed");
+
+        foreach (var command in GetSystemPythonCommands())
+        {
+            var path = resolveSystemCommands ? ResolvePythonPath(command) : command;
+            if (path != null)
+                yield return (path, "System");
+        }
+
+        foreach (var venvPath in GetCommonVenvDirectories())
+            yield return (venvPath, GetVenvSource(venvPath));
     }
 
     /// <summary>
@@ -155,7 +121,8 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
     /// (issue #645). Off by default so the startup fast-path and health checks — which only
     /// care about Nazca — do not pay for the extra import probe.</param>
     /// <returns>Installation info with versions, or null if Python not accessible.</returns>
-    /// <remarks>Missing executables and failed probes are ignored; launcher failures propagate.</remarks>
+    /// <remarks>Candidates that cannot be started and failed probes yield null; shared launcher
+    /// failures (for example an unloadable native library) propagate.</remarks>
     public virtual async Task<PythonInstallation?> CheckPythonInstallation(
         string pythonPath, string source, bool probeGdsFactory = false, CancellationToken cancellationToken = default)
     {
@@ -178,9 +145,12 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
             };
         }
         catch (System.ComponentModel.Win32Exception error) when (
-            !cancellationToken.IsCancellationRequested && (error.NativeErrorCode == FileNotFound ||
-                OperatingSystem.IsWindows() && error.NativeErrorCode == WindowsPathNotFound))
+            !cancellationToken.IsCancellationRequested && CandidateStartFailure.IsCandidateLocal(error))
         {
+            // This interpreter cannot be started (missing, not executable, wrong format, blocked);
+            // the next candidate may still work. Shared launcher failures are not caught here.
+            Trace.TraceWarning("Python candidate '{0}' ({1}) could not be started: {2} (error {3}).",
+                pythonPath, source, error.Message, error.NativeErrorCode);
             return null;
         }
     }

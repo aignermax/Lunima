@@ -23,7 +23,7 @@ public sealed class PythonDiscoveryFailureTests
     [Theory]
     [InlineData("library")]
     [InlineData("entrypoint")]
-    [InlineData("permission")]
+    [InlineData("descriptors")]
     [InlineData("unexpected")]
     public async Task LauncherFailure_IsSurfaced(string failure)
     {
@@ -31,12 +31,50 @@ public sealed class PythonDiscoveryFailureTests
         {
             "library" => new DllNotFoundException("System.Native"),
             "entrypoint" => new EntryPointNotFoundException("SystemNative_Dup"),
-            "permission" => new Win32Exception(5),
+            // EMFILE on Unix, not a start failure of one executable on any platform.
+            "descriptors" => new Win32Exception(24),
             _ => new InvalidOperationException("Launcher failed")
         };
         var actual = await Record.ExceptionAsync(() =>
             FailingProbe(expected).CheckPythonInstallation("python", "Test"));
         actual.ShouldBeSameAs(expected);
+    }
+
+    /// <summary>Errors that say "this executable cannot be started" on the current platform.</summary>
+    public static TheoryData<int> CandidateLocalErrors() => OperatingSystem.IsWindows()
+        ? new TheoryData<int> { 5, 193, 216 } // access denied, not a valid image, wrong machine type
+        : new TheoryData<int> { 8, 13 };     // ENOEXEC (malformed), EACCES (not executable)
+
+    [Theory]
+    [MemberData(nameof(CandidateLocalErrors))]
+    public async Task UnstartableCandidate_IsNotAnInstallation(int code)
+    {
+        (await FailingProbe(new Win32Exception(code)).CheckPythonInstallation("broken-python", "Test")).ShouldBeNull();
+    }
+
+    [Theory]
+    [MemberData(nameof(CandidateLocalErrors))]
+    public async Task DiscoverPythonWithNazca_SkipsBrokenFirstCandidate(int code)
+    {
+        var found = await BrokenThenWorking(code).DiscoverPythonWithNazcaAsync();
+        found.Select(installation => installation.Path).ShouldBe(new[] { WorkingPython });
+    }
+
+    [Theory]
+    [MemberData(nameof(CandidateLocalErrors))]
+    public async Task FindFirstNazcaPythonPath_SkipsBrokenFirstCandidate(int code)
+    {
+        (await BrokenThenWorking(code).FindFirstNazcaPythonPathAsync()).ShouldBe(WorkingPython);
+    }
+
+    [Fact]
+    public async Task LoaderFailure_OnFirstCandidate_StopsBothSearches()
+    {
+        var expected = new DllNotFoundException("System.Native");
+        var service = new PythonDiscoveryService(null, (_, _, _) => Task.FromException<(int, string, string)>(expected),
+            _ => new[] { (BrokenPython, "Active venv"), (WorkingPython, "System") });
+        (await Record.ExceptionAsync(() => service.DiscoverPythonWithNazcaAsync())).ShouldBeSameAs(expected);
+        (await Record.ExceptionAsync(() => service.FindFirstNazcaPythonPathAsync())).ShouldBeSameAs(expected);
     }
 
     [Fact]
@@ -59,6 +97,18 @@ public sealed class PythonDiscoveryFailureTests
         installation.ShouldNotBeNull();
         installation.HasNazca.ShouldBeFalse();
     }
+
+    private const string BrokenPython = "broken-venv-python";
+    private const string WorkingPython = "working-python";
+
+    /// <summary>A present-but-unstartable active venv followed by a working interpreter with Nazca.</summary>
+    private static PythonDiscoveryService BrokenThenWorking(int code) => new(null,
+        (startInfo, _, _) => startInfo.FileName.EndsWith(BrokenPython, StringComparison.Ordinal)
+            ? Task.FromException<(int, string, string)>(new Win32Exception(code))
+            : Task.FromResult(startInfo.ArgumentList.Contains("--version")
+                ? (0, "Python 3.12.4", "")
+                : (0, "0.6.1", "")),
+        _ => new[] { (BrokenPython, "Active venv"), (WorkingPython, "System") });
 
     private static PythonDiscoveryService FailingProbe(Exception error) =>
         new(null, (_, _, _) => Task.FromException<(int, string, string)>(error));
