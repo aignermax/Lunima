@@ -1,0 +1,18 @@
+[
+  {
+    "File": "01-settings-gds-export-en.png",
+    "Caption": "Settings \u2192 GDS Export (English): Python answered, the Nazca check timed out after 20 s; the status says so and names the interpreter instead of claiming Nazca is missing."
+  },
+  {
+    "File": "02-export-preflight-en.png",
+    "Caption": "Export preflight dialog (English) after the same timeout: localized title, text and buttons; the Python and Nazca lines carry the actual check result."
+  },
+  {
+    "File": "03-settings-gds-export-de.png",
+    "Caption": "Settings \u2192 GDS Export (German): Python answered, the Nazca check timed out after 20 s; the status says so and names the interpreter instead of claiming Nazca is missing."
+  },
+  {
+    "File": "04-export-preflight-de.png",
+    "Caption": "Export preflight dialog (German) after the same timeout: localized title, text and buttons; the Python and Nazca lines carry the actual check result."
+  }
+]

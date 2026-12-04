@@ -242,9 +242,9 @@
 
                             <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto" Margin="0,12,0,0">
                                 <TextBlock Classes="secondary" Text="Python"/>
-                                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding PythonStatus}"/>
+                                <TextBlock Grid.Column="1" Classes="mono" Text="{Binding PythonStatus}" TextWrapping="Wrap"/>
                                 <TextBlock Grid.Row="1" Classes="secondary" Text="Nazca" Margin="0,4,0,0"/>
-                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding NazcaStatus}" Margin="0,4,0,0"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding NazcaStatus}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                             </Grid>
 
                             <Button Content="{loc:Localize Settings.GdsExport.Manage}"

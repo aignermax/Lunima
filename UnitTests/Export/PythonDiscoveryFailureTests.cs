@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using CAP_Core.Export;
+using CAP_Core.Export.Contracts;
+using CAP_Core.Export.Processes;
 using Shouldly;
 
 namespace UnitTests.Export;
@@ -71,10 +73,26 @@ public sealed class PythonDiscoveryFailureTests
     public async Task LoaderFailure_OnFirstCandidate_StopsBothSearches()
     {
         var expected = new DllNotFoundException("System.Native");
-        var service = new PythonDiscoveryService(null, (_, _, _) => Task.FromException<(int, string, string)>(expected),
+        var service = new PythonDiscoveryService(null, (_, _, _) => Task.FromException<CapturedProcessResult>(expected),
             _ => new[] { (BrokenPython, "Active venv"), (WorkingPython, "System") });
         (await Record.ExceptionAsync(() => service.DiscoverPythonWithNazcaAsync())).ShouldBeSameAs(expected);
         (await Record.ExceptionAsync(() => service.FindFirstNazcaPythonPathAsync())).ShouldBeSameAs(expected);
+    }
+
+    [Theory]
+    [MemberData(nameof(CandidateLocalErrors))]
+    public async Task UnstartableFirst_TimedOutSecond_ReportsTheTimeout(int code)
+    {
+        // #1660: an inconclusive Nazca probe must not become "no Python" just because another candidate is broken.
+        var service = new PythonDiscoveryService(null, (startInfo, _, _) =>
+                startInfo.FileName.EndsWith(BrokenPython, StringComparison.Ordinal)
+                    ? Task.FromException<CapturedProcessResult>(new Win32Exception(code))
+                    : Task.FromResult(startInfo.ArgumentList.Contains("--version")
+                        ? new CapturedProcessResult(0, "Python 3.12.4", "", false)
+                        : new CapturedProcessResult(-1, "", "", true)),
+            _ => new[] { (BrokenPython, "Active venv"), (WorkingPython, "System") });
+        await Should.ThrowAsync<PythonProbeTimeoutException>(() => service.DiscoverPythonWithNazcaAsync());
+        await Should.ThrowAsync<PythonProbeTimeoutException>(() => service.FindFirstNazcaPythonPathAsync());
     }
 
     [Fact]
@@ -92,7 +110,8 @@ public sealed class PythonDiscoveryFailureTests
     {
         var calls = 0;
         var service = new PythonDiscoveryService(null, (_, _, _) => Task.FromResult(
-            ++calls == 1 ? (0, "Python 3.12", "") : (1, "", "No module named nazca")));
+            ++calls == 1 ? new CapturedProcessResult(0, "Python 3.12", "", false)
+                : new CapturedProcessResult(1, "", "No module named nazca", false)));
         var installation = await service.CheckPythonInstallation("python", "Test");
         installation.ShouldNotBeNull();
         installation.HasNazca.ShouldBeFalse();
@@ -104,12 +123,12 @@ public sealed class PythonDiscoveryFailureTests
     /// <summary>A present-but-unstartable active venv followed by a working interpreter with Nazca.</summary>
     private static PythonDiscoveryService BrokenThenWorking(int code) => new(null,
         (startInfo, _, _) => startInfo.FileName.EndsWith(BrokenPython, StringComparison.Ordinal)
-            ? Task.FromException<(int, string, string)>(new Win32Exception(code))
+            ? Task.FromException<CapturedProcessResult>(new Win32Exception(code))
             : Task.FromResult(startInfo.ArgumentList.Contains("--version")
-                ? (0, "Python 3.12.4", "")
-                : (0, "0.6.1", "")),
+                ? new CapturedProcessResult(0, "Python 3.12.4", "", false)
+                : new CapturedProcessResult(0, "0.6.1", "", false)),
         _ => new[] { (BrokenPython, "Active venv"), (WorkingPython, "System") });
 
     private static PythonDiscoveryService FailingProbe(Exception error) =>
-        new(null, (_, _, _) => Task.FromException<(int, string, string)>(error));
+        new(null, (_, _, _) => Task.FromException<CapturedProcessResult>(error));
 }
