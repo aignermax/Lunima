@@ -14,7 +14,6 @@ internal sealed class LunimaSandbox : IAsyncDisposable
     private static readonly TimeSpan DeleteRetryWindow = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan DeleteRetryDelay = TimeSpan.FromMilliseconds(50);
     private const int ShortIdLength = 12;
-    private static readonly EnumerationOptions EveryEntry = new() { RecurseSubdirectories = true, AttributesToSkip = 0 };
 
     private LunimaSandbox(string root)
     {
@@ -56,7 +55,8 @@ internal sealed class LunimaSandbox : IAsyncDisposable
         {
             try
             {
-                ClearReadOnlyAttributes();
+                if (OperatingSystem.IsWindows())
+                    ClearReadOnlyAttributes(new DirectoryInfo(Root));
                 Directory.Delete(Root, recursive: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
@@ -68,16 +68,15 @@ internal sealed class LunimaSandbox : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// A Windows child leaves <c>Start Menu\Programs</c> under the redirected APPDATA marked
-    /// read-only, and a recursive delete refuses read-only entries however long it retries.
-    /// </summary>
-    private void ClearReadOnlyAttributes()
+    private static void ClearReadOnlyAttributes(FileSystemInfo entry)
     {
-        foreach (var entry in new DirectoryInfo(Root).EnumerateFileSystemInfos("*", EveryEntry))
-        {
-            if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
-                entry.Attributes &= ~FileAttributes.ReadOnly;
-        }
+        if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+            return;
+        // Windows marks shell profile folders read-only; retries cannot make those deletable.
+        if ((entry.Attributes & FileAttributes.ReadOnly) != 0)
+            entry.Attributes &= ~FileAttributes.ReadOnly;
+        if (entry is DirectoryInfo directory)
+            foreach (var child in directory.EnumerateFileSystemInfos())
+                ClearReadOnlyAttributes(child);
     }
 }
