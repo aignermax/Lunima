@@ -1,3 +1,5 @@
+using CAP_Core.Export.Contracts;
+
 namespace CAP_Core.Export.Processes;
 
 /// <summary>Detects installed packages without executing their initialization code.</summary>
@@ -19,6 +21,7 @@ public static class PythonPackageProbe
     };
 
     /// <summary>Checks package presence; a timeout is inconclusive, not a missing package.</summary>
+    /// <exception cref="PythonProbeTimeoutException">The interpreter did not answer within the deadline.</exception>
     public static async Task<string?> GetVersionAsync(ProcessLaunchFactory factory, string pythonPath,
         string moduleName, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
@@ -27,8 +30,7 @@ public static class PythonPackageProbe
         var deadline = timeout ?? DefaultTimeout;
         var result = await OwnedProcessCapture.RunAsync(info, deadline, cancellationToken);
         if (result.TimedOut)
-            throw new TimeoutException(FormattableString.Invariant(
-                $"Python found at '{pythonPath}', but checking {moduleName} timed out after {deadline.TotalSeconds:g} s. Retry or check this interpreter in Settings → Python."));
+            throw new PythonProbeTimeoutException(new PythonProbeTimeout(pythonPath, moduleName, deadline));
         return result.ExitCode == 0 && !string.IsNullOrWhiteSpace(result.Output) ? result.Output.Trim() : null;
     }
 }

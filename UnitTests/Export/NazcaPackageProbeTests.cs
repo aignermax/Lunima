@@ -1,15 +1,24 @@
 using CAP_Core.Export;
 using CAP_Core.Export.Processes;
+using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Export;
 using Shouldly;
 using UnitTests.Solvers;
+using Xunit;
 
 namespace UnitTests.Export;
 
 /// <summary>Exercises package discovery with real, isolated Python subprocesses.</summary>
-public sealed class NazcaPackageProbeTests
+[Collection("LocalizationSingleton")]
+public sealed class NazcaPackageProbeTests : IDisposable
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(2);
+    private readonly string _previousLanguage = LocalizationService.Instance.ActiveLanguageCode;
+
+    // The status assertions below read the English texts.
+    public NazcaPackageProbeTests() => LocalizationService.Instance.SetLanguage("en");
+
+    public void Dispose() => LocalizationService.Instance.SetLanguage(_previousLanguage);
 
     [SkippableTheory]
     [InlineData(true, "0.6.1")]
@@ -64,11 +73,33 @@ public sealed class NazcaPackageProbeTests
         await using var model = new GdsExportViewModel(service, discovery);
         await model.SetPythonPathAsync(fixture.Python);
         model.NazcaStatus.ShouldContain("timed out after 2 s");
+        model.PythonStatus.ShouldStartWith("✓ Found (v3.", customMessage: "the Python version that answered must survive the Nazca timeout");
         model.IsEnvironmentReady.ShouldBeFalse();
 
         File.Delete(Path.Combine(fixture.SitePackages, "sitecustomize.py"));
         await File.WriteAllTextAsync(Path.Combine(fixture.SitePackages, "nazca.py"), "__version__ = '0.6.1'\n");
         (await service.ExportToGdsAsync(fixture.Script, true)).Success.ShouldBeTrue();
+    }
+
+    [SkippableFact]
+    public async Task SlowOptionalGdsFactoryProbe_KeepsTheNazcaInterpreter()
+    {
+        await using var fixture = await ProbeEnvironment.CreateAsync();
+        await File.WriteAllTextAsync(Path.Combine(fixture.SitePackages, "nazca.py"), "__version__ = '0.6.1'\n");
+        // Only the lookup of gdsfactory stalls, so the Nazca probe answers and the extra one times out.
+        await File.WriteAllTextAsync(Path.Combine(fixture.SitePackages, "sitecustomize.py"),
+            "import sys, time\n" +
+            "class _SlowGdsFactory:\n" +
+            "    def find_spec(self, name, path=None, target=None):\n" +
+            "        if name == 'gdsfactory': time.sleep(30)\n" +
+            "        return None\n" +
+            "sys.meta_path.insert(0, _SlowGdsFactory())\n");
+
+        var discovery = new PythonDiscoveryService(packageProbeTimeout: ProbeTimeout);
+        var installation = await discovery.CheckPythonInstallation(fixture.Python, "fixture", probeGdsFactory: true);
+
+        installation.ShouldNotBeNull().HasNazca.ShouldBeTrue();
+        installation.GdsFactoryVersion.ShouldBeNull();
     }
 
     [SkippableFact]

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using CAP_Core.Export;
 using CAP.Avalonia.Services.Localization;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CAP.Avalonia.Services.Lifetime;
 
 namespace CAP.Avalonia.ViewModels.Export;
@@ -157,27 +158,10 @@ public partial class GdsExportViewModel : ObservableObject, IAsyncDisposable
             operation.Publish(() => PythonAvailable = envInfo.PythonAvailable);
             operation.Publish(() => NazcaAvailable = envInfo.NazcaAvailable);
 
-            if (envInfo.PythonAvailable)
-            {
-                operation.Publish(() => PythonStatus = $"✓ Found (v{envInfo.PythonVersion})");
-            }
-            else
-            {
-                operation.Publish(() => PythonStatus = "✗ Not found");
-            }
-
-            if (envInfo.NazcaAvailable)
-            {
-                operation.Publish(() => NazcaStatus = $"✓ Found (v{envInfo.NazcaVersion})");
-            }
-            else if (envInfo.PythonAvailable)
-            {
-                operation.Publish(() => NazcaStatus = envInfo.ProbeError ?? "✗ Not installed");
-            }
-            else
-            {
-                operation.Publish(() => NazcaStatus = "N/A (Python not found)");
-            }
+            var pythonStatus = DescribePython(envInfo);
+            var nazcaStatus = DescribeNazca(envInfo);
+            operation.Publish(() => PythonStatus = pythonStatus);
+            operation.Publish(() => NazcaStatus = nazcaStatus);
 
             operation.Publish(() => OnPropertyChanged(nameof(IsEnvironmentReady)));
             RefreshManagedCandidatesCore(operation.Check);
@@ -340,6 +324,26 @@ public partial class GdsExportViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     public void InstallNazca() { if (!_exports.IsStopping) RequestNazcaInstall?.Invoke(); }
 
+    private static string DescribePython(PythonEnvironmentInfo envInfo)
+    {
+        var loc = LocalizationService.Instance;
+        if (!envInfo.PythonAvailable) return loc.Translate("Export.Status.NotFound");
+        // A timed-out interpreter search knows Python exists but not its version.
+        return string.IsNullOrEmpty(envInfo.PythonVersion)
+            ? loc.Translate("Export.Status.Found")
+            : string.Format(CultureInfo.CurrentCulture, loc.Translate("Export.Status.FoundVersion"), envInfo.PythonVersion);
+    }
+
+    private static string DescribeNazca(PythonEnvironmentInfo envInfo)
+    {
+        var loc = LocalizationService.Instance;
+        if (envInfo.ProbeTimeout is { } timeout) return PythonProbeTimeoutText.Format(timeout);
+        if (envInfo.ProbeError != null) return envInfo.ProbeError;
+        if (envInfo.NazcaAvailable)
+            return string.Format(CultureInfo.CurrentCulture, loc.Translate("Export.Status.FoundVersion"), envInfo.NazcaVersion);
+        return loc.Translate(envInfo.PythonAvailable ? "Export.Status.NazcaNotInstalled" : "Export.Status.NazcaNoPython");
+    }
+
     /// <summary>
     /// Decides how to proceed with GDS generation based on the current environment
     /// state. Callers refresh the state (<see cref="CheckEnvironmentAsync"/>) first;
@@ -351,11 +355,16 @@ public partial class GdsExportViewModel : ObservableObject, IAsyncDisposable
         if (!GenerateGdsEnabled || IsEnvironmentReady || messageBox == null)
             return GdsPreflightDecision.Proceed;
 
+        var loc = LocalizationService.Instance;
         var choice = await messageBox.ShowChoicePromptAsync(
-            $"The Python/Nazca check did not succeed: {PythonStatus}. {NazcaStatus}. "
-            + "The Nazca Python script itself has been exported.",
-            "Nazca required",
-            new[] { "Install Nazca now", "Open Settings", "Skip GDS" });
+            string.Format(CultureInfo.CurrentCulture, loc.Translate("Export.Preflight.Message"), PythonStatus, NazcaStatus),
+            loc.Translate("Export.Preflight.Title"),
+            new[]
+            {
+                loc.Translate("Export.Preflight.InstallNazca"),
+                loc.Translate("Export.Preflight.OpenSettings"),
+                loc.Translate("Export.Preflight.SkipGds"),
+            });
 
         return choice switch
         {
@@ -463,6 +472,16 @@ public partial class GdsExportViewModel : ObservableObject, IAsyncDisposable
             }
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { throw; }
+        catch (TimeoutException ex)
+        {
+            // Inconclusive, not "no Nazca": a Python answered but its package check ran out of time.
+            if (generation == _searchGeneration)
+            {
+                var nazcaStatus = PythonProbeTimeoutText.Format(ex);
+                operation.Publish(() => PythonStatus = LocalizationService.Instance.Translate("Export.Status.Found"));
+                operation.Publish(() => NazcaStatus = nazcaStatus);
+            }
+        }
         catch (Exception ex)
         {
             if (generation == _searchGeneration)

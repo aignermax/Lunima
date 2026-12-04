@@ -73,7 +73,10 @@ public class GdsExportService : IGdsExportSession
         try { result = await ProbeEnvironmentAsync(cancellationToken); }
         catch (TimeoutException ex)
         {
-            result = new PythonEnvironmentInfo { PythonAvailable = true, ProbeError = ex.Message };
+            // The interpreter search itself timed out (no configured interpreter): Python
+            // exists, but no version or Nazca answer is known.
+            result = new PythonEnvironmentInfo { PythonAvailable = true };
+            RecordProbeTimeout(result, ex);
         }
         cancellationToken.ThrowIfCancellationRequested();
         _readyEnvironment = result.IsReady ? (_customPythonPath, result) : null;
@@ -94,15 +97,29 @@ public class GdsExportService : IGdsExportSession
             result.PythonAvailable = true;
             result.PythonVersion = pythonVersion;
 
-            var nazcaVersion = await GetNazcaVersionAsync(cancellationToken);
-            if (!string.IsNullOrEmpty(nazcaVersion))
+            try
             {
-                result.NazcaAvailable = true;
-                result.NazcaVersion = nazcaVersion;
+                var nazcaVersion = await GetNazcaVersionAsync(cancellationToken);
+                if (!string.IsNullOrEmpty(nazcaVersion))
+                {
+                    result.NazcaAvailable = true;
+                    result.NazcaVersion = nazcaVersion;
+                }
+            }
+            catch (TimeoutException ex)
+            {
+                // Keep the Python version that did answer; only the Nazca check is inconclusive.
+                RecordProbeTimeout(result, ex);
             }
         }
 
         return result;
+    }
+
+    private static void RecordProbeTimeout(PythonEnvironmentInfo info, TimeoutException error)
+    {
+        info.ProbeError = error.Message;
+        info.ProbeTimeout = (error as PythonProbeTimeoutException)?.Timeout;
     }
 
     /// <summary>

@@ -171,7 +171,7 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
                 return null;
 
             var nazcaVersion = await GetPackageVersion(pythonPath, "nazca", cancellationToken);
-            var gdsFactoryVersion = probeGdsFactory ? await GetPackageVersion(pythonPath, "gdsfactory", cancellationToken) : null;
+            var gdsFactoryVersion = probeGdsFactory ? await GetOptionalPackageVersion(pythonPath, "gdsfactory", cancellationToken) : null;
 
             return new PythonInstallation
             {
@@ -358,6 +358,16 @@ public class PythonDiscoveryService : CAP_Core.Export.Contracts.IPythonDiscovery
 
     private Task<string?> GetPackageVersion(string pythonPath, string moduleName, CancellationToken cancellationToken) =>
         PythonPackageProbe.GetVersionAsync(_launchFactory, pythonPath, moduleName, cancellationToken, _packageProbeTimeout);
+
+    /// <summary>
+    /// Probes an optional extra (gdsfactory) after Nazca already answered: a timeout here
+    /// leaves the version unknown instead of discarding the Nazca interpreter.
+    /// </summary>
+    private async Task<string?> GetOptionalPackageVersion(string pythonPath, string moduleName, CancellationToken cancellationToken)
+    {
+        try { return await GetPackageVersion(pythonPath, moduleName, cancellationToken); }
+        catch (TimeoutException) when (!cancellationToken.IsCancellationRequested) { return null; }
+    }
 
     private Task<(int ExitCode, string Output, string Error)> RunCommandAsync(
         string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)

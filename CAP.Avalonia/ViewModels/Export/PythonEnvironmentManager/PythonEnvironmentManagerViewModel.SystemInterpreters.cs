@@ -55,6 +55,14 @@ public partial class PythonEnvironmentManagerViewModel
             RebuildInterpreters();
         }
         catch (OperationCanceledException) when (_work.IsStopping || ct.IsCancellationRequested) { }
+        catch (TimeoutException ex) when (generation == _discoveryGeneration)
+        {
+            // Discovery reports a package probe that ran out of time when it found nothing else.
+            // That is inconclusive, so say so instead of faulting the navigation-triggered command.
+            _discoveredSystem = new();
+            RebuildInterpreters();
+            ProgressText = PythonProbeTimeoutText.Format(ex);
+        }
         finally
         {
             if (generation == _discoveryGeneration)

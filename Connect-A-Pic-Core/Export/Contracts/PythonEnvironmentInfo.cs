@@ -33,6 +33,9 @@ public class PythonEnvironmentInfo
     /// <summary>Diagnostic for an inconclusive package probe.</summary>
     public string? ProbeError { get; set; }
 
+    /// <summary>Structured form of <see cref="ProbeError"/> when the probe timed out, for localized display.</summary>
+    public PythonProbeTimeout? ProbeTimeout { get; set; }
+
     /// <summary>
     /// Descriptive status message for UI display.
     /// </summary>

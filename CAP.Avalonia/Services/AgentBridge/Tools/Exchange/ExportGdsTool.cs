@@ -102,7 +102,7 @@ public sealed class ExportGdsTool : IAgentBridgeTool
             else await gds.CheckEnvironmentAsync(token);
         }
         if (!gds.IsEnvironmentReady)
-            return (null, $"Skipped: {gds.PythonStatus}. {gds.NazcaStatus}. Check Settings → Python, or run the script yourself.");
+            return (null, $"Skipped: {gds.PythonStatus.TrimEnd('.')}. {gds.NazcaStatus.TrimEnd('.')}. Check Settings → Python Environments, or run the script yourself.");
 
         var result = await gds.ExportScriptToGdsAsync(scriptPath, cancellationToken: token);
         return result.Success
