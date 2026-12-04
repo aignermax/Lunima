@@ -40,7 +40,15 @@ public class EnvironmentHealthChecker : CAP_Core.Export.Contracts.IPythonEnviron
         }
 
         ct.ThrowIfCancellationRequested();
-        var installation = await _discovery.CheckPythonInstallation(pythonExe, "Managed", cancellationToken: ct);
+        CAP_Core.Export.Contracts.PythonInstallation? installation;
+        try { installation = await _discovery.CheckPythonInstallation(pythonExe, "Managed", cancellationToken: ct); }
+        catch (TimeoutException ex) when (!ct.IsCancellationRequested)
+        {
+            // The Nazca check ran out of time: inconclusive, so neither healthy nor broken.
+            env.Status = PythonEnvironmentStatus.Unknown;
+            env.LastError = ex.Message;
+            return env;
+        }
         ct.ThrowIfCancellationRequested();
         if (installation == null)
         {
