@@ -1,0 +1,20 @@
+{
+  "week": "2026-w49",
+  "stages_done": [
+    "prepare",
+    "scout",
+    "strategist",
+    "critic",
+    "apply"
+  ],
+  "pr": 1664,
+  "applied": {
+    "I:returning-testers": 1610
+  },
+  "created": [],
+  "summary": "This week's three indexed findings are E1: a historical simulation-to-GDS fidelity complaint, a documented model-schema compatibility break, and incumbent circuit time stepping. The first two provide concrete interoperability leads but establish neither current problem frequency nor demand for Lunima; the third weakens generic simulation differentiation. There is no indexed E2/E3 or usage analytics, and the informal conversation relay remains an unverified lead rather than a completed interview. The supplied critic is addressed by removing the expanded foreign-layout interview proposal, retaining only the existing usage inquiry, and deferring pilot preparation until a real task and its checking costs are known. Missing original registrations, earlier evidence and product-context documents prevent stronger conclusions; no new experiment, outreach, spending or product build is proposed.",
+  "critic_summary": "Build nothing new this week: the revised DR-0001 survives as one 30-minute record-recovery and consolidation pass, not a pilot authorization or validation of the current strategy. The two PhotonForge quotations and release dates check out; the Ansys quotation matches search-index text, but the original page was inaccessible and its exact dates remain unverified. A historical export complaint and a vendor schema break do not establish a recurring market, and incumbent tools already cover substantial agent, verification and simulation functionality. Retain I:returning-testers only as the existing gated inquiry; friendly recollections, assisted trials and missing responses cannot establish independent productive reuse. Drop prototype work, pilot preparation and any repeated record-chasing if the bounded pass yields no eligible task; neither reviewed item needs rejection in its present limited scope.",
+  "notes": [
+    "created the discovery skeleton (10 files)"
+  ]
+}
