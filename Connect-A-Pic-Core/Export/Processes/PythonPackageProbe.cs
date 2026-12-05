@@ -22,13 +22,19 @@ public static class PythonPackageProbe
 
     /// <summary>Checks package presence; a timeout is inconclusive, not a missing package.</summary>
     /// <exception cref="PythonProbeTimeoutException">The interpreter did not answer within the deadline.</exception>
-    public static async Task<string?> GetVersionAsync(ProcessLaunchFactory factory, string pythonPath,
-        string moduleName, CancellationToken cancellationToken, TimeSpan? timeout = null)
+    public static Task<string?> GetVersionAsync(ProcessLaunchFactory factory, string pythonPath,
+        string moduleName, CancellationToken cancellationToken, TimeSpan? timeout = null) =>
+        GetVersionAsync(factory, pythonPath, moduleName, cancellationToken, timeout, OwnedProcessCapture.RunAsync);
+
+    /// <summary>As above, with a replaceable process runner (tests).</summary>
+    internal static async Task<string?> GetVersionAsync(ProcessLaunchFactory factory, string pythonPath,
+        string moduleName, CancellationToken cancellationToken, TimeSpan? timeout,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CapturedProcessResult>> run)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!factory.TryBuild(pythonPath, Arguments(moduleName), null, null, out var info, out _)) return null;
         var deadline = timeout ?? DefaultTimeout;
-        var result = await OwnedProcessCapture.RunAsync(info, deadline, cancellationToken);
+        var result = await run(info, deadline, cancellationToken);
         if (result.TimedOut)
             throw new PythonProbeTimeoutException(new PythonProbeTimeout(pythonPath, moduleName, deadline));
         return result.ExitCode == 0 && !string.IsNullOrWhiteSpace(result.Output) ? result.Output.Trim() : null;
