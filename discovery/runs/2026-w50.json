@@ -4,9 +4,10 @@
     "prepare",
     "scout",
     "strategist",
-    "critic"
+    "critic",
+    "apply"
   ],
-  "pr": null,
+  "pr": 1665,
   "applied": {},
   "created": [],
   "summary": "This week's three indexed findings are E1: a research account of manual PIC-design limitations, an agent-layout study limited to structural validity, and an incumbent IPKISS-to-DRC/KLayout workflow. They motivate questions about automation but weaken the inference that agent generation proves trustworthy engineering or that verification needs a new tool hub. There is no indexed E2/E3 or usage analytics; the informal conversation relay, internal release findings and SDD pilot do not establish independent demand or adoption. The supplied critic's constraints are retained: no expanded foreign-layout inquiry, prototype, pilot preparation or restarted record-recovery allowance. Earlier protocols, evidence files and required product-context documents are absent from the supplied snapshot, so no new Decision Record, experiment, opportunity opening, outreach or spend is proposed; H0 remains unvalidated too.",
