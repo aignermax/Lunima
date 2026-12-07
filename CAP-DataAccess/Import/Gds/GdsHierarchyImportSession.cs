@@ -68,7 +68,8 @@ internal sealed partial class GdsHierarchyImportSession
 
     /// <summary>
     /// The cell's pins in app-space of its own bbox: the cell's OWN port
-    /// labels plus the edge heuristic over the fully flattened geometry. Names
+    /// labels, or — for a cell without any port marker — the edge heuristic
+    /// over the fully flattened geometry. Names
     /// are normalized (<see cref="GdsPinNameNormalizer"/>) BEFORE caching, so
     /// the draft pins and the names used for connection reconstruction can
     /// never diverge (blank/duplicate names would otherwise mis-wire or poison

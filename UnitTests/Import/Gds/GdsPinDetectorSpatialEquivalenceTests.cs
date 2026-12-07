@@ -115,8 +115,8 @@ public class GdsPinDetectorSpatialEquivalenceTests
             }
         }
 
-        // Bounding-box edge touches: one heuristic pin survives, one is covered
-        // by a label (which itself takes the face normal).
+        // Bounding-box edge touches: in a labelled cell they never become
+        // guessed pins; the label on one of them takes the face normal.
         elements.Add(Rect(1, 0, 0, 100, 3, 101));
         elements.Add(Rect(1, 0, 297, 50, 300, 51));
         AddLabel("cov", 0, 100.5);
@@ -129,7 +129,8 @@ public class GdsPinDetectorSpatialEquivalenceTests
             "every port-layer label must yield a pin");
         expected.ShouldContain(p => p.IsElectrical == true);
         expected.ShouldContain(p => p.IsElectrical == null);
-        expected.ShouldContain(p => p.Source == DetectedPinSource.EdgeHeuristic);
+        actual.ShouldNotContain(p => p.Source == DetectedPinSource.EdgeHeuristic,
+            "a labelled cell never gets edge-heuristic pins");
         actual.ShouldBe(expected, "same pins, same order, same values as the sequential reference scan");
     }
 }

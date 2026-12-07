@@ -63,9 +63,10 @@ namespace UnitTests.Services.GdsImport;
 /// by stripping the klayout upgrade call from the export script — the same GDS a
 /// bare-nazca environment would produce. There the two MMI braids still restore
 /// ROUTE-DERIVED (their route polygons touch exactly the two labeled demofab
-/// a-pins each), while the stubs' heuristic <c>heur_N</c> edge pins entangle
-/// everything else into junction networks that stay frozen paths: 2/10 restored,
-/// zero miswired connections — the honest v1 outcome.
+/// a-pins each), and the stubs' (1,10) port labels make their pin sets
+/// authoritative — no edge-heuristic <c>heur_N</c> pins on their box walls — so
+/// the stub outcome matches the upgraded one: 5/10 restored, zero miswired
+/// connections.
 /// </para>
 /// </summary>
 [Trait("Category", "Slow")]
@@ -164,8 +165,8 @@ public class GdsHighestLevelRoundTripTests : IDisposable
         else
         {
             // Bare-nazca environment: the same outcome the forced-stub test pins.
-            group.ExternalPins.Count.ShouldBe(36,
-                "46 pins minus the ten consumed by the five restored connections stay free");
+            group.ExternalPins.Count.ShouldBe(18,
+                "28 labelled pins minus the ten consumed by the five restored connections stay free");
             AssertPlacementsMatchOriginals(export.Canvas, children, positionToleranceUm: 1.0);
             AssertEveryChildIsVisible(children, expectedPinsPerChild: null);
             AssertNetlistTopologyStub(export.Canvas, canvas2);
@@ -267,12 +268,11 @@ public class GdsHighestLevelRoundTripTests : IDisposable
 
     /// <summary>
     /// Forces the bare-nazca scenario on ANY machine: the export script's klayout
-    /// upgrade call is stripped, so the ebeam cells stay 1-polygon stub boxes whose
-    /// waveguide-layer bodies spawn heuristic <c>heur_N</c> edge pins next to the
-    /// labeled ones. The heur pollution entangles every ebeam chain into junction
-    /// networks that stay frozen — but the two MMI braids still come back
-    /// ROUTE-DERIVED: their flattened route polygons each touch exactly the two
-    /// demofab a-pins, which carry real labels (no heur pollution).
+    /// upgrade call is stripped, so the ebeam cells stay 1-polygon stub boxes. Their
+    /// port labels make the labelled pins the whole pin set — the waveguide-layer
+    /// box walls spawn no edge-heuristic <c>heur_N</c> pins — so the two MMI braids
+    /// and the three clean ebeam chains come back ROUTE-DERIVED, exactly as in the
+    /// upgraded scenario.
     /// </summary>
     [SkippableFact]
     public async Task FullLoop_StubScenario_RouteDerivationRestoresMmiBraids_WithoutMiswires()
@@ -288,7 +288,7 @@ public class GdsHighestLevelRoundTripTests : IDisposable
         outcome.Connections.ShouldAllBe(c => c.IsRouteDerived,
             "structural restoration only — nothing guessed");
         outcome.Connections.Count.ShouldBe(5,
-            "the two MMI braids plus three ebeam chains whose two labelled ends outvote the stub heuristic pins");
+            "the two MMI braids plus three ebeam chains that span exactly two labelled pins");
         outcome.Infos.ShouldContain(i => i.Contains("restored as 5 real connection"),
             "the geometry report moved to the info channel with the restored/frozen split");
 
@@ -316,8 +316,8 @@ public class GdsHighestLevelRoundTripTests : IDisposable
         var children = group.GetAllComponentsRecursive().ToList();
         children.Count.ShouldBe(7);
 
-        group.ExternalPins.Count.ShouldBe(36,
-            "46 pins (28 labeled + 18 heuristic) minus the ten consumed by the five restored connections stay free");
+        group.ExternalPins.Count.ShouldBe(18,
+            "28 labelled pins (no heuristic pins on labelled stubs) minus the ten consumed by the five restored connections stay free");
         AssertPlacementsMatchOriginals(export.Canvas, children, positionToleranceUm: 1.0);
         AssertEveryChildIsVisible(children, expectedPinsPerChild: null);
         AssertNetlistTopologyStub(export.Canvas, canvas2);
@@ -444,9 +444,10 @@ public class GdsHighestLevelRoundTripTests : IDisposable
 
     /// <summary>
     /// Stub-scenario netlist comparison: same instance census; the two MMI braids
-    /// restore route-derived (subset of the original edges, nothing miswired);
-    /// everything else stays frozen junction geometry without netlist edges. The
-    /// four MMI a-pins are occupied, so 42 pins surface as ports.
+    /// and three ebeam chains restore route-derived (subset of the original edges,
+    /// nothing miswired); everything else stays frozen junction geometry without
+    /// netlist edges. The stubs carry only their labelled pins, so 28 pins minus
+    /// the ten occupied ones surface as ports.
     /// </summary>
     private static void AssertNetlistTopologyStub(DesignCanvasViewModel original, DesignCanvasViewModel imported)
     {
@@ -461,10 +462,10 @@ public class GdsHighestLevelRoundTripTests : IDisposable
             "ebeam_adiabatic_te1550#0/port 2 = ebeam_dc_halfring_straight#0/port 3",
             "ebeam_bdc_te1550#0/port 1 = ebeam_crossing4#1/port 2",
             "ebeam_crossing4#0/port 2 = ebeam_crossing4#1/port 1",
-        }, ignoreOrder: true, customMessage: "the MMI braids and the chains whose labelled ends outvote the stub heuristic pins restore pin-exact");
+        }, ignoreOrder: true, customMessage: "the MMI braids and the chains that span exactly two labelled pins restore pin-exact");
         importedTopology.Edges.ShouldBeSubsetOf(originalTopology.Edges,
             "every restored edge is a real edge of the original circuit — no spurious topology");
-        importedTopology.Ports.Count.ShouldBe(36, "46 pins minus the ten occupied by the five restored connections");
+        importedTopology.Ports.Count.ShouldBe(18, "28 labelled pins minus the ten occupied by the five restored connections");
     }
 
     // ── Error-channel sanity ─────────────────────────────────────────────────

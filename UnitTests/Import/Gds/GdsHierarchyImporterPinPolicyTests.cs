@@ -11,10 +11,11 @@ public class GdsHierarchyImporterPinPolicyTests
     public async Task Explode_DuplicateAndHeuristicCollidingPinNames_DedupedWithWarnings()
     {
         // Two labels with the same text (legal GDS) plus a label literally
-        // named "heur_1" colliding with the heuristic pin: names are made
-        // unique BEFORE connection reconstruction, so pin-by-name resolution
-        // can never mis-wire. Pin order: left edge by app Y (label y=0,
-        // heuristic y=500, label y=1000), then the right-edge label.
+        // named "heur_1" colliding with the unlabelled port-shape pin's
+        // generated name: names are made unique BEFORE connection
+        // reconstruction, so pin-by-name resolution can never mis-wire. Pin
+        // order: left edge by app Y (port shape y=1.25, labels y=3.5 and
+        // y=4.5 in the 6 µm tall cell), then the right-edge label.
         var library = await ReadLibraryAsync(GdsTestWriter.Create()
             .StandardPrologue()
             .BeginCell("TOP")
@@ -22,9 +23,11 @@ public class GdsHierarchyImporterPinPolicyTests
             .EndCell()
             .BeginCell("dup")
                 .Boundary(1, 0, (0, 1750), (10000, 1750), (10000, 2250), (0, 2250), (0, 1750))
+                .Boundary(2, 0, (0, 0), (10000, 0), (10000, 6000), (0, 6000), (0, 0))
+                .Boundary(1, 10, (0, 4500), (500, 4500), (500, 5000), (0, 5000), (0, 4500))
                 .Text(1, 10, "o1", 0, 1500)
                 .Text(1, 10, "o1", 0, 2500)        // same text twice — legal GDS
-                .Text(1, 10, "heur_1", 10000, 2000) // collides with the heuristic pin name
+                .Text(1, 10, "heur_1", 10000, 2000) // collides with the port-shape pin name
             .EndCell()
             .EndLibrary()
             .ToArray());
@@ -32,7 +35,7 @@ public class GdsHierarchyImporterPinPolicyTests
         var result = await GdsHierarchyImporter.ImportAsync(library, "TOP", new GdsHierarchyImportOptions());
 
         var draft = result.ImportedCellDrafts.ShouldHaveSingleItem();
-        draft.Pins.Select(p => p.Name).ShouldBe(new[] { "o1", "heur_1", "o1_2", "heur_1_2" });
+        draft.Pins.Select(p => p.Name).ShouldBe(new[] { "heur_1", "o1", "o1_2", "heur_1_2" });
         result.Warnings.ShouldContain(w => w.Contains("duplicate pin name 'o1'") && w.Contains("o1_2"));
         result.Warnings.ShouldContain(w => w.Contains("duplicate pin name 'heur_1'") && w.Contains("heur_1_2"));
     }

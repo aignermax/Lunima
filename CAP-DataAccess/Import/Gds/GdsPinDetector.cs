@@ -41,10 +41,11 @@ namespace CAP_DataAccess.Import.Gds;
 /// by that label (supplying width/position); uncovered shapes become
 /// <see cref="DetectedPinSource.PortShape"/> pins named in the heuristic
 /// sequence.</item>
-/// <item>Edge heuristic: waveguide-layer polygon segments lying on a bounding-box
-/// edge line yield a pin at the segment midpoint with the segment length as
-/// width. Touches already covered by a label pin are suppressed, and adjacent
-/// touches on the same edge are merged.</item>
+/// <item>Edge heuristic (fallback): runs only when the first two strategies
+/// found no pin at all — no port label, arrow-marker pair or port-layer shape.
+/// Waveguide-layer polygon segments lying on the edge of the waveguide
+/// geometry's extent yield a pin at the segment midpoint with the segment
+/// length as width; adjacent touches on the same edge are merged.</item>
 /// </list>
 /// The result is ordered deterministically by edge (left, top, right, bottom)
 /// and then by position along the edge; unnamed pins (edge heuristic, arrow
@@ -106,7 +107,10 @@ public static partial class GdsPinDetector
 
         AddLabelAndMarkerPins(candidates, labelAnchors, flattened, cellBBox, portShapes, coveredPortShapes, options);
         AddPortLayerShapePins(candidates, labelAnchors, portShapes, coveredPortShapes, cellBBox, options);
-        AddEdgeHeuristicPins(candidates, labelAnchors, flattened, cellBBox, options);
+        // Explicit port markers are authoritative; boundary geometry must not
+        // introduce extra pins on side walls or beside marked ports.
+        if (candidates.Count == 0)
+            AddEdgeHeuristicPins(candidates, flattened, cellBBox, options);
 
         return OrderAndName(candidates);
     }

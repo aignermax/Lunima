@@ -39,7 +39,7 @@ public class GdsPinDetectorReaderIntegrationTests
     }
 
     [Fact]
-    public async Task EndToEnd_GdsFactoryStyleWaveguide_LabelAndHeuristicPin()
+    public async Task EndToEnd_GdsFactoryStyleWaveguide_PartlyLabelledCell_GetsOnlyItsLabelPin()
     {
         // 10 × 0.5 µm waveguide ending at the left/right bbox edges, a DevRec-style
         // marker on a non-waveguide layer sizing the cell to 10 × 4 µm, and a port
@@ -62,19 +62,13 @@ public class GdsPinDetectorReaderIntegrationTests
 
         var pins = GdsPinDetector.Detect(flattened, bbox);
 
-        pins.Count.ShouldBe(2);
-        // Left edge: label pin only — the waveguide face below it is covered.
-        pins[0].Name.ShouldBe("o1");
-        pins[0].Source.ShouldBe(DetectedPinSource.Label);
-        pins[0].XUm.ShouldBe(0, Tolerance);
-        pins[0].YUm.ShouldBe(2, Tolerance); // 4 − 2
-        pins[0].AngleDegrees.ShouldBe(180, Tolerance);
-        // Right edge: heuristic pin from the waveguide end face.
-        pins[1].Name.ShouldBe("heur_1");
-        pins[1].Source.ShouldBe(DetectedPinSource.EdgeHeuristic);
-        pins[1].XUm.ShouldBe(10, Tolerance);
-        pins[1].YUm.ShouldBe(2, Tolerance);
-        pins[1].AngleDegrees.ShouldBe(0, Tolerance);
-        pins[1].WidthUm.ShouldBe(0.5, Tolerance);
+        // The label makes the cell's pin set authoritative: the unlabelled
+        // right end face gets no guessed pin.
+        var pin = pins.ShouldHaveSingleItem();
+        pin.Name.ShouldBe("o1");
+        pin.Source.ShouldBe(DetectedPinSource.Label);
+        pin.XUm.ShouldBe(0, Tolerance);
+        pin.YUm.ShouldBe(2, Tolerance);
+        pin.AngleDegrees.ShouldBe(180, Tolerance);
     }
 }

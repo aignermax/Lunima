@@ -15,19 +15,27 @@ public class GdsPinDetectorTests
             PortLayers = [(3, 0)],
             WaveguideLayers = [(7, 1)],
         };
-        var cell = Cell(
-            Label(3, 0, "p1", x: 0, y: 2),
+        var geometry = new GdsElement[]
+        {
             Label(1, 10, "ignored", x: 0, y: 3),
             Poly(7, 1, (8, 1), (10, 1), (10, 2), (8, 2), (8, 1)),
-            Poly(1, 0, (0, 1), (3, 1), (3, 2), (0, 2), (0, 1)));
+            Poly(1, 0, (0, 1), (3, 1), (3, 2), (0, 2), (0, 1)),
+        };
 
-        var pins = GdsPinDetector.Detect(cell, Box10x4, options);
+        var labelled = GdsPinDetector.Detect(Cell([Label(3, 0, "p1", x: 0, y: 2), .. geometry]), Box10x4, options);
+        var unlabelled = GdsPinDetector.Detect(Cell(geometry), Box10x4, options);
 
-        pins.Count.ShouldBe(2);
-        pins[0].Name.ShouldBe("p1");
-        pins[0].Source.ShouldBe(DetectedPinSource.Label);
-        pins[1].Name.ShouldBe("heur_1");
-        pins[1].AngleDegrees.ShouldBe(0, Tolerance);
+        // Custom port layer: only the (3,0) label is a pin, and it is the
+        // cell's whole pin set.
+        var labelPin = labelled.ShouldHaveSingleItem();
+        labelPin.Name.ShouldBe("p1");
+        labelPin.Source.ShouldBe(DetectedPinSource.Label);
+        // Custom waveguide layer: without a port label, only the (7,1) stub's
+        // two end faces become guessed pins; the (1,0) polygon is ignored.
+        unlabelled.Count.ShouldBe(2);
+        unlabelled.ShouldAllBe(p => p.Source == DetectedPinSource.EdgeHeuristic);
+        unlabelled.Select(p => p.XUm).ShouldBe(new[] { 8.0, 10.0 });
+        unlabelled.Select(p => p.AngleDegrees).ShouldBe(new[] { 180.0, 0.0 });
     }
 
     [Fact]
@@ -79,14 +87,16 @@ public class GdsPinDetectorTests
     [Fact]
     public void Pins_AreSortedByEdgeThenPosition_HeuristicNamesAssignedAfterSorting()
     {
+        // Unlabelled port-layer shapes are the unnamed pins that coexist with
+        // a label (a labelled cell never gets edge-heuristic pins).
         var box = new GdsBoundingBox(0, 0, 10, 10);
         var cell = Cell(
-            Poly(1, 0, (0, 2), (2, 2), (2, 2.5), (0, 2.5), (0, 2)),       // left, appY 7.75
-            Poly(1, 0, (0, 8), (2, 8), (2, 8.5), (0, 8.5), (0, 8)),       // left, appY 1.75
+            Poly(1, 10, (0, 2), (2, 2), (2, 2.5), (0, 2.5), (0, 2)),      // left, appY 7.75
+            Poly(1, 10, (0, 8), (2, 8), (2, 8.5), (0, 8.5), (0, 8)),      // left, appY 1.75
             Label(1, 10, "o1", x: 0, y: 5),                               // left, appY 5
-            Poly(1, 0, (4, 10), (5, 10), (5, 9), (4, 9), (4, 10)),        // top
-            Poly(1, 0, (10, 4), (10, 5), (9, 5), (9, 4), (10, 4)),        // right
-            Poly(1, 0, (3, 0), (4, 0), (4, 1), (3, 1), (3, 0)));          // bottom
+            Poly(1, 10, (4, 10), (5, 10), (5, 9), (4, 9), (4, 10)),
+            Poly(1, 10, (10, 4), (10, 5), (9, 5), (9, 4), (10, 4)),
+            Poly(1, 10, (3, 0), (4, 0), (4, 1), (3, 1), (3, 0)));
 
         var pins = GdsPinDetector.Detect(cell, box);
 

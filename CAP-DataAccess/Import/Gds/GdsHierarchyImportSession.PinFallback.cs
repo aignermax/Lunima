@@ -62,9 +62,9 @@ internal sealed partial class GdsHierarchyImportSession
         if (fallbackLayers.Count == 0)
             return pins;
 
-        // Re-run with the discovered layers unioned in: label pins on those
-        // layers plus the (unchanged) edge heuristic — label anchors now also
-        // suppress the heuristic touches they cover.
+        // Re-run with the discovered layers unioned in: once label pins exist
+        // the detector skips the edge heuristic, so the guessed pins of the
+        // first pass give way to the labelled set.
         var fallbackPins = GdsPinDetector.Detect(detectionCell, bbox, _options.PinDetection with
         {
             PortLayers = [.. _options.PinDetection.PortLayers, .. fallbackLayers],

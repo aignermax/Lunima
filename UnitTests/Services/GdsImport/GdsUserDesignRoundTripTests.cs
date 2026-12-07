@@ -247,32 +247,17 @@ public class GdsUserDesignRoundTripTests : IDisposable
         mmiTemplate.PinDefinitions.Select(p => p.Name).ShouldBe(new[] { "a0", "a1", "b0", "b1" });
         mmiTemplate.OutlinePolygons.ShouldNotBeNull().ShouldNotBeEmpty();
 
-        var expectedEbeamPins = siepicUpgraded
-            ? new Dictionary<string, string[]>
-            {
-                // Real foundry cells with the stub's (1,10) pin labels re-emitted
-                // (#811): the app template names at the foundry pins' anchors.
-                ["ebeam_adiabatic_te1550"] = new[] { "port 1", "port 2", "port 4", "port 3" },
-                ["ebeam_bdc_te1550"] = new[] { "port 1", "port 2", "port 4", "port 3" },
-                ["ebeam_crossing4"] = new[] { "port 1", "port 3", "port 2", "port 4" },
-                ["ebeam_dc_halfring_straight_7357fa"] = new[] { "port 1", "port 2", "port 4", "port 3" },
-            }
-            : new Dictionary<string, string[]>
-            {
-                // Stub boxes: the app template names from the (1, 10) labels PLUS
-                // heur_N edge pins — the stub box is waveguide-layer geometry
-                // spanning the cell bbox, so its edge touches become heuristic pins
-                // (touches wider than 100 µm are discarded: the adiabatic stub keeps
-                // only its left/right edge pins).
-                ["ebeam_adiabatic_te1550"] = new[]
-                    { "port 1", "heur_1", "port 2", "port 4", "heur_2", "port 3" },
-                ["ebeam_bdc_te1550"] = new[]
-                    { "port 1", "heur_1", "port 2", "heur_2", "port 4", "heur_3", "port 3", "heur_4" },
-                ["ebeam_crossing4"] = new[]
-                    { "port 1", "heur_1", "port 3", "heur_2", "port 2", "heur_3", "port 4", "heur_4" },
-                ["ebeam_dc_halfring_straight_7357fa"] = new[]
-                    { "heur_1", "port 1", "port 2", "heur_2", "port 4", "heur_3", "port 3", "heur_4" },
-            };
+        // Real foundry cells (the stub's (1,10) pin labels re-emitted, #811) and
+        // bare-nazca stub boxes expose the same pins: the app template names at
+        // the labelled anchors. A labelled cell gets no edge-heuristic pins, so
+        // the stub box's waveguide-layer walls on the cell bbox add none.
+        var expectedEbeamPins = new Dictionary<string, string[]>
+        {
+            ["ebeam_adiabatic_te1550"] = new[] { "port 1", "port 2", "port 4", "port 3" },
+            ["ebeam_bdc_te1550"] = new[] { "port 1", "port 2", "port 4", "port 3" },
+            ["ebeam_crossing4"] = new[] { "port 1", "port 3", "port 2", "port 4" },
+            ["ebeam_dc_halfring_straight_7357fa"] = new[] { "port 1", "port 2", "port 4", "port 3" },
+        };
         foreach (var (cellName, expectedPins) in expectedEbeamPins)
         {
             var template = host.Templates.First(t => t.Name == cellName);

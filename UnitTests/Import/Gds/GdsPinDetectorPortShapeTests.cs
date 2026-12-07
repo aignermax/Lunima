@@ -116,21 +116,19 @@ public class GdsPinDetectorPortShapeTests
     }
 
     [Fact]
-    public void PortShape_CoversWaveguideEnd_SuppressesDuplicateHeuristicPin()
+    public void PortShape_SwitchesOffEdgeHeuristicForTheWholeCell()
     {
         // A port marker on the left end plus a waveguide stub ending at the right
-        // edge: the marker consumes the left end, the heuristic still fills the
-        // uncovered right end.
+        // edge: the explicit marker makes the cell's pin set authoritative, so
+        // the unmarked right end gets no guessed pin.
         var cell = Cell(
             Poly(1, 0, (7, 1.75), (10, 1.75), (10, 2.25), (7, 2.25), (7, 1.75)),
             Poly(1, 10, (0, 1.5), (0.5, 1.5), (0.5, 2.5), (0, 2.5), (0, 1.5)));
 
         var pins = GdsPinDetector.Detect(cell, Box10x4);
 
-        pins.Count.ShouldBe(2);
-        pins[0].Source.ShouldBe(DetectedPinSource.PortShape);
-        pins[0].XUm.ShouldBe(0, Tolerance);
-        pins[1].Source.ShouldBe(DetectedPinSource.EdgeHeuristic);
-        pins[1].XUm.ShouldBe(10, Tolerance);
+        var pin = pins.ShouldHaveSingleItem();
+        pin.Source.ShouldBe(DetectedPinSource.PortShape);
+        pin.XUm.ShouldBe(0, Tolerance);
     }
 }
