@@ -53,13 +53,36 @@ internal sealed class LunimaSandbox : IAsyncDisposable
         var elapsed = Stopwatch.StartNew();
         while (Directory.Exists(Root))
         {
-            try { Directory.Delete(Root, recursive: true); }
+            try
+            {
+                ClearReadOnlyAttributes();
+                Directory.Delete(Root, recursive: true);
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                 && OperatingSystem.IsWindows() && elapsed.Elapsed < DeleteRetryWindow)
             {
                 // A just-exited child's file handles can linger briefly on Windows.
                 await Task.Delay(DeleteRetryDelay);
             }
+        }
+    }
+
+    private void ClearReadOnlyAttributes()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        // Windows known-folder initialization can mark sandbox directories read-only.
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = false,
+        };
+        foreach (var entry in new DirectoryInfo(Root).EnumerateFileSystemInfos("*", options))
+        {
+            if ((entry.Attributes & FileAttributes.ReadOnly) != 0)
+                entry.Attributes &= ~FileAttributes.ReadOnly;
         }
     }
 }

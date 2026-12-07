@@ -67,9 +67,10 @@ requirements locally. `LUNIMA_TEST_PYTHON3` selects the interpreter used by test
 Headless UI coverage does not replace native Windows/macOS/Linux desktop checks.
 
 `McpProcessJourneyTests` starts the built `CAP.Desktop.dll` as `lunima mcp` and drives a
-design journey over stdio. Build it in the test configuration first
-(`dotnet build CAP.Desktop/CAP.Desktop.csproj`, then
-`python3 scripts/run_tests.py McpProcessJourney`). The test is skipped when that build output
+design journey over stdio. `UnitTests` includes a build-only project reference to
+`CAP.Desktop`, so `python3 scripts/run_tests.py McpProcessJourney` builds the host in
+the matching test configuration automatically. When using `dotnet test --no-build`,
+build `UnitTests/UnitTests.csproj` first. The test is skipped when that build output
 is missing and fails when it carries a different `CAP.Avalonia` build than the tests (stale).
 `.github/workflows/NativeProcessTests.yaml` builds it and requires the class to execute on
 Linux, both macOS runners and Windows.
