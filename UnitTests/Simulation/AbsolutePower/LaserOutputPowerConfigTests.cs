@@ -52,6 +52,38 @@ public class LaserOutputPowerConfigTests
         laser.EmittedPowerDbm.ShouldBe(10 * Math.Log10(2.0), 1e-12);
     }
 
+    /// <summary>Switching the laser off and on updates both power displays without losing its settings.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TogglingLaser_UpdatesEmittedPowerAndNotifiesBothDisplays(bool componentBacked)
+    {
+        var laser = new LaserConfig(componentBacked ? CreateComponent(2) : null)
+        {
+            OutputPowerMw = 4.0, InputPower = 0.5,
+        };
+        var changed = new List<string?>();
+        laser.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        laser.IsEnabled = false;
+
+        laser.EmittedPower.Milliwatts.ShouldBe(0.0);
+        laser.EmittedPowerMw.ShouldBe(0.0);
+        laser.EmittedPowerDbm.ShouldBe(double.NegativeInfinity);
+        changed.ShouldContain(nameof(LaserConfig.EmittedPowerMw));
+        changed.ShouldContain(nameof(LaserConfig.EmittedPowerDbm));
+        laser.OutputPowerMw.ShouldBe(4.0);
+        laser.InputPower.ShouldBe(0.5);
+        changed.Clear();
+
+        laser.IsEnabled = true;
+
+        laser.EmittedPowerMw.ShouldBe(2.0);
+        laser.EmittedPowerDbm.ShouldBe(10 * Math.Log10(2.0), 1e-12);
+        changed.ShouldContain(nameof(LaserConfig.EmittedPowerMw));
+        changed.ShouldContain(nameof(LaserConfig.EmittedPowerDbm));
+    }
+
     [Fact]
     public void ChangingEitherPower_NotifiesTheEmittedPower()
     {

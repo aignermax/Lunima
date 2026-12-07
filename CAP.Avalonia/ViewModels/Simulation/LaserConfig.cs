@@ -48,6 +48,7 @@ public partial class LaserConfig : ObservableObject
             else
                 _isEnabledLocal = value;
             OnPropertyChanged();
+            OnEmittedPowerChanged();
         }
     }
 
@@ -87,8 +88,8 @@ public partial class LaserConfig : ObservableObject
         }
     }
 
-    /// <summary>Absolute power the source emits: <see cref="InputPower"/> × <see cref="OutputPowerMw"/>.</summary>
-    public OpticalPower EmittedPower => OpticalPower.FromMilliwatts(InputPower * OutputPowerMw);
+    /// <summary>Absolute power the source emits: <see cref="InputPower"/> × <see cref="OutputPowerMw"/> when enabled, otherwise zero.</summary>
+    public OpticalPower EmittedPower => OpticalPower.FromMilliwatts(IsEnabled ? InputPower * OutputPowerMw : 0);
 
     /// <summary>Emitted power in mW (see <see cref="EmittedPower"/>), for display.</summary>
     public double EmittedPowerMw => EmittedPower.Milliwatts;
