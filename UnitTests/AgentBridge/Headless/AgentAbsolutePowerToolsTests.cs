@@ -18,6 +18,26 @@ public class AgentAbsolutePowerToolsTests
 {
     private const double DoublingInDb = 3.0103;
 
+    /// <summary>Grouped sources must contribute to the simulated input-power balance.</summary>
+    [AvaloniaFact]
+    public async Task Simulate_ReportsGroupedSourcePower()
+    {
+        await using var session = await Splitter();
+        await Ok(session, "set_light_source", """{"id":"in","power_mw":3.5}""");
+        var sourceId = session.Main.Canvas.Components.Single(c => c.Name == "in").Component.Identifier;
+        await Ok(session, "create_group", """{"component_ids":["in","split"],"name":"powered-group"}""");
+
+        var report = await Ok(session, "simulate");
+
+        var source = report.GetProperty("sources").EnumerateArray().ShouldHaveSingleItem();
+        source.GetProperty("component").GetString().ShouldBe(sourceId);
+        source.GetProperty("laser_power_mw").GetDouble().ShouldBe(3.5);
+        source.GetProperty("power_mw").GetDouble().ShouldBe(3.5);
+        source.GetProperty("power_dbm").GetDouble().ShouldBe(10 * Math.Log10(3.5), 1e-10);
+        report.GetProperty("injected_power").GetDouble().ShouldBe(1.0);
+        report.GetProperty("injected_power_mw").GetDouble().ShouldBe(3.5);
+    }
+
     private static async Task<JsonElement> Ok(HeadlessAgentSession session, string tool, string args = "{}")
     {
         var result = await session.Catalog.InvokeAsync(tool, JsonDocument.Parse(args).RootElement.Clone());

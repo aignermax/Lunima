@@ -20,6 +20,8 @@ public static class SimulationReport
     /// <summary>Power below this (−80 dB) is reported as dark.</summary>
     public const double DarkPower = 1e-8;
 
+    private const double DarkPowerMw = 1e-8;
+
     private const int Decimals = 4;
 
     private const int PowerDecimals = 8;
@@ -29,16 +31,15 @@ public static class SimulationReport
     {
         var fields = result.FieldResults ?? new Dictionary<Guid, Complex>();
         var absolute = result.AbsoluteFieldsSqrtMw;
-        var sources = canvas.Components
-            .Where(c => c.IsLightSource && !c.IsLaserOff)
+        var sources = result.SourceConfigs
             .Select(c => new
             {
-                Component = c.Component.Identifier,
-                c.LaserConfig!.WavelengthNm,
-                Power = c.LaserConfig.InputPower,
-                LaserPowerMw = c.LaserConfig.OutputPowerMw,
-                PowerMw = c.LaserConfig.EmittedPowerMw,
-                PowerDbm = Dbm(c.LaserConfig.EmittedPowerMw),
+                Component = c.ComponentId,
+                c.WavelengthNm,
+                Power = c.InputPower,
+                LaserPowerMw = c.LaserOutputPowerMw,
+                PowerMw = c.EmittedPower.Milliwatts,
+                PowerDbm = Dbm(c.EmittedPower.Milliwatts),
             })
             .ToList();
         var injected = sources.Sum(s => s.Power);
@@ -118,7 +119,7 @@ public static class SimulationReport
             .Where(x => !wired.Contains(x.pin.Pin) && x.pin.Pin.LogicalPin?.MatterType == MatterType.Light)
             .Select(x => (x.c, x.pin, Power: Power(fields, x.pin.Pin.LogicalPin.IDOutFlow),
                 PowerMw: AbsoluteMw(absolute, new[] { x.pin.Pin.LogicalPin.IDOutFlow })))
-            .Where(x => x.Power > DarkPower)
+            .Where(x => x.Power > DarkPower || x.PowerMw > DarkPowerMw)
             .Select(x => (object)new
             {
                 Pin = $"{x.c.Component.Identifier}.{x.pin.Name}",
