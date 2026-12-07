@@ -1,18 +1,25 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CAP_Core.Components.ComponentHelpers;
 using CAP_Core.ExternalPorts.LaserSpectrum;
+using CAP_Core.LightCalculation.AbsolutePower;
 
 namespace CAP.Avalonia.ViewModels.Simulation;
 
 /// <summary>
-/// Configuration for a laser light source (wavelength, input power and — Issue
-/// #819 — the spectral model: line shape, linewidth and relative intensity noise).
-/// Applied per light source component (Grating Coupler, Edge Coupler).
+/// Configuration for a laser light source (wavelength, normalized input power, absolute
+/// output power in mW and — Issue #819 — the spectral model: line shape, linewidth and
+/// relative intensity noise). Applied per light source component (Grating Coupler, Edge Coupler).
 /// </summary>
 public partial class LaserConfig : ObservableObject
 {
+    private static readonly HashSet<string> PowerOnlyProperties = new()
+    {
+        nameof(InputPower), nameof(OutputPowerMw), nameof(EmittedPowerMw), nameof(EmittedPowerDbm),
+    };
+
     private readonly CAP_Core.Components.Core.Component? _component;
     private bool _isEnabledLocal = true;
+    private double _outputPowerMwLocal = OpticalPower.DefaultLaserMilliwatts;
 
     /// <summary>Creates a config backed by the given component's core laser flag.</summary>
     /// <param name="component">The owning component; its <c>LaserEnabled</c> flag backs
@@ -51,10 +58,51 @@ public partial class LaserConfig : ObservableObject
     private int _wavelengthNm = StandardWaveLengths.RedNM;
 
     /// <summary>
-    /// Optical input power (linear, 0.0 to 1.0).
+    /// Optical input power (normalized, linear, 0.0 to 1.0): the share of
+    /// <see cref="OutputPowerMw"/> the source emits.
     /// </summary>
     [ObservableProperty]
     private double _inputPower = 1.0;
+
+    /// <summary>
+    /// Absolute laser output power in mW; the source emits <see cref="InputPower"/> times this.
+    /// Backed by <c>Component.LaserOutputPowerMw</c> so it survives ViewModel recreation.
+    /// Defaults to 1 mW (0 dBm).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Negative, NaN or infinite power.</exception>
+    public double OutputPowerMw
+    {
+        get => _component?.LaserOutputPowerMw ?? _outputPowerMwLocal;
+        set
+        {
+            var power = OpticalPower.FromMilliwatts(value).Milliwatts;
+            if (OutputPowerMw == power)
+                return;
+            if (_component != null)
+                _component.LaserOutputPowerMw = power;
+            else
+                _outputPowerMwLocal = power;
+            OnPropertyChanged();
+            OnEmittedPowerChanged();
+        }
+    }
+
+    /// <summary>Absolute power the source emits: <see cref="InputPower"/> × <see cref="OutputPowerMw"/>.</summary>
+    public OpticalPower EmittedPower => OpticalPower.FromMilliwatts(InputPower * OutputPowerMw);
+
+    /// <summary>Emitted power in mW (see <see cref="EmittedPower"/>), for display.</summary>
+    public double EmittedPowerMw => EmittedPower.Milliwatts;
+
+    /// <summary>Emitted power in dBm (see <see cref="EmittedPower"/>), for display.</summary>
+    public double EmittedPowerDbm => EmittedPower.Dbm;
+
+    /// <summary>
+    /// True for properties that only change the source's power; the live canvas overlay skips
+    /// re-simulating for them. Its normalized fields never depend on the mW value, and the
+    /// input-power slider streams values the overlay deliberately ignores.
+    /// </summary>
+    public static bool IsPowerOnlyProperty(string? propertyName) =>
+        propertyName != null && PowerOnlyProperties.Contains(propertyName);
 
     /// <summary>Default linewidth offered when the user switches away from the ideal shape.</summary>
     public const double DefaultLinewidthFwhmNm = 2.0;
@@ -88,6 +136,14 @@ public partial class LaserConfig : ObservableObject
         LineShape,
         IsSpectralShape ? LinewidthFwhmNm : 0,
         RinDbPerHz);
+
+    partial void OnInputPowerChanged(double value) => OnEmittedPowerChanged();
+
+    private void OnEmittedPowerChanged()
+    {
+        OnPropertyChanged(nameof(EmittedPowerMw));
+        OnPropertyChanged(nameof(EmittedPowerDbm));
+    }
 
     partial void OnWavelengthNmChanged(int value)
     {

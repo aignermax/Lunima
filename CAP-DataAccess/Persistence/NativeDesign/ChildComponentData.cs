@@ -53,6 +53,13 @@ public class ChildComponentData
 
     public int? LaserWavelengthNm { get; set; }
     public double? LaserPower { get; set; }
+
+    /// <summary>
+    /// Absolute laser output power in mW of a light source inside a group. Null in old files and
+    /// for the default — 1 mW (0 dBm).
+    /// </summary>
+    public double? LaserOutputPowerMw { get; set; }
+
     public bool? IsLocked { get; set; }
     public string? HumanReadableName { get; set; }
 }

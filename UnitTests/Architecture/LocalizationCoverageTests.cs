@@ -39,8 +39,8 @@ public class LocalizationCoverageTests
         // Proper noun, technical notation, symbol+unit labels, and a key-format placeholder —
         // language-neutral, deliberately not translated.
         "Lunima", "S-matrix", "n_eff:", "n_eff", "MFD:", "λ (nm):", "sk-ant-...",
-        // Physical unit for relative intensity noise — language-neutral like "nm".
-        "dB/Hz",
+        // Physical units for relative intensity noise and laser power — language-neutral like "nm".
+        "dB/Hz", "mW",
         // Pin-role name from the gate examples / Truth Table panel — a technical token
         // that must match the persisted pin names, so it is deliberately not translated.
         "BIAS",

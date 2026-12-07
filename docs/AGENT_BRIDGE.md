@@ -128,7 +128,7 @@ Authoring — build a design from nothing (all undoable):
 | `get_component` | One component: type, PDK, pose, every pin's absolute position / facing / wired-to pin, parameters, light-source settings. For a cell, each pin also names the inner gate pin and the logic `signal` it carries; `pins=signals|connected|free` filters large cells |
 | `rotate_component` | Rotate by 90/180/270° counter-clockwise; refused when locked or the rotated footprint collides |
 | `set_parameter` | Set a tunable parameter by name (e.g. `splitting_ratio`) or slider number, clamped to its range |
-| `set_light_source` | Laser on (input) / off (output), `wavelength_nm`, `power`; `mark_as_source` turns any optical part into a source |
+| `set_light_source` | Laser on (input) / off (output), `wavelength_nm`, `power` (normalized 0..1), `power_mw` (absolute laser output power in mW, default 1 mW = 0 dBm; the source emits `power` × `power_mw`); `mark_as_source` turns any optical part into a source |
 | `place_component` + `attach_to` | Port-relative placement: `attach_to="<component>.<pin>"`, `pin=<own pin>`, `gap_um` — rotation and position are solved so the pins face each other, and the wire is created (`connect=false` to skip) |
 | `connect_bundle` | Many wires (`[{from, to}]`) as one undo step, routed in one joint pass; reports each wire plus min/max length and skew |
 | `match_lengths` | Equalise the lengths of two or more wires with meanders (the Length Equalisation panel); `target_length_um`, meander radius limits |
@@ -144,7 +144,7 @@ Analysis — structured results instead of a canvas overlay:
 
 | Tool | What it does |
 |---|---|
-| `simulate` | S-matrix simulation: enabled sources, every output (a light source with its laser off) with received power (linear, dB, `transmission_db` relative to the injected power, phase), `open_ends` where light leaves through an unwired pin, and with `include_connections` the power on every wire. Also refreshes the power overlay (visible in screenshots) |
+| `simulate` | S-matrix simulation: enabled sources, every output (a light source with its laser off) with received power (normalized: `power` linear and `power_db`; absolute: `powerMw` and `powerDbm`, each source scaled by its laser power in mW; zero power has `powerDbm: null` because JSON cannot encode negative infinity; `transmission_db` relative to the injected power; phase), `open_ends` where light leaves through an unwired pin, and with `include_connections` the power on every wire. Also refreshes the power overlay (visible in screenshots) |
 | `sweep_parameter` | Step one parameter (`id`, `parameter` or `slider`, `from`, `to`, `steps`), simulate each value and return every output's power curve with the values of maximum and minimum power. The parameter is restored afterwards |
 | `sweep_spectrum` | Wavelength sweep `start_nm`..`end_nm`: per output the transmission (dB) per sample, maximum/minimum with wavelength, extinction ratio and free spectral range |
 | `validate_design` | The Checks tab: DRC-lite per PDK process (width, spacing, bend radius), overlaps, unconnected pins, chip bounds, PDK/process compatibility, chiplet interfaces, die assembly. Each finding with severity (`problem`/`hint`), kind, position and wire; `min_severity=problem` skips hints |

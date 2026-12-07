@@ -76,6 +76,8 @@ public sealed class NativeGroupLoader
 
                 if (childData.IsLocked == true)
                     child.IsLocked = true;
+                if (childData.LaserOutputPowerMw.HasValue)
+                    child.LaserOutputPowerMw = childData.LaserOutputPowerMw.Value;
 
                 // Index by saved Guid (primary) and by name (fallback for old files)
                 if (hasGuid)

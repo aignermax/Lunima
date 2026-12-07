@@ -73,7 +73,7 @@ public class SimulationService
         var sources = sourceConfigs.SelectMany(source => source.SampleWavelengthsNm).Distinct()
             .SelectMany(wavelength => inputsByWavelength[wavelength])
             .Select(input => new SimulationSourceInput(input.AttachedComponentPinId,
-                input.Input.LaserType.WaveLengthInNm, input.Input.InFlowField)).ToArray();
+                input.Input.LaserType.WaveLengthInNm, input.Input.InFlowField, input.Input.LaserOutputPowerMw)).ToArray();
         var snapshot = SimulationSnapshotCapture.Capture(components, connections, sources,
             canvas.ConnectionManager.EnableCoherentPropagationPhase, sourceConfigs.Any(source => source.HasSpectralLinewidth));
         cancellationToken.ThrowIfCancellationRequested();
@@ -111,6 +111,7 @@ public class SimulationService
         {
             Success = true,
             FieldResults = fields,
+            AbsoluteFieldsSqrtMw = computed.AbsoluteFieldsSqrtMw?.ToDictionary(pair => pair.Key, pair => pair.Value),
             WavelengthsUsed = sourceConfigs.Select(source => source.WavelengthNm).Distinct().ToList(),
             LightSourceCount = sourceConfigs.Count,
             ComponentCount = componentCount,
@@ -251,6 +252,7 @@ public class SimulationService
             var config = laserConfigs.GetValueOrDefault(component);
             int wavelengthNm = config?.WavelengthNm ?? StandardWaveLengths.RedNM;
             double power = config?.InputPower ?? 1.0;
+            double laserPowerMw = component.LaserOutputPowerMw;
             var spectrum = config?.ToSpectrum() ?? new LaserSpectrumModel(wavelengthNm);
             var samples = spectrum.GetSamples();
             var sampleWavelengths = samples.Select(s => s.WavelengthNm).ToList();
@@ -271,12 +273,13 @@ public class SimulationService
                         name,
                         GetLaserTypeForWavelength(sample.WavelengthNm),
                         0,
-                        new Complex(power * sample.Weight, 0));
+                        new Complex(power * sample.Weight, 0))
+                    { LaserOutputPowerMw = laserPowerMw };
                     portManager.AddLightSource(input, pin.LogicalPin.IDInFlow);
                 }
 
                 configs.Add(new SourceConfigInfo(
-                    component.Identifier, wavelengthNm, power, sampleWavelengths));
+                    component.Identifier, wavelengthNm, power, sampleWavelengths, laserPowerMw));
             }
         }
 
@@ -411,6 +414,12 @@ public class SimulationResult
     public bool IsSuperseded { get; set; }
     public string? ErrorMessage { get; set; }
     public Dictionary<Guid, Complex>? FieldResults { get; set; }
+
+    /// <summary>
+    /// <see cref="FieldResults"/> in absolute units (√mW): each source scaled by the square root of
+    /// its laser output power, so |E|² is the power in mW. Null when the run produced no fields.
+    /// </summary>
+    public Dictionary<Guid, Complex>? AbsoluteFieldsSqrtMw { get; set; }
     public List<int> WavelengthsUsed { get; set; } = new();
     public int LightSourceCount { get; set; }
     public int ComponentCount { get; set; }

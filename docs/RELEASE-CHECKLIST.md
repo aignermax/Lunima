@@ -174,6 +174,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] **auto** Optical level warnings retain their amber title and exact report count in a compact card. Details start collapsed; opening them shows every unchanged warning, level calculation and receiving-pin verdict; closing restores the compact view (`LogicWarningSummaryTests`).
 
 - [ ] Run CW simulation → optical power reaches the expected output ports. `(auto: SimulationModeTests, LightCalculation/TransitiveSMatrixCalculatorTests)`
+- [ ] Absolute power: a 1 mW laser through a 3 dB path reports 0.501 mW / −3.00 dBm; sources at different mW scale their outputs by their own power and coherent sources add field amplitudes (√P), while the normalized results stay unchanged. MCP `simulate` reports `powerMw` / `powerDbm` per output. `(auto: AbsolutePowerSimulationTests, AgentAbsolutePowerToolsTests)`
 - [ ] Run Transient simulation → time-domain output appears in the analysis dock. `(auto: TimeDomainSimulation/TimeDomainSimulatorTests)`
 - [ ] Toggle simulation mode (CW / Transient) from the toolbar combo box. `(auto: SimulationModeTests)`
 - [ ] Simulation converges for looped circuits or emits a readable non-convergence message. `(auto: NonConvergentCircuitMessageFormatterTests)`
@@ -228,6 +229,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 - [ ] Selected-component properties panel shows name, position, size, and type-specific editors. `(auto: Properties/SelectionPropertiesPanelIntegrationTests)`
 - [ ] Light-source editor toggles input power and wavelength. `(manual)`
+- [ ] Light-source editor shows the laser output power in mW (default 1 mW) under the relative input power, with the emitted power in mW and dBm; the value survives save/reopen and files from older versions open with 1 mW. `(auto: LaserOutputPowerConfigTests, AgentAbsolutePowerToolsTests; manual: field and unit visible in the editor)`
 - [ ] ONA analyzer editor configures sweep range. `(auto: Properties/OnaAnalyzerEditor)`
 - [ ] Slider editor appears for components with tuning parameters. `(auto: Properties/SliderEditor)`
 - [ ] Parametric formula editors accept and evaluate user equations. `(auto: Properties/ParametricParametersEditorTests)`
