@@ -25,13 +25,10 @@ public class GdsPinDetectorTests
         var labelled = GdsPinDetector.Detect(Cell([Label(3, 0, "p1", x: 0, y: 2), .. geometry]), Box10x4, options);
         var unlabelled = GdsPinDetector.Detect(Cell(geometry), Box10x4, options);
 
-        // Custom port layer: only the (3,0) label is a pin, and it is the
-        // cell's whole pin set.
         var labelPin = labelled.ShouldHaveSingleItem();
         labelPin.Name.ShouldBe("p1");
         labelPin.Source.ShouldBe(DetectedPinSource.Label);
-        // Custom waveguide layer: without a port label, only the (7,1) stub's
-        // two end faces become guessed pins; the (1,0) polygon is ignored.
+
         unlabelled.Count.ShouldBe(2);
         unlabelled.ShouldAllBe(p => p.Source == DetectedPinSource.EdgeHeuristic);
         unlabelled.Select(p => p.XUm).ShouldBe(new[] { 8.0, 10.0 });
@@ -87,8 +84,6 @@ public class GdsPinDetectorTests
     [Fact]
     public void Pins_AreSortedByEdgeThenPosition_HeuristicNamesAssignedAfterSorting()
     {
-        // Unlabelled port-layer shapes are the unnamed pins that coexist with
-        // a label (a labelled cell never gets edge-heuristic pins).
         var box = new GdsBoundingBox(0, 0, 10, 10);
         var cell = Cell(
             Poly(1, 10, (0, 2), (2, 2), (2, 2.5), (0, 2.5), (0, 2)),      // left, appY 7.75
