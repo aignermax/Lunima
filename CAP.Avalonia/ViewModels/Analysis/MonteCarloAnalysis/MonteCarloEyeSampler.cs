@@ -26,10 +26,12 @@ internal sealed class MonteCarloEyeSampler
             new(EyeTraceSelector.NoSignalAtDesignatedOutputError, EyeTraceSelector.BelowNoiseFloorError,
                 EyeTraceSelector.MultipleOutputsWarning), LocalizationService.Instance.Translate("Analysis.Common.NoLaserOn"))
         {
-            Detectors = canvas.Components.SelectMany(c => c.Component.PhysicalPins
+            Detectors = Services.SimulationService.GetAllComponentsRecursively(canvas.Components)
+                .Where(c => c is not ComponentGroup).Distinct()
+                .SelectMany(c => c.PhysicalPins
                 .Where(p => p.LogicalPin != null)
                 .SelectMany(p => new[] { p.LogicalPin.IDInFlow, p.LogicalPin.IDOutFlow }
-                    .Select(id => KeyValuePair.Create(id, c.Component.Photodetector
+                    .Select(id => KeyValuePair.Create(id, c.Photodetector
                         ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic))))
                 .ToImmutableDictionary()
         };
