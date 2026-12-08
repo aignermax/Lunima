@@ -72,7 +72,7 @@ internal static class EyeDiagramPlotBuilder
             PlotAreaBorderColor = PlotAxisline,
         };
         model.Axes.Add(CreateAxis(AxisPosition.Bottom, "Time in bit period (ps)"));
-        model.Axes.Add(CreateAxis(AxisPosition.Left, "Power |E(t)|²"));
+        model.Axes.Add(CreateAxis(AxisPosition.Left, "Received power (W)"));
         return model;
     }
 
@@ -80,6 +80,7 @@ internal static class EyeDiagramPlotBuilder
     {
         Position = position,
         Title = title,
+        StringFormat = position == AxisPosition.Left ? "0.##E+0" : null,
         TextColor = PlotForeground,
         TitleColor = PlotForeground,
         TicklineColor = PlotAxisline,

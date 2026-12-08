@@ -17,6 +17,9 @@ public class ComponentData
     public double X { get; set; }
     public double Y { get; set; }
     public string Identifier { get; set; } = "";
+
+    /// <summary>Stable instance identity for reproducible receiver reports; absent in legacy files.</summary>
+    public Guid? ComponentGuid { get; set; }
     public int Rotation { get; set; }
 
     /// <summary>

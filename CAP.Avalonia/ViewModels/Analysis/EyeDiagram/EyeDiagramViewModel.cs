@@ -46,6 +46,10 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty]
     private string _metricsText = "";
 
+    /// <summary>Inspectable power and receiver assumptions from the completed calculation.</summary>
+    [ObservableProperty]
+    private string _receiverText = "";
+
     /// <summary>OxyPlot heat-map model of the eye persistence display.</summary>
     [ObservableProperty]
     private PlotModel _plotModel = EyeDiagramPlotBuilder.CreateEmptyPlotModel();
@@ -106,6 +110,7 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
         StatusText = "";
         if (!_lifetime.IsConfiguration(version)) return;
         MetricsText = "";
+        ReceiverText = "";
         if (!_lifetime.IsConfiguration(version)) return;
         PlotModel = EyeDiagramPlotBuilder.CreateEmptyPlotModel();
         if (_lifetime.IsConfiguration(version)) OnPropertyChanged(nameof(HasResult));
@@ -135,6 +140,12 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
             if (ReportInvalidDesignation(resolution, operation)) return;
             var output = CapturedAnalysisOutput.Capture(resolution);
             var (circuit, excitation) = TransientCircuitFactory.Capture(canvas);
+            var receiverNames = Services.SimulationService.GetAllComponentsRecursively(canvas.Components)
+                .Where(c => c is not CAP_Core.Components.Core.ComponentGroup).Distinct()
+                .SelectMany(c => c.PhysicalPins.Where(p => p.LogicalPin != null)
+                    .SelectMany(p => new[] { p.LogicalPin.IDInFlow, p.LogicalPin.IDOutFlow }
+                        .Select(id => KeyValuePair.Create(id, c.Name))))
+                .ToDictionary();
             var request = new EyeAnalysisRequest(circuit, excitation, BitRateGbps * GigabitsToBits,
                 SelectedPrbsOrder, ThresholdRelative, output.PinIds,
                 output.State == AnalysisOutputState.MultipleCandidates,
@@ -157,6 +168,7 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
             operation.ThrowIfObsolete();
             _lastHistogram = null;
             MetricsText = "";
+            ReceiverText = "";
             operation.ThrowIfObsolete();
             var outcome = await _runner.RunAsync(request, operation.Token);
             operation.ThrowIfObsolete();
@@ -174,6 +186,8 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
             PlotModel = EyeDiagramPlotBuilder.BuildPlotModel(outcome.Histogram);
             operation.ThrowIfObsolete();
             MetricsText = FormatMetrics(outcome.Metrics!);
+            operation.ThrowIfObsolete();
+            ReceiverText = EyeReceiverFormatter.Format(outcome.Receiver, receiverNames);
             operation.ThrowIfObsolete();
             OnPropertyChanged(nameof(HasResult));
             operation.ThrowIfObsolete();
@@ -267,7 +281,7 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
         return string.Join(Environment.NewLine,
             string.Format(inv, "Q factor:       {0:F2}", metrics.QFactor),
             string.Format(inv, "BER (est.):     {0:E2}", metrics.BerEstimate),
-            string.Format(inv, "Eye height:     {0:E3}", metrics.EyeHeight),
+            string.Format(inv, "Eye height:     {0:E3} W", metrics.EyeHeight),
             string.Format(inv, "Eye width:      {0:F2} ps", metrics.EyeWidthSeconds * SecondsToPicoseconds),
             string.Format(inv, "RMS jitter:     {0:F3} ps", metrics.RmsJitterSeconds * SecondsToPicoseconds),
             string.Format(inv, "Optimal sample: {0:F2} ps", metrics.OptimalSampleOffsetSeconds * SecondsToPicoseconds));

@@ -103,6 +103,10 @@
                           Model="{Binding BottomPanel.Analysis.Eye.PlotModel}" Background="Transparent"/>
         </Border>
 
+        <TextBlock Classes="caption" Text="{Binding BottomPanel.Analysis.Eye.ReceiverText}" Margin="0,8,0,6"
+                   IsVisible="{Binding BottomPanel.Analysis.Eye.ReceiverText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   TextWrapping="Wrap"/>
+
         <!-- Numeric eye metrics -->
         <TextBlock Classes="mono" Text="{Binding BottomPanel.Analysis.Eye.MetricsText}" FontSize="{DynamicResource FontSize.Caption}" Margin="0,2,0,0"
                    IsVisible="{Binding BottomPanel.Analysis.Eye.MetricsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

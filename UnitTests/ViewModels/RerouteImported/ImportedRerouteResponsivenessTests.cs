@@ -135,7 +135,7 @@ public partial class RerouteImportedRoutesViewModelTests
         _output.WriteLine(measurement);
         if (Environment.GetEnvironmentVariable("LUNIMA_ROUTING_PROBE_LOG") is { Length: > 0 } log)
             await File.WriteAllTextAsync(log, measurement);
-        pulses.ShouldBeGreaterThan(0, "a conversion shorter than the timer resolution may produce only one pulse");
+        pulses.ShouldBeGreaterThan(1);
         maximumGap.ShouldBeLessThan(100, "source preparation and completion must keep processing UI work");
         route.Connection.IsRouteFrozen.ShouldBeFalse();
     }

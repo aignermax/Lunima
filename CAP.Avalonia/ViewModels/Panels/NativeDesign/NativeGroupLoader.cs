@@ -58,6 +58,9 @@ public sealed class NativeGroupLoader
                 var child = ComponentTemplates.CreateFromTemplate(
                     template, childData.X, childData.Y);
 
+                if (Guid.TryParse(childData.ComponentGuid, out var identity) && identity != Guid.Empty)
+                    child.RestorePersistedIdentity(identity);
+
                 // Restore human-readable name
                 child.Identifier = childData.Identifier;
                 ComponentTemplates.ReserveIdentifier(childData.Identifier);

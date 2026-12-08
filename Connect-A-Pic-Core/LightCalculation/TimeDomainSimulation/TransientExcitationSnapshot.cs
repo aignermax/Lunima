@@ -5,7 +5,8 @@ namespace CAP_Core.LightCalculation.TimeDomainSimulation;
 
 /// <summary>Normalized field amplitude and the absolute power represented by one unit.</summary>
 public readonly record struct TransientSource(Guid FlowId, double Amplitude,
-    double LaserOutputPowerMw = AbsolutePower.OpticalPower.DefaultLaserMilliwatts)
+    double LaserOutputPowerMw = AbsolutePower.OpticalPower.DefaultLaserMilliwatts,
+    double? RinDbPerHz = null, Guid? LaserId = null)
 {
     /// <summary>Field amplitude in sqrt(W) for physical receiver calculations.</summary>
     public double AmplitudeSqrtWatts => Amplitude * Math.Sqrt(

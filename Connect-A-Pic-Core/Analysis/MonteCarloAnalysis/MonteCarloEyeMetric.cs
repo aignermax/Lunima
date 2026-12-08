@@ -60,23 +60,23 @@ public sealed class MonteCarloEyeMetric
         if (signals.Count == 0) throw new InvalidOperationException(_noLaserMessage);
         var result = simulator.Run(signals, time, TimeDomainSimulator.DefaultCenterWavelengthNm,
             TimeDomainSimulator.DefaultSpanNm, TimeDomainSimulator.DefaultNPoints,
-            _excitation.CreatePhaseNoise(), cancellationToken);
+            _excitation.CreatePhaseNoise(), cancellationToken, _excitation);
         cancellationToken.ThrowIfCancellationRequested();
         var selected = EyeTracePolicy.Select(result, _excitation.OutputPinIds, _designated, _multiple, peak, _messages);
         if (selected.Trace == null) throw new InvalidOperationException(selected.Error);
         var selectedPin = result.PinTraces.First(pair => ReferenceEquals(pair.Value, selected.Trace)).Key;
         var detector = Detector ?? Detectors.GetValueOrDefault(selectedPin) ?? PhotodetectorResolver.Generic;
-        var height = EstimateEyeHeight(selected.Trace, time.SampleRateHz, plan, detector);
+        var height = EstimateEyeHeight(selected.Trace, time.SampleRateHz, plan, detector, result.RinDbPerHz[selectedPin]);
         cancellationToken.ThrowIfCancellationRequested();
         return height;
     }
 
-    private double EstimateEyeHeight(double[] trace, double sampleRateHz, EyeSimulationPlan plan, PhotodetectorDescription detector)
+    private double EstimateEyeHeight(double[] trace, double sampleRateHz, EyeSimulationPlan plan, PhotodetectorDescription detector, double rinDbPerHz)
     {
         var bins = Math.Min(EyeDiagramBuilder.DefaultTimeBins, plan.SamplesPerBit);
         var histogram = EyeDiagramBuilder.Build(trace, sampleRateHz, plan.BitPeriodSeconds, bins);
         var threshold = histogram.MinAmplitude + 0.5 * (histogram.MaxAmplitude - histogram.MinAmplitude);
-        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = _excitation.RinDbPerHz };
+        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = rinDbPerHz };
         return BerEstimator.Estimate(trace, sampleRateHz, plan.BitPeriodSeconds, threshold, noise, bins).EyeHeight;
     }
 }

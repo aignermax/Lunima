@@ -5,7 +5,11 @@ using CAP_Core.LightCalculation.TimeDomainSimulation;
 namespace CAP_Core.Analysis.EyeDiagram;
 
 public sealed record EyeAnalysisOutcome(EyeHistogram? Histogram, EyeMetrics? Metrics, string? Error,
-    string? Warning, ImmutableArray<PassivityWarning> PassivityWarnings);
+    string? Warning, ImmutableArray<PassivityWarning> PassivityWarnings)
+{
+    /// <summary>Captured power and receiver assumptions behind the reported waveform metrics.</summary>
+    public EyeReceiverAssumptions? Receiver { get; init; }
+}
 
 /// <summary>Detached PRBS, optical and receiver inputs for one eye calculation.</summary>
 public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, TransientExcitationSnapshot Excitation,
@@ -45,7 +49,7 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
             return Error(Excitation.OutputPinIds.Count > 0
                 ? "No laser is switched on \u2014 turn the laser on at your input coupler."
                 : "No light source found \u2014 place an input coupler (e.g. a grating/edge coupler).");
-        var result = simulator.Run(signals, time, center, span, frequencyPoints, Excitation.CreatePhaseNoise(), cancellationToken);
+        var result = simulator.Run(signals, time, center, span, frequencyPoints, Excitation.CreatePhaseNoise(), cancellationToken, Excitation);
         cancellationToken.ThrowIfCancellationRequested();
         if (result.PinTraces.Count == 0)
             return Error("The circuit produced no output traces \u2014 connect an output path from the light source to a detector/output.");
@@ -55,7 +59,7 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
         var selectedPin = result.PinTraces.First(pair => ReferenceEquals(pair.Value, selection.Trace)).Key;
         var detector = Detector ?? Detectors.GetValueOrDefault(selectedPin)
             ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic;
-        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = Excitation.RinDbPerHz };
+        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = result.RinDbPerHz[selectedPin] };
         var plotTrace = ReceiverNoiseTrace.Apply(selection.Trace, noise);
         var timeBins = Math.Min(EyeDiagramBuilder.DefaultTimeBins, plan.SamplesPerBit);
         var histogram = EyeDiagramBuilder.Build(plotTrace, time.SampleRateHz, plan.BitPeriodSeconds, timeBins);
@@ -65,7 +69,10 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
         var threshold = minimum + ThresholdRelative * (maximum - minimum);
         var metrics = BerEstimator.Estimate(selection.Trace, time.SampleRateHz, plan.BitPeriodSeconds, threshold, noise, timeBins);
         cancellationToken.ThrowIfCancellationRequested();
-        return new(histogram, metrics, null, selection.Warning, warnings.ToImmutable());
+        return new(histogram, metrics, null, selection.Warning, warnings.ToImmutable())
+        {
+            Receiver = new(selectedPin, selection.Trace.Average(), maximum, noise)
+        };
     }
 }
 

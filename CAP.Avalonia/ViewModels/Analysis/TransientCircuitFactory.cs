@@ -32,12 +32,14 @@ internal static class TransientCircuitFactory
         var grid = GridManager.CreateForSimulation(tiles, canvas.ConnectionManager, ports);
         var powers = canvas.Components.Where(c => c.IsLightSource && !c.IsLaserOff)
             .SelectMany(c => c.Component.PhysicalPins.Where(p => p.LogicalPin != null)
-                .Select(p => (p.LogicalPin.IDInFlow, c.Component.LaserOutputPowerMw)))
-            .ToDictionary(p => p.IDInFlow, p => p.LaserOutputPowerMw);
+                .Select(p => (p.LogicalPin.IDInFlow, c.Component.LaserOutputPowerMw,
+                    Rin: c.LaserConfig?.RinDbPerHz ?? LaserSpectrumModel.DefaultRinDbPerHz, c.Component.Id)))
+            .ToDictionary(p => p.IDInFlow);
         var excitation = new TransientExcitationSnapshot(ports.GetUsedExternalInputs().Select(input =>
                 new TransientSource(input.AttachedComponentPinId, Math.Sqrt(input.Input.InFlowPower.Magnitude),
-                    powers[input.AttachedComponentPinId])),
-            BuildPhaseNoiseSettings(canvas), CollectOutputCouplerPinIds(canvas), ResolveRinDbPerHz(canvas));
+                    powers[input.AttachedComponentPinId].LaserOutputPowerMw,
+                    powers[input.AttachedComponentPinId].Rin, powers[input.AttachedComponentPinId].Id)),
+            BuildPhaseNoiseSettings(canvas), CollectOutputCouplerPinIds(canvas), LaserSpectrumModel.DefaultRinDbPerHz);
         return (TransientCircuitSnapshot.Capture(grid, BuildClosureContext(canvas)), excitation);
     }
 
@@ -153,10 +155,8 @@ internal static class TransientCircuitFactory
     }
 
     /// <summary>
-    /// Resolves the laser RIN the eye-diagram noise model should use (#819): the
-    /// noisiest (largest) RIN among the couplers whose laser is switched on, or the
-    /// default DFB value when no source overrides it. Noise contributions add, so
-    /// the worst source dominates the amplitude noise floor.
+    /// Returns the largest enabled-source RIN for legacy callers without per-source data.
+    /// Receiver calculations require the contributing source responses, not this canvas summary.
     /// </summary>
     /// <param name="canvas">Canvas providing components.</param>
     public static double ResolveRinDbPerHz(DesignCanvasViewModel canvas)

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "01-before.png",
+    "caption": "Before the correction, a disconnected noisy laser degrades Receiver A."
+  },
+  {
+    "file": "02-receiver-assumptions.png",
+    "caption": "Receiver A shows absolute power and the assumptions used for BER."
+  },
+  {
+    "file": "03-increased-received-power.png",
+    "caption": "Increasing received power opens the eye with the same receiver assumptions."
+  }
+]

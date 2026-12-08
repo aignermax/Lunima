@@ -27,6 +27,13 @@ public partial class Component : ICloneable
     /// <summary>Restores identity only for an isolated computation graph; ordinary Clone creates new identities.</summary>
     internal void RestoreSnapshotIdentity(Guid identity) => Id = identity;
 
+    /// <summary>Restores a native document identity before the component is admitted to a canvas.</summary>
+    public void RestorePersistedIdentity(Guid identity)
+    {
+        if (identity == Guid.Empty) throw new ArgumentException("Component identity must not be empty.", nameof(identity));
+        Id = identity;
+    }
+
     /// <summary>
     /// Human-readable name for this component (e.g., "MMI_1x2_1").
     /// Can be changed freely without affecting lookup-by-Id.
