@@ -149,16 +149,15 @@ public class GdsReexportIdempotencyTests : IDisposable
         pinless1.Count.ShouldBe(outcome1.TopCellWaveguidePolygons.Count,
             "the junction network's polygons ride the group as frozen paths");
         report1.FrozenRoutePathCount.ShouldBe(outcome1.TopCellWaveguidePolygons.Count);
-        var expectedConnections = export1.SiepicUpgraded ? 5 : 2;
+        const int expectedConnections = 5;
         report1.ConnectedCount.ShouldBe(expectedConnections,
-            "the clean two-pin route chains restore route-derived (5 SiEPIC-upgraded: 2 MMI braids, " +
+            "the clean two-pin route chains restore route-derived (2 MMI braids, " +
             "halfring↔adiabatic, bdc↔crossing, crossing↔crossing — the #888 largest-viable-radius " +
-            "arcs pick these winners; 2 bare-nazca: the MMI braids only)");
+            "arcs pick these winners; SiEPIC-upgraded cells and bare-nazca stubs carry the same labelled pins)");
         report1.CachedRouteCount.ShouldBe(expectedConnections);
         pinned1.Count.ShouldBe(expectedConnections);
         topology1.Edges.Count.ShouldBe(expectedConnections);
-        topology1.Ports.Count.ShouldBe(export1.SiepicUpgraded ? 18 : 42,
-            "28 labeled pins minus the restored edges × 2 (bare-nazca: 46 incl. heuristic pins)");
+        topology1.Ports.Count.ShouldBe(18, "28 labeled pins minus the restored edges × 2");
     }
 
     /// <summary>Runs one exported nazca script and returns the produced .gds path.</summary>

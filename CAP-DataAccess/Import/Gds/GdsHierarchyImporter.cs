@@ -33,8 +33,8 @@ namespace CAP_DataAccess.Import.Gds;
 /// </list>
 ///
 /// An explode draft's pins are the cell's OWN port labels (nested labels belong
-/// to absorbed sub-cells) plus the edge heuristic over its fully flattened
-/// geometry. The circuit's external ports, by contrast, are the top cell's own
+/// to absorbed sub-cells) or, for a cell without any port marker, the edge
+/// heuristic over its fully flattened geometry. The circuit's external ports, by contrast, are the top cell's own
 /// port LABELS only (gdsfactory convention) — unlabeled geometry ends at the
 /// layout boundary stay internal.
 /// </summary>

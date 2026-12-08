@@ -1,0 +1,26 @@
+[
+  {
+    "file": "01-straight_before-fix.png",
+    "caption": "Before the fix, the real straight has two spurious sidewall pins."
+  },
+  {
+    "file": "02-straight_imported.png",
+    "caption": "After import, the straight has exactly o1 and o2."
+  },
+  {
+    "file": "03-straight_reopened.png",
+    "caption": "After native save and reopen, the straight retains exactly o1 and o2."
+  },
+  {
+    "file": "04-mmi1x2_before-fix.png",
+    "caption": "Before the fix, the real MMI has two spurious sidewall pins."
+  },
+  {
+    "file": "05-mmi1x2_imported.png",
+    "caption": "After import, the MMI has exactly o1, o2 and o3."
+  },
+  {
+    "file": "06-mmi1x2_reopened.png",
+    "caption": "After native save and reopen, the MMI retains exactly o1, o2 and o3."
+  }
+]

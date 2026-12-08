@@ -39,9 +39,9 @@ namespace CAP_DataAccess.Import.Gds;
 /// </list>
 ///
 /// The dedup runs on the TEXTS, before <see cref="GdsPinDetector"/> sees them,
-/// so the edge heuristic's label-coverage suppression also treats the stack as
-/// one pin (no phantom pins either way), and the fallback's discovered-layer
-/// list is no longer polluted by dropped label layers. Every stack that
+/// so the detector sees the stack as one label (no phantom pins either way),
+/// and the fallback's discovered-layer list is no longer polluted by dropped
+/// label layers. Every stack that
 /// dropped a DIFFERENT label is reported — ONE aggregated info note per cell,
 /// never one per pin; verbatim-doubled labels collapse silently.
 /// </summary>

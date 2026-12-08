@@ -43,9 +43,9 @@ public sealed record GdsCellDraft
     public double HeightUm { get; init; }
 
     /// <summary>
-    /// Pins detected by <see cref="GdsPinDetector"/> on the cell's own port
-    /// labels plus the waveguide-edge heuristic over the fully flattened cell
-    /// geometry, in app-space coordinates.
+    /// Pins detected by <see cref="GdsPinDetector"/> from the cell's own port
+    /// markers or, for a cell without any, the waveguide-edge heuristic over
+    /// the fully flattened cell geometry, in app-space coordinates.
     /// </summary>
     public IReadOnlyList<DetectedPin> Pins { get; init; } = Array.Empty<DetectedPin>();
 

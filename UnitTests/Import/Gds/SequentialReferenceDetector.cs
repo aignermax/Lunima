@@ -3,9 +3,11 @@ using CAP_DataAccess.Import.Gds;
 namespace UnitTests.Import.Gds;
 
 /// <summary>
-/// The pre-grid sequential detector, kept verbatim as the semantic
+/// The pre-grid sequential label-pin detector, kept as the semantic
 /// reference: the production detector's spatial pruning must reproduce its
-/// pins — values and ordering — exactly.
+/// pins — values and ordering — exactly. It models cells with port labels
+/// only, where the production detector emits label pins and never runs the
+/// edge-heuristic fallback.
 /// </summary>
 internal static class SequentialReferenceDetector
 {
@@ -45,9 +47,6 @@ internal static class SequentialReferenceDetector
         if (cellBBox.Width <= 0 || cellBBox.Height <= 0)
             return result;
 
-        double tolerance = options.EdgeTouchToleranceUm;
-
-        var labelAnchors = new List<GdsPoint>();
         var candidates = new List<Candidate>();
         double geometryToleranceSquared =
             options.LabelGeometryTouchToleranceUm * options.LabelGeometryTouchToleranceUm;
@@ -58,7 +57,6 @@ internal static class SequentialReferenceDetector
 
             CellEdge edge = NearestEdge(text.Position, cellBBox);
             var geometry = ProbeAnchorGeometry(text.Position, flattened.Polygons, options);
-            labelAnchors.Add(text.Position);
             candidates.Add(new Candidate(edge, new DetectedPin
             {
                 Name = text.Text,
@@ -74,67 +72,10 @@ internal static class SequentialReferenceDetector
             }));
         }
 
-        var waveguidePolygons = flattened.Polygons
-            .Where(p => ContainsLayer(options.WaveguideLayers, p.Layer, p.DataType))
-            .ToList();
-        int? waveguideLayer = waveguidePolygons.Count > 0
-            && waveguidePolygons.All(p => p.Layer == waveguidePolygons[0].Layer)
-                ? waveguidePolygons[0].Layer
-                : null;
-
-        var touches = new SortedList<CellEdge, List<(double Start, double End)>>();
-        foreach (var polygon in waveguidePolygons)
-        {
-            foreach (var (p1, p2) in Segments(polygon))
-            {
-                CellEdge? edge = TouchingEdge(p1, p2, cellBBox, tolerance);
-                if (edge is null)
-                    continue;
-
-                (double start, double end) = edge is CellEdge.Left or CellEdge.Right
-                    ? (Math.Min(p1.Y, p2.Y), Math.Max(p1.Y, p2.Y))
-                    : (Math.Min(p1.X, p2.X), Math.Max(p1.X, p2.X));
-                if (!touches.TryGetValue(edge.Value, out var list))
-                    touches.Add(edge.Value, list = new List<(double, double)>());
-                list.Add((start, end));
-            }
-        }
-
-        foreach (var (edge, intervals) in touches)
-        {
-            foreach (var (start, end) in MergeIntervals(intervals, tolerance))
-            {
-                double width = end - start;
-                if (width < options.MinPinWidthUm || width > options.MaxPinWidthUm)
-                    continue;
-
-                GdsPoint midpoint = MidpointOnEdge(edge, (start + end) / 2.0, cellBBox);
-                if (IsCoveredByLabel(midpoint, labelAnchors, tolerance))
-                    continue;
-
-                candidates.Add(new Candidate(edge, new DetectedPin
-                {
-                    Name = string.Empty,
-                    XUm = ToAppX(midpoint.X, cellBBox),
-                    YUm = ToAppY(midpoint.Y, cellBBox),
-                    AngleDegrees = OutwardAngleDegrees(edge),
-                    WidthUm = width,
-                    Layer = waveguideLayer,
-                    Source = DetectedPinSource.EdgeHeuristic,
-                }));
-            }
-        }
-
-        int heuristicCount = 0;
-        foreach (var candidate in candidates
+        result.AddRange(candidates
             .OrderBy(c => (int)c.Edge)
-            .ThenBy(c => c.Edge is CellEdge.Left or CellEdge.Right ? c.Pin.YUm : c.Pin.XUm))
-        {
-            var pin = candidate.Pin;
-            if (pin.Source == DetectedPinSource.EdgeHeuristic)
-                pin = pin with { Name = $"heur_{++heuristicCount}" };
-            result.Add(pin);
-        }
+            .ThenBy(c => c.Edge is CellEdge.Left or CellEdge.Right ? c.Pin.YUm : c.Pin.XUm)
+            .Select(c => c.Pin));
 
         return result;
     }
@@ -286,19 +227,6 @@ internal static class SequentialReferenceDetector
         return (cx * cx) + (cy * cy);
     }
 
-    private static CellEdge? TouchingEdge(GdsPoint p1, GdsPoint p2, GdsBoundingBox bbox, double tolerance)
-    {
-        if (Math.Abs(p1.X - bbox.MinX) <= tolerance && Math.Abs(p2.X - bbox.MinX) <= tolerance)
-            return CellEdge.Left;
-        if (Math.Abs(p1.Y - bbox.MaxY) <= tolerance && Math.Abs(p2.Y - bbox.MaxY) <= tolerance)
-            return CellEdge.Top;
-        if (Math.Abs(p1.X - bbox.MaxX) <= tolerance && Math.Abs(p2.X - bbox.MaxX) <= tolerance)
-            return CellEdge.Right;
-        if (Math.Abs(p1.Y - bbox.MinY) <= tolerance && Math.Abs(p2.Y - bbox.MinY) <= tolerance)
-            return CellEdge.Bottom;
-        return null;
-    }
-
     private static IEnumerable<(GdsPoint P1, GdsPoint P2)> Segments(GdsPolygon polygon)
     {
         var points = polygon.Points;
@@ -307,42 +235,6 @@ internal static class SequentialReferenceDetector
 
         if (points.Count > 2 && !points[0].Equals(points[^1]))
             yield return (points[^1], points[0]);
-    }
-
-    private static List<(double Start, double End)> MergeIntervals(
-        List<(double Start, double End)> intervals, double tolerance)
-    {
-        intervals.Sort(static (a, b) => a.Start.CompareTo(b.Start));
-        var merged = new List<(double Start, double End)>();
-        foreach (var (start, end) in intervals)
-        {
-            if (merged.Count > 0 && start <= merged[^1].End + tolerance)
-                merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, end));
-            else
-                merged.Add((start, end));
-        }
-        return merged;
-    }
-
-    private static GdsPoint MidpointOnEdge(CellEdge edge, double along, GdsBoundingBox bbox) => edge switch
-    {
-        CellEdge.Left => new GdsPoint(bbox.MinX, along),
-        CellEdge.Right => new GdsPoint(bbox.MaxX, along),
-        CellEdge.Top => new GdsPoint(along, bbox.MaxY),
-        CellEdge.Bottom => new GdsPoint(along, bbox.MinY),
-        _ => throw new ArgumentOutOfRangeException(nameof(edge), edge, "Unknown cell edge."),
-    };
-
-    private static bool IsCoveredByLabel(GdsPoint midpoint, List<GdsPoint> labelAnchors, double tolerance)
-    {
-        foreach (var anchor in labelAnchors)
-        {
-            double dx = anchor.X - midpoint.X;
-            double dy = anchor.Y - midpoint.Y;
-            if (dx * dx + dy * dy <= tolerance * tolerance)
-                return true;
-        }
-        return false;
     }
 
     private static bool ContainsLayer(

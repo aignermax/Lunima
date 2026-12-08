@@ -51,6 +51,8 @@
     <ProjectReference Include="..\CAP-DataAccess\CAP-DataAccess.csproj" />
     <ProjectReference Include="..\CAP_Contracts\CAP_Contracts.csproj" />
     <ProjectReference Include="..\CAP.Avalonia\CAP.Avalonia.csproj" />
+    <!-- The stdio MCP journey launches this host and requires the same application build as the tests. -->
+    <ProjectReference Include="..\CAP.Desktop\CAP.Desktop.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
