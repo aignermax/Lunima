@@ -1,3 +1,4 @@
+using CAP_Core.LightCalculation.Photodetection;
 using CAP_DataAccess.Persistence.PIR;
 
 namespace CAP_DataAccess.Persistence.NativeDesign;
@@ -59,6 +60,9 @@ public class ChildComponentData
     /// for the default — 1 mW (0 dBm).
     /// </summary>
     public double? LaserOutputPowerMw { get; set; }
+
+    /// <summary>Saved receiver assumptions; absent in legacy files, which use the library template.</summary>
+    public PhotodetectorDescription? Photodetector { get; set; }
 
     public bool? IsLocked { get; set; }
     public string? HumanReadableName { get; set; }

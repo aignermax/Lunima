@@ -74,6 +74,9 @@ public sealed class NativeGroupLoader
                 // Restore slider values (all sliders; legacy single value as fallback)
                 NativeComponentStateMapper.RestoreSliderValues(child, childData.SliderValues, childData.SliderValue);
 
+                if (childData.Photodetector != null)
+                    child.Photodetector = childData.Photodetector;
+
                 if (childData.IsLocked == true)
                     child.IsLocked = true;
                 if (childData.LaserOutputPowerMw.HasValue)

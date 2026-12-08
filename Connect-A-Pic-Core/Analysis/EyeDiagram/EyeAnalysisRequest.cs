@@ -59,7 +59,10 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
         var plotTrace = ReceiverNoiseTrace.Apply(selection.Trace, noise);
         var timeBins = Math.Min(EyeDiagramBuilder.DefaultTimeBins, plan.SamplesPerBit);
         var histogram = EyeDiagramBuilder.Build(plotTrace, time.SampleRateHz, plan.BitPeriodSeconds, timeBins);
-        var threshold = histogram.MinAmplitude + ThresholdRelative * (histogram.MaxAmplitude - histogram.MinAmplitude);
+        // Classify the noiseless signal; plot noise can exceed both signal levels.
+        var minimum = selection.Trace.Min();
+        var maximum = selection.Trace.Max();
+        var threshold = minimum + ThresholdRelative * (maximum - minimum);
         var metrics = BerEstimator.Estimate(selection.Trace, time.SampleRateHz, plan.BitPeriodSeconds, threshold, noise, timeBins);
         cancellationToken.ThrowIfCancellationRequested();
         return new(histogram, metrics, null, selection.Warning, warnings.ToImmutable());

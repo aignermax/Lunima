@@ -54,6 +54,36 @@ public class NoiseBudgetToolTests
         request.Solve().Metrics.ShouldBe(low.Metrics);
     }
 
+    [Theory]
+    [InlineData(0.25)]
+    [InlineData(0.5)]
+    [InlineData(0.75)]
+    public void WeakEyeMatchesAnalyticReceiverBudget(double thresholdRelative)
+    {
+        var fixture = new AbsolutePowerCircuit();
+        var source = fixture.AddSource(0.001);
+        var sink = fixture.AddPassive(1);
+        fixture.Connect(source, 1, sink, 0);
+        var (circuit, excitation) = TransientCircuitFactory.Capture(fixture.Canvas);
+        var detector = new PhotodetectorDescription(1, 0, -20, 25e9, 1e-12, 1550, "custom", "analytic");
+        var request = new EyeAnalysisRequest(circuit, excitation, 25e9, PrbsOrder.Prbs7,
+            thresholdRelative, ImmutableHashSet.Create(sink.PhysicalPins[0].LogicalPin.IDInFlow),
+            false, new("no signal", "below floor", "multiple")) { Detector = detector };
+
+        var outcome = request.Solve();
+
+        const double power = 1e-6;
+        const double bandwidth = 18.75e9;
+        double thermalVariance = 4 * 1.380649e-23 * 300 * bandwidth / 50;
+        double shotVariance = 2 * 1.602176634e-19 * power * bandwidth;
+        double rinVariance = Math.Pow(10, excitation.RinDbPerHz / 10) * power * power * bandwidth;
+        double expectedQ = power / (Math.Sqrt(thermalVariance) +
+            Math.Sqrt(thermalVariance + shotVariance + rinVariance));
+        outcome.Error.ShouldBeNull();
+        outcome.Metrics!.QFactor.ShouldBe(expectedQ, expectedQ * 1e-6);
+        outcome.Metrics.BerEstimate.ShouldBe(0.5 * BerEstimator.Erfc(expectedQ / Math.Sqrt(2)), 1e-8);
+    }
+
     [Fact]
     public async Task McpReportsAbsoluteNoiseAndEachDetector()
     {

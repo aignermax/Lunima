@@ -51,6 +51,7 @@ public sealed class NativeComponentMapper
                 ? c.LaserConfig.LineShape.ToString() : null,
             LaserLinewidthFwhmNm = c.LaserConfig?.LinewidthFwhmNm,
             LaserRinDbPerHz = c.LaserConfig?.RinDbPerHz,
+            Photodetector = c.Component.Photodetector,
             IsLocked = c.Component.IsLocked ? true : null,
             IsInsertedCrossing = c.Component.IsInsertedCrossing ? true : null,
             HumanReadableName = c.Component.HumanReadableName
@@ -72,6 +73,9 @@ public sealed class NativeComponentMapper
             return null;
 
         var component = ComponentTemplates.CreateFromTemplate(template, compData.X, compData.Y);
+
+        if (compData.Photodetector != null)
+            component.Photodetector = compData.Photodetector;
 
         // Restore identifier to preserve references
         component.Identifier = compData.Identifier;
