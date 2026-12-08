@@ -1,8 +1,10 @@
 using System.IO;
 using System.Text.Json;
+using CAP.Avalonia.Commands.Dies;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.AgentBridge.Headless;
 using CAP.Avalonia.ViewModels.Canvas;
+using CAP_Core.ExternalPorts.LaserSpectrum;
 using CAP_Core.LightCalculation.Photodetection;
 using CAP_DataAccess.Components.ComponentDraftMapper.DTOs;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +16,47 @@ namespace UnitTests.AgentBridge.Headless;
 
 public class PowerBudgetToolTests
 {
+    [AvaloniaFact]
+    public async Task ActiveDieSourceUsesConfiguredPowerWavelengthAndRejectsSpectralLinewidth()
+    {
+        await using var session = HeadlessAgentSession.Create(TextWriter.Null);
+        var directory = new ExampleDesignsService(new FileExampleCatalog()).FindExamplesDirectory()!;
+        await session.OpenDesignAsync(Path.Combine(directory, "Mach-Zehnder Interferometer.lun"));
+        var canvas = session.Services.GetRequiredService<DesignCanvasViewModel>();
+        var source = canvas.Components.Single(vm => vm.IsLightSource).Component;
+        new CreateDieCommand(canvas, new DieSpec("Empty die", null, 1000, 1000),
+            new DieSpec("MZI die", null, 10000, 10000)).Execute();
+        canvas.Surface.IsActive.ShouldBeTrue();
+        canvas.Components.ShouldNotContain(vm => ReferenceEquals(vm.Component, source));
+        var config = canvas.Surface.ViewModelFor(source).LaserConfig!;
+        config.WavelengthNm = 1310;
+        config.InputPower = 1;
+        config.OutputPowerMw = 1;
+        var baseline = await session.Catalog.InvokeAsync("power_budget", JsonDocument.Parse("{}").RootElement);
+        baseline.IsError.ShouldBeFalse(baseline.Content[0].Text);
+        var baselinePaths = JsonDocument.Parse(baseline.Content[0].Text!).RootElement.GetProperty("paths").EnumerateArray().ToArray();
+
+        config.InputPower = 0.1;
+        var result = await session.Catalog.InvokeAsync("power_budget", JsonDocument.Parse("{}").RootElement);
+        result.IsError.ShouldBeFalse(result.Content[0].Text);
+        var paths = JsonDocument.Parse(result.Content[0].Text!).RootElement.GetProperty("paths").EnumerateArray().ToArray();
+        paths.ShouldNotBeEmpty();
+        paths.Length.ShouldBe(baselinePaths.Length);
+        for (var index = 0; index < paths.Length; index++)
+        {
+            paths[index].GetProperty("wavelength_nm").GetInt32().ShouldBe(1310);
+            paths[index].GetProperty("launch_power_dbm").GetDouble().ShouldBe(-10, 1e-10);
+            paths[index].GetProperty("margin_db").GetDouble()
+                .ShouldBe(baselinePaths[index].GetProperty("margin_db").GetDouble() - 10, 1e-10);
+        }
+
+        config.LineShape = LaserLineShape.Gaussian;
+        config.LinewidthFwhmNm = 2;
+        var spectral = await session.Catalog.InvokeAsync("power_budget", JsonDocument.Parse("{}").RootElement);
+        spectral.IsError.ShouldBeTrue();
+        spectral.Content[0].Text!.ShouldContain("requires monochromatic sources");
+    }
+
     [AvaloniaFact]
     public async Task RegisteredToolReportsLoadedTwoChipletsLinkWithoutInventingADetector()
     {
