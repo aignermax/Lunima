@@ -56,7 +56,7 @@ internal sealed class LunimaSandbox : IAsyncDisposable
             try
             {
                 if (OperatingSystem.IsWindows())
-                    ClearReadOnlyAttributes();
+                    ClearReadOnlyAttributes(new DirectoryInfo(Root));
                 Directory.Delete(Root, recursive: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
@@ -68,21 +68,15 @@ internal sealed class LunimaSandbox : IAsyncDisposable
         }
     }
 
-    private void ClearReadOnlyAttributes()
+    private static void ClearReadOnlyAttributes(FileSystemInfo entry)
     {
-        // Windows shell folders can be read-only; retries cannot remove that attribute.
-        // Do not follow links outside the disposable profile.
-        var options = new EnumerationOptions
-        {
-            RecurseSubdirectories = true,
-            AttributesToSkip = FileAttributes.ReparsePoint,
-            IgnoreInaccessible = false,
-        };
-        foreach (var path in Directory.EnumerateFileSystemEntries(Root, "*", options).Prepend(Root))
-        {
-            var attributes = File.GetAttributes(path);
-            if ((attributes & FileAttributes.ReadOnly) != 0)
-                File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
-        }
+        if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+            return;
+        // Windows marks shell profile folders read-only; retries cannot make those deletable.
+        if ((entry.Attributes & FileAttributes.ReadOnly) != 0)
+            entry.Attributes &= ~FileAttributes.ReadOnly;
+        if (entry is DirectoryInfo directory)
+            foreach (var child in directory.EnumerateFileSystemInfos())
+                ClearReadOnlyAttributes(child);
     }
 }
