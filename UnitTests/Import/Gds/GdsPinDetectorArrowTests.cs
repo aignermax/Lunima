@@ -24,8 +24,6 @@ public class GdsPinDetectorArrowTests
         arrowPin.XUm.ShouldBe(0, Tolerance);
         arrowPin.YUm.ShouldBe(2, Tolerance);
         arrowPin.AngleDegrees.ShouldBe(180, Tolerance); // left edge → west
-        // an explicit marker switches the edge-heuristic fallback off for the
-        // whole cell: the bare right end gets no guessed pin.
         pins.Count.ShouldBe(1);
     }
 

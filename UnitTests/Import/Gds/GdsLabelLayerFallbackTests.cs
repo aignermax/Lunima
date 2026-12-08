@@ -120,9 +120,6 @@ public class GdsLabelLayerFallbackTests
         var result = await GdsHierarchyImporter.ImportAsync(library, "TOP", new GdsHierarchyImportOptions());
 
         var draft = result.ImportedCellDrafts.ShouldHaveSingleItem();
-        // With a configured label pin present the fallback never runs, so the
-        // (235,0) "out" label stays invisible — and a labelled cell gets no
-        // guessed pin at the right-edge waveguide touch either.
         draft.Pins.ShouldHaveSingleItem().Name.ShouldBe("in");
         draft.Pins[0].Source.ShouldBe(DetectedPinSource.Label);
         draft.Pins.ShouldNotContain(p => p.Name == "out",

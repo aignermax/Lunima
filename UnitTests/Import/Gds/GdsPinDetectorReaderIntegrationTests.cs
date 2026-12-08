@@ -62,8 +62,6 @@ public class GdsPinDetectorReaderIntegrationTests
 
         var pins = GdsPinDetector.Detect(flattened, bbox);
 
-        // The label makes the cell's pin set authoritative: the unlabelled
-        // right end face gets no guessed pin.
         var pin = pins.ShouldHaveSingleItem();
         pin.Name.ShouldBe("o1");
         pin.Source.ShouldBe(DetectedPinSource.Label);

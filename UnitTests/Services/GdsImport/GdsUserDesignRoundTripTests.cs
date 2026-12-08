@@ -247,10 +247,6 @@ public class GdsUserDesignRoundTripTests : IDisposable
         mmiTemplate.PinDefinitions.Select(p => p.Name).ShouldBe(new[] { "a0", "a1", "b0", "b1" });
         mmiTemplate.OutlinePolygons.ShouldNotBeNull().ShouldNotBeEmpty();
 
-        // Real foundry cells (the stub's (1,10) pin labels re-emitted, #811) and
-        // bare-nazca stub boxes expose the same pins: the app template names at
-        // the labelled anchors. A labelled cell gets no edge-heuristic pins, so
-        // the stub box's waveguide-layer walls on the cell bbox add none.
         var expectedEbeamPins = new Dictionary<string, string[]>
         {
             ["ebeam_adiabatic_te1550"] = new[] { "port 1", "port 2", "port 4", "port 3" },

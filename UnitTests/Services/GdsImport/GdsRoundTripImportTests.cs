@@ -231,15 +231,6 @@ public class GdsRoundTripImportTests : IDisposable
         outcome.RegisteredComponents.ShouldContain(r => r.CellDraftName == "mmi1x2_sh");
         outcome.RegisteredComponents.ShouldContain(r => r.CellDraftName.StartsWith("io_", StringComparison.Ordinal));
         outcome.Instances.Count.ShouldBe(3);
-        // The routed waveguide connections are flattened into top-cell geometry by
-        // nazca, so no abutment connections reconstruct — but the top cell's own
-        // waveguide-layer polygons come back as frozen, non-re-routable paths.
-        // The routed waveguide connections are flattened into top-cell polygon
-        // chains by nazca. Each chain spans exactly two marked pins (gcIn's
-        // arrow-marker pin → mmi.a0, mmi.b1 → gcOut's arrow-marker pin) and
-        // restores as a real, re-routable connection (route-derived). The GC
-        // cell's arrow marker makes its pin set authoritative, so no geometric
-        // edge guess competes at either joint.
         outcome.Connections.Count.ShouldBe(2);
         outcome.Connections.ShouldAllBe(c => c.IsRouteDerived && !c.IsElectrical);
         // Endpoint order follows pin enumeration; heur_N names cover marker pins too.

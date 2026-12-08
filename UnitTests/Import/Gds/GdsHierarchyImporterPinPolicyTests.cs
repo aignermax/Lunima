@@ -10,12 +10,6 @@ public class GdsHierarchyImporterPinPolicyTests
     [Fact]
     public async Task Explode_DuplicateAndHeuristicCollidingPinNames_DedupedWithWarnings()
     {
-        // Two labels with the same text (legal GDS) plus a label literally
-        // named "heur_1" colliding with the unlabelled port-shape pin's
-        // generated name: names are made unique BEFORE connection
-        // reconstruction, so pin-by-name resolution can never mis-wire. Pin
-        // order: left edge by app Y (port shape y=1.25, labels y=3.5 and
-        // y=4.5 in the 6 µm tall cell), then the right-edge label.
         var library = await ReadLibraryAsync(GdsTestWriter.Create()
             .StandardPrologue()
             .BeginCell("TOP")

@@ -7,6 +7,29 @@ namespace UnitTests.Import.Gds;
 /// <summary>Configured port shapes provide positions, widths, kinds, and duplicate suppression.</summary>
 public class GdsPinDetectorPortShapeTests
 {
+    /// <summary>Interior markers remain authoritative even when their direction cannot be extracted.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InteriorPortShape_WithLargerEnvelope_PreventsGuessedPorts(bool separateMarkerLayer)
+    {
+        var cell = Cell(
+            Poly(1, 0, (1, 1.75), (9, 1.75), (9, 2.25), (1, 2.25), (1, 1.75)),
+            Poly(68, 0, (0, 0), (10, 0), (10, 4), (0, 4), (0, 0)));
+        var options = new GdsPinDetectionOptions
+        {
+            PortMarkerLayers = separateMarkerLayer ? [(42, 0)] : null,
+        };
+        var unmarked = GdsPinDetector.Detect(cell, Box10x4, options);
+        unmarked.Count.ShouldBe(2);
+        unmarked.ShouldAllBe(pin => pin.Source == DetectedPinSource.EdgeHeuristic);
+        cell.Polygons.Add(separateMarkerLayer
+            ? Poly(42, 0, (1, 1.5), (1.5, 1.5), (1.5, 2.5), (1, 2.5), (1, 1.5))
+            : Poly(1, 10, (1, 1.5), (1.5, 1.5), (1.5, 2.5), (1, 2.5), (1, 1.5)));
+
+        GdsPinDetector.Detect(cell, Box10x4, options).ShouldBeEmpty();
+    }
+
     [Fact]
     public void PortShape_Pin_CarriesThePortShapesLayer()
     {
@@ -22,8 +45,6 @@ public class GdsPinDetectorPortShapeTests
     [Fact]
     public void PortShape_OnConfiguredLayer_NoLabel_BecomesHeurPinWithWidthAndDirection()
     {
-        // 1 µm wide port-marker polygon on the default port layer (1,10) touches
-        // the left edge; without a label it becomes a named PortShape pin.
         var cell = Cell(Poly(1, 10, (0, 1.5), (0.5, 1.5), (0.5, 2.5), (0, 2.5), (0, 1.5)));
 
         var pins = GdsPinDetector.Detect(cell, Box10x4);
@@ -100,9 +121,6 @@ public class GdsPinDetectorPortShapeTests
     [Fact]
     public void PortShape_OffCenter_YFlipConvertsGdsYToAppY()
     {
-        // Off-center marker: GDS midpoint y = 1 in a 0..4 box must land at
-        // app y = MaxY − gdsY = 3, pinning the Y-flip (a vertically centered
-        // fixture would pass even with the flip missing).
         var cell = Cell(Poly(1, 10, (0, 0.5), (0.5, 0.5), (0.5, 1.5), (0, 1.5), (0, 0.5)));
 
         var pins = GdsPinDetector.Detect(cell, Box10x4);
@@ -118,9 +136,6 @@ public class GdsPinDetectorPortShapeTests
     [Fact]
     public void PortShape_SwitchesOffEdgeHeuristicForTheWholeCell()
     {
-        // A port marker on the left end plus a waveguide stub ending at the right
-        // edge: the explicit marker makes the cell's pin set authoritative, so
-        // the unmarked right end gets no guessed pin.
         var cell = Cell(
             Poly(1, 0, (7, 1.75), (10, 1.75), (10, 2.25), (7, 2.25), (7, 1.75)),
             Poly(1, 10, (0, 1.5), (0.5, 1.5), (0.5, 2.5), (0, 2.5), (0, 1.5)));

@@ -115,8 +115,6 @@ public class GdsPinDetectorSpatialEquivalenceTests
             }
         }
 
-        // Bounding-box edge touches: in a labelled cell they never become
-        // guessed pins; the label on one of them takes the face normal.
         elements.Add(Rect(1, 0, 0, 100, 3, 101));
         elements.Add(Rect(1, 0, 297, 50, 300, 51));
         AddLabel("cov", 0, 100.5);
