@@ -131,6 +131,20 @@ public class MessageBoxService : IMessageBoxService
             || desktop.MainWindow == null)
             return -1;
 
+        var result = -1;
+        var dialog = BuildChoiceDialog(message, title, buttonLabels, index => result = index);
+        await dialog.ShowDialog(desktop.MainWindow);
+        return result;
+    }
+
+    /// <summary>
+    /// Builds the choice dialog <see cref="ShowChoicePromptAsync"/> shows; a click reports the
+    /// button index to <paramref name="onChoice"/> and closes the window. Separate so headless
+    /// screenshot tests render the real dialog.
+    /// </summary>
+    internal static Window BuildChoiceDialog(string message, string title, IReadOnlyList<string> buttonLabels,
+        Action<int> onChoice)
+    {
         var dialog = new Window
         {
             Title = title,
@@ -158,7 +172,6 @@ public class MessageBoxService : IMessageBoxService
             Spacing = 10
         };
 
-        var result = -1;
         for (var i = 0; i < buttonLabels.Count; i++)
         {
             var index = i;
@@ -172,13 +185,12 @@ public class MessageBoxService : IMessageBoxService
                 Background = new SolidColorBrush(Color.Parse(i == 0 ? "#0d6efd" : "#3d3d3d")),
                 Foreground = Brushes.White
             };
-            button.Click += (_, _) => { result = index; dialog.Close(); };
+            button.Click += (_, _) => { onChoice(index); dialog.Close(); };
             buttonPanel.Children.Add(button);
         }
 
         stackPanel.Children.Add(buttonPanel);
         dialog.Content = stackPanel;
-        await dialog.ShowDialog(desktop.MainWindow);
-        return result;
+        return dialog;
     }
 }

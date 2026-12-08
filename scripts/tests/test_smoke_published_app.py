@@ -10,6 +10,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "smoke_published_app.py"
@@ -35,6 +36,9 @@ args = sys.argv[1:]
 if args == ["agent", "tools"]:
     print(json.dumps([{{"name": "get_design_summary"}}, {{"name": "simulate"}}], indent=2))
     sys.exit(0)
+if args[2] == "check_foundry_drc":
+    print(json.dumps({{"is_error": True, "result": "KLayout wrote no report (exit 2): Unknown option: -r"}}))
+    sys.exit(1)
 tool, design = args[2], Path(args[args.index("--design") + 1])
 if not design.is_file():
     sys.exit(1)
@@ -64,6 +68,8 @@ class SmokeTestCase(unittest.TestCase):
         (self.root / "scripts" / "openebl").mkdir(parents=True)
         for name in smoke.OPENEBL_SCRIPTS:
             (self.root / "scripts" / "openebl" / name).write_text("", encoding="utf-8")
+        for name in smoke.HELPER_SCRIPTS:
+            (self.root / "scripts" / name).write_text("", encoding="utf-8")
         self.binary = self.write_app()
 
     def write_app(self, leak=False, power=0.25, exit_code=0):
@@ -91,6 +97,7 @@ class BundleContentTests(SmokeTestCase):
         self.assertIn("all 2 designs", smoke.check_example_designs(app))
         smoke.bundled_files(smoke.ISA_SAMPLES_DIR, smoke.ISA_SAMPLES)(app)
         smoke.bundled_files(smoke.OPENEBL_DIR, smoke.OPENEBL_SCRIPTS)(app)
+        smoke.bundled_files(smoke.HELPER_SCRIPTS_DIR, smoke.HELPER_SCRIPTS)(app)
 
     def test_a_design_missing_from_the_manifest_is_named(self):
         (self.root / "examples" / smoke.SIMULATION_DESIGN).unlink()
@@ -114,6 +121,13 @@ class BundleContentTests(SmokeTestCase):
             with self.assertRaises(smoke.CheckFailed) as failure:
                 smoke.bundled_files(folder, names)(self.in_place())
             self.assertIn(missing, str(failure.exception))
+
+    def test_missing_helper_script_is_named(self):
+        (self.root / "scripts" / "mode_solve.py").unlink()
+        with self.assertRaises(smoke.CheckFailed) as failure:
+            smoke.bundled_files(smoke.HELPER_SCRIPTS_DIR, smoke.HELPER_SCRIPTS)(self.in_place())
+        self.assertIn("mode_solve.py", str(failure.exception))
+        self.assertNotIn("parse_pdk.py", str(failure.exception))
 
     def test_lookup_never_leaves_the_bundle(self):
         # A repository checkout around the publish folder must not stand in for the bundle.
@@ -158,6 +172,26 @@ class OutputValidationTests(unittest.TestCase):
 
 
 class ProcessTests(SmokeTestCase):
+    def test_child_probe_accepts_only_child_diagnostic_and_restores_environment(self):
+        app = self.in_place()
+        app.environment["KLAYOUT"] = "original"
+        response = {"is_error": True, "result": "KLayout wrote no report (exit 2): Unknown option: -r"}
+        with patch.object(app, "run_json", return_value=response) as run:
+            smoke.check_child_process(app)
+        self.assertEqual("original", app.environment["KLAYOUT"])
+        self.assertEqual("check_foundry_drc", run.call_args.args[2])
+        self.assertTrue(pathlib.Path(json.loads(run.call_args.args[3])["gds_path"]).is_file())
+
+    def test_child_probe_rejects_loader_failure_and_missing_tools(self):
+        for message in ("Unable to load shared library System.Native", "KLayout was not found",
+                        "DRC deck not found", "KLayout wrote no report (exit 2)"):
+            with self.subTest(message=message):
+                app = self.in_place()
+                app.environment.pop("KLAYOUT", None)
+                with patch.object(app, "run_json", return_value={"is_error": True, "result": message}):
+                    self.assertRaises(smoke.CheckFailed, smoke.check_child_process, app)
+                self.assertNotIn("KLAYOUT", app.environment)
+
     @POSIX_ONLY
     def test_complete_app_passes_from_a_sandboxed_copy(self):
         code, output = self.run_main()
@@ -170,7 +204,7 @@ class ProcessTests(SmokeTestCase):
         self.write_app(leak=True)
         code, output = self.run_main()
         self.assertEqual(1, code, output)
-        self.assertEqual(3, output.count("stdout is not a single JSON document"), output)
+        self.assertEqual(4, output.count("stdout is not a single JSON document"), output)
 
     @POSIX_ONLY
     def test_failed_exit_code_shows_stderr(self):

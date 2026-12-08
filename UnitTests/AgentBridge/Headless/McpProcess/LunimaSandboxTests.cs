@@ -3,37 +3,46 @@ using Xunit;
 
 namespace UnitTests.AgentBridge.Headless.McpProcess;
 
-/// <summary>Checks cleanup of per-user folders created by the native host.</summary>
+/// <summary>Checks cleanup of the private profile created for desktop process tests.</summary>
 public sealed class LunimaSandboxTests
 {
-    /// <summary>Sandbox cleanup removes nested files and folders on every platform.</summary>
+    /// <summary>Ordinary cleanup is portable and safe to repeat.</summary>
     [Fact]
-    public async Task DisposeAsync_RemovesSandboxContents()
+    public async Task DisposeAsync_RemovesSandboxAndCanBeRepeated()
     {
         var sandbox = LunimaSandbox.Create();
-        var folder = Directory.CreateDirectory(sandbox.PathFor("nested-folder"));
-        await File.WriteAllTextAsync(Path.Combine(folder.FullName, "settings.txt"), "sandbox");
+        await File.WriteAllTextAsync(sandbox.PathFor("design.lun"), "test design");
 
         await sandbox.DisposeAsync();
-
         Directory.Exists(sandbox.Root).ShouldBeFalse();
+        await sandbox.DisposeAsync();
     }
 
-    /// <summary>Windows known folders and their files can carry the read-only attribute.</summary>
+    /// <summary>Shell-created read-only directories and metadata must not prevent cleanup.</summary>
     [SkippableFact]
-    public async Task DisposeAsync_RemovesReadOnlySandboxContents()
+    public async Task DisposeAsync_RemovesReadOnlyWindowsProfileEntries()
     {
-        Skip.If(!OperatingSystem.IsWindows(), "Read-only known-folder attributes are Windows-specific.");
-
+        Skip.IfNot(OperatingSystem.IsWindows());
         var sandbox = LunimaSandbox.Create();
-        var folder = Directory.CreateDirectory(sandbox.PathFor("known-folder"));
-        var file = new FileInfo(Path.Combine(folder.FullName, "settings.txt"));
-        await File.WriteAllTextAsync(file.FullName, "sandbox");
-        file.Attributes |= FileAttributes.ReadOnly;
-        folder.Attributes |= FileAttributes.ReadOnly;
-
-        await sandbox.DisposeAsync();
-
-        Directory.Exists(sandbox.Root).ShouldBeFalse();
+        var programs = Path.Combine(sandbox.Environment["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs");
+        Directory.CreateDirectory(programs);
+        var file = Path.Combine(programs, "desktop.ini");
+        await File.WriteAllTextAsync(file, "profile metadata");
+        File.SetAttributes(file, File.GetAttributes(file) | FileAttributes.ReadOnly);
+        File.SetAttributes(programs, File.GetAttributes(programs) | FileAttributes.ReadOnly);
+        File.SetAttributes(sandbox.Root, File.GetAttributes(sandbox.Root) | FileAttributes.ReadOnly);
+        try
+        {
+            await sandbox.DisposeAsync();
+            Directory.Exists(sandbox.Root).ShouldBeFalse();
+            await sandbox.DisposeAsync();
+        }
+        finally
+        {
+            foreach (var path in new[] { file, programs, sandbox.Root })
+                if (Path.Exists(path))
+                    File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+            await sandbox.DisposeAsync();
+        }
     }
 }
