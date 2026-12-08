@@ -22,7 +22,9 @@ SPEC.loader.exec_module(runner)
 class TestRunnerTests(unittest.TestCase):
     def test_qa_uses_the_constrained_shared_runner(self):
         config = tomllib.loads((RUNNER.parents[1] / ".agent.toml").read_text(encoding="utf-8"))
-        self.assertEqual("python scripts/run_tests.py", config["test_cmd"])
+        self.assertEqual("python scripts/run_tests.py --lock-timeout 1800", config["test_cmd"])
+        # Waiting for the shared host must leave the full execution budget intact.
+        self.assertGreater(config["command_timeout_sec"], 1800 + 900)
 
     def test_concurrent_run_is_rejected_before_launch_and_lock_is_released(self):
         with tempfile.TemporaryDirectory() as directory, \

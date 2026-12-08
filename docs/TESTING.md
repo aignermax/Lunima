@@ -37,7 +37,13 @@ Use `--timeout <seconds>` to change the overall timeout for a selected run.
 If another worktree holds the lock, the helper waits up to 600 seconds before
 reporting a lock timeout. Use `--lock-timeout <seconds>` to change that wait;
 the test execution timeout starts after the lock is acquired. The default
-combined budget is 1500 seconds, within agent QA's 1800-second command timeout.
+combined budget for interactive runs is 1500 seconds.
+
+Agent QA allows 1800 seconds for lock acquisition through `.agent.toml`, so a
+regular 900-second run in another worktree can finish before QA starts. Its outer
+command timeout is 3000 seconds, covering the 1800-second wait plus 900-second
+execution budget and cleanup. The interactive helper default remains 600 seconds;
+lock exhaustion still reports an incomplete run, never a passing test result.
 
 Agent QA uses the same helper through `.agent.toml`. Keep that entry point so QA
 shares the worktree lock and CPU settings. Check this wiring with
