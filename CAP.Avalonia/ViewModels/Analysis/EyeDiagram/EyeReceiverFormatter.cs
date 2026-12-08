@@ -1,5 +1,6 @@
 using System.Globalization;
 using CAP_Core.Analysis.EyeDiagram;
+using CAP.Avalonia.Services.Localization;
 
 namespace CAP.Avalonia.ViewModels.Analysis.EyeDiagram;
 
@@ -9,17 +10,20 @@ internal static class EyeReceiverFormatter
     internal static string Format(EyeReceiverAssumptions? receiver, IReadOnlyDictionary<Guid, string> names)
     {
         if (receiver == null) return "";
+        var loc = LocalizationService.Instance;
+        var culture = CultureInfo.GetCultureInfo(loc.ActiveLanguageCode);
+        string Text(string key, params object[] args) =>
+            string.Format(culture, loc.Translate("Analysis.Eye.Receiver." + key), args);
         var noise = receiver.Noise;
         var detector = noise.Detector!;
         var name = names.GetValueOrDefault(receiver.PinId) ?? receiver.PinId.ToString();
         var rin = double.IsFinite(noise.RinDbPerHz)
-            ? noise.RinDbPerHz.ToString("F2", CultureInfo.InvariantCulture) + " dB/Hz" : "none";
+            ? noise.RinDbPerHz.ToString("F2", culture) + " dB/Hz" : Text("None");
         return string.Join(Environment.NewLine,
-            $"Receiver: {name} | {detector.Provenance}: {detector.Source}",
-            FormattableString.Invariant($"Received power: mean {receiver.MeanPowerWatts:E3} W | peak {receiver.PeakPowerWatts:E3} W"),
-            FormattableString.Invariant($"Responsivity {detector.ResponsivityAmpsPerWatt:G4} A/W | dark current {detector.DarkCurrentNa:G4} nA"),
-            FormattableString.Invariant($"Bandwidth {noise.BandwidthHz / 1e9:G4} GHz (0.75 x bit rate) | {noise.TemperatureKelvin:G4} K | {noise.LoadResistanceOhm:G4} ohm"),
-            $"Effective receiver RIN: {rin} | independent lasers; waveform-weighted",
-            "Gaussian direct-detection estimate; captured receiver assumptions.");
+            Text("Receiver", name, Text("Provenance." + detector.Provenance), detector.Source),
+            Text("Power", receiver.MeanPowerWatts, receiver.PeakPowerWatts),
+            Text("Detector", detector.ResponsivityAmpsPerWatt, detector.DarkCurrentNa),
+            Text("Bandwidth", noise.BandwidthHz / 1e9, noise.TemperatureKelvin, noise.LoadResistanceOhm),
+            Text("Rin", rin), Text("Estimate"));
     }
 }

@@ -29,3 +29,26 @@ frame is retained here; do not overwrite it with a current-head render. Screensh
 prove presentation, while `ReceiverRinCaptureTests` prove noise invariance and
 connected-source behavior and `NoiseBudgetJourneyTests` proves the registered-tool
 save/reopen seam. Independent human customer acceptance remains outstanding.
+
+## Localized presentation
+
+The refreshed current-state renders use a 280 px plot height so the full received-power
+axis title, including W, fits above the tick labels in the existing analysis dock.
+New receiver copy is localized in English, German, Spanish, Japanese and Simplified
+Chinese through `LocalizationService`; detector source citations and machine JSON remain
+unchanged. Display numbers follow the selected UI language.
+
+The step-ordered [manifest](../../../artifacts/ui-screenshots/issue-1642/manifest.json)
+contains six current-state frames: English and German at 1040 × 720, followed by both
+languages in a constrained 760 × 640 dock. All show the complete receiver assumptions.
+The original `01-before.png` remains historical evidence only. Customer automation
+is disabled; these renders prove presentation, not customer acceptance or physics.
+
+Local verification (Windows, 2026-12-08): `dotnet build UnitTests/UnitTests.csproj`
+passed; `py scripts/run_tests.py` passed 11,140 tests with 12 skips and no failures
+(log: `TestResults/local/tests-20261208-210721-66728.log`). Slow/Heavy were excluded
+by the standard filter. Physics and MCP tests are retained unchanged. Native Linux
+and macOS execution is covered by CI rather than claimed as a local run.
+`py scripts/run_tests.py --filter` for receiver screenshots, receiver localization, plot chrome and localization completeness passed all 20 tests (log: `TestResults/local/tests-20261208-211814-41348.log`); all six final PNGs were visually inspected.
+
+Final screenshot-only refresh: `TestResults/local/tests-20261208-212120-51380.log`.

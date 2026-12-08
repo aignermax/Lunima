@@ -24,7 +24,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 - [ ] **auto** A disconnected noisy laser cannot alter the receiver's eye/Q or Monte Carlo eye height; connected-source RIN affects both (`ReceiverRinCaptureTests`).
 - [ ] **auto** Registered MCP tools open, configure, simulate, report noise, save and reopen a bundled design with identical complete receiver reports (`NoiseBudgetJourneyTests`).
-- [ ] **manual** The existing Eye / BER analysis tab shows received power in W, receiver provenance, responsivity, dark current, bandwidth and effective RIN beside Q/BER (`ReceiverNoiseScreenshotTests`; `docs/pr-media/issue-1642/`).
+- [ ] **manual** The existing Eye / BER analysis tab shows received power in W, receiver provenance, responsivity, dark current, bandwidth and effective RIN beside Q/BER, with the full W axis title readable in English and German at 1040 × 720 and 760 × 640 (`EyeReceiverLocalizationTests`, `ReceiverNoiseScreenshotTests`; `docs/pr-media/issue-1642/`).
 
 ## 1. Application startup & project lifecycle
 

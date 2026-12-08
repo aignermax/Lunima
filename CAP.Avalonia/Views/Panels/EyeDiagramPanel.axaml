@@ -96,7 +96,7 @@
         <!-- Eye heat map. Plain wheel scrolls the analysis dock; Ctrl(/Cmd)+wheel zooms
              (#693, see ScrollFriendlyPlotController assigned in code-behind). -->
         <Border Classes="card fade-in" Classes.shown="{Binding BottomPanel.Analysis.Eye.HasResult}" Padding="0" ClipToBounds="True"
-                Height="200" Margin="0,4,0,0"
+                Height="280" Margin="0,4,0,0"
                 IsVisible="{Binding BottomPanel.Analysis.Eye.HasResult}"
                 ToolTip.Tip="{loc:Localize Analysis.Chart.ZoomHint}">
             <oxy:PlotView x:Name="EyePlot"

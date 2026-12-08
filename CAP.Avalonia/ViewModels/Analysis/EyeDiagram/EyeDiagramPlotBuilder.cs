@@ -72,7 +72,7 @@ internal static class EyeDiagramPlotBuilder
             PlotAreaBorderColor = PlotAxisline,
         };
         model.Axes.Add(CreateAxis(AxisPosition.Bottom, "Time in bit period (ps)"));
-        model.Axes.Add(CreateAxis(AxisPosition.Left, "Received power (W)"));
+        model.Axes.Add(CreateAxis(AxisPosition.Left, LocalizationService.Instance.Translate("Analysis.Eye.Receiver.PowerAxis")));
         return model;
     }
 
