@@ -148,7 +148,59 @@ Analysis — structured results instead of a canvas overlay:
 | `sweep_parameter` | Step one parameter (`id`, `parameter` or `slider`, `from`, `to`, `steps`), simulate each value and return every output's power curve with the values of maximum and minimum power. The parameter is restored afterwards |
 | `sweep_spectrum` | Wavelength sweep `start_nm`..`end_nm`: per output the transmission (dB) per sample, maximum/minimum with wavelength, extinction ratio and free spectral range |
 | `validate_design` | The Checks tab: DRC-lite per PDK process (width, spacing, bend radius), overlaps, unconnected pins, chip bounds, PDK/process compatibility, chiplet interfaces, die assembly. Each finding with severity (`problem`/`hint`), kind, position and wire; `min_severity=problem` skips hints |
+| `power_budget` | Read-only source-to-receiver path margins, itemized component/waveguide/chiplet losses and model provenance. `required_margin_db` defaults to 3; `minimum_transmission` defaults to 1e-8. See the response schema below |
 | `optimize` | Tune parameters (`[{id, parameter, min, max}]`) server-side for `{maximize: out}`, `{minimize: out}` or `{maximize_ratio: [a, b]}` — coarse scan plus golden-section per parameter, repeated `rounds` times; the best values are applied as one undo step |
+
+### `power_budget` response schema
+
+Works on a loaded `.lun` in desktop or headless mode, without running `simulate` first.
+Arguments are optional finite numbers: `required_margin_db` (dB, default 3) and
+`minimum_transmission` (relative power, strictly greater than 0 and at most 1).
+The default floor reuses the simulation report's −80 dB dark threshold; it is not
+a fabrication qualification limit. An empty design, absent enabled sources,
+geometry-only models, field-dependent transmission, or nonzero laser linewidth
+produce an MCP tool error explaining the unsupported input.
+
+The result is a text content block containing this JSON object. All fields are required;
+numbers are finite and unrounded. Identifiers are scoped to one report, element UUIDs to
+the loaded document. `weakest_path` is the minimum-margin entry in `paths`, or `null`.
+
+| Object | Fields and types |
+|---|---|
+| Report | `required_margin_db: number`, `minimum_transmission: number`, `method: string`, `paths: Path[]`, `weakest_path: Path \| null`, `warnings: string[]`, `link_breakdown: Link[]` |
+| Path | `id: string`, `source: string` (component.pin), `detector: string`, `wavelength_nm: integer`, `launch_power_dbm: number`, `total_loss_db: number`, `received_power_dbm: number`, `sensitivity: Detector`, `margin_db: number`, `status: "pass" \| "fail"`, `breakdown: Loss[]` |
+| Loss | `kind: "component" \| "waveguide_propagation" \| "waveguide_bends" \| "waveguide_junctions" \| "chiplet_link"`, `element: string`, `element_id: string` (UUID), `loss_db: number`, `source_label: "foundry" \| "literature" \| "generic"`, `source: string` |
+| Link | `wavelength_nm: integer`, `contribution: Loss` (one nonzero-transmission chiplet link, deduplicated across directions) |
+| Detector | Existing photodetector JSON contract: `responsivityAmpsPerWatt: number`, `darkCurrentNa: number`, `sensitivityDbm: number`, `bitRateHz: number`, `ber: number`, `wavelengthNm: number`, `provenance: "foundry" \| "literature" \| "generic" \| "custom"`, `source: string` |
+
+For every path, `total_loss_db = sum(breakdown[].loss_db)`,
+`received_power_dbm = launch_power_dbm - total_loss_db`, and
+`margin_db = received_power_dbm - sensitivity.sensitivityDbm`.
+`status` is `pass` exactly when `margin_db >= required_margin_db`.
+Launch includes both normalized source power and absolute laser mW. Zero-power sources
+and paths below the relative transmission floor are omitted, independently of launch power.
+
+`method` is `simple-path; no coherent interference or repeated round trips`:
+paths never revisit a flow node, and each component's wavelength-dependent S-matrix
+coefficient contributes its power loss, including splitting. Reconverging paths remain
+separate; their margins are **not** a coherent total received-power or system-signoff result.
+Cycles and wavelength-mismatched receiver assumptions are reported in `warnings`.
+Use `simulate` for combined power. Receiver sensitivity retains its reference wavelength,
+bit rate, BER and source; no new sensitivity curve is inferred.
+
+Nested groups are transparent. Non-source single-optical-port sinks are interpreted as
+receivers, with their PDK process detector description or the labelled generic −20 dBm
+receiver assumption. Known, unchanged literature bend presets retain `literature`;
+unqualified component/propagation models and modified bend models remain `generic`,
+with source descriptions. Loading a PDK never silently promotes its loss data to `foundry`.
+Chiplet links use the existing Gaussian gap/offset/mode-mismatch model. No separate fiber
+propagation model exists; any modeled fiber/coupler component contributes through its S-matrix.
+
+The shipped **Two Chiplets - Edge-Coupler Link** example has an open waveguide output,
+not a detector: its `paths` is empty and `weakest_path` is null, with a warning.
+Its chiplet loss is still visible in `link_breakdown`. The shipped **Mach-Zehnder
+Interferometer** example contains detectors and returns full path margins.
+The tool does not add detectors, mutate routes, or update the simulation overlay.
 
 Exchange — GDS, layout scripts and netlists:
 
