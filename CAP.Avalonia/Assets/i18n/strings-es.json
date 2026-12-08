@@ -719,6 +719,7 @@
   "LayoutCompression.CompressButton": "Comprimir diseño",
   "LayoutCompression.Description": "Minimiza el área del chip manteniendo la conectividad.",
   "LayoutCompression.Title": "Compresión de diseño:",
+  "LaserHelp.AbsolutePowerBody": "La potencia emitida es la entrada relativa (0–1) por la potencia del láser en mW; apagado emite 0 mW. Por ejemplo, 40% × 2,5 mW = 1 mW. dBm = 10 × log10(potencia en mW), por lo que 1 mW es 0 dBm y 0 mW es −∞ dBm.",
   "LaserHelp.AnimationCaption": "El láser se enciende; su luz se divide en una rama fuerte y una débil.",
   "LaserHelp.CanvasBody": "Un punto con rayos significa láser encendido: una entrada. Un punto gris tachado significa apagado: una salida que mides. Con la superposición de flujo de potencia activada, los colores de las conexiones muestran cuánta luz pasa: turquesa débil, verde y amarillo medios, rojo fuerte.",
   "LaserHelp.CanvasTitle": "Qué muestran los colores del lienzo",

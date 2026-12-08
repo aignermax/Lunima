@@ -93,6 +93,39 @@ public class AbsolutePowerSimulationTests
             (result.AbsoluteFieldsSqrtMw![id] - field * Math.Sqrt(2.5)).Magnitude.ShouldBeLessThan(1e-12);
     }
 
+    /// <summary>Ideal sources interfere only within the same wavelength, for either scaling path.</summary>
+    [Theory]
+    [InlineData(2.0, 1.0, 0.0, false)]
+    [InlineData(2.0, 2.0, 0.0, false)]
+    [InlineData(2.0, 1.0, Math.PI, false)]
+    [InlineData(2.0, 2.0, Math.PI, false)]
+    [InlineData(2.0, 1.0, 0.0, true)]
+    [InlineData(2.0, 2.0, 0.0, true)]
+    [InlineData(2.0, 1.0, Math.PI, true)]
+    [InlineData(2.0, 2.0, Math.PI, true)]
+    public async Task IdealSources_CombineAbsolutePowerByWavelength(
+        double firstMw, double secondMw, double phase, bool sameWavelength)
+    {
+        var circuit = new AbsolutePowerCircuit();
+        var first = circuit.AddSource(firstMw);
+        var second = circuit.AddSource(secondMw);
+        circuit.Canvas.Components.Single(c => c.Component == first).LaserConfig!.WavelengthNm = 1550;
+        circuit.Canvas.Components.Single(c => c.Component == second).LaserConfig!.WavelengthNm =
+            sameWavelength ? 1550 : 1560;
+        var phasedSplit = HalfPowerSplit * Complex.FromPolarCoordinates(1, phase);
+        var combiner = circuit.AddPassive(3, (0, 2, HalfPowerSplit), (1, 2, phasedSplit));
+        circuit.Connect(first, 1, combiner, 0);
+        circuit.Connect(second, 1, combiner, 1);
+
+        var result = await circuit.SimulateAsync();
+
+        var (normalized, absolute) = AbsolutePowerCircuit.Out(result, combiner, 2);
+        var expected = (firstMw + secondMw) / 2;
+        if (sameWavelength) expected += Math.Sqrt(firstMw * secondMw) * Math.Cos(phase);
+        absolute.Milliwatts.ShouldBe(expected, 1e-12);
+        normalized.ShouldBe(1 + Math.Cos(phase), 1e-12, "legacy normalized behavior remains unchanged");
+    }
+
     [Fact]
     public async Task LaserPower_NeverChangesTheNormalizedResult()
     {

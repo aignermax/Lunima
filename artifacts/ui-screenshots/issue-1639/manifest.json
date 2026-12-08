@@ -1,0 +1,34 @@
+[
+  {
+    "file": "01-en-default.png",
+    "caption": "The default source emits 1 mW at full relative input."
+  },
+  {
+    "file": "02-en-changed.png",
+    "caption": "A 2.5 mW laser at 40% relative input emits 1 mW."
+  },
+  {
+    "file": "03-en-disabled.png",
+    "caption": "The disabled source emits zero power and keeps its configured laser power."
+  },
+  {
+    "file": "04-en-help.png",
+    "caption": "Contextual help explains relative power, mW and dBm with an illustrated example."
+  },
+  {
+    "file": "05-de-default.png",
+    "caption": "The default source emits 1 mW at full relative input."
+  },
+  {
+    "file": "06-de-changed.png",
+    "caption": "A 2.5 mW laser at 40% relative input emits 1 mW."
+  },
+  {
+    "file": "07-de-disabled.png",
+    "caption": "The disabled source emits zero power and keeps its configured laser power."
+  },
+  {
+    "file": "08-de-help.png",
+    "caption": "Contextual help explains relative power, mW and dBm with an illustrated example."
+  }
+]

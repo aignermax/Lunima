@@ -8,6 +8,8 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CAP.Avalonia.Views.Panels;
+using CAP.Avalonia.Services.Localization;
+using UnitTests.UI.Showcase;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Properties.Editors;
 using Shouldly;
@@ -20,48 +22,81 @@ namespace UnitTests.UI;
 /// <summary>
 /// The light-source editor's absolute laser output power: the mW field with its unit and the
 /// emitted power in mW and dBm. Always checks the rendered editor; with <c>UI_SHOT_DIR</c> set it
-/// also writes PNGs + manifest.json to <c>UI_SHOT_DIR/laser-output-power/</c>.
+/// also writes PNGs + manifest.json to <c>UI_SHOT_DIR/issue-1639/</c>.
 /// </summary>
 [Trait("Category", "UiScreenshots")]
 [Collection("LocalizationSingleton")]
 public class LaserOutputPowerScreenshotTests
 {
-    private const int PanelWidth = 460;
-    private const int PanelHeight = 760;
+    private const int PanelWidth = 1800;
+    private const int PanelHeight = 900;
     private const int CaptureAttempts = 3;
 
     [AvaloniaFact]
     public void Editor_ShowsTheLaserPowerInMilliwatts_AndTheEmittedPowerInMilliwattsAndDbm()
     {
-        var (window, coupler) = OpenEditor();
         var shotDir = PrepareShotDirectory();
         var manifest = new List<object>();
+        var previousLanguage = LocalizationService.Instance.ActiveLanguageCode;
+        try
+        {
+            foreach (var language in new[] { "en", "de" })
+            {
+                LocalizationService.Instance.SetLanguage(language);
+                CaptureEditorStates(language, shotDir, manifest);
+            }
+        }
+        finally
+        {
+            LocalizationService.Instance.SetLanguage(previousLanguage);
+        }
+        if (shotDir != null)
+            ScreenshotArtifacts.WriteText(Path.Combine(shotDir, "manifest.json"),
+                JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static void CaptureEditorStates(string language, string? shotDir, List<object> manifest)
+    {
+        var (window, coupler) = OpenEditor();
+        var offset = language == "en" ? 0 : 4;
         try
         {
             EmittedReadout(window).ShouldContain(Formatted("{0:F3} mW", 1.0));
             EmittedReadout(window).ShouldContain(Formatted("({0:F2} dBm)", 0.0));
-            Capture(window, shotDir, "01-default-1mw.png", manifest,
-                "Default laser: 1 mW output power (0 dBm); with full relative input power it emits 1 mW.");
+            Capture(window, shotDir, $"{offset + 1:00}-{language}-default.png", manifest,
+                "The default source emits 1 mW at full relative input.");
 
             PowerField(window).Value = 2.5m;
-            coupler.LaserConfig!.InputPower = 0.4;
+            window.GetVisualDescendants().OfType<Slider>().Single(s => s.Maximum == 1).Value = 0.4;
             Dispatcher.UIThread.RunJobs();
-
-            PowerField(window).Value.ShouldBe(2.5m);
+            coupler.LaserConfig!.InputPower.ShouldBe(0.4);
             coupler.Component.LaserOutputPowerMw.ShouldBe(2.5);
             EmittedReadout(window).ShouldContain(Formatted("{0:F3} mW", 1.0));
-            Capture(window, shotDir, "02-2p5mw-at-40-percent.png", manifest,
-                "2.5 mW laser at 40 % relative input power: the editor shows that it emits 1 mW (0.00 dBm).");
+            Capture(window, shotDir, $"{offset + 2:00}-{language}-changed.png", manifest,
+                "A 2.5 mW laser at 40% relative input emits 1 mW.");
+
+            window.GetVisualDescendants().OfType<ToggleSwitch>().Single(t => t.IsChecked == true
+                && t.OnContent?.ToString() == LocalizationService.Instance.Translate("SelectedProps.LaserOn")).IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            coupler.LaserConfig.IsEnabled.ShouldBeFalse();
+            EmittedReadout(window).ShouldContain(Formatted("{0:F3} mW", 0.0));
+            PowerField(window).IsEnabled.ShouldBeFalse();
+            Capture(window, shotDir, $"{offset + 3:00}-{language}-disabled.png", manifest,
+                "The disabled source emits zero power and keeps its configured laser power.");
         }
         finally
         {
             window.Close();
             Dispatcher.UIThread.RunJobs();
         }
-
-        if (shotDir != null)
-            ScreenshotArtifacts.WriteText(Path.Combine(shotDir, "manifest.json"),
-                JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+        var help = new Window { Width = 460, Height = 900, Content = new LaserHelpFlyout() };
+        help.Show();
+        try
+        {
+            Capture(help, shotDir, $"{offset + 4:00}-{language}-help.png", manifest,
+                "Contextual help explains relative power, mW and dBm with an illustrated example.");
+        }
+        finally { help.Close(); }
     }
 
     private static (Window Window, ComponentViewModel Coupler) OpenEditor()
@@ -74,14 +109,7 @@ public class LaserOutputPowerScreenshotTests
         canvas.SelectedComponent = coupler;
         vm.RightPanel.SelectedComponentEditor = new LightSourceEditorViewModel(coupler);
 
-        var window = new Window
-        {
-            Width = PanelWidth,
-            Height = PanelHeight,
-            Content = new ScrollViewer { Content = new SelectedComponentPropertiesPanel { DataContext = vm } },
-        };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = ShowcaseCircuit.BootMainWindow(vm, PanelWidth, PanelHeight);
         return (window, coupler);
     }
 
@@ -103,7 +131,7 @@ public class LaserOutputPowerScreenshotTests
         var shotRoot = Environment.GetEnvironmentVariable("UI_SHOT_DIR");
         if (string.IsNullOrEmpty(shotRoot))
             return null;
-        var outputDir = Path.Combine(shotRoot, "laser-output-power");
+        var outputDir = Path.Combine(shotRoot, "issue-1639");
         Directory.CreateDirectory(outputDir);
         foreach (var stale in Directory.GetFiles(outputDir, "*.png"))
             File.Delete(stale);
@@ -114,6 +142,7 @@ public class LaserOutputPowerScreenshotTests
     {
         if (shotDir == null)
             return;
+        ScreenshotArtifacts.SettleAnimations();
         WriteableBitmap? bitmap = null;
         for (int attempt = 0; attempt < CaptureAttempts; attempt++)
         {

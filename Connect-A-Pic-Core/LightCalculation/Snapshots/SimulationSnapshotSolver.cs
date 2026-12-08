@@ -19,8 +19,8 @@ public static class SimulationSnapshotSolver
             cancellationToken.ThrowIfCancellationRequested();
             components.Add(component.Rebuild());
         }
-        // Equal laser powers make the absolute result an exact rescaling of the normalized one;
-        // only mixed powers need their own (frozen-matrix) propagation per wavelength.
+        // Equal laser powers permit rescaling within each wavelength; different wavelengths
+        // contribute powers without interference, even for ideal monochromatic sources.
         var uniformScale = AbsoluteFieldScaling.UniformAmplitudeScale(
             snapshot.Sources.Select(source => source.LaserOutputPowerMw));
         var wavelengthFields = new List<Dictionary<Guid, Complex>>();
@@ -45,8 +45,8 @@ public static class SimulationSnapshotSolver
         }
         var merged = Combine(snapshot, wavelengthFields);
         var absolute = uniformScale is { } scale
-            ? AbsoluteFieldScaling.Scale(merged, scale)
-            : Combine(snapshot, absoluteWavelengthFields);
+            ? AbsoluteFieldScaling.Scale(IncoherentFieldCombiner.Combine(wavelengthFields), scale)
+            : IncoherentFieldCombiner.Combine(absoluteWavelengthFields);
         cancellationToken.ThrowIfCancellationRequested();
         return new(merged.ToImmutableDictionary(), diagnostic, absolute.ToImmutableDictionary());
     }

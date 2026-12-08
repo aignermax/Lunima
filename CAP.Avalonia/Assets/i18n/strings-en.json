@@ -719,6 +719,7 @@
   "LayoutCompression.CompressButton": "Compress Layout",
   "LayoutCompression.Description": "Minimize chip area while maintaining connectivity.",
   "LayoutCompression.Title": "Layout Compression:",
+  "LaserHelp.AbsolutePowerBody": "Emitted power is the relative input (0–1) times the laser output in mW; switching off emits 0 mW. For example, 40% × 2.5 mW = 1 mW. dBm = 10 × log10(power in mW), so 1 mW is 0 dBm and 0 mW is −∞ dBm.",
   "LaserHelp.AnimationCaption": "The laser switches on; its light splits into a strong and a weak branch.",
   "LaserHelp.CanvasBody": "A dot with rays means the laser is on — an input. A gray, crossed-out dot means off — an output you measure. With the power-flow overlay on, connection colors show how much light flows: teal weak, green and yellow medium, red strong.",
   "LaserHelp.CanvasTitle": "What the canvas colors show",

@@ -66,6 +66,16 @@
         <TextBlock Classes="secondary" TextWrapping="Wrap"
                    Text="{loc:Localize LaserHelp.WavelengthPowerBody}"/>
 
+        <TextBlock Classes="strong" Text="{loc:Localize SelectedProps.LaserOutputPower}" Margin="0,4,0,0"/>
+        <TextBlock Classes="secondary" TextWrapping="Wrap"
+                   Text="{loc:Localize LaserHelp.AbsolutePowerBody}"/>
+        <Border Background="{DynamicResource Brush.Surface.Panel}" CornerRadius="4" Padding="8">
+            <StackPanel Spacing="4">
+                <TextBlock Text="40% × 2.5 mW → 1 mW → 0 dBm" HorizontalAlignment="Center"/>
+                <ProgressBar Value="40" Maximum="100" Height="8"/>
+            </StackPanel>
+        </Border>
+
         <TextBlock Classes="strong" Text="{loc:Localize LaserHelp.CwTitle}" Margin="0,4,0,0"/>
         <TextBlock Classes="secondary" TextWrapping="Wrap"
                    Text="{loc:Localize LaserHelp.CwBody}"/>
