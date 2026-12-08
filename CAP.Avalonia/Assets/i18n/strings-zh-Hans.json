@@ -719,7 +719,7 @@
   "LayoutCompression.CompressButton": "压缩布局",
   "LayoutCompression.Description": "在保持连接的同时最小化芯片面积。",
   "LayoutCompression.Title": "布局压缩：",
-  "LaserHelp.AbsolutePowerBody": "发射功率等于相对输入（0–1）乘以激光输出功率（mW），关闭时为0 mW。例如，40% × 2.5 mW = 1 mW。dBm = 10 × log10(功率[mW])，因此1 mW为0 dBm，0 mW为−∞ dBm。",
+  "LaserHelp.AbsolutePowerBody": "发射功率等于相对输入（0–1）乘以激光输出功率（mW），关闭时为0 mW。dBm = 10 × log10(功率[mW])，因此1 mW为0 dBm，0 mW为−∞ dBm。",
   "LaserHelp.AnimationCaption": "激光器开启后，光分成一强一弱两条支路。",
   "LaserHelp.CanvasBody": "带光芒的圆点表示激光器已开启——即输入端。灰色带斜杠的圆点表示关闭——即你要测量的输出端。开启功率流叠加层后，连线颜色表示通过的光量：青色为弱，绿色和黄色为中，红色为强。",
   "LaserHelp.CanvasTitle": "画布颜色显示什么",
