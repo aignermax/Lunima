@@ -3,6 +3,7 @@ using CAP_Core.Components.FormulaReading;
 using CAP_Core.Grid.FormulaReading;
 using CAP_Core.Helpers;
 using CAP_Core.LightCalculation;
+using CAP_Core.LightCalculation.AbsolutePower;
 using CAP_Core.Tiles;
 using System.Collections.Generic;
 using System.Numerics;
@@ -87,6 +88,21 @@ public partial class Component : ICloneable
     /// light-injecting couplers; defaults to true.
     /// </summary>
     public bool LaserEnabled { get; set; } = true;
+
+    private double _laserOutputPowerMw = OpticalPower.DefaultLaserMilliwatts;
+
+    /// <summary>
+    /// Absolute output power of this component's laser in mW: one normalized power unit of the
+    /// simulation stands for this much, so the source emits its normalized input power times this
+    /// value. Lives on the core component like <see cref="LaserEnabled"/> so it survives grouping
+    /// and delete/undo. Only meaningful for light sources; defaults to 1 mW (0 dBm).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Negative, NaN or infinite power.</exception>
+    public double LaserOutputPowerMw
+    {
+        get => _laserOutputPowerMw;
+        set => _laserOutputPowerMw = OpticalPower.FromMilliwatts(value).Milliwatts;
+    }
 
     /// <summary>
     /// User override marking ANY component as a light source (laser coupler) —
@@ -429,6 +445,7 @@ public partial class Component : ICloneable
         clonedComponent.SimulationModelStatus = SimulationModelStatus;
         clonedComponent.IsLocked = false;  // Cloned components should always be unlocked
         clonedComponent.LaserEnabled = LaserEnabled;
+        clonedComponent.LaserOutputPowerMw = LaserOutputPowerMw;
         clonedComponent.HumanReadableName = HumanReadableName;
         clonedComponent.TemplateName = TemplateName;
         clonedComponent.ModeFieldDiameterMicrometers = ModeFieldDiameterMicrometers;

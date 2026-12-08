@@ -409,8 +409,8 @@ public partial class DesignCanvasViewModel : ObservableObject
             vm.LaserConfig.PropertyChanged += (_, e) =>
             {
                 // InputPower streams continuously from the panel slider while the CW
-                // overlay ignores it — only role/wavelength changes need work here.
-                if (e.PropertyName == nameof(ViewModels.Simulation.LaserConfig.InputPower))
+                // overlay ignores source power — only role/wavelength changes need work here.
+                if (ViewModels.Simulation.LaserConfig.IsPowerOnlyProperty(e.PropertyName))
                     return;
                 RequestResimulation();
                 RepaintRequested?.Invoke();

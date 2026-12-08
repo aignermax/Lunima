@@ -5,6 +5,8 @@ using CAP_DataAccess.Persistence.NativeDesign;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Panels.DesignModels;
+using CAP.Avalonia.ViewModels.Simulation;
+using CAP_Core.LightCalculation.AbsolutePower;
 
 namespace CAP.Avalonia.ViewModels.Panels.NativeDesign;
 
@@ -44,6 +46,7 @@ public sealed class NativeComponentMapper
             LaserWavelengthNm = c.LaserConfig?.WavelengthNm,
             LaserPower = c.LaserConfig?.InputPower,
             LaserEnabled = c.LaserConfig?.IsEnabled == false ? false : null,
+            LaserOutputPowerMw = SavedOutputPowerMw(c.LaserConfig),
             LaserLineShape = c.LaserConfig?.IsSpectralShape == true
                 ? c.LaserConfig.LineShape.ToString() : null,
             LaserLinewidthFwhmNm = c.LaserConfig?.LinewidthFwhmNm,
@@ -53,6 +56,10 @@ public sealed class NativeComponentMapper
             HumanReadableName = c.Component.HumanReadableName
         };
     }
+
+    // The default stays out of the file so designs that never set a power save unchanged.
+    private static double? SavedOutputPowerMw(LaserConfig? laser) =>
+        laser == null || laser.OutputPowerMw == OpticalPower.DefaultLaserMilliwatts ? null : laser.OutputPowerMw;
 
     /// <summary>
     /// Loads a single component from saved data and adds it to the canvas.
@@ -93,6 +100,8 @@ public sealed class NativeComponentMapper
                 vm.LaserConfig.InputPower = compData.LaserPower.Value;
             if (compData.LaserEnabled.HasValue)
                 vm.LaserConfig.IsEnabled = compData.LaserEnabled.Value;
+            if (compData.LaserOutputPowerMw.HasValue)
+                vm.LaserConfig.OutputPowerMw = compData.LaserOutputPowerMw.Value;
             if (compData.LaserLineShape != null
                 && Enum.TryParse<CAP_Core.ExternalPorts.LaserSpectrum.LaserLineShape>(
                     compData.LaserLineShape, out var lineShape))

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CAP.Avalonia.Commands;
+using CAP.Avalonia.ViewModels.Simulation;
 using CAP_Core.Components.Core;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Author;
@@ -112,7 +113,8 @@ public sealed class SetLightSourceTool : IAgentBridgeTool
     /// <inheritdoc/>
     public string Description =>
         "Configure a light source (a coupler/laser; get_component shows 'light_source'): enabled=true makes it an " +
-        "input, false an output; wavelength_nm (e.g. 1550, 1310) and power (linear 0..1). Omitted values stay. " +
+        "input, false an output; wavelength_nm (e.g. 1550, 1310), power (normalized, linear 0..1) and power_mw " +
+        "(absolute laser output power in mW, default 1 mW = 0 dBm; the source emits power × power_mw). Omitted values stay. " +
         "mark_as_source=true turns any component with an optical pin into a source first. Undoable.";
 
     /// <inheritdoc/>
@@ -124,7 +126,8 @@ public sealed class SetLightSourceTool : IAgentBridgeTool
             id = new { type = "string", description = "Component id or unique display name." },
             enabled = new { type = "boolean", description = "Laser on (input) or off (output)." },
             wavelength_nm = new { type = "integer", description = "Laser wavelength in nm." },
-            power = new { type = "number", description = "Input power, linear 0..1." },
+            power = new { type = "number", description = "Input power, normalized, linear 0..1." },
+            power_mw = new { type = "number", description = "Finite, non-negative laser output power in mW. Default 1 mW." },
             mark_as_source = new { type = "boolean", description = "Mark the component as a light source when it is not one yet." },
         },
         required = new[] { "id" },
@@ -145,6 +148,9 @@ public sealed class SetLightSourceTool : IAgentBridgeTool
         var power = ToolArguments.GetDouble(arguments, "power");
         if (power is < 0 or > MaxPower)
             return AgentToolResult.Error("power is linear and must lie in 0..1.");
+        var powerMw = ToolArguments.GetDouble(arguments, "power_mw");
+        if (powerMw is { } mw && !CAP_Core.LightCalculation.AbsolutePower.OpticalPower.IsValidMilliwatts(mw))
+            return AgentToolResult.Error("power_mw must be a finite, non-negative laser output power in mW.");
 
         await using var edit = new AgentDocumentOperation(_session.Canvas, context);
         if (vm.LaserConfig == null)
@@ -158,7 +164,7 @@ public sealed class SetLightSourceTool : IAgentBridgeTool
 
         var enabled = arguments.TryGetProperty("enabled", out _) ? ToolArguments.GetBool(arguments, "enabled") : (bool?)null;
         var wavelength = (int?)ToolArguments.GetDouble(arguments, "wavelength_nm");
-        edit.Commit(() => _session.Commands.ExecuteCommand(new ConfigureLightSourceCommand(vm, enabled, wavelength, power)));
+        edit.Commit(() => _session.Commands.ExecuteCommand(new ConfigureLightSourceCommand(vm, enabled, wavelength, power, powerMw)));
         edit.Commit(_session.Canvas.InvalidateSimulation);
         var laser = vm.LaserConfig!;
         return AgentToolResult.Json(new
@@ -167,6 +173,7 @@ public sealed class SetLightSourceTool : IAgentBridgeTool
             Enabled = laser.IsEnabled,
             laser.WavelengthNm,
             Power = laser.InputPower,
+            PowerMw = laser.OutputPowerMw,
         });
     }
 }

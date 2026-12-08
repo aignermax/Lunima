@@ -51,6 +51,11 @@ public class ComponentData
     /// <summary>Per-coupler laser on/off (#690). Null in old files — treated as on.</summary>
     public bool? LaserEnabled { get; set; }
 
+    /// <summary>
+    /// Absolute laser output power in mW. Null in old files and for the default — 1 mW (0 dBm).
+    /// </summary>
+    public double? LaserOutputPowerMw { get; set; }
+
     /// <summary>Spectral line shape name (#819). Null in old files — ideal source.</summary>
     public string? LaserLineShape { get; set; }
 

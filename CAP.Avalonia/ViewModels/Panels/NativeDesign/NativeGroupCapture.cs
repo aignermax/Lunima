@@ -3,6 +3,7 @@ using CAP_Core.Components;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Process;
+using CAP_Core.LightCalculation.AbsolutePower;
 using CAP_Core.Routing;
 using CAP_DataAccess.Persistence;
 using CAP_DataAccess.Persistence.NativeDesign;
@@ -146,6 +147,8 @@ public sealed class NativeGroupCapture
                 SliderValue = child.GetAllSliders().Count > 0
                     ? child.GetSlider(0)?.Value : null,
                 SliderValues = NativeComponentStateMapper.SnapshotSliderValues(child),
+                LaserOutputPowerMw = child.LaserOutputPowerMw == OpticalPower.DefaultLaserMilliwatts
+                    ? null : child.LaserOutputPowerMw,
                 IsLocked = child.IsLocked ? true : null,
                 HumanReadableName = child.HumanReadableName
             });
