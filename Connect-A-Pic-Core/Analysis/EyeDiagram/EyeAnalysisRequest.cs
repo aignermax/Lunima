@@ -12,8 +12,12 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
     double BitRateHz, PrbsOrder PrbsOrder, double ThresholdRelative, ImmutableHashSet<Guid>? DesignatedPinIds,
     bool HasMultipleCandidates, EyeTraceMessages Messages)
 {
-    /// <summary>Explicit resolved receiver; absent for legacy normalized eye analysis.</summary>
+    /// <summary>Explicit resolved receiver; otherwise resolved per selected output.</summary>
     public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Detector { get; init; }
+
+    /// <summary>Detached detector assumptions keyed by output flow ID.</summary>
+    public ImmutableDictionary<Guid, CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription> Detectors { get; init; }
+        = ImmutableDictionary<Guid, CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription>.Empty;
 
     public EyeAnalysisOutcome Solve(CancellationToken cancellationToken = default,
         Func<ISystemMatrixBuilder, ISystemMatrixBuilder>? decorateBuilder = null)
@@ -33,8 +37,8 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
         foreach (var source in Excitation.Sources)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            peakPower = Math.Max(peakPower, source.Amplitude * source.Amplitude);
-            signals[source.FlowId] = PrbsGenerator.ToNrzSamples(bits, plan.SamplesPerBit, source.Amplitude);
+            peakPower = Math.Max(peakPower, source.AmplitudeSqrtWatts * source.AmplitudeSqrtWatts);
+            signals[source.FlowId] = PrbsGenerator.ToNrzSamples(bits, plan.SamplesPerBit, source.AmplitudeSqrtWatts);
         }
         EyeAnalysisOutcome Error(string? message) => new(null, null, message, null, warnings.ToImmutable());
         if (signals.Count == 0)
@@ -48,7 +52,10 @@ public sealed record EyeAnalysisRequest(TransientCircuitSnapshot Circuit, Transi
         var selection = EyeTracePolicy.Select(result, Excitation.OutputPinIds, DesignatedPinIds,
             HasMultipleCandidates, peakPower, Messages);
         if (selection.Trace == null) return Error(selection.Error);
-        var noise = new NoiseModel { Detector = Detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = Excitation.RinDbPerHz };
+        var selectedPin = result.PinTraces.First(pair => ReferenceEquals(pair.Value, selection.Trace)).Key;
+        var detector = Detector ?? Detectors.GetValueOrDefault(selectedPin)
+            ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic;
+        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = Excitation.RinDbPerHz };
         var plotTrace = ReceiverNoiseTrace.Apply(selection.Trace, noise);
         var timeBins = Math.Min(EyeDiagramBuilder.DefaultTimeBins, plan.SamplesPerBit);
         var histogram = EyeDiagramBuilder.Build(plotTrace, time.SampleRateHz, plan.BitPeriodSeconds, timeBins);

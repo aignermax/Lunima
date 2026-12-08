@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Collections.Immutable;
 using CAP_Core.Analysis.EyeDiagram;
 using CAP_Core.LightCalculation.TimeDomainSimulation;
 using CAP.Avalonia.Services.Localization;
@@ -138,7 +139,15 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
                 SelectedPrbsOrder, ThresholdRelative, output.PinIds,
                 output.State == AnalysisOutputState.MultipleCandidates,
                 new(EyeTraceSelector.NoSignalAtDesignatedOutputError, EyeTraceSelector.BelowNoiseFloorError,
-                    EyeTraceSelector.MultipleOutputsWarning));
+                    EyeTraceSelector.MultipleOutputsWarning))
+            {
+                Detectors = canvas.Components.SelectMany(c => c.Component.PhysicalPins
+                    .Where(p => p.LogicalPin != null)
+                    .SelectMany(p => new[] { p.LogicalPin.IDInFlow, p.LogicalPin.IDOutFlow }
+                        .Select(id => KeyValuePair.Create(id, c.Component.Photodetector
+                            ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic))))
+                    .ToImmutableDictionary()
+            };
             operation.ThrowIfObsolete();
             IsRunning = true;
             operation.ThrowIfObsolete();

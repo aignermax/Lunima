@@ -18,6 +18,24 @@ public class AgentAbsolutePowerToolsTests
 {
     private const double DoublingInDb = 3.0103;
 
+    [AvaloniaFact]
+    public async Task NoiseBudget_ReportsEveryOutputThroughRegisteredMcpTool()
+    {
+        await using var session = await Splitter();
+        var report = await Ok(session, "noise_budget", """{"bit_rate_hz":10000000000}""");
+        var outputs = report.GetProperty("outputs").EnumerateArray().ToArray();
+        outputs.Length.ShouldBe(2);
+        foreach (var output in outputs)
+        {
+            var budget = output.GetProperty("budget");
+            budget.GetProperty("snr").GetDouble().ShouldBeGreaterThan(0);
+            budget.GetProperty("q_factor").GetDouble().ShouldBeGreaterThan(0);
+            budget.GetProperty("ber").GetDouble().ShouldBeInRange(0, 0.5);
+            foreach (var name in new[] { "shot_ampere", "thermal_ampere", "dark_current_ampere", "rin_ampere" })
+                budget.GetProperty("mark").GetProperty(name).GetDouble().ShouldBeGreaterThan(0);
+        }
+    }
+
     /// <summary>Grouped sources must contribute to the simulated input-power balance.</summary>
     [AvaloniaFact]
     public async Task Simulate_ReportsGroupedSourcePower()

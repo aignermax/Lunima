@@ -3,7 +3,14 @@ using CAP_Core.LightCalculation.TimeDomainSimulation.PhaseNoise;
 
 namespace CAP_Core.LightCalculation.TimeDomainSimulation;
 
-public readonly record struct TransientSource(Guid FlowId, double Amplitude);
+/// <summary>Normalized field amplitude and the absolute power represented by one unit.</summary>
+public readonly record struct TransientSource(Guid FlowId, double Amplitude,
+    double LaserOutputPowerMw = AbsolutePower.OpticalPower.DefaultLaserMilliwatts)
+{
+    /// <summary>Field amplitude in sqrt(W) for physical receiver calculations.</summary>
+    public double AmplitudeSqrtWatts => Amplitude * Math.Sqrt(
+        AbsolutePower.OpticalPower.FromMilliwatts(LaserOutputPowerMw).Watts);
+}
 
 /// <summary>Ordered laser inputs and receiver context, detached from ports and editor settings.</summary>
 public sealed class TransientExcitationSnapshot

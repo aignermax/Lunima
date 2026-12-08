@@ -30,8 +30,13 @@ internal static class TransientCircuitFactory
         var ports = new PhysicalExternalPortManager();
         ConfigureLightSources(canvas, ports);
         var grid = GridManager.CreateForSimulation(tiles, canvas.ConnectionManager, ports);
+        var powers = canvas.Components.Where(c => c.IsLightSource && !c.IsLaserOff)
+            .SelectMany(c => c.Component.PhysicalPins.Where(p => p.LogicalPin != null)
+                .Select(p => (p.LogicalPin.IDInFlow, c.Component.LaserOutputPowerMw)))
+            .ToDictionary(p => p.IDInFlow, p => p.LaserOutputPowerMw);
         var excitation = new TransientExcitationSnapshot(ports.GetUsedExternalInputs().Select(input =>
-                new TransientSource(input.AttachedComponentPinId, Math.Sqrt(input.Input.InFlowPower.Magnitude))),
+                new TransientSource(input.AttachedComponentPinId, Math.Sqrt(input.Input.InFlowPower.Magnitude),
+                    powers[input.AttachedComponentPinId])),
             BuildPhaseNoiseSettings(canvas), CollectOutputCouplerPinIds(canvas), ResolveRinDbPerHz(canvas));
         return (TransientCircuitSnapshot.Capture(grid, BuildClosureContext(canvas)), excitation);
     }

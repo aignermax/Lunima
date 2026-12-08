@@ -104,6 +104,10 @@ public partial class Component : ICloneable
         set => _laserOutputPowerMw = OpticalPower.FromMilliwatts(value).Milliwatts;
     }
 
+    /// <summary>Resolved PDK receiver assumptions; null uses the documented generic detector.</summary>
+    [JsonIgnore]
+    public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Photodetector { get; set; }
+
     /// <summary>
     /// User override marking ANY component as a light source (laser coupler) —
     /// for imported GDS cells the name-based classifier can never know the
@@ -446,6 +450,7 @@ public partial class Component : ICloneable
         clonedComponent.IsLocked = false;  // Cloned components should always be unlocked
         clonedComponent.LaserEnabled = LaserEnabled;
         clonedComponent.LaserOutputPowerMw = LaserOutputPowerMw;
+        clonedComponent.Photodetector = Photodetector;
         clonedComponent.HumanReadableName = HumanReadableName;
         clonedComponent.TemplateName = TemplateName;
         clonedComponent.ModeFieldDiameterMicrometers = ModeFieldDiameterMicrometers;
