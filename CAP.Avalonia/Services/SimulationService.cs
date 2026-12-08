@@ -32,7 +32,8 @@ public class SimulationService
     public async Task<SimulationResult> RunAsync(
         DesignCanvasViewModel canvas,
         CancellationToken cancellationToken = default,
-        CAP_Contracts.ICommitPermission? permission = null)
+        CAP_Contracts.ICommitPermission? permission = null,
+        bool includeSourceNoise = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
@@ -74,6 +75,8 @@ public class SimulationService
             .SelectMany(wavelength => inputsByWavelength[wavelength])
             .Select(input => new SimulationSourceInput(input.AttachedComponentPinId,
                 input.Input.LaserType.WaveLengthInNm, input.Input.InFlowField, input.Input.LaserOutputPowerMw)).ToArray();
+        if (includeSourceNoise)
+            sources = SimulationNoiseSources.Capture(sources, componentViewModels, partViewModels);
         var snapshot = SimulationSnapshotCapture.Capture(components, connections, sources,
             canvas.ConnectionManager.EnableCoherentPropagationPhase, sourceConfigs.Any(source => source.HasSpectralLinewidth));
         cancellationToken.ThrowIfCancellationRequested();
@@ -112,6 +115,7 @@ public class SimulationService
             Success = true,
             FieldResults = fields,
             AbsoluteFieldsSqrtMw = computed.AbsoluteFieldsSqrtMw?.ToDictionary(pair => pair.Key, pair => pair.Value),
+            SourceIntensityResponses = computed.SourceIntensityResponses ?? [],
             WavelengthsUsed = sourceConfigs.Select(source => source.WavelengthNm).Distinct().ToList(),
             LightSourceCount = sourceConfigs.Count,
             ComponentCount = componentCount,
@@ -420,6 +424,8 @@ public class SimulationResult
     /// its laser output power, so |E|² is the power in mW. Null when the run produced no fields.
     /// </summary>
     public Dictionary<Guid, Complex>? AbsoluteFieldsSqrtMw { get; set; }
+    /// <summary>Per-laser power sensitivities captured for an explicitly requested noise budget.</summary>
+    public IReadOnlyList<SourceIntensityResponse> SourceIntensityResponses { get; set; } = [];
     public List<int> WavelengthsUsed { get; set; } = new();
     public int LightSourceCount { get; set; }
     public int ComponentCount { get; set; }

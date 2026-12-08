@@ -18,15 +18,27 @@ public class AgentAbsolutePowerToolsTests
 {
     private const double DoublingInDb = 3.0103;
 
-    [AvaloniaFact]
-    public async Task NoiseBudget_ReportsEveryOutputThroughRegisteredMcpTool()
+    [Avalonia.Headless.XUnit.AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NoiseBudget_ReportsEveryOutputThroughRegisteredMcpTool(bool grouped)
     {
         await using var session = await Splitter();
+        var receivers = session.Main.Canvas.Components.Where(c => c.IsLaserOff).Select(c => c.Component).ToArray();
+        receivers[0].Photodetector = new(0.4, 12, -20, 10e9, 1e-12, 1550, "custom", "first receiver");
+        receivers[1].Photodetector = new(0.9, 80, -20, 10e9, 1e-12, 1550, "custom", "second receiver");
+        if (grouped)
+            await Ok(session, "create_group", """{"component_ids":["in","split","a","b"],"name":"receivers"}""");
         var report = await Ok(session, "noise_budget", """{"bit_rate_hz":10000000000}""");
         var outputs = report.GetProperty("outputs").EnumerateArray().ToArray();
         outputs.Length.ShouldBe(2);
         foreach (var output in outputs)
         {
+            var receiver = receivers.Single(c => c.Id == output.GetProperty("component_instance_id").GetGuid());
+            output.GetProperty("detector").GetProperty("responsivityAmpsPerWatt").GetDouble()
+                .ShouldBe(receiver.Photodetector!.ResponsivityAmpsPerWatt);
+            output.GetProperty("detector").GetProperty("darkCurrentNa").GetDouble()
+                .ShouldBe(receiver.Photodetector.DarkCurrentNa);
             var budget = output.GetProperty("budget");
             budget.GetProperty("snr").GetDouble().ShouldBeGreaterThan(0);
             budget.GetProperty("q_factor").GetDouble().ShouldBeGreaterThan(0);

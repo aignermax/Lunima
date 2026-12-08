@@ -85,7 +85,7 @@ public class NoiseBudgetToolTests
         var noisy = await tool.ExecuteAsync(JsonSerializer.SerializeToElement(new { bit_rate_hz = 10e9 }));
         noisy.IsError.ShouldBeFalse();
         var noisyJson = JsonDocument.Parse(noisy.Content.Single().Text!).RootElement;
-        noisyJson.GetProperty("rin_db_per_hz").GetDouble().ShouldBe(-120);
+        noisyJson.GetProperty("outputs")[0].GetProperty("rin_db_per_hz").GetDouble().ShouldBe(-120, 1e-10);
         noisyJson.GetProperty("outputs")[0].GetProperty("budget").GetProperty("q_factor").GetDouble()
             .ShouldBeLessThan(expected.QFactor);
     }
