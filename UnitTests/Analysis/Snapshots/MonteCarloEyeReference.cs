@@ -37,19 +37,23 @@ internal static class MonteCarloEyeReference
         var bits = PrbsGenerator.GenerateBits(PrbsOrder.Prbs7, plan.BitCount);
         var time = new TimeSignalDefinition(sweep.SampleRateHz, plan.TotalSamples);
         var signals = new Dictionary<Guid, double[]>();
+        var sourceNoise = new List<TransientSource>();
         double peak = 0;
         foreach (var source in ports.GetUsedExternalInputs())
         {
             var owner = canvas.Components.Single(c => c.Component.PhysicalPins.Any(p =>
                 p.LogicalPin?.IDInFlow == source.AttachedComponentPinId));
             var amplitude = Math.Sqrt(source.Input.InFlowPower.Magnitude * owner.Component.LaserOutputPowerMw / 1000);
+            sourceNoise.Add(new(source.AttachedComponentPinId, Math.Sqrt(source.Input.InFlowPower.Magnitude),
+                owner.Component.LaserOutputPowerMw, owner.LaserConfig!.RinDbPerHz, owner.Component.Id));
             peak = Math.Max(peak, amplitude * amplitude);
             signals[source.AttachedComponentPinId] = PrbsGenerator.ToNrzSamples(bits, plan.SamplesPerBit, amplitude);
         }
         if (signals.Count == 0) throw new InvalidOperationException("Legacy oracle requires an enabled source.");
+        var phase = TransientCircuitFactory.BuildPhaseNoiseSettings(canvas);
         var result = simulator.Run(signals, time, TimeDomainSimulator.DefaultCenterWavelengthNm,
             TimeDomainSimulator.DefaultSpanNm, TimeDomainSimulator.DefaultNPoints,
-            TransientCircuitFactory.BuildPhaseNoiseSettings(canvas));
+            phase, sourceNoise: new(sourceNoise, phase, outputIds, -145));
         var selected = EyeTraceSelector.Select(result, outputIds, designated,
             output.State == AnalysisOutputState.MultipleCandidates, peak);
         if (selected.Trace == null) throw new InvalidOperationException(selected.Error);
@@ -61,7 +65,7 @@ internal static class MonteCarloEyeReference
             p.LogicalPin?.IDInFlow == selectedPin || p.LogicalPin?.IDOutFlow == selectedPin)).Component.Photodetector
             ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic;
         var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * bitRate,
-            RinDbPerHz = TransientCircuitFactory.ResolveRinDbPerHz(canvas) };
+            RinDbPerHz = result.RinDbPerHz[selectedPin] };
         var height = BerEstimator.Estimate(selected.Trace, time.SampleRateHz, plan.BitPeriodSeconds,
             threshold, noise, bins).EyeHeight;
         var candidates = designated ?? outputIds;
