@@ -71,7 +71,7 @@
                    Text="{loc:Localize LaserHelp.AbsolutePowerBody}"/>
         <Border Background="{DynamicResource Brush.Surface.Panel}" CornerRadius="4" Padding="8">
             <StackPanel Spacing="4">
-                <TextBlock Text="40% × 2.5 mW → 1 mW → 0 dBm" HorizontalAlignment="Center"/>
+                <TextBlock Text="{loc:Localize LaserHelp.AbsolutePowerExample}" HorizontalAlignment="Center"/>
                 <ProgressBar Value="40" Maximum="100" Height="8"/>
             </StackPanel>
         </Border>

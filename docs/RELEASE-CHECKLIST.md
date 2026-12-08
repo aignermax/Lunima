@@ -229,7 +229,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 - [ ] Selected-component properties panel shows name, position, size, and type-specific editors. `(auto: Properties/SelectionPropertiesPanelIntegrationTests)`
 - [ ] Light-source editor toggles input power and wavelength. `(manual)`
-- [ ] Light-source editor shows the laser output power in mW (default 1 mW) under the relative input power, with the emitted power in mW and dBm; the value survives save/reopen and files from older versions open with 1 mW. `(auto: LaserOutputPowerConfigTests, AgentAbsolutePowerToolsTests; LaserOutputPowerScreenshotTests; manual: EN/DE units and contextual illustrated mW/dBm help remain readable, and a disabled source shows 0 mW)`
+- [ ] Light-source editor shows the laser output power in mW (default 1 mW) under the relative input power, with the emitted power in mW and dBm; the value survives save/reopen and files from older versions open with 1 mW. `(auto: LaserOutputPowerConfigTests, AgentAbsolutePowerToolsTests, LaserOutputPowerScreenshotTests; manual: EN/DE units and contextual illustrated mW/dBm help remain readable, and a disabled source shows 0 mW)`
 - [ ] ONA analyzer editor configures sweep range. `(auto: Properties/OnaAnalyzerEditor)`
 - [ ] Slider editor appears for components with tuning parameters. `(auto: Properties/SliderEditor)`
 - [ ] Parametric formula editors accept and evaluate user equations. `(auto: Properties/ParametricParametersEditorTests)`
