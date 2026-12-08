@@ -140,6 +140,37 @@ public class NoiseBudgetSourceTests
         }
     }
 
+    [Fact]
+    public async Task ExternallyWiredGroupPinReportsItsPassiveReceiver()
+    {
+        var circuit = new AbsolutePowerCircuit();
+        var source = circuit.AddSource(1);
+        var sink = circuit.AddPassive(1);
+        sink.Photodetector = new(0.7, 42, -20, 10e9, 1e-12, 1550, "custom", "group receiver");
+        var group = new ComponentGroup("receiver");
+        group.AddChild(sink);
+        group.AddExternalPin(new GroupPin { Name = "input", InternalPin = sink.PhysicalPins[0] });
+        group.SyncPhysicalPinsFromExternalPins();
+        circuit.Canvas.Components.Remove(circuit.Canvas.Components.Single(vm => vm.Component == sink));
+        circuit.Canvas.Components.Add(new ComponentViewModel(group));
+        circuit.Connect(source, 1, group, 0);
+        circuit.AddPassive(1);
+
+        group.PhysicalPins[0].ShouldNotBeSameAs(sink.PhysicalPins[0]);
+        group.PhysicalPins[0].LogicalPin.ShouldBeSameAs(sink.PhysicalPins[0].LogicalPin);
+        var output = (await Report(circuit)).GetProperty("outputs").EnumerateArray().ShouldHaveSingleItem();
+        output.GetProperty("component_instance_id").GetGuid().ShouldBe(sink.Id);
+        var budget = output.GetProperty("budget");
+        var expected = ReceiverNoiseBudget.Calculate(0.001,
+            new NoiseModel { Detector = sink.Photodetector, BandwidthHz = 7.5e9 });
+        budget.GetProperty("mark_power_watts").GetDouble().ShouldBe(0.001, 1e-12);
+        budget.GetProperty("snr").GetDouble().ShouldBe(expected.Snr, 1e-8);
+        budget.GetProperty("q_factor").GetDouble().ShouldBe(expected.QFactor, 1e-10);
+        budget.GetProperty("ber").GetDouble().ShouldBe(expected.Ber, 1e-20);
+        foreach (var name in new[] { "shot_ampere", "thermal_ampere", "dark_current_ampere", "rin_ampere" })
+            budget.GetProperty("mark").GetProperty(name).GetDouble().ShouldBeGreaterThan(0);
+    }
+
     private static void SetLaser(AbsolutePowerCircuit circuit, Component source, double rin, int wavelength)
     {
         var config = circuit.Canvas.Components.Single(vm => vm.Component == source).LaserConfig!;

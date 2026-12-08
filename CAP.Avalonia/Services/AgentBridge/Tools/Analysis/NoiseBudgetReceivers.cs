@@ -11,15 +11,16 @@ internal sealed record NoiseBudgetReceivers(string ComponentId, Guid ComponentIn
     internal static NoiseBudgetReceivers[] Capture(DesignCanvasViewModel canvas)
     {
         var components = SimulationService.GetAllComponentsRecursively(canvas.Components);
-        var wired = canvas.ConnectionManager.Connections.SelectMany(c => new[] { c.StartPin, c.EndPin })
+        var wiredFlowIds = canvas.ConnectionManager.Connections.SelectMany(c => new[] { c.StartPin, c.EndPin })
             .Concat(components.OfType<ComponentGroup>().SelectMany(g => g.InternalPaths)
-                .SelectMany(p => new[] { p.StartPin, p.EndPin })).ToHashSet();
+                .SelectMany(p => new[] { p.StartPin, p.EndPin }))
+            .Where(p => p?.LogicalPin != null).Select(p => p!.LogicalPin.IDInFlow).ToHashSet();
         return components.Where(c => c is not ComponentGroup).Select(c =>
         {
             var pins = c.PhysicalPins.Where(p => p.LogicalPin?.MatterType == MatterType.Light).ToArray();
             var source = SimulationService.IsLightSource(c);
             var receiver = source ? !c.LaserEnabled
-                : pins.Length == 1 && wired.Contains(pins[0]);
+                : pins.Length == 1 && wiredFlowIds.Contains(pins[0].LogicalPin.IDInFlow);
             return receiver ? new NoiseBudgetReceivers(c.Identifier, c.Id, c.Photodetector ?? PhotodetectorResolver.Generic,
                 pins.Select(p => p.LogicalPin.IDInFlow).ToArray()) : null;
         }).OfType<NoiseBudgetReceivers>().ToArray();
