@@ -140,7 +140,8 @@ public class SimulationService
     {
         var componentViewModels = canvas.Components.ToList();
         var wiredPins = CollectWiredPins(componentViewModels, canvas.ConnectionManager.Connections);
-        return ConfigureLightSources(componentViewModels, portManager, wiredPins);
+        var partViewModels = canvas.Surface.IsActive ? canvas.Surface.Items : Array.Empty<ComponentViewModel>();
+        return ConfigureLightSources(componentViewModels, portManager, wiredPins, partViewModels);
     }
 
     /// <summary>

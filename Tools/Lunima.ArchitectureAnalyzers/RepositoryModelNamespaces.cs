@@ -23,6 +23,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.OnaAnalysis", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.PowerBudget", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.WavelengthSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.CodeExporter", RepositoryModules.Application);
         yield return new("CAP_Core.ComponentRegistry.RegistryClient", RepositoryModules.Contracts);
