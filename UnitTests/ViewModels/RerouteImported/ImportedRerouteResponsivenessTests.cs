@@ -96,38 +96,46 @@ public partial class RerouteImportedRoutesViewModelTests
     [AvaloniaFact]
     public async Task LargeSourceConversion_KeepsDispatcherHeartbeatUnderBudget()
     {
-        // JIT and one-time routing initialization are independent of source geometry size.
-        var warmup = CreateDetailedConversion(1);
-        await warmup.ViewModel.RerouteSelectedCommand.ExecuteAsync(null);
-
         const int sourceSegments = 200_000;
-        var (vm, route) = CreateDetailedConversion(sourceSegments);
+        var canvas = new DesignCanvasViewModel();
+        var (start, end) = AddComponentPair(canvas, 0);
+        var route = ConnectFrozenImported(canvas, start, end);
+        var source = route.Connection.RoutedPath!;
+        var first = source.Segments[0];
+        var detailed = new RoutedPath();
+        for (int i = 0; i < sourceSegments; i++)
+        {
+            var x0 = first.StartPoint.X + (first.EndPoint.X - first.StartPoint.X) * i / sourceSegments;
+            var x1 = first.StartPoint.X + (first.EndPoint.X - first.StartPoint.X) * (i + 1) / sourceSegments;
+            detailed.Segments.Add(new StraightSegment(x0, first.StartPoint.Y, x1, first.EndPoint.Y, 0));
+        }
+        detailed.Segments.AddRange(source.Segments.Skip(1));
+        route.Connection.RestoreCachedPath(detailed);
+        var vm = new RerouteImportedRoutesViewModel(canvas, new CommandManager()) { SelectedConnection = route };
         var clock = Stopwatch.StartNew();
         double last = 0, maximumGap = 0;
         int pulses = 0;
-        void RecordGap()
+        bool done = false;
+        async Task Pulse()
         {
-            var now = clock.Elapsed.TotalMilliseconds;
-            maximumGap = Math.Max(maximumGap, now - last);
-            last = now;
+            while (!done)
+            {
+                await Task.Delay(1);
+                var now = clock.Elapsed.TotalMilliseconds;
+                maximumGap = Math.Max(maximumGap, now - last);
+                last = now;
+                pulses++;
+            }
         }
-        var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(1), DispatcherPriority.Normal,
-            (_, _) => { RecordGap(); pulses++; });
-        timer.Start();
+        var heartbeat = Pulse();
         try { await vm.RerouteSelectedCommand.ExecuteAsync(null); }
-        finally
-        {
-            timer.Stop();
-            // Include the final synchronous work even if it finishes before the next timer tick.
-            RecordGap();
-        }
+        finally { done = true; await heartbeat; }
         var measurement = $"Source segments {sourceSegments}; conversion {clock.Elapsed.TotalMilliseconds:F1} ms; "
             + $"dispatcher pulses {pulses}; longest gap {maximumGap:F1} ms";
         _output.WriteLine(measurement);
         if (Environment.GetEnvironmentVariable("LUNIMA_ROUTING_PROBE_LOG") is { Length: > 0 } log)
             await File.WriteAllTextAsync(log, measurement);
-        if (clock.Elapsed.TotalMilliseconds >= 100)
-            pulses.ShouldBeGreaterThan(0, "long conversions must process dispatcher timer ticks");
+        pulses.ShouldBeGreaterThan(0, "a conversion shorter than the timer resolution may produce only one pulse");
         maximumGap.ShouldBeLessThan(100, "source preparation and completion must keep processing UI work");
         route.Connection.IsRouteFrozen.ShouldBeFalse();
     }
@@ -159,26 +167,5 @@ public partial class RerouteImportedRoutesViewModelTests
         await vm.RerouteSelectedCommand.ExecuteAsync(null);
         commands.CanUndo.ShouldBeFalse();
         route.Connection.IsRouteFrozen.ShouldBeTrue("a stale conversion must leave its detached source intact");
-    }
-
-    private static (RerouteImportedRoutesViewModel ViewModel, WaveguideConnectionViewModel Route)
-        CreateDetailedConversion(int sourceSegments)
-    {
-        var canvas = new DesignCanvasViewModel();
-        var (start, end) = AddComponentPair(canvas, 0);
-        var route = ConnectFrozenImported(canvas, start, end);
-        var source = route.Connection.RoutedPath!;
-        var first = source.Segments[0];
-        var detailed = new RoutedPath();
-        for (int i = 0; i < sourceSegments; i++)
-        {
-            var x0 = first.StartPoint.X + (first.EndPoint.X - first.StartPoint.X) * i / sourceSegments;
-            var x1 = first.StartPoint.X + (first.EndPoint.X - first.StartPoint.X) * (i + 1) / sourceSegments;
-            detailed.Segments.Add(new StraightSegment(x0, first.StartPoint.Y, x1, first.EndPoint.Y, 0));
-        }
-        detailed.Segments.AddRange(source.Segments.Skip(1));
-        route.Connection.RestoreCachedPath(detailed);
-        var vm = new RerouteImportedRoutesViewModel(canvas, new CommandManager()) { SelectedConnection = route };
-        return (vm, route);
     }
 }
