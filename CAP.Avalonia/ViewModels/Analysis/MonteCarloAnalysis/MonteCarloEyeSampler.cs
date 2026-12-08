@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CAP_Core.Analysis.MonteCarloAnalysis;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Process;
@@ -23,7 +24,15 @@ internal sealed class MonteCarloEyeSampler
             ? AnalysisOutputResolver.CollectLightPinIds(resolution.Output!) : null;
         _metric = new(circuit, excitation, designated, resolution.State == AnalysisOutputState.MultipleCandidates,
             new(EyeTraceSelector.NoSignalAtDesignatedOutputError, EyeTraceSelector.BelowNoiseFloorError,
-                EyeTraceSelector.MultipleOutputsWarning), LocalizationService.Instance.Translate("Analysis.Common.NoLaserOn"));
+                EyeTraceSelector.MultipleOutputsWarning), LocalizationService.Instance.Translate("Analysis.Common.NoLaserOn"))
+        {
+            Detectors = canvas.Components.SelectMany(c => c.Component.PhysicalPins
+                .Where(p => p.LogicalPin != null)
+                .SelectMany(p => new[] { p.LogicalPin.IDInFlow, p.LogicalPin.IDOutFlow }
+                    .Select(id => KeyValuePair.Create(id, c.Component.Photodetector
+                        ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic))))
+                .ToImmutableDictionary()
+        };
         _decorateBuilder = decorateBuilder;
     }
 

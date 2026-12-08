@@ -9,11 +9,9 @@ using CAP_Core.LightCalculation.TimeDomainSimulation;
 namespace UnitTests.Analysis.Snapshots;
 
 /// <summary>
-/// Frozen pre-snapshot Monte Carlo eye calculation. In particular, its threshold uses
-/// the noiseless histogram and the receiver keeps NoiseModel's default RIN, independently
-/// of the input laser's configured RIN. This is an oracle, not a second production engine.
+/// Live-circuit reference calculation, independent of the detached Monte Carlo snapshot.
 /// </summary>
-internal static class MonteCarloLegacyEyeOracle
+internal static class MonteCarloEyeReference
 {
     internal static Task<double[]> SampleAsync(DesignCanvasViewModel canvas, AnalysisOutputResolution output,
         Func<ISystemMatrixBuilder, ISystemMatrixBuilder>? decorate = null)
@@ -42,7 +40,9 @@ internal static class MonteCarloLegacyEyeOracle
         double peak = 0;
         foreach (var source in ports.GetUsedExternalInputs())
         {
-            var amplitude = Math.Sqrt(source.Input.InFlowPower.Magnitude);
+            var owner = canvas.Components.Single(c => c.Component.PhysicalPins.Any(p =>
+                p.LogicalPin?.IDInFlow == source.AttachedComponentPinId));
+            var amplitude = Math.Sqrt(source.Input.InFlowPower.Magnitude * owner.Component.LaserOutputPowerMw / 1000);
             peak = Math.Max(peak, amplitude * amplitude);
             signals[source.AttachedComponentPinId] = PrbsGenerator.ToNrzSamples(bits, plan.SamplesPerBit, amplitude);
         }
@@ -56,7 +56,12 @@ internal static class MonteCarloLegacyEyeOracle
         var bins = Math.Min(EyeDiagramBuilder.DefaultTimeBins, plan.SamplesPerBit);
         var histogram = EyeDiagramBuilder.Build(selected.Trace, time.SampleRateHz, plan.BitPeriodSeconds, bins);
         var threshold = histogram.MinAmplitude + 0.5 * (histogram.MaxAmplitude - histogram.MinAmplitude);
-        var noise = new NoiseModel { BandwidthHz = 0.75 * bitRate };
+        var selectedPin = result.PinTraces.First(pair => ReferenceEquals(pair.Value, selected.Trace)).Key;
+        var detector = canvas.Components.First(c => c.Component.PhysicalPins.Any(p =>
+            p.LogicalPin?.IDInFlow == selectedPin || p.LogicalPin?.IDOutFlow == selectedPin)).Component.Photodetector
+            ?? CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Generic;
+        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * bitRate,
+            RinDbPerHz = TransientCircuitFactory.ResolveRinDbPerHz(canvas) };
         var height = BerEstimator.Estimate(selected.Trace, time.SampleRateHz, plan.BitPeriodSeconds,
             threshold, noise, bins).EyeHeight;
         var candidates = designated ?? outputIds;
