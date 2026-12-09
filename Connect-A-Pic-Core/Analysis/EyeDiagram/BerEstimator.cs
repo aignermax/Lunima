@@ -20,7 +20,7 @@ public static class BerEstimator
     /// <summary>
     /// Estimates the eye metrics of <paramref name="trace"/> folded at <paramref name="bitPeriodSeconds"/>.
     /// </summary>
-    /// <param name="trace">Intensity trace |E(t)|² from the transient simulation.</param>
+    /// <param name="trace">Intensity trace |E(t)|²; must be in watts when receiver noise is supplied.</param>
     /// <param name="sampleRateHz">Sample rate of the trace in Hz.</param>
     /// <param name="bitPeriodSeconds">Bit period in seconds.</param>
     /// <param name="decisionThreshold">Decision threshold in trace amplitude units.</param>

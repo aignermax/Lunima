@@ -347,3 +347,74 @@ framework-dependent build that only requires the .NET *Desktop* runtime, so addi
 ASP.NET Core shared framework would break existing installs, and `HttpListener` on Windows
 goes through http.sys (URL ACLs, Host-header based routing). A raw loopback socket behaves
 the same on Windows, macOS and Linux and needs no admin rights.
+
+## Receiver noise budget (`noise_budget`)
+
+Call `noise_budget` with `{"bit_rate_hz": 10000000000}` after opening and configuring a
+design. The rate is required, finite and positive. The tool runs a fresh detached simulation;
+it does not reuse stale displayed results. Both `power_budget` (path losses and sensitivity
+margins) and `noise_budget` (received-power noise, SNR, Q and BER) are registered.
+
+The result has `assumption: "ideal_ook_zero_space"`, `bit_rate_hz`, `bandwidth_hz`,
+`temperature_kelvin: 300`, `load_resistance_ohm: 50`,
+`rin_assumption: "independent_lasers_common_intensity_across_each_lasers_spectrum"`,
+and an `outputs` array. Every output contains:
+
+- `component` and `component_instance_id`: receiver identity, including nested receivers.
+- `detector`: `responsivityAmpsPerWatt`, `darkCurrentNa`, `sensitivityDbm`, `bitRateHz`,
+  `ber`, `wavelengthNm`, `provenance` and `source`. These camel-case detector keys are
+  the native persisted schema; the surrounding report uses snake case. Missing detector
+  data resolves to explicitly labelled `generic` assumptions, never foundry qualification.
+- `rin_db_per_hz`: effective RIN density at this receiver, or `null` for zero RIN.
+- `budget`: `mark_power_watts`, `snr`, `q_factor`, `ber`, `mark` and `space`.
+  Each noise object contains `shot_ampere`, `thermal_ampere`, `dark_current_ampere`,
+  `rin_ampere` and `total_ampere` (RMS, not variances).
+
+The simulated absolute CW received power is the ideal OOK mark `P1`; space `P0 = 0`.
+Laser launch power is `power * power_mw / 1000` W, and field amplitude scales with its
+square root. With responsivity `R`, electrical bandwidth `B = 0.75 * bit_rate_hz`,
+load `RL = 50 ohm`, temperature `T = 300 K`, electron charge `q = 1.602176634e-19 C`
+and Boltzmann constant `k = 1.380649e-23 J/K`, each level uses:
+
+```text
+I = R * P
+shot variance    = 2*q*I*B
+thermal variance = 4*k*T*B/RL
+dark variance    = 2*q*(darkCurrentNa*1e-9)*B
+RIN variance     = 10^(effective_RIN_dB/10)*I^2*B
+sigma            = sqrt(shot + thermal + dark + RIN variances)
+SNR              = I1^2 / sigma1^2                 (linear, not dB)
+Q                = (I1-I0)/(sigma1+sigma0)
+BER              = 0.5*erfc(Q/sqrt(2))
+```
+
+RIN is propagated per laser through the solved fields: for each laser `s`, its received
+intensity response is `Ds = Re(conj(Etotal)*Es)` (summed across that laser's spectrum
+and the receiver pins). Independent lasers contribute `sum(10^(RINs/10)*Ds^2)`;
+dividing by total received power squared gives the equivalent RIN density. A disconnected
+laser therefore contributes zero, regardless of its launch power or RIN setting. Pins of
+the same laser share intensity fluctuations. Sensitivity qualification metadata is reported
+for inspection; it is not substituted for this noise calculation. This is a Gaussian,
+direct-detection estimate, without extinction, ISI or electronics penalties.
+
+The Eye / BER analysis uses the actual PRBS waveform and the captured detector. Its
+receiver-specific equivalent RIN is calculated with the same transient impulse responses
+and phase realization as the signal, including each Monte Carlo sample's perturbed matrix.
+For the legacy incoherent transient mode `Ds(t)` is the sum of that laser's received pin
+powers; for coherent mode it is `Re(conj(Etotal(t))*Es(t))`. The scalar noise model uses
+`sum_t,sum_s(10^(RINs/10)*Ds(t)^2) / sum_t(P(t)^2)`: a waveform-energy-weighted equivalent
+white RIN density, exact for proportional source waveforms, an approximation when source
+waveforms differ in time. It is not a time-resolved stochastic intensity-noise simulation.
+The Eye surface shows received mean/peak power, receiver provenance, responsivity,
+dark current, bandwidth, equivalent RIN, temperature and load alongside waveform Q/BER.
+
+### Reproducible loaded-design journey
+
+`UnitTests/AgentBridge/Headless/NoiseBudgetJourneyTests.cs` invokes the production registered
+catalog for every step: `open_design` (bundled Mach-Zehnder Interferometer),
+`set_light_source` (`power=0.5`, `power_mw=0.02`, `wavelength_nm=1550`), `simulate`,
+`noise_budget` (`bit_rate_hz=1e10`), `save_design` (temporary native `.lun`), `new_design`,
+`open_design`, `simulate`, `noise_budget`. It asserts nonzero received power and byte-for-byte
+identical complete reports after reopening, including receiver identities and assumptions.
+Run `py scripts/run_tests.py NoiseBudgetJourneyTests` on Windows, or
+`python3 scripts/run_tests.py NoiseBudgetJourneyTests` on Linux/macOS.
