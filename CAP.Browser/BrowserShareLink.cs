@@ -1,5 +1,5 @@
 using CAP.Avalonia.Services;
-using CAP.Avalonia.Services.Localization;
+using CAP.Avalonia.Services.DesktopHandoff;
 using CAP.Avalonia.ViewModels;
 
 namespace CAP.Browser;
@@ -10,39 +10,13 @@ namespace CAP.Browser;
 /// </summary>
 internal static class BrowserShareLink
 {
-    private const string SharedDesignName = "Shared design.lun";
-    private const string SharedFolder = "lunima-shared";
+    private const string PageDirectory = "/";
 
     /// <summary>Configures <paramref name="vm"/> for the page at <paramref name="pageUrl"/>.</summary>
-    public static void Apply(MainViewModel vm, string pageUrl, Action<string> reportProblem)
+    public static void Apply(MainViewModel vm, string pageUrl)
     {
         vm.ShareLink.AppUrl = BrowserInterop.PageUrl;
-        if (!DesignShareLink.CarriesDesign(pageUrl))
-            return;
-        if (DesignShareLink.ReadDesign(pageUrl) is not { } json || WriteSharedDesign(json) is not { } path)
-        {
-            reportProblem(LocalizationService.Instance.Translate("Share.Damaged"));
-            return;
-        }
-        vm.StartupDesignFile = path;
-        vm.StartupDesignIsCopy = true;
-    }
-
-    /// <summary>The design written where the editor opens files from; <c>null</c> when that fails.</summary>
-    private static string? WriteSharedDesign(string json)
-    {
-        try
-        {
-            var folder = Path.Combine(Path.GetTempPath(), SharedFolder);
-            Directory.CreateDirectory(folder);
-            var path = Path.Combine(folder, SharedDesignName);
-            File.WriteAllText(path, json);
-            return path;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"[Lunima] Error: the shared design could not be stored: {ex.Message}");
-            return null;
-        }
+        if (DesignShareLink.CarriesDesign(pageUrl))
+            vm.Launches.SetStartupRequest(LaunchRequestParser.Parse([pageUrl], PageDirectory));
     }
 }

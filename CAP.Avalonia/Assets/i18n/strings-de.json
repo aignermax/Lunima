@@ -2480,5 +2480,8 @@
   "Share.Copied": "Link zum Teilen kopiert ({0} KB). Das Design steckt im Link selbst; es wird nichts hochgeladen.",
   "Share.TooLarge": "Dieses Design ({0} KB) ist zu groß für einen Link. Speichere es als .lun-Datei und schicke die Datei.",
   "Share.NoClipboard": "Die Zwischenablage ist hier nicht verfügbar.",
-  "Share.Damaged": "Der geteilte Link ist beschädigt oder unvollständig; das Design konnte nicht geöffnet werden."
+  "Share.Damaged": "Der geteilte Link ist beschädigt oder unvollständig; das Design konnte nicht geöffnet werden.",
+  "Handoff.Opened": "Das Design aus dem Browser ist geöffnet. Bis du es speicherst, ist es eine ungespeicherte Kopie.",
+  "Handoff.ClipboardChanged": "Das Design aus dem Browser ist nicht mehr in der Zwischenablage. Klicke im Browser noch einmal auf „In Lunima Desktop öffnen“.",
+  "Handoff.StoreFailed": "Das Design aus dem Link konnte nicht abgelegt werden: {0}"
 }

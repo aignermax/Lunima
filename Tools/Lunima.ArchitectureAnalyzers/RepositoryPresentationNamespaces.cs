@@ -65,6 +65,9 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Services.AiTools", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AiTools.GridTools", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.ComponentRegistry", RepositoryModules.Infrastructure);
+        yield return new("CAP.Avalonia.Services.DesktopHandoff", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.DesktopIntegration", RepositoryModules.Infrastructure);
+        yield return new("CAP.Avalonia.Services.DesktopIntegration.Hosting", RepositoryModules.Composition);
         yield return new("CAP.Avalonia.Services.Diagnostics", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.DialogSizing", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.GdsFactoryExport", RepositoryModules.Presentation);

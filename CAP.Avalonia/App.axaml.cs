@@ -48,6 +48,14 @@ public partial class App : Application
     public static Action<MainViewModel>? ConfigureHostMainViewModel { get; set; }
 
     /// <summary>
+    /// Set by the desktop executable: links and files that later starts (or the system) hand to the
+    /// running app open in this window. Off for headless and test hosts.
+    /// </summary>
+    public static bool AcceptDesktopLaunches { get; set; }
+
+    private const int LaunchHostStopTimeoutMs = 1000;
+
+    /// <summary>
     /// Registers every feature's services into <paramref name="services"/>.
     /// Extracted from <see cref="OnFrameworkInitializationCompleted"/> so the full DI
     /// graph can be built and validated in a headless test (catches a missing/misplaced
@@ -133,12 +141,17 @@ public partial class App : Application
             _lifetime = new Services.Lifetime.ApplicationLifetimeCoordinator(mainVm,
                 Services.GetRequiredService<Services.AgentBridge.Hosting.AgentBridgeHost>().RetireAsync,
                 provider.DisposeAsync, Services.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>());
-            // A .lun file passed on the command line (or via OS file association)
+            // A .lun file, lunima:// link or share link passed on the command line (or by the OS)
             // is opened by the editor shell's Loaded handler (MainShellView).
-            mainVm.StartupDesignFile = CAP.Avalonia.Services.DesignFileArguments
-                .FindDesignFile(desktop.Args ?? Array.Empty<string>());
+            mainVm.Launches.SetStartupRequest(CAP.Avalonia.Services.DesktopHandoff.LaunchRequestParser
+                .Parse(desktop.Args ?? Array.Empty<string>(), Environment.CurrentDirectory));
             var window = MainWindowComposition.Create(Services, mainVm, RetireAsync);
             desktop.MainWindow = window;
+            if (AcceptDesktopLaunches)
+            {
+                var launches = global::CAP.Avalonia.Services.DesktopIntegration.Hosting.DesktopLaunchHost.Attach(mainVm, () => desktop.MainWindow);
+                desktop.Exit += (_, _) => launches.DisposeAsync().AsTask().Wait(LaunchHostStopTimeoutMs);
+            }
             window.Opened += async (_, _) => await _lifetime.ActivateAsync();
             // OS shutdown requests must pass through the same save/discard/cancel guard.
             desktop.ShutdownRequested += (_, args) => { args.Cancel = true; window.Close(); };
