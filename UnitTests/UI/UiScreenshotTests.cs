@@ -55,7 +55,7 @@ public class UiScreenshotTests
         var skipped = new List<(string Name, string Reason)>();
 
         // All panels use x:DataType="vm:MainViewModel", so pass the full VM as DataContext.
-        TryCapture(() => new MainView(), vm, 1280, 900, outputDir, "MainView.png", captured, skipped);
+        TryCapture(() => new CAP.Avalonia.Views.Shell.MainShellView(), vm, 1280, 900, outputDir, "MainShellView.png", captured, skipped);
         TryCapture(() => new DesignChecksPanel(), vm, 450, 700, outputDir, "DesignChecksPanel.png", captured, skipped);
         TryCapture(() => new AiAssistantPanel(), vm, 450, 800, outputDir, "AiAssistantPanel.png", captured, skipped);
         TryCapture(() => new LayoutCompressionPanel(), vm, 450, 600, outputDir, "LayoutCompressionPanel.png", captured, skipped);

@@ -1,0 +1,9 @@
+{
+  "name": "lunima-web-smoke",
+  "private": true,
+  "description": "Headless-Chrome boot smoke test for the Lunima web app (run_web.py --smoke).",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

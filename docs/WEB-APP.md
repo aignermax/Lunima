@@ -1,0 +1,34 @@
+# Lunima in the browser
+
+The web app runs the same editor as the desktop app — canvas, component library, routing and the
+S-matrix light simulation — compiled to WebAssembly. It needs no installation and no server
+beyond static file hosting.
+
+## Run it locally
+
+```bash
+dotnet workload install wasm-tools      # once: links Skia/HarfBuzz into the WebAssembly binary
+python3 scripts/web/run_web.py          # publish to artifacts/web, serve on :8080, open a browser
+python3 scripts/web/run_web.py --no-publish   # serve the last publish again
+```
+
+The same script boot-tests the app headless (`--smoke`; needs Node.js, Chrome and
+`npm ci --prefix scripts/web`). CI runs it on every pull request (`.github/workflows/web.yaml`)
+and uploads the published site as the `lunima-web` artifact.
+
+## How it is put together
+
+| Piece | Where | Why |
+|---|---|---|
+| Browser host | `CAP.Browser` (`Microsoft.NET.Sdk.WebAssembly`) | Avalonia's browser backend renders into `<div id="out">`. Native Skia/HarfBuzz are linked only on publish, so building the solution needs no workload. |
+| Editor shell | `CAP.Avalonia/Views/Shell/MainShellView` | The whole editor as a view. The desktop `MainWindow` hosts it in a window; the browser host makes it the single main view. Shortcuts are registered on the top level, so they work in both. |
+| Host capabilities | `CAP.Avalonia/Services/HostCapabilities` | The browser cannot launch processes or update itself. Startup checks and Python previews ask this instead of failing. |
+| Bundled PDKs | `CAP.Browser/BundledPdkInstaller` | Embedded in the app and written to `PDKs/` in the in-memory file system, where the shared loader finds them. |
+| Synchronization context | `CAP.Browser/BrowserSynchronizationContextGuard` | The WebAssembly runtime drops the UI context after thread-pool work; Avalonia's animations need it in resize and input callbacks. |
+
+## What does not run in the browser
+
+Everything that launches an external tool stays desktop-only: Nazca/gdsfactory GDS export and
+previews, the mode solver, Docker/Meep and Tidy3D FDTD, PDK import, openEBL checks, the AI
+assistant and the agent bridge. Separate windows (settings, dialogs, editors) need an in-page
+host and are being brought over step by step; see the tracking issue #1679.

@@ -1,16 +1,21 @@
-<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Skia and HarfBuzz are static native libraries; a runnable app links them into
+         dotnet.native.wasm, which needs the wasm-tools workload. Only publish does that, so a plain
+         build (the solution, the architecture check) compiles without the workload. -->
+    <WasmBuildNative Condition="'$(WasmBuildNative)' == '' And '$(_IsPublishing)' == 'true'">true</WasmBuildNative>
+    <!-- The shared app relies on reflection (System.Text.Json DTOs, DI, MVVM): trim only
+         framework assemblies that declare themselves trimmable. -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Keep real exception messages: they reach the in-app error console. -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
   </PropertyGroup>
-
-  <ItemGroup>
-    <!-- The BlazorWebAssembly SDK injects this implicit using, but no referenced
-         package provides the Microsoft.Extensions.Configuration assembly. -->
-    <Using Remove="Microsoft.Extensions.Configuration" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" Version="$(AvaloniaVersion)" />
@@ -18,5 +23,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CAP.Avalonia\CAP.Avalonia.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unpacked to AppContext.BaseDirectory/PDKs at startup (BundledPdkInstaller), where the shared
+         loader finds them exactly as on the desktop. -->
+    <EmbeddedResource Include="..\CAP-DataAccess\PDKs\*.json" LogicalName="PDKs/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

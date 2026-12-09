@@ -4,7 +4,6 @@ using Avalonia.Markup.Xaml;
 using CAP.Avalonia.DI;
 using CAP.Avalonia.Services.DialogSizing;
 using CAP.Avalonia.ViewModels;
-using CAP.Avalonia.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CAP.Avalonia;
@@ -122,7 +121,7 @@ public partial class App : Application
                 Services.GetRequiredService<Services.AgentBridge.Hosting.AgentBridgeHost>().RetireAsync,
                 provider.DisposeAsync, Services.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>());
             // A .lun file passed on the command line (or via OS file association)
-            // is opened by MainWindow's Loaded handler.
+            // is opened by the editor shell's Loaded handler (MainShellView).
             mainVm.StartupDesignFile = CAP.Avalonia.Services.DesignFileArguments
                 .FindDesignFile(desktop.Args ?? Array.Empty<string>());
             var window = MainWindowComposition.Create(Services, mainVm, RetireAsync);
@@ -137,10 +136,7 @@ public partial class App : Application
             _lifetime = new Services.Lifetime.ApplicationLifetimeCoordinator(mainVm,
                 Services.GetRequiredService<Services.AgentBridge.Hosting.AgentBridgeHost>().RetireAsync,
                 provider.DisposeAsync, Services.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>());
-            singleView.MainView = new MainView
-            {
-                DataContext = mainVm
-            };
+            singleView.MainView = MainWindowComposition.CreateShell(Services, mainVm);
             singleView.MainView.Loaded += async (_, _) => await _lifetime.ActivateAsync();
             singleView.MainView.Unloaded += async (_, _) => await RetireAsync();
         }

@@ -1,0 +1,5 @@
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #14161a; }
+#out { height: 100vh; width: 100vw; }
+.avalonia-splash { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #e6e8eb; font-family: system-ui, sans-serif; }
+.avalonia-splash.splash-close { transition: opacity 200ms; opacity: 0; pointer-events: none; }
