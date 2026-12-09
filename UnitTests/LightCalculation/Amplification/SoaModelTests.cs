@@ -77,16 +77,21 @@ public class SoaModelTests
     {
         const double h = 6.62607015e-34, c = 299792458.0;
         double nu = c / 1550e-9;
-        double nsp = Math.Pow(10, 0.7) / 2;
+        double nf = Math.Pow(10, 0.7);
+        double nsp = (nf * 100 - 1) / (2 * (100 - 1)); // exact n_sp from NF = (1 + 2·n_sp·(G − 1))/G
         double expectedMw = nsp * h * nu * (100 - 1) * 12.5e9 * 2 * 1e3;
         SoaModel.AsePowerMw(Soa, 100, 12.5e9).ShouldBe(expectedMw, expectedMw * 1e-12);
         SoaModel.AsePowerMw(Soa, 100, 12.5e9, 1).ShouldBe(expectedMw / 2, expectedMw * 1e-12);
         SoaModel.AsePowerMw(Soa, 1, 12.5e9).ShouldBe(0);
+        // High-gain limit: n_sp → NF/2.
+        double highGain = SoaModel.AsePowerMw(Soa, 1e6, 12.5e9) / (h * nu * (1e6 - 1) * 12.5e9 * 2 * 1e3);
+        highGain.ShouldBe(nf / 2, 1e-5);
     }
 
     [Theory]
     [InlineData(3.0, 10, 7, 1550, "generic", "s")]
     [InlineData(20, 10, 2.9, 1550, "generic", "s")]
+    [InlineData(20, 10, 3.0, 1550, "generic", "s")]
     [InlineData(20, double.NaN, 7, 1550, "generic", "s")]
     [InlineData(20, 10, 7, 0, "generic", "s")]
     [InlineData(20, 10, 7, 1550, "measured", "s")]

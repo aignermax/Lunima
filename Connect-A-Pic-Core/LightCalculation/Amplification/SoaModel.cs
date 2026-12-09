@@ -65,9 +65,11 @@ public static class SoaModel
 
     /// <summary>
     /// ASE output power in mW within an optical bandwidth:
-    /// P_ASE = n_sp · h·ν · (G − 1) · B_o · m, with n_sp = NF/2 (linear noise figure; the
-    /// high-gain approximation NF ≈ 2·n_sp) and m polarization modes (2 for an unpolarized
-    /// receiver). Agrawal, chapter on optical amplifier noise.
+    /// P_ASE = n_sp · h·ν · (G − 1) · B_o · m, with m polarization modes (2 for an unpolarized
+    /// receiver). n_sp follows exactly from the linear noise figure of a signal-spontaneous
+    /// beat-noise limited amplifier, NF = (1 + 2·n_sp·(G − 1)) / G, i.e.
+    /// n_sp = (NF·G − 1) / (2·(G − 1)); for high gain this tends to NF/2.
+    /// Agrawal, chapter on optical amplifier noise. The stated NF is taken as gain-independent.
     /// </summary>
     /// <param name="soa">Amplifier description (noise figure and wavelength).</param>
     /// <param name="gain">Operating power gain G (linear), e.g. from <see cref="SaturatedGain"/>.</param>
@@ -83,7 +85,9 @@ public static class SoaModel
             throw new ArgumentOutOfRangeException(nameof(opticalBandwidthHz), "Bandwidth must be positive.");
         if (polarizationModes is not (1 or 2))
             throw new ArgumentOutOfRangeException(nameof(polarizationModes), "Use 1 or 2 polarization modes.");
-        double nsp = Math.Pow(10, soa.NoiseFigureDb / 10) / 2;
+        if (gain == 1) return 0;
+        double noiseFigure = Math.Pow(10, soa.NoiseFigureDb / 10);
+        double nsp = Math.Max(0, (noiseFigure * gain - 1) / (2 * (gain - 1)));
         double photonEnergy = PlanckJouleSeconds * SpeedOfLightMetresPerSecond / (soa.WavelengthNm * 1e-9);
         return nsp * photonEnergy * (gain - 1) * opticalBandwidthHz * polarizationModes * MilliwattsPerWatt;
     }

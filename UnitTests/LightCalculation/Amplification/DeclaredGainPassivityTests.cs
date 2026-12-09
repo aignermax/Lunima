@@ -81,14 +81,65 @@ public class DeclaredGainPassivityTests
     }
 
     [Fact]
-    public void EnergyGuard_BoundIsOneWithoutDeclaration_AndTheGainProductWithIt()
+    public void EnergyGuard_ToleratedPassiveNoise_StillAbortsWithAnUnrelatedAmplifierPresent()
     {
-        TransitiveSMatrixCalculator.DeclaredGainBound(null).ShouldBe(1);
-        TransitiveSMatrixCalculator.DeclaredGainBound(new TransitiveClosureContext()).ShouldBe(1);
-        TransitiveSMatrixCalculator.DeclaredGainBound(new TransitiveClosureContext
+        // Two measured couplers inside the noise band (σ = 1.0045 each) in series: |H| ≈ 1.009 at
+        // the ports. An unconnected, declared SOA elsewhere must not relax this transfer's bound.
+        var (aIn, aOut, bIn, bOut, sIn, sOut) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var (a, b, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { aIn, aOut, bIn, bOut, sIn, sOut },
+            (aIn, aOut, new Complex(1.0045, 0)), (aOut, bIn, new Complex(1, 0)), (bIn, bOut, new Complex(1.0045, 0)),
+            (sIn, sOut, new Complex(10, 0)));
+        var context = new TransitiveClosureContext
         {
-            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [Guid.NewGuid()] = 10, [Guid.NewGuid()] = 3 },
-        }).ShouldBe(30, 1e-12);
+            PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "DC1", [aOut] = "DC1", [bIn] = "DC2", [bOut] = "DC2", [sIn] = "SOA", [sOut] = "SOA" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = a, [aOut] = a, [bIn] = b, [bOut] = b, [sIn] = soa, [sOut] = soa },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            ExternallyObservablePinIds = new[] { aIn, bOut, sIn, sOut },
+            PassivityWarningSink = _ => { },
+        };
+        var ex = Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context));
+        ex.Kind.ShouldBe(NonConvergentCircuitKind.EnergyFabricated);
+        ex.Message.ShouldContain("passive circuit cannot output more light");
+    }
+
+    [Fact]
+    public void EnergyGuard_TransferThroughTheAmplifier_IsBoundedByItsGainOnly()
+    {
+        // Passive part with tolerated noise downstream of the SOA: 10 · 1.0045 exceeds the SOA's own
+        // gain, so the noise still cannot surface as a result, now with the amplifier message.
+        var (sIn, sOut, aIn, aOut, soa, a) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { sIn, sOut, aIn, aOut },
+            (sIn, sOut, new Complex(10, 0)), (sOut, aIn, new Complex(1, 0)), (aIn, aOut, new Complex(1.0045, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [sIn] = "SOA", [sOut] = "SOA", [aIn] = "DC", [aOut] = "DC" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [sIn] = soa, [sOut] = soa, [aIn] = a, [aOut] = a },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            ExternallyObservablePinIds = new[] { sIn, aOut },
+            PassivityWarningSink = _ => { },
+        };
+        var ex = Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context));
+        ex.Kind.ShouldBe(NonConvergentCircuitKind.EnergyFabricated);
+        ex.Message.ShouldContain("declared amplifiers on its paths");
+    }
+
+    [Fact]
+    public void SelfConnectionIntoADeclaredBlock_CannotAmplify()
+    {
+        // SOA output wired back into its own input with |t| = 1.2: the block SVD (bound 10) would
+        // accept it, the connection rule must not.
+        var (aIn, aOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { aIn, aOut }, (aIn, aOut, new Complex(10, 0)), (aOut, aIn, new Complex(1.2, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            InFlowPinIds = new[] { aIn },
+        };
+        Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context))
+            .Kind.ShouldBe(NonConvergentCircuitKind.ConnectionGain);
     }
 
     [Fact]
@@ -125,9 +176,9 @@ public class DeclaredGainPassivityTests
     }
 
     [Fact]
-    public void LoopWithRoundTripGainAboveOne_IsRejectedAsLasing()
+    public void LoopAboveLasingThreshold_IsRejectedNamingTheLoopAndItsSpectralRadius()
     {
-        // SOA ×10 feeding back to its own input through a 0.2 connection: round trip 2 ≥ 1.
+        // SOA ×10 feeding back to its own input through 0.2: round trip 2, spectral radius sqrt(2).
         var (aIn, aOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var matrix = Matrix(new[] { aIn, aOut }, (aIn, aOut, new Complex(10, 0)), (aOut, aIn, new Complex(0.2, 0)));
         var context = new TransitiveClosureContext
@@ -135,16 +186,18 @@ public class DeclaredGainPassivityTests
             PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA" },
             PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa },
             DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            InFlowPinIds = new[] { aIn },
+            WavelengthNm = 1550,
         };
-        // The 0.2 feedback is a self-connection of the same instance, so it is part of the block:
-        // σ_max = 10 stays within the declaration; the loop check must catch the oscillation.
         var ex = Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context));
         ex.Kind.ShouldBe(NonConvergentCircuitKind.ResonantLoop);
-        ex.Message.ShouldContain("round-trip gain");
+        ex.Message.ShouldContain("through 'SOA'");
+        ex.Message.ShouldContain("spectral radius");
+        ex.Message.ShouldContain("1.414");
     }
 
     [Fact]
-    public void LoopWithRoundTripGainBelowOne_IsSolved()
+    public void LoopBelowLasingThreshold_IsSolvedAndItsResonantEnhancementIsAllowedAtThePorts()
     {
         var (aIn, aOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var matrix = Matrix(new[] { aIn, aOut }, (aIn, aOut, new Complex(10, 0)), (aOut, aIn, new Complex(0.05, 0)));
@@ -153,11 +206,29 @@ public class DeclaredGainPassivityTests
             PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA" },
             PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa },
             DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
-            ExternallyObservablePinIds = new[] { aIn },
+            InFlowPinIds = new[] { aIn },
+            ExternallyObservablePinIds = new[] { aIn, aOut },
         };
-        // Σ (10·0.05)^k: transfer aIn→aOut = 10 / (1 − 0.5) = 20.
+        // Σ (10·0.05)^k: transfer aIn→aOut = 10 / (1 − 0.5) = 20, above the gain product 10.
         TransitiveSMatrixCalculator.Compute(matrix, context).GetNonNullValues()[(aIn, aOut)].Magnitude
             .ShouldBe(20, 1e-9);
+    }
+
+    [Fact]
+    public void PassiveLoop_IsNotExaminedForLasing_WhenTheAmplifierIsElsewhere()
+    {
+        // A passive ring (round trip 0.81) and a separate SOA: solves without a lasing verdict.
+        var (r1, r2, sIn, sOut, ring, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { r1, r2, sIn, sOut },
+            (r1, r2, new Complex(0.9, 0)), (r2, r1, new Complex(0.9, 0)), (sIn, sOut, new Complex(10, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [r1] = "Ring", [r2] = "Ring", [sIn] = "SOA", [sOut] = "SOA" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [r1] = ring, [r2] = ring, [sIn] = soa, [sOut] = soa },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            ExternallyObservablePinIds = new[] { sIn, sOut },
+        };
+        TransitiveSMatrixCalculator.Compute(matrix, context).GetNonNullValues()[(sIn, sOut)].Magnitude.ShouldBe(10, 1e-9);
     }
 
     [Fact]
@@ -185,26 +256,33 @@ public class DeclaredGainPassivityTests
         declared.Keys.ShouldBe(new[] { group.Id });
     }
     [Fact]
-    public void LoopGainEstimator_IgnoresFeedForwardAndMeasuresLoops()
+    public void LoopGainEstimator_FindsOnlyLoopsAndMeasuresTheirSpectralRadius()
     {
-        // Feed-forward (nilpotent) matrix: no loop, radius 0, no eigen-solver involved.
-        var feedForward = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(3, 3);
-        feedForward[1, 0] = 10;
-        feedForward[2, 1] = 0.5;
-        LoopGainEstimator.LargestLoopGain(feedForward).ShouldBe(0);
+        // Feed-forward entries: no loop at all.
+        var feedForward = new LoopGainEstimator(3, new[] { (1, 0, new Complex(10, 0)), (2, 1, new Complex(0.5, 0)) });
+        feedForward.Loops().ShouldBeEmpty();
 
-        // Two-node loop 10 · 0.2 = 2 round trip: ρ = sqrt(2) per hop.
-        var loop = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(2, 2);
-        loop[1, 0] = 10;
-        loop[0, 1] = 0.2;
-        LoopGainEstimator.LargestLoopGain(loop).ShouldBe(Math.Sqrt(2), 1e-9);
+        // Two-node loop 10 · 0.2: ρ = sqrt(2).
+        var loop = new LoopGainEstimator(2, new[] { (1, 0, new Complex(10, 0)), (0, 1, new Complex(0.2, 0)) });
+        var found = loop.Loops().ShouldHaveSingleItem();
+        loop.SpectralRadius(found).ShouldBe(Math.Sqrt(2), 1e-6);
 
-        // Three-node ring with phase, plus a feed-forward tail: ρ = (0.9·0.8·0.5)^(1/3).
-        var ring = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(4, 4);
-        ring[1, 0] = Complex.FromPolarCoordinates(0.9, 0.3);
-        ring[2, 1] = 0.8;
-        ring[0, 2] = Complex.FromPolarCoordinates(0.5, -1.1);
-        ring[3, 2] = 0.4;
-        LoopGainEstimator.LargestLoopGain(ring).ShouldBe(Math.Pow(0.9 * 0.8 * 0.5, 1.0 / 3), 1e-9);
+        // Three-node ring with phases plus a feed-forward tail: ρ = (0.9·0.8·0.5)^(1/3) ≤ 1,
+        // decided by the cheap norm bound (returned bound ≥ ρ, ≤ 1).
+        var ring = new LoopGainEstimator(4, new[]
+        {
+            (1, 0, Complex.FromPolarCoordinates(0.9, 0.3)), (2, 1, new Complex(0.8, 0)),
+            (0, 2, Complex.FromPolarCoordinates(0.5, -1.1)), (3, 2, new Complex(0.4, 0)),
+        });
+        var ringLoop = ring.Loops().ShouldHaveSingleItem();
+        ringLoop.Count.ShouldBe(3);
+        ring.SpectralRadius(ringLoop).ShouldBeLessThanOrEqualTo(1);
+
+        // Amplified three-node ring: ρ = (4·0.8·0.5)^(1/3) > 1 by power iteration.
+        var amplified = new LoopGainEstimator(3, new[]
+        {
+            (1, 0, Complex.FromPolarCoordinates(4, 0.3)), (2, 1, new Complex(0.8, 0)), (0, 2, new Complex(0.5, 0)),
+        });
+        amplified.SpectralRadius(amplified.Loops().Single()).ShouldBe(Math.Pow(1.6, 1.0 / 3), 1e-3);
     }
 }

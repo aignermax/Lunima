@@ -101,7 +101,10 @@ public static class SingleHopPassivityChecker
         throw new NonConvergentCircuitException(
             $"Component '{name}' S-matrix exceeds its declared amplifier gain ({declaredDb} dB) by " +
             $"{excessPercent.ToString("F1", CultureInfo.InvariantCulture)}%{WavelengthClause(context)} — " +
-            "check its S-parameter data or its amplifier description.",
+            "check its S-parameter data or its amplifier description. For a group, the declared " +
+            "gain is the product of the amplifiers inside it; an amplifier inside a feedback loop " +
+            "of the group can legitimately exceed that conservative bound (known limitation, see " +
+            "docs/PDK_AMPLIFIER.md).",
             NonConvergentCircuitKind.NonPassiveComponent,
             componentName: name,
             wavelengthNm: context.WavelengthNm,
@@ -127,7 +130,8 @@ public static class SingleHopPassivityChecker
 
             bool fromOwned = owners.TryGetValue(reversePinRef[col], out var fromName);
             bool toOwned = owners.TryGetValue(reversePinRef[row], out var toName);
-            if (fromOwned && toOwned && SameOwnerInstance(reversePinRef[col], reversePinRef[row], owners, context.PinOwnerInstanceIds))
+            if (fromOwned && toOwned && SameOwnerInstance(reversePinRef[col], reversePinRef[row], owners, context.PinOwnerInstanceIds)
+                && !IsConnectionIntoDeclaredBlock(reversePinRef[row], context))
                 continue; // same-instance entry: covered (more strictly) by the block SVD.
 
             double excessPercent = (value.Magnitude - 1.0) * 100.0;
@@ -141,6 +145,16 @@ public static class SingleHopPassivityChecker
                 excessPercent: excessPercent);
         }
     }
+
+    /// <summary>
+    /// A declared gain block's SVD bound is its amplifier gain, which must not cover a
+    /// self-connection (an entry written INTO one of its in-flow pins): connections never
+    /// amplify, so such an entry keeps the strict |t| ≤ 1 check.
+    /// </summary>
+    private static bool IsConnectionIntoDeclaredBlock(Guid targetPin, TransitiveClosureContext context) =>
+        context.InFlowPinIds is { } inFlows && inFlows.Contains(targetPin)
+        && context.PinOwnerInstanceIds is { } instances && instances.TryGetValue(targetPin, out var instance)
+        && context.DeclaredFieldGainByInstance is { } declared && declared.ContainsKey(instance);
 
     /// <summary>
     /// Whether two pins belong to the same component instance — by instance id when

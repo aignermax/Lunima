@@ -15,8 +15,8 @@ public sealed class SoaDescription
     /// </summary>
     public const double MinimumSmallSignalGainDb = 3.02;
 
-    /// <summary>Quantum limit of an ideal optical amplifier's noise figure (3 dB).</summary>
-    public const double MinimumNoiseFigureDb = 3.0;
+    /// <summary>Quantum limit of an ideal high-gain optical amplifier's noise figure, 10·log10(2) ≈ 3.01 dB.</summary>
+    public const double MinimumNoiseFigureDb = 3.010299956639812;
 
     /// <summary>Creates a validated description; every value must be finite and labelled.</summary>
     [JsonConstructor]
@@ -32,7 +32,7 @@ public sealed class SoaDescription
         Finite(noiseFigureDb, nameof(noiseFigureDb));
         if (noiseFigureDb < MinimumNoiseFigureDb)
             throw new ArgumentOutOfRangeException(nameof(noiseFigureDb),
-                "Noise figure cannot be below the 3 dB quantum limit.");
+                "Noise figure cannot be below the 10·log10(2) ≈ 3.01 dB quantum limit.");
         Finite(wavelengthNm, nameof(wavelengthNm));
         if (wavelengthNm <= 0) throw new ArgumentOutOfRangeException(nameof(wavelengthNm), "Value must be positive.");
         if (provenance is not ("generic" or "literature" or "foundry" or "custom"))
@@ -54,11 +54,15 @@ public sealed class SoaDescription
     [JsonPropertyName("saturationOutputPowerDbm")]
     public double SaturationOutputPowerDbm { get; }
 
-    /// <summary>Noise figure in dB; at least the 3 dB quantum limit.</summary>
+    /// <summary>Noise figure in dB; at least the 10·log10(2) ≈ 3.01 dB quantum limit.</summary>
     [JsonPropertyName("noiseFigureDb")]
     public double NoiseFigureDb { get; }
 
-    /// <summary>Reference optical wavelength in nm.</summary>
+    /// <summary>
+    /// Wavelength in nm at which the values were stated, and the photon energy used for ASE.
+    /// Documentation only: the gain is not checked against the simulation wavelength and
+    /// has no wavelength dependence in this model.
+    /// </summary>
     [JsonPropertyName("wavelengthNm")]
     public double WavelengthNm { get; }
 

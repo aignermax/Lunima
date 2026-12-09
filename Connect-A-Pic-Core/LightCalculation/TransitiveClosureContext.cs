@@ -60,4 +60,11 @@ public sealed record TransitiveClosureContext
     /// undeclared instances keep the strict passive check. Null or empty: fully passive.
     /// </summary>
     public IReadOnlyDictionary<Guid, double>? DeclaredFieldGainByInstance { get; init; }
+
+    /// <summary>
+    /// In-flow ids of the pins (the flow ids connections write into). Lets the passivity
+    /// check keep connection entries inside a declared gain block at |t| ≤ 1. Null: entries
+    /// within one instance are covered by its block check only (passive behaviour unchanged).
+    /// </summary>
+    public IReadOnlyCollection<Guid>? InFlowPinIds { get; init; }
 }

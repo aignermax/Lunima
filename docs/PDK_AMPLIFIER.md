@@ -46,8 +46,8 @@ All fields inside a present section are required. All numbers must be finite.
 |---|---|
 | `smallSignalGainDb` | Unsaturated power gain G0 in dB, at least 3.02 dB (G0 > 2) |
 | `saturationOutputPowerDbm` | Output power at which gain is 3 dB below G0, dBm |
-| `noiseFigureDb` | dB, at least the 3 dB quantum limit |
-| `wavelengthNm` | nm, strictly positive |
+| `noiseFigureDb` | dB, at least the 10·log10(2) ≈ 3.01 dB quantum limit |
+| `wavelengthNm` | nm, strictly positive; documents where the values hold and sets the ASE photon energy. Not checked against the simulation wavelength. |
 | `provenance` | `generic`, `literature`, `custom` or `foundry` |
 | `source` | Nonempty citation or assumption statement; for `foundry`, the qualification document and conditions |
 
@@ -70,10 +70,11 @@ P_out,3dB the gain is G0 / 2.
 
 Amplified spontaneous emission within an optical bandwidth B_o:
 
-    P_ASE = n_sp · h·ν · (G − 1) · B_o · m,    n_sp = NF / 2
+    P_ASE = n_sp · h·ν · (G − 1) · B_o · m,    n_sp = (NF·G − 1) / (2·(G − 1))
 
-with the linear noise figure NF (high-gain approximation NF ≈ 2·n_sp) and m = 2
-polarization modes for an unpolarized receiver.
+with the linear noise figure NF (from NF = (1 + 2·n_sp·(G − 1)) / G; n_sp → NF/2 at
+high gain) and m = 2 polarization modes for an unpolarized receiver. The stated NF is
+taken as independent of the operating gain.
 
 Not modelled: gain dynamics and patterning, wavelength dependence of G0,
 polarization dependence, back-reflections into the amplifier.
@@ -85,14 +86,28 @@ values typical of published SOAs, not one measured device and not foundry data.
 
 ## What the passivity checks do with declared gain
 
+These rules apply wherever Lunima solves the multi-hop closure: group S-matrices, the
+time-domain simulation and the eye/Monte Carlo analyses built on it.
+
 - **Component block**: a declared amplifier passes up to sqrt(G0) field gain and fails
   above it with "exceeds its declared amplifier gain". A group passes up to the
   product of the amplifiers inside it. Undeclared components keep the strict check.
-- **Connections** between components can never amplify; unchanged.
-- **Energy guard** at the circuit's ports: with declared gain the bound is the product
-  of every declared field gain (a conservative bound for feed-forward paths) instead of 1.
-- **Feedback loops**: with declared gain, a loop whose round-trip gain reaches 1 is
-  rejected. It would oscillate (lase), so no linear steady state exists.
+- **Connections** never amplify, also a connection from an amplifier back into itself.
+- **Energy guard** at the circuit's ports: a transfer may reach the product of the gains
+  of the declared amplifiers on its paths. A transfer with no amplifier on any path keeps
+  the bound 1, so tolerated measurement noise in passive parts is still caught.
+- **Feedback loops**: a loop that contains a declared amplifier is rejected when its
+  spectral radius (the per-hop growth of a circulating field) exceeds 1: it would
+  oscillate (lase), so no linear steady state exists. Below that threshold the loop is
+  solved exactly and transfers through it are not bounded by the gain product, because
+  the resonant enhancement G/(1 − loop gain) is real.
+
+Known limitations:
+
+- The main steady-state canvas simulation does not detect lasing yet; it reports the last
+  iterate of a non-converging field (#1695).
+- A group containing an amplifier inside a sub-threshold feedback loop can exceed its
+  declared product gain; a parent group then rejects it (#1696).
 
 Gain alone does not make optical logic cascadable: it amplifies a "0" as much as a
 "1". Level restoration needs a nonlinear element (#1689).

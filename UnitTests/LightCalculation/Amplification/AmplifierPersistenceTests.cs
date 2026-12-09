@@ -75,6 +75,19 @@ public class AmplifierPersistenceTests
     }
 
     [Fact]
+    public void InvalidAmplifierInASavedDesign_IsACleanLoadError()
+    {
+        const string json = """
+            {"Components":[{"TemplateName":"Test SOA","Amplifier":{"smallSignalGainDb":20,
+              "saturationOutputPowerDbm":10,"noiseFigureDb":1,"wavelengthNm":1550,
+              "provenance":"generic","source":"bad"}}]}
+            """;
+        var error = Should.Throw<InvalidDataException>(() => NativeDesignCodec.Parse(json));
+        error.Message.ShouldContain("invalid model description");
+        error.Message.ShouldContain("Noise figure");
+    }
+
+    [Fact]
     public void GroupTemplate_RoundTripsTheDeclaration()
     {
         var amplifier = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
@@ -87,9 +100,11 @@ public class AmplifierPersistenceTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task NativeDesign_RoundTripsTopLevelAndGroupedAmplifiers(bool grouped)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task NativeDesign_RoundTripsTopLevelAndGroupedAmplifiers(bool grouped, bool legacy)
     {
         var pdk = new PdkLoader().LoadFromJson(PdkJson);
         var template = PdkTemplateConverter.ConvertToTemplate(pdk.Components.Single(), pdk.Name, null);
@@ -119,7 +134,18 @@ public class AmplifierPersistenceTests
             var files = new NativeDesignFileStore();
             var path = Path.Combine(directory, "amp.lun");
             await files.WriteAsync(path, data);
-            var saved = NativeDesignCodec.Parse(await files.ReadAsync(path))!;
+            var json = System.Text.Json.Nodes.JsonNode.Parse(await files.ReadAsync(path))!;
+            if (legacy)
+            {
+                // Files written before the amplifier section existed: no "Amplifier" property.
+                foreach (var item in json["Components"]!.AsArray())
+                    item!.AsObject().Remove("Amplifier");
+                if (json["Groups"] is System.Text.Json.Nodes.JsonArray groups)
+                    foreach (var savedGroup in groups)
+                        foreach (var child in savedGroup!["ChildComponents"]!.AsArray())
+                            child!.AsObject().Remove("Amplifier");
+            }
+            var saved = NativeDesignCodec.Parse(json.ToJsonString())!;
             var reopened = new DesignCanvasViewModel();
             var loadResolver = new ComponentTemplateResolver(reopened.Components, [template]);
             if (grouped)
@@ -132,7 +158,9 @@ public class AmplifierPersistenceTests
                 new NativeComponentMapper(reopened, loadResolver).LoadComponentFromData(saved.Components.Single());
             var restored = reopened.Components.Single().Component;
             while (restored is ComponentGroup group) restored = group.ChildComponents.Single();
-            Serialized(restored.Amplifier).ShouldBe(Serialized(custom));
+            // Legacy files take the library template's declaration, like the photodetector.
+            var expected = legacy ? Expected : custom;
+            Serialized(restored.Amplifier).ShouldBe(Serialized(expected));
         }
         finally { Directory.Delete(directory, recursive: true); }
     }

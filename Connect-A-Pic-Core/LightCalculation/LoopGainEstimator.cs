@@ -1,68 +1,60 @@
 using System.Numerics;
-using MathNet.Numerics.LinearAlgebra;
 
 namespace CAP_Core.LightCalculation;
 
 /// <summary>
-/// Largest round-trip gain (spectral radius) over the feedback loops of a single-hop matrix.
-/// Feed-forward parts have no loops and contribute nothing, so only the strongly connected
-/// components of the transfer graph are examined. Each loop block's spectral radius is taken
-/// from Gelfand's formula ρ = lim ‖Bᵏ‖^(1/k), evaluated with k = 2⁴⁰ by normalized repeated
-/// squaring: no eigen-solver (degenerate blocks are handled) and an overestimate of at most
-/// ln(cond)/2⁴⁰, far below any physical round-trip gain difference.
+/// Graph helpers over the sparse single-hop transfer graph (edge in → out where
+/// M[out, in] ≠ 0) and a spectral-radius estimate for one feedback loop (strongly
+/// connected component). Everything works on the sparse entries: no dense copies of the
+/// whole matrix, no eigen-solver.
 /// </summary>
-internal static class LoopGainEstimator
+internal sealed class LoopGainEstimator
 {
-    private const int Squarings = 40;
+    private const int WarmUpSteps = 2048;
+    private const int MeasureSteps = 4096;
 
-    /// <summary>Spectral radius of the matrix's loop part; 0 for a loop-free (feed-forward) circuit.</summary>
-    internal static double LargestLoopGain(Matrix<Complex> m)
+    private readonly List<(int Row, int Col, Complex Value)> _entries = new();
+    private readonly List<int>[] _successors;
+    private readonly List<int>[] _predecessors;
+
+    /// <summary>Indexes the non-zero entries of an n × n single-hop matrix.</summary>
+    internal LoopGainEstimator(int size, IEnumerable<(int Row, int Col, Complex Value)> entries)
     {
-        double largest = 0;
-        foreach (var component in StronglyConnectedComponents(m))
+        _successors = new List<int>[size];
+        _predecessors = new List<int>[size];
+        for (int i = 0; i < size; i++)
         {
-            if (component.Count == 1 && m[component[0], component[0]] == Complex.Zero)
-                continue;
-            largest = Math.Max(largest, SpectralRadius(Block(m, component)));
+            _successors[i] = new List<int>();
+            _predecessors[i] = new List<int>();
         }
-        return largest;
-    }
-
-    private static Matrix<Complex> Block(Matrix<Complex> m, IReadOnlyList<int> indices)
-    {
-        var block = Matrix<Complex>.Build.Dense(indices.Count, indices.Count);
-        for (int r = 0; r < indices.Count; r++)
-            for (int c = 0; c < indices.Count; c++)
-                block[r, c] = m[indices[r], indices[c]];
-        return block;
-    }
-
-    private static double SpectralRadius(Matrix<Complex> block)
-    {
-        double norm = block.FrobeniusNorm();
-        if (norm == 0) return 0;
-        var power = block.Divide(norm);
-        double logScale = Math.Log(norm); // block^(2^j) = power · exp(logScale)
-        for (int j = 1; j <= Squarings; j++)
+        foreach (var entry in entries)
         {
-            power = power.Multiply(power);
-            norm = power.FrobeniusNorm();
-            if (norm == 0) return 0;
-            power = power.Divide(norm);
-            logScale = 2 * logScale + Math.Log(norm);
+            if (entry.Value == Complex.Zero) continue;
+            _entries.Add(entry);
+            _successors[entry.Col].Add(entry.Row);
+            _predecessors[entry.Row].Add(entry.Col);
         }
-        return Math.Exp(logScale / Math.Pow(2, Squarings));
     }
 
-    /// <summary>Tarjan's algorithm (iterative) over edges in → out where M[out, in] ≠ 0.</summary>
-    private static List<List<int>> StronglyConnectedComponents(Matrix<Complex> m)
+    /// <summary>All indices reachable from <paramref name="starts"/> (inclusive), along or against the edges.</summary>
+    internal HashSet<int> Reachable(IEnumerable<int> starts, bool forward)
     {
-        int n = m.RowCount;
-        var successors = new List<int>[n];
-        for (int i = 0; i < n; i++) successors[i] = new List<int>();
-        foreach (var (row, col, value) in m.EnumerateIndexed(Zeros.AllowSkip))
-            if (value != Complex.Zero) successors[col].Add(row);
+        var adjacency = forward ? _successors : _predecessors;
+        var seen = new HashSet<int>(starts);
+        var queue = new Queue<int>(seen);
+        while (queue.Count > 0)
+            foreach (var next in adjacency[queue.Dequeue()])
+                if (seen.Add(next)) queue.Enqueue(next);
+        return seen;
+    }
 
+    /// <summary>
+    /// Strongly connected components that form a loop (more than one node, or a self-loop),
+    /// by Tarjan's algorithm (iterative).
+    /// </summary>
+    internal List<List<int>> Loops()
+    {
+        int n = _successors.Length;
         var index = new int[n];
         var low = new int[n];
         var onStack = new bool[n];
@@ -84,10 +76,10 @@ internal static class LoopGainEstimator
                     stack.Push(node);
                     onStack[node] = true;
                 }
-                if (next < successors[node].Count)
+                if (next < _successors[node].Count)
                 {
                     work.Push((node, next + 1));
-                    int succ = successors[node][next];
+                    int succ = _successors[node][next];
                     if (index[succ] < 0) work.Push((succ, 0));
                     else if (onStack[succ]) low[node] = Math.Min(low[node], index[succ]);
                     continue;
@@ -98,7 +90,8 @@ internal static class LoopGainEstimator
                     int member;
                     do { member = stack.Pop(); onStack[member] = false; component.Add(member); }
                     while (member != node);
-                    result.Add(component);
+                    if (component.Count > 1 || _successors[node].Contains(node))
+                        result.Add(component);
                 }
                 if (work.Count > 0)
                 {
@@ -108,5 +101,50 @@ internal static class LoopGainEstimator
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// Spectral radius ρ of the loop block (per-hop growth factor of a circulating field).
+    /// First a cheap sufficient bound, ρ ≤ min(‖B‖₁, ‖B‖∞); when that is ≤ 1 it is
+    /// returned as is (the loop cannot lase). Otherwise sparse power iteration:
+    /// ρ ≈ (‖B^(w+m) v‖ / ‖B^w v‖)^(1/m) from a fixed pseudo-random complex start vector,
+    /// with w = 2048 warm-up and m = 4096 measured steps.
+    /// </summary>
+    internal double SpectralRadius(IReadOnlyCollection<int> loop)
+    {
+        var local = new Dictionary<int, int>();
+        foreach (var node in loop) local[node] = local.Count;
+        var block = _entries
+            .Where(e => local.ContainsKey(e.Row) && local.ContainsKey(e.Col))
+            .Select(e => (Row: local[e.Row], Col: local[e.Col], e.Value))
+            .ToList();
+        var rowSums = new double[local.Count];
+        var colSums = new double[local.Count];
+        foreach (var (row, col, value) in block)
+        {
+            rowSums[row] += value.Magnitude;
+            colSums[col] += value.Magnitude;
+        }
+        double normBound = Math.Min(rowSums.Max(), colSums.Max());
+        if (normBound <= 1.0)
+            return normBound;
+
+        var random = new Random(17);
+        var v = new Complex[local.Count];
+        for (int i = 0; i < v.Length; i++)
+            v[i] = new Complex(random.NextDouble() + 0.1, random.NextDouble() - 0.5);
+        double logGrowth = 0;
+        for (int step = 0; step < WarmUpSteps + MeasureSteps; step++)
+        {
+            var next = new Complex[v.Length];
+            foreach (var (row, col, value) in block)
+                next[row] += value * v[col];
+            double norm = Math.Sqrt(next.Sum(x => x.Real * x.Real + x.Imaginary * x.Imaginary));
+            if (norm == 0) return 0;
+            for (int i = 0; i < next.Length; i++) next[i] /= norm;
+            if (step >= WarmUpSteps) logGrowth += Math.Log(norm);
+            v = next;
+        }
+        return Math.Exp(logGrowth / MeasureSteps);
     }
 }
