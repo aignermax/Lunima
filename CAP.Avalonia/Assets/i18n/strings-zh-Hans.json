@@ -2475,5 +2475,10 @@
   "DesktopOnly.Feature.OnaAnalyzer": "光网络分析仪窗口",
   "DesktopOnly.Feature.AiAssistant": "AI 设计助手",
   "DesktopOnly.Feature.IsaPlayground": "ISA 演练场",
-  "Web.SaveAs.FileName": "文件名（将下载到你的电脑）："
+  "Web.SaveAs.FileName": "文件名（将下载到你的电脑）：",
+  "Toolbar.ShareLinkTip": "复制分享链接：拥有链接的人无需安装即可在浏览器中打开此设计",
+  "Share.Copied": "已复制分享链接（{0} KB）。设计包含在链接中，不会上传任何内容。",
+  "Share.TooLarge": "此设计（{0} KB）太大，无法放入链接。请将其保存为 .lun 文件并发送该文件。",
+  "Share.NoClipboard": "此处无法使用剪贴板。",
+  "Share.Damaged": "分享链接已损坏或不完整，无法打开设计。"
 }

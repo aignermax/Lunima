@@ -42,6 +42,12 @@ public partial class App : Application
     public static Action<IServiceCollection>? ConfigureHostServices { get; set; }
 
     /// <summary>
+    /// Host-specific setup of the main view model before the shell shows it: the web app passes a
+    /// design from a share link and its own address for new links.
+    /// </summary>
+    public static Action<MainViewModel>? ConfigureHostMainViewModel { get; set; }
+
+    /// <summary>
     /// Registers every feature's services into <paramref name="services"/>.
     /// Extracted from <see cref="OnFrameworkInitializationCompleted"/> so the full DI
     /// graph can be built and validated in a headless test (catches a missing/misplaced
@@ -140,6 +146,7 @@ public partial class App : Application
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
             var mainVm = Services.GetRequiredService<MainViewModel>();
+            ConfigureHostMainViewModel?.Invoke(mainVm);
             _lifetime = new Services.Lifetime.ApplicationLifetimeCoordinator(mainVm,
                 Services.GetRequiredService<Services.AgentBridge.Hosting.AgentBridgeHost>().RetireAsync,
                 provider.DisposeAsync, Services.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>());

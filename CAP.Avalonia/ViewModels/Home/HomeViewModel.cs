@@ -229,6 +229,20 @@ public partial class HomeViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Opens the startup project. A design handed to the app wins: a command-line file opens as the
+    /// current file, a shared link's design (<paramref name="asCopy"/>) as an unsaved copy. Without
+    /// one, the reopen-last preference decides.
+    /// </summary>
+    /// <returns>True when a design was opened.</returns>
+    public Task<bool> OpenStartupProjectAsync(string? designFile, bool asCopy)
+    {
+        if (designFile == null)
+            return TryReopenLastProjectAsync();
+        var open = asCopy ? OpenExampleRequested : OpenProjectFromPathRequested;
+        return open?.Invoke(designFile) ?? Task.FromResult(false);
+    }
+
+    /// <summary>
     /// Shows the Home screen (toolbar Home button), refreshing the recent list
     /// and the examples list first — the latter so descriptions follow a
     /// language switched in Settings since startup.

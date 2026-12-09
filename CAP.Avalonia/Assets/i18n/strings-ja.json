@@ -2475,5 +2475,10 @@
   "DesktopOnly.Feature.OnaAnalyzer": "光ネットワークアナライザーのウィンドウ",
   "DesktopOnly.Feature.AiAssistant": "AI 設計アシスタント",
   "DesktopOnly.Feature.IsaPlayground": "ISA プレイグラウンド",
-  "Web.SaveAs.FileName": "ファイル名（お使いのコンピューターにダウンロードされます）:"
+  "Web.SaveAs.FileName": "ファイル名（お使いのコンピューターにダウンロードされます）:",
+  "Toolbar.ShareLinkTip": "共有リンクをコピー：リンクを知っている人はインストール不要でブラウザーでこの設計を開けます",
+  "Share.Copied": "共有リンクをコピーしました（{0} KB）。設計はリンク自体に含まれ、何もアップロードされません。",
+  "Share.TooLarge": "この設計（{0} KB）はリンクには大きすぎます。.lun ファイルとして保存し、ファイルを送ってください。",
+  "Share.NoClipboard": "ここではクリップボードを使用できません。",
+  "Share.Damaged": "共有リンクが破損しているか不完全なため、設計を開けませんでした。"
 }

@@ -22,6 +22,10 @@ internal static partial class BrowserInterop
     [JSImport("openUrl", ModuleName)]
     public static partial void OpenUrl(string url);
 
+    /// <summary>The page's full address, fragment included.</summary>
+    [JSImport("pageUrl", ModuleName)]
+    public static partial string PageUrl();
+
     /// <summary>The page's base address.</summary>
     [JSImport("baseUrl", ModuleName)]
     public static partial string BaseUrl();

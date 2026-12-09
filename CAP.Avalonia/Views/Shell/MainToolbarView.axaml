@@ -276,6 +276,10 @@
                             ToolTip.Tip="{loc:Localize Toolbar.SaveDesignAsTip}">
                         <controls:Icon Data="{StaticResource Icon.FilePen}"/>
                     </Button>
+                    <Button Classes="toolbar" Command="{Binding ShareLink.CopyLinkCommand}"
+                            ToolTip.Tip="{loc:Localize Toolbar.ShareLinkTip}">
+                        <controls:Icon Data="{StaticResource Icon.Link}"/>
+                    </Button>
 
                     <Border Classes="divider"/>
 

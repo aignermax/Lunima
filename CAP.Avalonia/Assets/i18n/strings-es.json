@@ -2475,5 +2475,10 @@
   "DesktopOnly.Feature.OnaAnalyzer": "La ventana del analizador de redes ópticas",
   "DesktopOnly.Feature.AiAssistant": "El asistente de diseño con IA",
   "DesktopOnly.Feature.IsaPlayground": "El entorno de pruebas ISA",
-  "Web.SaveAs.FileName": "Nombre del archivo (se descarga en tu ordenador):"
+  "Web.SaveAs.FileName": "Nombre del archivo (se descarga en tu ordenador):",
+  "Toolbar.ShareLinkTip": "Copiar enlace para compartir: quien tenga el enlace abre este diseño en el navegador, sin instalar nada",
+  "Share.Copied": "Enlace copiado ({0} KB). El diseño viaja dentro del enlace; no se sube nada.",
+  "Share.TooLarge": "Este diseño ({0} KB) es demasiado grande para un enlace. Guárdalo como archivo .lun y envía el archivo.",
+  "Share.NoClipboard": "El portapapeles no está disponible aquí.",
+  "Share.Damaged": "El enlace compartido está dañado o incompleto; no se pudo abrir el diseño."
 }

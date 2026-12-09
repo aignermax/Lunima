@@ -49,7 +49,8 @@ def build(source: Path, face: int) -> None:
     from fontTools.ttLib import TTFont
 
     chars = ui_characters()
-    font = TTFont(source, fontNumber=face)
+    # The source timestamp, not the build time: rebuilding with unchanged strings changes no byte.
+    font = TTFont(source, fontNumber=face, recalcTimestamp=False)
     options = subset.Options()
     options.hinting = False
     options.desubroutinize = True

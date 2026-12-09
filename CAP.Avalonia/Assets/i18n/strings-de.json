@@ -2475,5 +2475,10 @@
   "DesktopOnly.Feature.OnaAnalyzer": "Das Fenster des optischen Netzwerkanalysators",
   "DesktopOnly.Feature.AiAssistant": "Der KI-Design-Assistent",
   "DesktopOnly.Feature.IsaPlayground": "Der ISA-Playground",
-  "Web.SaveAs.FileName": "Dateiname (wird auf deinen Rechner heruntergeladen):"
+  "Web.SaveAs.FileName": "Dateiname (wird auf deinen Rechner heruntergeladen):",
+  "Toolbar.ShareLinkTip": "Link zum Teilen kopieren: Wer den Link hat, öffnet dieses Design im Browser, ohne Installation",
+  "Share.Copied": "Link zum Teilen kopiert ({0} KB). Das Design steckt im Link selbst; es wird nichts hochgeladen.",
+  "Share.TooLarge": "Dieses Design ({0} KB) ist zu groß für einen Link. Speichere es als .lun-Datei und schicke die Datei.",
+  "Share.NoClipboard": "Die Zwischenablage ist hier nicht verfügbar.",
+  "Share.Damaged": "Der geteilte Link ist beschädigt oder unvollständig; das Design konnte nicht geöffnet werden."
 }
