@@ -63,6 +63,38 @@ whole tree independently. Local hooks can be bypassed and do not replace CI.
 During hardening, a whole-tree failure identifies remaining decomposition work;
 it is not grounds for a permanent allowlist.
 
+## Local architecture hooks
+
+`scripts/arch_guards/` holds cheap text mirrors of rules the build and CI already
+enforce, so agents and humans hear about a violation when the file is written rather
+than after a build. Each message names the check it mirrors; that check stays the
+authority. The guards cover: namespace ownership (`LUN002`), forbidden module imports
+such as Avalonia, MVVM or the DI container in lower layers (`LUN001`), `App.Services`
+outside composition roots (`LUN001`), direct process launches
+(`CrossPlatformProcessLaunchTests`), cross-feature reach-ins
+(`VerticalSliceConventionTests`), hex colors and tiny fonts in views
+(`DesignTokenGuardTests`), literal `/tmp/` writes in tests (`HardcodedTempPathTests`)
+and the 999-line ceiling. Allowlists and baselines are read from those analyzer and
+test files, never copied. Python 3.6+ is the only requirement.
+
+- **Claude Code:** `.claude/settings.json` runs the guards after `Write`/`Edit`/`MultiEdit`
+  and feeds a violation back to the agent. Nothing to enable.
+- **Codex:** `.codex/hooks.json` runs them after `apply_patch`. Codex only loads hooks
+  from a trusted project and only runs a hook after it has been reviewed: trust the
+  project when asked, then approve the hook in `/hooks`. Re-approve after the hook
+  definition changes. In a linked worktree Codex reads `.codex/hooks.json` from the main
+  checkout, while the hook runs the guards of the worktree it was started in. On Windows
+  the Codex hook needs the `py` launcher; elsewhere `python3`, `python` or `py` on PATH.
+- **Git:** `py scripts/install_hooks.py` (Windows) or `python3 scripts/install_hooks.py`
+  sets `core.hooksPath=.githooks`; the pre-commit hook then runs the guards over staged
+  files after the size check.
+
+Run them by hand with `python3 scripts/arch_guards/run_guards.py <files>`, `--staged`
+or `--all`. Emergency bypass: set `LUNIMA_ARCH_HOOKS=0` for the session, or
+`git commit --no-verify`. A bypass only defers the failure to the build and CI, which
+remain authoritative. A guard that cannot run (missing Python, unreadable inventory,
+internal error) reports it and lets the edit through.
+
 ## Architecture (the bar that matters)
 
 Keep the layering and MVVM clean — this is what we look at in review:
