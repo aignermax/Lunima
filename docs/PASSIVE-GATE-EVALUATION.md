@@ -224,3 +224,40 @@ This run is **incomplete: verification blocked by host load**, not passing
 full-suite evidence. No unrelated process was stopped, and the repository's
 normal helper/QA timeouts were not increased. Full CI on the follow-up commit
 and Linux/macOS coverage must be checked separately.
+
+### Second review: verification remains blocked
+
+The review of `39a85b397a89ee90a56ef0f72db968d45d8bf793` again returned
+exit 124 from the normal `.agent.toml` command, `python scripts/run_tests.py`
+(900-second helper deadline; 1800-second outer command deadline). The retained
+log is `TestResults/local/tests-20261209-151835-557160.log`. It contains a
+30-second `McpProcessJourneyTests` failure awaiting the first `initialize`
+response, with empty stderr, followed by further test activity. There is no
+completed suite summary. This is a startup timeout plus an incomplete suite,
+not evidence of an optical assertion failure or proof of a server deadlock.
+
+During follow-up diagnosis on 2026-12-09, three one-second Windows processor
+counter samples were 99.94%, 99.94%, and 100%. In accordance with the product
+owner's instruction against unchanged-load retries, no additional local build
+or .NET test run was started. No process belonging to another task was stopped.
+The local gate remains **verification blocked by host load**; causality of the
+MCP startup timeout remains unproven. No timeout or test exclusion was changed.
+
+CI evidence for the same head is more specific:
+
+- [fast-rest passed](https://github.com/aignermax/Lunima/actions/runs/48321660472/job/148365654063).
+- The native process workflow, which requires the MCP journey to execute,
+  passed on [Windows](https://github.com/aignermax/Lunima/actions/runs/48321660614/job/148365536096),
+  [Linux](https://github.com/aignermax/Lunima/actions/runs/48321660614/job/148365535518),
+  and [Intel macOS](https://github.com/aignermax/Lunima/actions/runs/48321660614/job/148365536145).
+  The macOS arm64 job was cancelled, so coverage is incomplete.
+- [fast-integration failed during tool setup](https://github.com/aignermax/Lunima/actions/runs/48321660472/job/148365654235):
+  Ubuntu 26.04 could not locate the `klayout` apt package, including after the
+  mirror fallback (exit 100). Tests in that shard did not execute. Saved local
+  diagnostic: `TestResults/local/review-fast-integration.log`.
+
+The blocking review is not resolved by these partial successes. Once host
+capacity is available, first run `py scripts/run_tests.py McpProcessJourney
+--timeout 300 --lock-timeout 60`, then the focused snapshot/persistence/logic
+selection above and the normal `py scripts/run_tests.py`, serially. Full CI also
+needs a successful integration setup and completion of the cancelled platform.
