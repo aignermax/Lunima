@@ -534,6 +534,19 @@
     <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}"/>
   </Style>
 
+  <!-- ── "Open in app" (web app): an outlined accent pill, visible but quieter than Run ── -->
+  <Style Selector="Button.toolbar.openInApp">
+    <Setter Property="Padding" Value="10,0"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Hover}"/>
+  </Style>
+  <Style Selector="Button.toolbar.openInApp:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Hover}"/>
+  </Style>
+
   <!-- ── Canvas banners ───────────────────────────────────────────────────── -->
   <Style Selector="Border.banner">
     <Setter Property="Padding" Value="16,10"/>
@@ -546,5 +559,9 @@
   <Style Selector="Border.banner.warning">
     <Setter Property="Background" Value="{DynamicResource Brush.Warning.Subtle}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Warning}"/>
+  </Style>
+  <Style Selector="Border.banner.accent">
+    <Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
   </Style>
 </Styles>

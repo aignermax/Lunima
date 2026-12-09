@@ -172,6 +172,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Views.Shell", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell.Hosting", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell.DesktopOnly", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Views.Sharing", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Visualization", RepositoryModules.Presentation);
         // CAP.Desktop
         yield return new("CAP.Desktop", RepositoryModules.Composition);

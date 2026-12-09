@@ -12,11 +12,12 @@
         xmlns:loc="using:CAP.Avalonia.Services.Localization"
         xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
         xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
+        xmlns:sharing="using:CAP.Avalonia.Views.Sharing"
         x:Class="CAP.Avalonia.Views.Shell.MainToolbarView"
         x:DataType="vm:MainViewModel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
 
     <Border Classes="toolbar" Height="44" Padding="8,0">
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto">
             <ScrollViewer Grid.Column="0"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled">
@@ -444,7 +445,24 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Button Grid.Column="1" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
+            <!-- Web app only: like "Open in app" in Notion, always in the same place, one click. -->
+            <Button x:Name="OpenInDesktopButton" Grid.Column="1" Classes="toolbar openInApp"
+                    Margin="8,0,0,0" VerticalAlignment="Center"
+                    IsVisible="{Binding OpenInDesktop.IsAvailable}"
+                    Command="{Binding OpenInDesktop.OpenCommand}"
+                    ToolTip.Tip="{loc:Localize Toolbar.OpenInDesktopTip}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <controls:Icon Data="{StaticResource Icon.MonitorUp}"/>
+                    <TextBlock Text="{loc:Localize Toolbar.OpenInDesktop}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <sharing:OpenInDesktopCard DataContext="{Binding OpenInDesktop}"/>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+
+            <Button Grid.Column="2" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenSettingsWindowCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.SettingsTip}">
                 <controls:Icon Data="{StaticResource Icon.Settings}"/>

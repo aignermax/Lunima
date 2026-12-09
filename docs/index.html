@@ -747,7 +747,10 @@
     <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.
     The browser version (<a href="app/">app/</a>) runs entirely on your device: designs stay in
     your browser, settings are kept in its local storage, and a share link carries the design
-    after the <code>#</code>, which browsers never send to a server.
+    after the <code>#</code>, which browsers never send to a server. "Open in app" hands a design
+    to Lunima Desktop on your computer through the clipboard and a <code>lunima://</code> link;
+    only when the app does not answer does the page ask GitHub's public API for the latest
+    release, to offer the right download.
     Release information is requested from GitHub's public API. The site is hosted on GitHub Pages, so GitHub — as the
     hosting provider — technically processes visitor IP addresses in its server logs to serve
     the page; see the <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement">GitHub Privacy Statement</a> for details.

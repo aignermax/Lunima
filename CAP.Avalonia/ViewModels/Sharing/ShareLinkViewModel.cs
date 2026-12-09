@@ -72,9 +72,12 @@ public partial class ShareLinkViewModel : ObservableObject
         _reportStatus(Format("Share.Copied", Kilobytes(link.Length)));
     }
 
+    /// <summary>The design as the compact JSON a link carries (no null members).</summary>
+    public static string ToLinkJson(DesignFileData design) => JsonSerializer.Serialize(design, CompactJson);
+
     private static (string? Link, int DesignBytes) BuildLink(DesignFileData design, string appUrl)
     {
-        var json = JsonSerializer.Serialize(design, CompactJson);
+        var json = ToLinkJson(design);
         return (DesignShareLink.TryCreate(appUrl, json), System.Text.Encoding.UTF8.GetByteCount(json));
     }
 
