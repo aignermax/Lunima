@@ -2,8 +2,9 @@
 //
 // Usage: node smoke_web_app.mjs <url> <screenshot.png> [timeoutSeconds]
 //
-// Passes when the app logs "[Lunima] Started with N bundled PDKs." (N > 0) and no page error,
-// unhandled .NET exception or error-console error appears. Driven by run_web.py --smoke.
+// Passes when the app logs "[Lunima] Ready: editor shell rendered with N bundled PDKs." (N > 0)
+// and nothing is written to the browser's error console: no page error, unhandled .NET exception,
+// error-console error or failed request. Driven by run_web.py --smoke.
 import puppeteer from 'puppeteer-core';
 
 const [url, screenshot, timeoutText = '180'] = process.argv.slice(2);
@@ -12,8 +13,9 @@ if (!url || !screenshot) {
   process.exit(2);
 }
 const SETTLE_MS = 5000;
-const STARTED = /\[Lunima\] Started with (\d+) bundled PDKs\./;
-const FAILURE = /\[Lunima\] (Unhandled|UI thread|Startup failed|Error|Fatal)\b/;
+const READY = /\[Lunima\] Ready: editor shell rendered with (\d+) bundled PDKs\./;
+// Without a GPU, Skia falls back from WebGL to software rendering and says so on stderr.
+const BENIGN_ERRORS = [/render target/i, /WebGL/i];
 const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 
 const browser = await puppeteer.launch({
@@ -28,9 +30,9 @@ const page = await browser.newPage();
 page.on('console', message => {
   const text = message.text();
   console.log(`[${message.type()}] ${text}`.slice(0, 2000));
-  const match = STARTED.exec(text);
+  const match = READY.exec(text);
   if (match) started = Number(match[1]);
-  if (FAILURE.test(text)) failures.push(text);
+  if (message.type() === 'error' && !BENIGN_ERRORS.some(pattern => pattern.test(text))) failures.push(text);
 });
 page.on('pageerror', error => failures.push(`page error: ${error.stack || error.message}`));
 page.on('requestfailed', request => failures.push(`request failed: ${request.url()} ${request.failure()?.errorText}`));
@@ -47,10 +49,10 @@ await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
 await page.screenshot({ path: screenshot });
 await browser.close();
 
-if (started === null && failures.length === 0) failures.push(`no start signal within ${timeoutText} s`);
+if (started === null && failures.length === 0) failures.push(`no ready signal within ${timeoutText} s`);
 if (started === 0) failures.push('no bundled PDKs were installed');
 if (failures.length > 0) {
   console.error(`\nWeb app smoke FAILED:\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`\nWeb app smoke passed: started with ${started} bundled PDKs (screenshot: ${screenshot}).`);
+console.log(`\nWeb app smoke passed: editor rendered with ${started} bundled PDKs (screenshot: ${screenshot}).`);

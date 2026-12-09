@@ -50,9 +50,13 @@ public partial class MainShellView : UserControl
     /// <summary>Deselects every group template in the library pane.</summary>
     public void ClearAllGroupSelections() => LibraryPane.ClearAllGroupSelections();
 
-    /// <summary>Releases every callback the shell installed on its view models and dialog hosts.</summary>
+    /// <summary>
+    /// Releases every callback the shell installed on its view models, dialog hosts and top level
+    /// (its keyboard shortcuts included).
+    /// </summary>
     internal void ReleaseBindings()
     {
+        _keyboard.Detach();
         _bindings.Dispose();
         _panelDialogs.Dispose();
         _fileDialogs?.Dispose();

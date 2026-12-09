@@ -72,9 +72,9 @@ class WebAppRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - base signature
-        if args and str(args[1]).startswith(("4", "5")):
-            super().log_message(format, *args)
+    def log_request(self, code: object = "-", size: object = "-") -> None:
+        if str(getattr(code, "value", code)).startswith(("4", "5")):
+            super().log_request(code, size)
 
 
 def create_server(site: Path, port: int) -> http.server.ThreadingHTTPServer:

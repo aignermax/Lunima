@@ -3,6 +3,8 @@
              xmlns:vm="using:CAP.Avalonia.ViewModels.Hierarchy"
              xmlns:controls="using:CAP.Avalonia.Controls"
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             xmlns:shell="using:CAP.Avalonia.Views.Shell"
+             xmlns:root="using:CAP.Avalonia.ViewModels"
              x:Class="CAP.Avalonia.Views.HierarchyPanel"
              x:DataType="vm:HierarchyPanelViewModel">
 
@@ -23,7 +25,7 @@
                                Text="{loc:Localize Hierarchy.EmptyState}"/>
                     <Button HorizontalAlignment="Center"
                             Content="{loc:Localize Hierarchy.OpenLibrary}"
-                            Command="{Binding $parent[Window].DataContext.LeftRail.ShowLibraryCommand}"/>
+                            Command="{CompiledBinding $parent[shell:MainShellView].((root:MainViewModel)DataContext).LeftRail.ShowLibraryCommand}"/>
                 </StackPanel>
             </Border>
 
