@@ -73,6 +73,81 @@ coverage.
 nonfinite model transfers, field-dependent models, private parameter-only formula
 evaluation, gain, feedback, missing physics, registers and cancellation.
 
+### Persisted connected cascade
+
+`PersistedPassiveCascadeTests` constructs a temporary outer `Cascade` containing
+two nested passive coupler stages A and B, a separate explicit coupler splitter,
+and two unity-through output components. All couplers use through coefficient
+`t = 1/sqrt(2)` and cross coefficient `k = i/sqrt(2)`; the unity components have
+coefficient 1 and introduce no additional phase or loss. The real straight frozen
+paths join A → B (100 µm), B → splitter (150 µm), splitter → `reference` (200 µm),
+and splitter → `lossy` (1200 µm). Endpoint coordinates agree with route geometry.
+Each route has 20 dB/cm propagation loss, no bends, and generic effective index
+2.45 at 1550 nm. No dispersion or reflected loads are modeled.
+
+The fixed input fields are `exp(i*0.67)` and `0.1*exp(i*0.67)` sqrt(mW), giving
+1 mW high and 0.01 mW nonzero low. `biasA`, `biasB`, and `biasSplit` are explicitly
+zero sqrt(mW). Unexposed stage outputs and all external outputs are matched loads
+with zero incident fields. The source label is `generic`, without hardware
+certification. The fixed illustrative decision threshold is **0.1 mW** on both
+outputs, chosen before solving; it is synthetic, not a receiver specification.
+
+The independent analytical oracle, with length L in µm and loss α in dB/cm, is:
+
+```text
+H(L, α) = 10^(-α*L/(10000*20)) * exp(-i*2π*2.45*L/1.55)
+E_split = E_in * t² * H(100,20) * H(150,20)
+E_reference = E_split * t * H(200,20)
+E_lossy     = E_split * k * H(1200,20)
+P_reference = P_in/8 * 10^(-0.9/10)
+P_lossy     = P_in/8 * 10^(-2.9/10)
+```
+
+For high input the powers are 0.10160381452051241 mW (pass) and
+0.0641076729989206 mW (fail). For low input both are exactly 1/100 of those
+values, remain nonzero, and fail the threshold. Complex fields and powers are
+checked independently before and after the native journey. Summed output power
+is less than power incident on the splitter; input power is not duplicated and
+neither stage restores Boolean levels.
+
+The journey uses `NativeGroupCapture` → `NativeDesignFileStore.WriteAsync` →
+`ReadAsync` → `NativeDesignCodec.Parse` → `NativeGroupLoader.LoadGroups`.
+Each model version is captured once at the outer group with `PassiveGateSnapshot`
+and solved as a connected circuit, with no intermediate field injection. Results
+are compared by stable endpoint names, not runtime pin GUIDs. The reopened model
+must retain two nested groups and all four frozen connections.
+
+Only the saved `lossy` branch propagation loss is then changed to 40 dB/cm,
+written and reopened again. Its field ratio must be `10^(-2.4/20)` with **zero
+phase change**, since geometry and effective index are unchanged. Its high power
+becomes 0.036890115333329816 mW; `reference` remains identical. Removing that
+saved connection and reopening must yield zero at `lossy` while preserving
+`reference`. Thus an absent route cannot masquerade as the intact result.
+
+This complements the isolated/manual-handoff tests and normalized Boolean proofs.
+It covers a supported acyclic passive boundary only; unsupported physics retain
+the existing explicit rejection tests. Automatic network traversal, chiplet-link
+cascading, failure-depth reporting and MCP remain later slices. Shipped examples
+and desktop surfaces are untouched. Customer automation is disabled and no
+independent acceptance is claimed.
+
+Verification for the connected cascade on Windows, 2026-12-09:
+
+- `dotnet build UnitTests/UnitTests.csproj --no-restore --nologo -v q -m:1`
+  passed with 0 errors and 453 repository warnings, `DOTNET_PROCESSOR_COUNT=2`,
+  and a 300-second timeout. Log: `TestResults/local/cascade-build.log`.
+- The command below passed **486/486**, with zero failures or skips, including
+  both new input-level cases. Log: `TestResults/local/tests-20261209-140344-474660.log`.
+- The initial cold `PersistedPassiveCascade` run reached its 300-second limit
+  during compilation after NuGet transport retries; no tests ran in that attempt.
+- Diff review, `git diff --cached --check`, and
+  `py scripts/check_source_size.py --staged` passed (new source: 171 lines).
+- Full PR CI, Slow/Heavy tests, and Linux/macOS execution remain unverified locally.
+
+```powershell
+py scripts/run_tests.py --filter 'FullyQualifiedName~PassiveGate|FullyQualifiedName~TruthTable|FullyQualifiedName~LogicGateModel|FullyQualifiedName~LogicNetwork|FullyQualifiedName~Analysis.Snapshots|FullyQualifiedName~NativeDesignFileStore|FullyQualifiedName~ComponentGroupSerialization' --timeout 300 --lock-timeout 60
+```
+
 Focused local commands (Windows; replace `py` with `python3` on Linux/macOS):
 
 ```powershell
