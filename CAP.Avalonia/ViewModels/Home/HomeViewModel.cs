@@ -185,8 +185,11 @@ public partial class HomeViewModel : ObservableObject
             "LearningPath.ManufacturingDescription", ManufacturingTourCommand));
     }
 
-    /// <summary>Rebuilds the shipped-examples list from disk.</summary>
-    private void RefreshExamples()
+    /// <summary>
+    /// Rebuilds the shipped-examples list from disk; the web app calls it once the example
+    /// designs have arrived.
+    /// </summary>
+    public void RefreshExamples()
     {
         Examples.Clear();
         foreach (var example in _exampleDesigns.GetExamples())

@@ -9,13 +9,14 @@ namespace CAP.Avalonia.Views.Shell.Hosting;
 
 /// <summary>
 /// A window drawn inside the page: title bar, close button, draggable, Escape closes it. Placed on
-/// a <see cref="Canvas"/> by <see cref="InPageDialogPresenter"/>. Key presses inside it never reach
-/// the editor's shortcuts, as with a separate desktop window.
+/// a <see cref="Canvas"/> by <see cref="InPageDialogPresenter"/>. Tab cycles inside it and editor
+/// shortcuts do not fire from it, as with a separate desktop window.
 /// </summary>
 public partial class InPageWindowFrame : UserControl
 {
     private const double ScreenMargin = 16;
     private readonly Control? _initialFocus;
+    private Control? _host;
     private Point? _dragStart;
     private bool _closed;
 
@@ -54,23 +55,63 @@ public partial class InPageWindowFrame : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _host = Parent as Control;
+        if (_host != null)
+            _host.PropertyChanged += OnHostPropertyChanged;
         Dispatcher.UIThread.Post(PlaceAndFocus, DispatcherPriority.Loaded);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_host != null)
+            _host.PropertyChanged -= OnHostPropertyChanged;
+        _host = null;
+        base.OnDetachedFromVisualTree(e);
     }
 
     /// <summary>Fits the frame into its canvas, centres it and focuses its default control.</summary>
     private void PlaceAndFocus()
     {
-        if (Parent is not Control host)
+        if (_host is not { } host)
             return;
         var area = host.Bounds.Size;
-        MaxWidth = Math.Max(0, area.Width - 2 * ScreenMargin);
-        MaxHeight = Math.Max(0, area.Height - 2 * ScreenMargin);
+        LimitSize(area);
         Measure(area);
         var size = DesiredSize;
         Canvas.SetLeft(this, Math.Max(ScreenMargin, (area.Width - size.Width) / 2));
         Canvas.SetTop(this, Math.Max(ScreenMargin, (area.Height - size.Height) / 3));
-        if (_initialFocus?.Focus() != true)
+        FocusContent();
+    }
+
+    /// <summary>The requested control, else the first focusable one, so the content sees its keys.</summary>
+    private void FocusContent()
+    {
+        if (_initialFocus?.Focus() == true)
+            return;
+        var first = Body.GetVisualDescendants().OfType<InputElement>()
+            .FirstOrDefault(element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled);
+        if (first?.Focus() != true)
             Focus();
+    }
+
+    private void LimitSize(Size area)
+    {
+        MaxWidth = Math.Max(0, area.Width - 2 * ScreenMargin);
+        MaxHeight = Math.Max(0, area.Height - 2 * ScreenMargin);
+    }
+
+    /// <summary>Keeps the frame on the page when the browser window shrinks.</summary>
+    private void OnHostPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != BoundsProperty || _host is not { } host)
+            return;
+        var area = host.Bounds.Size;
+        LimitSize(area);
+        var width = Math.Min(Bounds.Width, MaxWidth);
+        var height = Math.Min(Bounds.Height, MaxHeight);
+        Canvas.SetLeft(this, Math.Clamp(Canvas.GetLeft(this), 0, Math.Max(0, area.Width - width)));
+        Canvas.SetTop(this, Math.Clamp(Canvas.GetTop(this), 0, Math.Max(0, area.Height - height)));
     }
 
     /// <summary>
@@ -84,11 +125,17 @@ public partial class InPageWindowFrame : UserControl
     {
         if (e.Key == Key.Enter)
             Press(button => button.IsDefault);
-        else if (e.Key == Key.Escape && !Press(button => button.IsCancel))
-            Close();
+        else if (e.Key == Key.Escape)
+            PressCancelOrClose();
         else if (e.Source is TextBox && MayTypeText(e))
             return;
         e.Handled = true;
+    }
+
+    private void PressCancelOrClose()
+    {
+        if (!Press(button => button.IsCancel))
+            Close();
     }
 
     /// <summary>
@@ -127,7 +174,7 @@ public partial class InPageWindowFrame : UserControl
 
     private void OnTitleBarMoved(object? sender, PointerEventArgs e)
     {
-        if (_dragStart is not { } start || Parent is not Control host)
+        if (_dragStart is not { } start || _host is not { } host)
             return;
         var position = e.GetPosition(host) - start;
         var maxLeft = Math.Max(0, host.Bounds.Width - Bounds.Width);

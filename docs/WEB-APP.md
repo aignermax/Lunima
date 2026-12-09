@@ -29,6 +29,9 @@ and uploads the published site as the `lunima-web` artifact.
 | Desktop-only prompt | `CAP.Avalonia/Views/Shell/DesktopOnly` | Features that need their own window or a local tool offer the desktop download and a `.lun` download of the current design instead of doing nothing. |
 | Files | `CAP.Browser/BrowserFileBridge`, `BrowserDownloads` | The editor reads and writes paths. Opening copies the picked file into the in-memory file system; saving writes there and hands each new version to the user as a download (`wwwroot/lunima-host.js`). |
 | Host services | `App.ConfigureHostServices` → `CAP.Browser/BrowserHostServices` | Replaces the link launcher, file picker and settings pages after the shared registrations. |
+| Example designs | `CompressWebExamples` (project file) → `CAP.Browser/BrowserExamples` | Publish writes the examples gzipped to `wwwroot/examples` (36 MB → 2.7 MB) with an index, smallest first. After the shell is up they are fetched into `examples/`, where the shared catalog finds them; the Home card and learning path then list them. |
+| Preferences | `CAP.Browser/BrowserPreferences` | The preferences file (language, grid, chip size, routing) is restored from the browser's local storage before the app starts and copied back whenever it changes. |
+| CJK font | `CAP.Browser/Assets/Fonts`, `scripts/web/build_cjk_font.py` | The browser has no system fonts. A 542 KiB subset of Noto Sans CJK JP (SIL OFL 1.1) with exactly the UI's Japanese and Chinese characters is the fallback font; `CjkWebFontCoverageTests` fails when a translation needs a character it lacks. |
 
 ## What does not run in the browser
 

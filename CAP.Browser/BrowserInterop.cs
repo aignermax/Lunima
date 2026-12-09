@@ -21,4 +21,20 @@ internal static partial class BrowserInterop
     /// <summary>Opens <paramref name="url"/> in a new browser tab.</summary>
     [JSImport("openUrl", ModuleName)]
     public static partial void OpenUrl(string url);
+
+    /// <summary>The page's base address.</summary>
+    [JSImport("baseUrl", ModuleName)]
+    public static partial string BaseUrl();
+
+    /// <summary>A value from the browser's local storage, or <c>null</c>.</summary>
+    [JSImport("loadSetting", ModuleName)]
+    public static partial string? LoadSetting(string key);
+
+    /// <summary>Stores a value in the browser's local storage.</summary>
+    [JSImport("saveSetting", ModuleName)]
+    public static partial void SaveSetting(string key, string value);
+
+    /// <summary>Calls <paramref name="callback"/> when the page is hidden, reloaded or closed.</summary>
+    [JSImport("onPageHide", ModuleName)]
+    public static partial void OnPageHide([JSMarshalAs<JSType.Function>] Action callback);
 }

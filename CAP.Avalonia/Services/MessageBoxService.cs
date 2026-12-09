@@ -19,6 +19,9 @@ public class MessageBoxService : IMessageBoxService
     private const double ButtonMinHeight = 32;
     private const double MessageFontSize = 14;
     private const int NoChoice = -1;
+    private static readonly Thickness ContentMargin = new(20);
+    private static readonly Thickness MessageMargin = new(0, 10, 0, 20);
+    private static readonly Thickness ButtonPadding = new(12, 6);
     private readonly IShellDialogPresenter? _presenter;
 
     /// <summary>
@@ -66,11 +69,11 @@ public class MessageBoxService : IMessageBoxService
     internal static (Control Content, Button? DefaultButton) BuildChoiceContent(string message,
         IReadOnlyList<string> buttonLabels, Action<int> onChoice, HorizontalAlignment buttonAlignment)
     {
-        var panel = new StackPanel { Margin = new Thickness(20) };
+        var panel = new StackPanel { Margin = ContentMargin };
         panel.Children.Add(new TextBlock
         {
             Text = message,
-            Margin = new Thickness(0, 10, 0, 20),
+            Margin = MessageMargin,
             TextWrapping = TextWrapping.Wrap,
             FontSize = MessageFontSize,
         });
@@ -88,7 +91,7 @@ public class MessageBoxService : IMessageBoxService
             Content = label,
             MinWidth = ButtonMinWidth,
             MinHeight = ButtonMinHeight,
-            Padding = new Thickness(12, 6),
+            Padding = ButtonPadding,
             VerticalContentAlignment = VerticalAlignment.Center,
             HorizontalContentAlignment = HorizontalAlignment.Center,
         };

@@ -3,8 +3,9 @@
 // Usage: node smoke_web_app.mjs <url> <screenshot.png> [timeoutSeconds]
 //
 // Passes when the app logs "[Lunima] Ready: editor shell rendered with N bundled PDKs." (N > 0)
-// and nothing is written to the browser's error console: no page error, unhandled .NET exception,
-// error-console error or failed request. Driven by run_web.py --smoke.
+// and "[Lunima] Examples ready: M example files." (M > 0), and nothing is written to the browser's
+// error console: no page error, unhandled .NET exception, error-console error or failed request.
+// Driven by run_web.py --smoke.
 import puppeteer from 'puppeteer-core';
 
 const [url, screenshot, timeoutText = '180'] = process.argv.slice(2);
@@ -14,6 +15,7 @@ if (!url || !screenshot) {
 }
 const SETTLE_MS = 5000;
 const READY = /\[Lunima\] Ready: editor shell rendered with (\d+) bundled PDKs\./;
+const EXAMPLES = /\[Lunima\] Examples ready: (\d+) example files\./;
 // Without a GPU, Skia falls back from WebGL to software rendering and says so on stderr.
 const BENIGN_ERRORS = [/render target/i, /WebGL/i];
 const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
@@ -26,12 +28,15 @@ const browser = await puppeteer.launch({
 });
 const failures = [];
 let started = null;
+let examples = null;
 const page = await browser.newPage();
 page.on('console', message => {
   const text = message.text();
   console.log(`[${message.type()}] ${text}`.slice(0, 2000));
   const match = READY.exec(text);
   if (match) started = Number(match[1]);
+  const examplesMatch = EXAMPLES.exec(text);
+  if (examplesMatch) examples = Number(examplesMatch[1]);
   if (message.type() === 'error' && !BENIGN_ERRORS.some(pattern => pattern.test(text))) failures.push(text);
 });
 page.on('pageerror', error => failures.push(`page error: ${error.stack || error.message}`));
@@ -42,7 +47,7 @@ page.on('response', response => {
 
 const deadline = Date.now() + Number(timeoutText) * 1000;
 await page.goto(url, { waitUntil: 'load', timeout: Number(timeoutText) * 1000 });
-while (started === null && failures.length === 0 && Date.now() < deadline)
+while ((started === null || examples === null) && failures.length === 0 && Date.now() < deadline)
   await new Promise(resolve => setTimeout(resolve, 250));
 // Startup work that runs after the first frame (library load, layout) gets a moment to fail.
 await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
@@ -51,8 +56,10 @@ await browser.close();
 
 if (started === null && failures.length === 0) failures.push(`no ready signal within ${timeoutText} s`);
 if (started === 0) failures.push('no bundled PDKs were installed');
+if (started !== null && examples === null && failures.length === 0) failures.push(`no examples within ${timeoutText} s`);
+if (examples === 0) failures.push('no example designs were loaded');
 if (failures.length > 0) {
   console.error(`\nWeb app smoke FAILED:\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`\nWeb app smoke passed: editor rendered with ${started} bundled PDKs (screenshot: ${screenshot}).`);
+console.log(`\nWeb app smoke passed: editor rendered with ${started} bundled PDKs and ${examples} example files (screenshot: ${screenshot}).`);
