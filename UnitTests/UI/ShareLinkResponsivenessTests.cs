@@ -8,6 +8,8 @@ namespace UnitTests.UI;
 /// <summary>
 /// "Copy share link" serializes and compresses the whole design. Against the large shipped logic
 /// examples the UI thread must stay within the 100 ms budget, whether the link fits or is refused.
+/// Like <see cref="ResponsivenessBudgetTests"/>, an independent fixture runs the command first, so
+/// the measurement sees the steady state rather than first-call JIT compilation.
 /// </summary>
 [Collection("LocalizationSingleton")]
 public class ShareLinkResponsivenessTests
@@ -17,6 +19,12 @@ public class ShareLinkResponsivenessTests
     [InlineData("Logic Gate 4-Bit Adder.lun", false)]
     public async Task CopyShareLink_OnLargeExample_StaysUnderResponsivenessBudget(string example, bool fitsALink)
     {
+        await using (var warmup = await ResponsivenessFixture.LoadAsync(example, "CopyLinkCommand"))
+        {
+            warmup.Vm.ShareLink.CopyToClipboard = _ => Task.CompletedTask;
+            await warmup.Vm.ShareLink.CopyLinkCommand.ExecuteAsync(null);
+        }
+
         await using var fixture = await ResponsivenessFixture.LoadAsync(example, "CopyLinkCommand");
         var share = fixture.Vm.ShareLink;
         share.CopyToClipboard = _ => Task.CompletedTask;
