@@ -53,6 +53,16 @@ public sealed class PlaceComponentInDieCommand : IUndoableCommand
         return new PlaceComponentInDieCommand(canvas, die, component, template.Name, partProcess);
     }
 
+    /// <summary>Creates an exact, pre-posed placement only when its footprint is free on the die.</summary>
+    public static PlaceComponentInDieCommand? TryCreateExact(
+        DesignCanvasViewModel canvas, ComponentGroup die, Component component, string templateName)
+    {
+        if (!DiePlacement.IsFree(die, component.PhysicalX, component.PhysicalY,
+                component.WidthMicrometers, component.HeightMicrometers))
+            return null;
+        return new PlaceComponentInDieCommand(canvas, die, component, templateName, null);
+    }
+
     /// <summary>The part placed by this command.</summary>
     public Component PlacedComponent { get; }
 

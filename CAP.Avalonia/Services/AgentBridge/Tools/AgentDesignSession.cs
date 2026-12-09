@@ -107,6 +107,19 @@ public sealed class AgentDesignSession
         return matches.Count == 1 ? matches[0] : null;
     }
 
+    /// <summary>Resolves a wiring endpoint, including directly addressable parts on die surfaces.</summary>
+    public ComponentViewModel? FindWiringComponent(string id)
+    {
+        var topLevel = FindComponent(id);
+        if (topLevel != null) return topLevel;
+        var matches = Canvas.Surface.Items.Where(c =>
+            string.Equals(c.Component.Identifier, id, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(c.Component.Id.ToString(), id, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(c.Component.HumanReadableName, id, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
     /// <summary>
     /// Finds a connection by its GUID, or by one of its endpoints written <c>component.pin</c> —
     /// GUIDs are regenerated when a design is loaded, endpoints are stable across sessions.
