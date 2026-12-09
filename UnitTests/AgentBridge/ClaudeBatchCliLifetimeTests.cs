@@ -6,10 +6,15 @@ namespace UnitTests.AgentBridge;
 
 public sealed class ClaudeBatchCliLifetimeTests
 {
+    // The shell and interpreter both have to start before the success deadline expires.
+    private static readonly TimeSpan CompletionTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ExecutionTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan CompletionGuard = TimeSpan.FromSeconds(45);
+
     [SkippableFact]
     public async Task CallerCancellation_ReapsShellAndHeldWorkerBeforeReturning()
     {
-        await using var fixture = await ClaudeBatchCliFixture.CreateAsync("time.sleep(20)");
+        await using var fixture = await ClaudeBatchCliFixture.CreateAsync("time.sleep(60)");
         using var stop = new CancellationTokenSource();
         var running = CliProcessRunner.RunAsync(fixture.Build(["mcp", "get", "lunima"]), TimeSpan.FromSeconds(30), stop.Token);
         try
@@ -26,14 +31,14 @@ public sealed class ClaudeBatchCliLifetimeTests
     [SkippableFact]
     public async Task Deadline_ReapsShellAndHeldWorkerBeforeReportingTimeout()
     {
-        await using var fixture = await ClaudeBatchCliFixture.CreateAsync("time.sleep(20)");
+        await using var fixture = await ClaudeBatchCliFixture.CreateAsync("time.sleep(60)");
         using var stop = new CancellationTokenSource();
-        var running = CliProcessRunner.RunAsync(fixture.Build([]), TimeSpan.FromSeconds(2), stop.Token);
+        var running = CliProcessRunner.RunAsync(fixture.Build([]), ExecutionTimeout, stop.Token);
         try
         {
-            var result = await running.WaitAsync(ControlledSolverProcess.GuardTimeout);
+            var result = await running.WaitAsync(CompletionGuard);
             result.ExitCode.ShouldBe(CliProcessRunner.TimedOutExitCode, result.Output);
-            result.Output.ShouldContain("Timed out after 2 s.");
+            result.Output.ShouldContain("Timed out after 10 s.");
             fixture.Child.ShouldHaveExited();
             await fixture.Child.DescendantsShouldHaveExitedAsync();
         }
@@ -47,7 +52,7 @@ public sealed class ClaudeBatchCliLifetimeTests
     {
         await using var fixture = await ClaudeBatchCliFixture.CreateAsync($$"""
             import subprocess
-            descendant = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"],
+            descendant = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"],
                 stdin=subprocess.DEVNULL,
                 stdout={{(inheritOutput ? "None" : "subprocess.DEVNULL")}},
                 stderr={{(inheritOutput ? "None" : "subprocess.DEVNULL")}})
@@ -56,10 +61,10 @@ public sealed class ClaudeBatchCliLifetimeTests
             os._exit(0)
             """);
         using var stop = new CancellationTokenSource();
-        var running = CliProcessRunner.RunAsync(fixture.Build([]), TimeSpan.FromSeconds(5), stop.Token);
+        var running = CliProcessRunner.RunAsync(fixture.Build([]), CompletionTimeout, stop.Token);
         try
         {
-            var result = await running.WaitAsync(ControlledSolverProcess.GuardTimeout);
+            var result = await running.WaitAsync(CompletionGuard);
             result.ExitCode.ShouldBe(0, result.Output);
             result.Output.ShouldBe("completed");
             fixture.Child.ShouldHaveExited();

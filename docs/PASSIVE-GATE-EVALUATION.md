@@ -179,3 +179,48 @@ Recorded on Windows, 2026-12-09:
   [architecture guardrails passed](https://github.com/aignermax/Lunima/actions/runs/48257082551).
   Neither is evidence for this change's PR head. Full-suite PR CI, Slow/Heavy
   coverage and Linux/macOS execution remain unverified locally.
+
+### Review follow-up: process fixture startup budgets
+
+The Windows review run reached the local helper's 900-second overall deadline.
+Its log also recorded failures in the GDS comparison and Windows batch CLI
+process-lifetime fixtures: a success invocation exceeded five seconds, and a
+700 ms timeout expired before the controlled Python child published its PID.
+An isolated rerun reproduced the success failure; a standalone Python startup
+with standard-library imports took 5.57 seconds on the fully loaded host.
+
+These fixtures now allow 30 seconds for successful shell/interpreter startup
+and completion, ten seconds for deliberate timeout cases, and a 45-second
+outer guard. The child watchdog and sleeping descendants last 60 seconds, beyond
+the service deadlines and outer guards. Success, timeout, cancellation, PID
+retirement and descendant retirement assertions remain mandatory. The GDS
+closed-stream case additionally requires a marker written after both output
+streams close, so terminating a child before it exercises that state cannot pass.
+Production process deadlines and optical evaluation code are unchanged.
+
+The follow-up `dotnet build -m:1 --nologo -v q` passed with zero errors and
+454 repository warnings. The focused command below passed **8/8**, without skips
+(log `TestResults/local/tests-20261209-145356-533484.log`). Earlier 300-second
+combined and 180-second focused attempts exhausted their overall budgets;
+a diagnostic run completed and identified startup-deadline failures, not a
+stuck test. These incomplete/failed attempts are not passing evidence.
+
+```powershell
+py scripts/run_tests.py --filter 'FullyQualifiedName~GdsComparisonProcessLifetimeTests|FullyQualifiedName~ClaudeBatchCliLifetimeTests' --timeout 600
+```
+
+The snapshot/persistence/logic selection also passed **486/486**, without skips
+(log `TestResults/local/tests-20261209-145836-511496.log`):
+
+```powershell
+py scripts/run_tests.py --filter 'FullyQualifiedName~PassiveGate|FullyQualifiedName~PersistedPassiveCascade|FullyQualifiedName~TruthTable|FullyQualifiedName~LogicGateModel|FullyQualifiedName~LogicNetwork|FullyQualifiedName~Analysis.Snapshots|FullyQualifiedName~NativeDesignFileStore|FullyQualifiedName~ComponentGroupSerialization' --timeout 600
+```
+
+The normal local selection (`py scripts/run_tests.py --timeout 1800`, unchanged
+Slow/Heavy exclusions) was started with a larger diagnostic budget, then stopped
+under sustained 100% host CPU after the product owner advised against further
+runs under unchanged load. Log: `TestResults/local/tests-20261209-150402-491908.log`.
+This run is **incomplete: verification blocked by host load**, not passing
+full-suite evidence. No unrelated process was stopped, and the repository's
+normal helper/QA timeouts were not increased. Full CI on the follow-up commit
+and Linux/macOS coverage must be checked separately.
