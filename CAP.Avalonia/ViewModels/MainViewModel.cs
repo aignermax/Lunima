@@ -237,6 +237,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     /// <summary>"Copy share link": the design as a link that opens it in the web app.</summary>
     public Sharing.ShareLinkViewModel ShareLink { get; }
 
+    /// <summary>"Open in Lunima Desktop" (web app): hands the design to the installed app.</summary>
+    public Sharing.OpenInDesktopViewModel OpenInDesktop { get; }
+
     /// <summary>PhotonTorch format — exposes <c>ShowOptionsDialogAsync</c> for code-behind wiring.</summary>
     public PhotonTorchExportFormat PhotonTorchExportFormat { get; private set; } = null!;
 
@@ -416,6 +419,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
+        OpenInDesktop = new Sharing.OpenInDesktopViewModel(FileOperations.CaptureDesign, () => ShareLink.AppUrl(), urlLauncher,
+            () => FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
         Launches = new Sharing.LaunchRequestOpener(Home, UpdateStatusText, message => errorConsoleService.LogError(message));
         ExportMenu = new ExportMenuViewModel(new IExportFormat[]
         {

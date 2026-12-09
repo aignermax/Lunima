@@ -41,11 +41,15 @@ Constraints found for Lunima:
 
 | Where | What | Why there (CLAUDE.md §5) |
 |---|---|---|
-| Toolbar, next to the share link | Button with a monitor icon: "Open in Lunima Desktop" | Frequent action → toolbar; discoverable in one click. |
-| Canvas banner on a design opened from a link | "Shared design — running in your browser. **Open in Lunima Desktop** ×" | Contextual and transient → canvas banner, dismissible, no modal (Peter). |
-| "Only in the desktop app" prompt | New primary action "Open this design in Lunima Desktop"; download stays as secondary | The user just hit a desktop feature; the fastest path is the installed app. |
+| Toolbar, right end next to Settings | Outlined accent pill with a monitor icon: **"Open in app"** (like Notion's "Open in app") | Frequent action → toolbar; labelled and always in the same place, so it is found in one click (Ingrid's demo path, Jonas). An icon among the file buttons was too easy to miss. |
+| Canvas banner on a design opened from a link | "Shared design — running in your browser. Lunima Desktop adds the PDK editor, mode solver and every export." **Not now** / **Open in Lunima Desktop** | Contextual and transient → canvas banner (`banner accent`), dismissible, no modal (Peter). |
+| "Only in the desktop app" prompt | New primary action "Open in Lunima Desktop"; "Download Lunima" stays as secondary. After the click the prompt shows the same handoff states in place. | The user just hit a desktop feature; the fastest path is the installed app. |
 
-### The handoff flyout (anchored to the toolbar button)
+The web app hides all three on phones and tablets, where there is no desktop app to open.
+
+### The handoff flyout (anchored to the clicked button)
+
+As built (headless renders in `docs/pr-media/desktop-handoff/card-*.png`):
 
 ```
  ┌──────────────────────────────────────┐   ┌──────────────────────────────────────┐
@@ -54,7 +58,7 @@ Constraints found for Lunima:
  │    permission — choose "Open".        │   │    If nothing opened, install below. │
  │                                       │   │                       [ Done ]       │
  └──────────────────────────────────────┘   └──────────────────────────────────────┘
-        Opening (≤ 1.5 s)                          Opened (page lost focus)
+        Opening (≤ 2.5 s)                          Opened (page lost focus)
 
  ┌──────────────────────────────────────┐
  │ ⬇  Get Lunima Desktop                 │   Not detected (no focus change):
@@ -67,7 +71,11 @@ Constraints found for Lunima:
  └──────────────────────────────────────┘
 ```
 
-- States: `Idle → Opening → Opened | NotDetected`; "Try again" returns to `Opening`.
+- States: `Idle → Opening → Opened | NotDetected | Failed`; "Try again" returns to `Opening`,
+  "Nothing opened?" goes from `Opened` to `NotDetected`, and a late focus loss (the app took
+  longer than the grace period) still turns `NotDetected` into `Opened`.
+- `Failed` covers a refused clipboard write: the design is offered as a `.lun` download instead.
+- macOS gets the Apple-silicon DMG as the primary download; Intel Macs use "Other platforms".
 - The click itself writes the clipboard and launches (C4); there is no `await` before either.
 - Copy is three short sentences at most; icons from the design system; one primary action per
   state (`Button.primary`), the rest `link`/`ghost`.
@@ -104,10 +112,17 @@ CAP.Avalonia/Services/DesktopHandoff/
   SharedDesignFile         writes a received design JSON to a temp .lun (browser + desktop)
   LaunchRequestOpener      resolves a request (reads the clipboard for a handoff) and opens it
                            as copy / file through HomeViewModel, reporting in the status bar
-CAP.Avalonia/ViewModels/Sharing/OpenInDesktop/
-  OpenInDesktopViewModel   flyout state machine, builds the handoff, asks the launcher
-  DesktopDownloadResolver  latest-release asset for the visitor's OS
-CAP.Avalonia/Views/Sharing/OpenInDesktopFlyout, SharedDesignBanner
+  IDesktopLauncher         web boundary: launch a DesktopLaunch, report Opened / NotDetected /
+                           ClipboardFailed; ClientPlatform of the visitor
+  DesktopDownloads         latest-release asset for the visitor's OS (same suffixes as the
+                           landing page)                                                  [pure]
+CAP.Avalonia/ViewModels/Sharing/
+  OpenInDesktopViewModel   state machine, builds the handoff (fast gzip), asks the launcher,
+                           looks up the installer only after "not detected"
+  OpenInDesktopState       Idle | Opening | Opened | NotDetected | Failed
+CAP.Avalonia/Views/Sharing/
+  OpenInDesktopCard        the states, shown in the toolbar and banner flyouts and the prompt
+  OpenInDesktopBanner      canvas banner for a design opened from a share link
 CAP.Avalonia/ViewModels/Settings/DesktopIntegration/   status page + register command
 CAP.Desktop/Integration/
   SingleInstanceChannel    named pipe per user (CurrentUserOnly): second process forwards its
@@ -115,11 +130,12 @@ CAP.Desktop/Integration/
   WindowsShellRegistration HKCU\Software\Classes (lunima, .lun, Lunima.Design) for portable copies
   LinuxShellRegistration   ~/.local/share/applications/lunima.desktop + MIME package, xdg-mime
   MacActivation            IActivatableLifetime OpenUri / File → LaunchRequest
-CAP.Browser/BrowserDesktopLauncher + lunima-host.js launchExternal(url, timeout) → Promise<bool>
+CAP.Browser/BrowserDesktopLauncher + lunima-host.js launchExternal(url, clipboardText, onOutcome)
+                           and clientPlatform()
 Installer/Product.wxs      HKLM classes at install; scripts/build_macos_bundle.sh Info.plist
 ```
 
-`IDesktopLauncher` (web: iframe + focus heuristic; desktop: not offered) and `IShellRegistration`
+`IDesktopLauncher` (web: focus heuristic; desktop: not offered) and `IShellRegistration`
 (per OS) are the substitutable boundaries; everything else is concrete.
 
 ### Decisions
@@ -134,6 +150,17 @@ Installer/Product.wxs      HKLM classes at install; scripts/build_macos_bundle.s
    window as today; a link or file goes to the running instance.
 4. **Handed-over designs open as unsaved copies**, so a link never overwrites a file on disk and
    never lands in the recent list until saved.
+5. **Clipboard first, then the link.** `launchExternal` writes the clipboard in the click's own
+   turn and opens `lunima://` only once the write succeeded, so the app never starts on a stale
+   clipboard. Chromium opens the link with a top-level navigation (it shows "Open Lunima?" and
+   stays on the page); Firefox and Safari get a hidden frame, which fails quietly instead of
+   showing an error page when the app is missing.
+6. **Focus as the only signal.** Browsers report neither success nor failure for an external
+   link. Losing focus within 2.5 s (prompt or app) counts as opened; otherwise the card offers
+   the installer, and keeps listening for a minute in case the app was just slow.
+7. **GitHub is asked only when needed.** The installer lookup (`IReleaseCatalog`, the GitHub
+   releases API) runs only after "not detected", never on a plain visit; offline, the generic
+   button opens the release page.
 
 ### Security
 
@@ -153,7 +180,8 @@ Installer/Product.wxs      HKLM classes at install; scripts/build_macos_bundle.s
 | Linux registration | Integration test with temporary `XDG_DATA_HOME`/`XDG_CONFIG_HOME`: `xdg-mime query default x-scheme-handler/lunima` resolves to the written entry |
 | Windows registration | Unit tests on the registry plan; MSI built by CI; manual click-through on Windows |
 | macOS | Bundle `Info.plist` checked by script; manual click-through on a Mac |
-| Web flyout | Headless Chrome: the not-detected path and the clipboard content; screenshots of all states |
+| Web flyout | Unit tests of the state machine and download choice; headless renders of all states; headless Chrome on the published web app: banner, "Open in app", not-detected path, clipboard content and hash of a large design |
+| Web → desktop | `WebToDesktopHandoffTests`: a design open in one editor is handed over by the web flow and arrives complete in a second editor (direct link and clipboard) |
 | Desktop receive | Headless editor: a handoff request opens the design as a copy; stale clipboard is refused |
 
 Release checklist section 18b lists the manual passes per OS.

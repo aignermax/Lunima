@@ -37,10 +37,15 @@ public static class DesignShareLink
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>A link to <paramref name="appUrl"/> (any fragment removed) carrying the design.</summary>
-    public static string Create(string appUrl, string designJson)
+    /// <param name="appUrl">The web app address the link opens.</param>
+    /// <param name="designJson">The design.</param>
+    /// <param name="fast">Compress quickly rather than small: for a clipboard handoff, where the length
+    /// matters less than the click (a large design must not freeze the single-threaded web app).</param>
+    public static string Create(string appUrl, string designJson, bool fast = false)
     {
         var baseUrl = appUrl.Split('#')[0];
-        return baseUrl + FragmentPrefix + ToBase64Url(Compress(Encoding.UTF8.GetBytes(designJson)));
+        var level = fast ? CompressionLevel.Fastest : CompressionLevel.SmallestSize;
+        return baseUrl + FragmentPrefix + ToBase64Url(Compress(Encoding.UTF8.GetBytes(designJson), level));
     }
 
     /// <summary>
@@ -91,10 +96,10 @@ public static class DesignShareLink
         }
     }
 
-    private static byte[] Compress(byte[] data)
+    private static byte[] Compress(byte[] data, CompressionLevel level)
     {
         using var output = new MemoryStream();
-        using (var gzip = new GZipStream(output, CompressionLevel.SmallestSize))
+        using (var gzip = new GZipStream(output, level))
             gzip.Write(data);
         return output.ToArray();
     }

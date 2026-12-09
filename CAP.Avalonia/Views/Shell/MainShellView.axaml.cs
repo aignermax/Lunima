@@ -190,7 +190,8 @@ public partial class MainShellView : UserControl
     private void WireWindowlessFeatures(MainViewModel vm)
     {
         var dialogs = _dialogs!;
-        _desktopOnly = new DesktopOnlyGate(dialogs, _host.Urls, () => vm.FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
+        _desktopOnly = new DesktopOnlyGate(dialogs, _host.Urls, () => vm.FileOperations.SaveDesignAsCommand.ExecuteAsync(null),
+            vm.OpenInDesktop);
         WindowlessShellWiring.Wire(vm, _bindings, _desktopOnly, _host.Input, dialogs, _toolWindows.CreateSettingsModel);
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {

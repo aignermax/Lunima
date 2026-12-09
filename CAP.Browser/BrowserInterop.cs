@@ -38,6 +38,18 @@ internal static partial class BrowserInterop
     [JSImport("saveSetting", ModuleName)]
     public static partial void SaveSetting(string key, string value);
 
+    /// <summary>The visitor's operating system: <c>windows</c>, <c>macos</c>, <c>linux</c> or <c>other</c>.</summary>
+    [JSImport("clientPlatform", ModuleName)]
+    public static partial string ClientPlatform();
+
+    /// <summary>
+    /// Writes <paramref name="clipboardText"/> (when not null), then opens <paramref name="url"/> with the
+    /// system; <paramref name="onOutcome"/> gets <c>opened</c>, <c>not-detected</c> or <c>clipboard-failed</c>.
+    /// </summary>
+    [JSImport("launchExternal", ModuleName)]
+    public static partial void LaunchExternal(string url, string? clipboardText,
+        [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> onOutcome);
+
     /// <summary>Calls <paramref name="callback"/> when the page is hidden, reloaded or closed.</summary>
     [JSImport("onPageHide", ModuleName)]
     public static partial void OnPageHide([JSMarshalAs<JSType.Function>] Action callback);

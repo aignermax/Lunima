@@ -353,6 +353,8 @@ See `docs/DESKTOP-HANDOFF.md`.
 - [ ] Windows portable zip on a machine without the MSI: the first start registers the copy for the current user (Settings → Links and files shows "This copy"); with the MSI installed, the portable copy leaves the MSI registration alone and offers "Use this copy". `(manual)`
 - [ ] macOS: after copying Lunima.app to Applications and starting it once, `open lunima://open` and double-clicking a `.lun` in Finder open it — also while Lunima is already running (the design arrives in the open window). `(auto: Packaged app smoke checks Info.plist; manual)`
 - [ ] Linux tarball: the first start writes `~/.local/share/applications/lunima.desktop`; `xdg-open lunima://open` and double-clicking a `.lun` in the file manager open Lunima; a second copy shows "Another Lunima" in Settings → Links and files. `(auto: LinuxShellRegistrationTests; manual: one desktop, GNOME or KDE)`
+- [ ] Web app: "Open in app" (toolbar, right) and the shared-design banner hand the design over; with Lunima Desktop installed the browser asks "Open Lunima?", the card says "Continue in Lunima Desktop" and the design opens there as an unsaved copy — also a large example (4-Bit Adder, clipboard handoff). Without it, the card offers the installer for this OS after about 2.5 s; "Try again" and "Download design" work. Phones show neither entry point. `(auto: OpenInDesktopViewModelTests, DesktopDownloadsTests, WebToDesktopHandoffTests, OpenInDesktopScreenshotTests; manual: Chrome or Edge, Firefox and Safari on one OS each)`
+- [ ] Web app, "only in the desktop app" prompt (e.g. PDK import): "Open in Lunima Desktop" is the primary action and shows the handoff states in place. `(manual)`
 
 ## 19. Performance & stability
 
