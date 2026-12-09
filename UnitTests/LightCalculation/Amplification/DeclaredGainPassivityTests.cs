@@ -217,16 +217,19 @@ public class DeclaredGainPassivityTests
     [Fact]
     public void PassiveLoop_IsNotExaminedForLasing_WhenTheAmplifierIsElsewhere()
     {
-        // A passive ring (round trip 0.81) and a separate SOA: solves without a lasing verdict.
+        // A passive ring whose measured data sits inside the tolerated noise band (|t| = 1.003, so
+        // ρ = 1.003 > 1) and a separate SOA: only loops containing an amplifier are examined, so
+        // this solves without a lasing verdict (the passive checks own this ring).
         var (r1, r2, sIn, sOut, ring, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var matrix = Matrix(new[] { r1, r2, sIn, sOut },
-            (r1, r2, new Complex(0.9, 0)), (r2, r1, new Complex(0.9, 0)), (sIn, sOut, new Complex(10, 0)));
+            (r1, r2, new Complex(1.003, 0)), (r2, r1, new Complex(1.003, 0)), (sIn, sOut, new Complex(10, 0)));
         var context = new TransitiveClosureContext
         {
             PinOwnerNames = new Dictionary<Guid, string> { [r1] = "Ring", [r2] = "Ring", [sIn] = "SOA", [sOut] = "SOA" },
             PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [r1] = ring, [r2] = ring, [sIn] = soa, [sOut] = soa },
             DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
             ExternallyObservablePinIds = new[] { sIn, sOut },
+            PassivityWarningSink = _ => { },
         };
         TransitiveSMatrixCalculator.Compute(matrix, context).GetNonNullValues()[(sIn, sOut)].Magnitude.ShouldBe(10, 1e-9);
     }
@@ -255,6 +258,92 @@ public class DeclaredGainPassivityTests
         DeclaredGainCollector.Add(group, declared);
         declared.Keys.ShouldBe(new[] { group.Id });
     }
+    /// <summary>
+    /// A ring of <paramref name="hops"/> nodes with one strong hop (×10) and the rest equal,
+    /// scaled so its spectral radius is exactly <paramref name="radius"/>; the uneven hops make
+    /// the norm oscillate with period <paramref name="hops"/>.
+    /// </summary>
+    private static (int Row, int Col, Complex Value)[] UnevenRing(int hops, double radius)
+    {
+        double scale = radius / Math.Pow(10, 1.0 / hops);
+        return Enumerable.Range(0, hops)
+            .Select(i => ((i + 1) % hops, i, Complex.FromPolarCoordinates((i == 0 ? 10 : 1) * scale, 0.3 * i)))
+            .ToArray();
+    }
+
+    [Theory]
+    [InlineData(3, 1 - 1e-4)]
+    [InlineData(3, 1 + 1e-4)]
+    [InlineData(10, 1 - 1e-4)]
+    [InlineData(10, 1 + 1e-4)]
+    [InlineData(10, 0.9995)]
+    [InlineData(3, 1.0005)]
+    public void SmallLoops_AreDecidedExactlyNearTheThreshold(int hops, double radius)
+    {
+        var estimator = new LoopGainEstimator(hops, UnevenRing(hops, radius));
+        var loop = estimator.Loops().ShouldHaveSingleItem();
+        estimator.SpectralRadius(loop, out bool exact).ShouldBe(radius, 1e-9);
+        exact.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(3, 1 - 1e-4, false)]
+    [InlineData(3, 1 + 1e-4, true)]
+    [InlineData(10, 1 - 1e-4, false)]
+    [InlineData(10, 1 + 1e-4, true)]
+    public void AmplifierRingNearThreshold_IsRejectedExactlyWhenAboveOne(int hops, double radius, bool lases)
+    {
+        var entries = UnevenRing(hops, radius);
+        var pins = Enumerable.Range(0, hops).Select(_ => Guid.NewGuid()).ToArray();
+        var soa = Guid.NewGuid();
+        var matrix = Matrix(pins, entries.Select(e => (pins[e.Col], pins[e.Row], e.Value)).ToArray());
+        // The strong hop 0 → 1 is the amplifier (declared); the others are separate passive parts.
+        var instances = pins.Select((p, i) => (p, i <= 1 ? soa : Guid.NewGuid())).ToDictionary(x => x.p, x => x.Item2);
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = pins.ToDictionary(p => p, p => instances[p] == soa ? "SOA" : "Ring"),
+            PinOwnerInstanceIds = instances,
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+        };
+        if (lases)
+            Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context))
+                .Kind.ShouldBe(NonConvergentCircuitKind.ResonantLoop);
+        else
+            Should.NotThrow(() => TransitiveSMatrixCalculator.Compute(matrix, context));
+    }
+
+    [Theory]
+    [InlineData(1 - 1e-3)]
+    [InlineData(1 + 1e-3)]
+    [InlineData(1 - 1e-5)]
+    public void LargeLoops_UseTheSparseEstimateWithItsUncertaintyBand(double radius)
+    {
+        const int hops = LoopGainEstimator.DenseLimit + 72;
+        var estimator = new LoopGainEstimator(hops, UnevenRing(hops, radius));
+        var estimate = estimator.SpectralRadius(estimator.Loops().ShouldHaveSingleItem(), out bool exact);
+        exact.ShouldBeFalse();
+        estimate.ShouldBe(radius, LoopGainEstimator.SparseUncertainty / 10);
+    }
+
+    [Fact]
+    public void LargeAmplifierLoopWithinTheUncertaintyBand_IsRejectedAsUndecidable()
+    {
+        const int hops = LoopGainEstimator.DenseLimit + 72;
+        var entries = UnevenRing(hops, 1 - 1e-5);
+        var pins = Enumerable.Range(0, hops).Select(_ => Guid.NewGuid()).ToArray();
+        var soa = Guid.NewGuid();
+        var matrix = Matrix(pins, entries.Select(e => (pins[e.Col], pins[e.Row], e.Value)).ToArray());
+        var instances = pins.Select((p, i) => (p, i <= 1 ? soa : Guid.NewGuid())).ToDictionary(x => x.p, x => x.Item2);
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = pins.ToDictionary(p => p, p => instances[p] == soa ? "SOA" : "Ring"),
+            PinOwnerInstanceIds = instances,
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+        };
+        var ex = Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context));
+        ex.Message.ShouldContain("too close to 1 to decide");
+    }
+
     [Fact]
     public void LoopGainEstimator_FindsOnlyLoopsAndMeasuresTheirSpectralRadius()
     {
@@ -264,11 +353,9 @@ public class DeclaredGainPassivityTests
 
         // Two-node loop 10 · 0.2: ρ = sqrt(2).
         var loop = new LoopGainEstimator(2, new[] { (1, 0, new Complex(10, 0)), (0, 1, new Complex(0.2, 0)) });
-        var found = loop.Loops().ShouldHaveSingleItem();
-        loop.SpectralRadius(found).ShouldBe(Math.Sqrt(2), 1e-6);
+        loop.SpectralRadius(loop.Loops().ShouldHaveSingleItem(), out _).ShouldBe(Math.Sqrt(2), 1e-9);
 
-        // Three-node ring with phases plus a feed-forward tail: ρ = (0.9·0.8·0.5)^(1/3) ≤ 1,
-        // decided by the cheap norm bound (returned bound ≥ ρ, ≤ 1).
+        // Three-node ring with phases plus a feed-forward tail: ρ = (0.9·0.8·0.5)^(1/3).
         var ring = new LoopGainEstimator(4, new[]
         {
             (1, 0, Complex.FromPolarCoordinates(0.9, 0.3)), (2, 1, new Complex(0.8, 0)),
@@ -276,13 +363,6 @@ public class DeclaredGainPassivityTests
         });
         var ringLoop = ring.Loops().ShouldHaveSingleItem();
         ringLoop.Count.ShouldBe(3);
-        ring.SpectralRadius(ringLoop).ShouldBeLessThanOrEqualTo(1);
-
-        // Amplified three-node ring: ρ = (4·0.8·0.5)^(1/3) > 1 by power iteration.
-        var amplified = new LoopGainEstimator(3, new[]
-        {
-            (1, 0, Complex.FromPolarCoordinates(4, 0.3)), (2, 1, new Complex(0.8, 0)), (0, 2, new Complex(0.5, 0)),
-        });
-        amplified.SpectralRadius(amplified.Loops().Single()).ShouldBe(Math.Pow(1.6, 1.0 / 3), 1e-3);
+        ring.SpectralRadius(ringLoop, out _).ShouldBe(Math.Pow(0.9 * 0.8 * 0.5, 1.0 / 3), 1e-9);
     }
 }

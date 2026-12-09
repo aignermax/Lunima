@@ -11,9 +11,11 @@ namespace CAP_Core.LightCalculation;
 /// <item>Lasing: a feedback loop that contains a declared amplifier must have spectral
 /// radius ≤ 1, else Σ Mᵏ diverges and a linear steady state does not exist.</item>
 /// <item>Per-transfer bound: a transfer between ports may reach the product of the gains of
-/// the declared amplifiers lying on some path from its input to its output. Transfers with
-/// no declared amplifier on any path keep bound 1, so tolerated measurement noise in passive
-/// blocks is still caught. A transfer through a loop that contains an amplifier (proven below
+/// every declared amplifier that is downstream of its input and upstream of its output
+/// (reachability over the amplifier's pins as a whole). That set can include amplifiers no
+/// single path passes through, so the bound may be generous but is never too strict.
+/// Transfers with no declared amplifier between input and output keep bound 1, so
+/// tolerated measurement noise in passive blocks is still caught. A transfer through a loop that contains an amplifier (proven below
 /// threshold) is unbounded: the resonant enhancement G/(1 − loop gain) is legitimate.</item>
 /// </list>
 /// </summary>
@@ -70,16 +72,19 @@ internal sealed class DeclaredGainGuard
             var members = loop.ToHashSet();
             var inside = _declared.Where(d => d.Pins.Overlaps(members)).ToList();
             if (inside.Count == 0) continue; // passive loops are bounded by the passivity check
-            double radius = _graph.SpectralRadius(loop);
-            if (radius > 1.0 + TransitiveSMatrixCalculator.EnergyTolerance)
-                throw Lasing(loop, radius);
+            double radius = _graph.SpectralRadius(loop, out bool exact);
+            if (radius > 1.0 + TransitiveSMatrixCalculator.EnergyTolerance && exact)
+                throw Lasing(loop, radius, undecided: false);
+            if (!exact && radius > 1.0 - LoopGainEstimator.SparseUncertainty)
+                throw Lasing(loop, radius, undecided: radius <= 1.0 + LoopGainEstimator.SparseUncertainty);
             foreach (var d in inside) d.InAmplifierLoop = true;
         }
     }
 
     /// <summary>
     /// Largest allowed |H| from <paramref name="inPin"/> to <paramref name="outPin"/>: the
-    /// product of the declared gains on its paths; +∞ through an amplifier loop; 1 otherwise.
+    /// product of the gains of the declared amplifiers between them (a generous bound, see the
+    /// class remarks); +∞ through an amplifier loop proven below threshold; 1 otherwise.
     /// </summary>
     internal double BoundFor(Guid inPin, Guid outPin)
     {
@@ -95,7 +100,7 @@ internal sealed class DeclaredGainGuard
         return bound;
     }
 
-    private NonConvergentCircuitException Lasing(IReadOnlyCollection<int> loop, double radius)
+    private NonConvergentCircuitException Lasing(IReadOnlyCollection<int> loop, double radius, bool undecided)
     {
         var reverse = _pinIndex.ToDictionary(kv => kv.Value, kv => kv.Key);
         var names = _context.PinOwnerNames is { } owners
@@ -104,10 +109,16 @@ internal sealed class DeclaredGainGuard
             : new List<string?>();
         string where = names.Count > 0 ? $" through '{string.Join("' ↔ '", names)}'" : "";
         string wavelength = _context.WavelengthNm is int nm ? $" at {nm.ToString(CultureInfo.InvariantCulture)} nm" : "";
+        string verdict = undecided
+            ? $"is within {LoopGainEstimator.SparseUncertainty.ToString(CultureInfo.InvariantCulture)} of the lasing threshold{wavelength}: " +
+              $"its estimated spectral radius (per-hop growth of a circulating field) is {radius.ToString("F6", CultureInfo.InvariantCulture)}, " +
+              $"too close to 1 to decide for a loop of {loop.Count} nodes (> {LoopGainEstimator.DenseLimit}), so it is treated as lasing. "
+            : $"is above the lasing threshold{wavelength}: " +
+              $"its spectral radius (per-hop growth of a circulating field) is {radius.ToString("F6", CultureInfo.InvariantCulture)} > 1, " +
+              "so the field grows without bound and no linear steady state exists. ";
         return new NonConvergentCircuitException(
-            $"The feedback loop{where} contains a declared amplifier and is above the lasing threshold{wavelength}: " +
-            $"its spectral radius (per-hop growth of a circulating field) is {radius.ToString("F3", CultureInfo.InvariantCulture)} > 1, " +
-            "so the field grows without bound and no linear steady state exists. Lower the amplifier gain or add loss to the loop.",
+            $"The feedback loop{where} contains a declared amplifier and {verdict}" +
+            "Lower the amplifier gain or add loss to the loop.",
             NonConvergentCircuitKind.ResonantLoop,
             wavelengthNm: _context.WavelengthNm,
             excessPercent: (radius - 1.0) * 100.0);

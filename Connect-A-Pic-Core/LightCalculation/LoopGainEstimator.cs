@@ -103,14 +103,26 @@ internal sealed class LoopGainEstimator
         return result;
     }
 
+    /// <summary>Loops up to this many nodes get the exact dense estimate.</summary>
+    internal const int DenseLimit = 128;
+
+    /// <summary>
+    /// Relative uncertainty of the sparse estimate for larger loops; within this band of 1
+    /// the lasing verdict is undecidable (see <see cref="SpectralRadius"/>).
+    /// </summary>
+    internal const double SparseUncertainty = 1e-4;
+
     /// <summary>
     /// Spectral radius ρ of the loop block (per-hop growth factor of a circulating field).
-    /// First a cheap sufficient bound, ρ ≤ min(‖B‖₁, ‖B‖∞); when that is ≤ 1 it is
-    /// returned as is (the loop cannot lase). Otherwise sparse power iteration:
-    /// ρ ≈ (‖B^(w+m) v‖ / ‖B^w v‖)^(1/m) from a fixed pseudo-random complex start vector,
-    /// with w = 2048 warm-up and m = 4096 measured steps.
+    /// Loops of at most <see cref="DenseLimit"/> nodes: Gelfand's formula ρ = lim ‖Bᵏ‖^(1/k)
+    /// with k = 2⁴⁰ by normalized repeated squaring of the dense block, exact to ~1e-12
+    /// whatever the hop magnitudes or the ring's period. Larger loops: sparse power
+    /// iteration, with ln ρ taken as the least-squares slope of the cumulative log-norms
+    /// over 4096 steps after a 2048-step warm-up; this averages out the oscillation of
+    /// rings whose period does not divide the window and is accurate to well below
+    /// <see cref="SparseUncertainty"/>. <paramref name="exact"/> says which path was used.
     /// </summary>
-    internal double SpectralRadius(IReadOnlyCollection<int> loop)
+    internal double SpectralRadius(IReadOnlyCollection<int> loop, out bool exact)
     {
         var local = new Dictionary<int, int>();
         foreach (var node in loop) local[node] = local.Count;
@@ -118,33 +130,53 @@ internal sealed class LoopGainEstimator
             .Where(e => local.ContainsKey(e.Row) && local.ContainsKey(e.Col))
             .Select(e => (Row: local[e.Row], Col: local[e.Col], e.Value))
             .ToList();
-        var rowSums = new double[local.Count];
-        var colSums = new double[local.Count];
-        foreach (var (row, col, value) in block)
-        {
-            rowSums[row] += value.Magnitude;
-            colSums[col] += value.Magnitude;
-        }
-        double normBound = Math.Min(rowSums.Max(), colSums.Max());
-        if (normBound <= 1.0)
-            return normBound;
+        exact = local.Count <= DenseLimit;
+        return exact ? DenseRadius(local.Count, block) : SparseRadius(local.Count, block);
+    }
 
+    private static double DenseRadius(int size, List<(int Row, int Col, Complex Value)> block)
+    {
+        var power = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(size, size);
+        foreach (var (row, col, value) in block) power[row, col] = value;
+        double norm = power.FrobeniusNorm();
+        if (norm == 0) return 0;
+        power = power.Divide(norm);
+        double logScale = Math.Log(norm); // B^(2^j) = power · exp(logScale)
+        const int squarings = 40;
+        for (int j = 0; j < squarings; j++)
+        {
+            power = power.Multiply(power);
+            norm = power.FrobeniusNorm();
+            if (norm == 0) return 0;
+            power = power.Divide(norm);
+            logScale = 2 * logScale + Math.Log(norm);
+        }
+        return Math.Exp(logScale / Math.Pow(2, squarings));
+    }
+
+    private static double SparseRadius(int size, List<(int Row, int Col, Complex Value)> block)
+    {
         var random = new Random(17);
-        var v = new Complex[local.Count];
-        for (int i = 0; i < v.Length; i++)
+        var v = new Complex[size];
+        for (int i = 0; i < size; i++)
             v[i] = new Complex(random.NextDouble() + 0.1, random.NextDouble() - 0.5);
-        double logGrowth = 0;
+        double cumulative = 0, sumX = 0, sumY = 0, sumXX = 0, sumXY = 0;
         for (int step = 0; step < WarmUpSteps + MeasureSteps; step++)
         {
-            var next = new Complex[v.Length];
+            var next = new Complex[size];
             foreach (var (row, col, value) in block)
                 next[row] += value * v[col];
             double norm = Math.Sqrt(next.Sum(x => x.Real * x.Real + x.Imaginary * x.Imaginary));
             if (norm == 0) return 0;
-            for (int i = 0; i < next.Length; i++) next[i] /= norm;
-            if (step >= WarmUpSteps) logGrowth += Math.Log(norm);
+            for (int i = 0; i < size; i++) next[i] /= norm;
+            cumulative += Math.Log(norm);
             v = next;
+            if (step < WarmUpSteps) continue;
+            double x = step;
+            sumX += x; sumY += cumulative; sumXX += x * x; sumXY += x * cumulative;
         }
-        return Math.Exp(logGrowth / MeasureSteps);
+        double n = MeasureSteps;
+        double slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+        return Math.Exp(slope);
     }
 }

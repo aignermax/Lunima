@@ -100,7 +100,9 @@ time-domain simulation and the eye/Monte Carlo analyses built on it.
   spectral radius (the per-hop growth of a circulating field) exceeds 1: it would
   oscillate (lase), so no linear steady state exists. Below that threshold the loop is
   solved exactly and transfers through it are not bounded by the gain product, because
-  the resonant enhancement G/(1 − loop gain) is real.
+  the resonant enhancement G/(1 − loop gain) is real. Loops of up to 128 pins are decided
+  exactly; for larger loops the spectral radius is estimated to about 1e-4, and a loop
+  within that band of the threshold is rejected as well (conservatively).
 
 Known limitations:
 
