@@ -7,6 +7,7 @@ namespace CAP.Avalonia.Services.DesktopHandoff;
 public static class LaunchRequestParser
 {
     private const string DesignFileExtension = ".lun";
+    private const string FileUriPrefix = "file:";
     private const string DesignFragment = "#design=";
     private static readonly string[] DesignMarkerVariants = ["%23design=", "?design=", "&design="];
 
@@ -60,8 +61,12 @@ public static class LaunchRequestParser
             : new LaunchRequest.DamagedLink();
     }
 
+    /// <summary>A path, or a <c>file://</c> URI as Linux desktops pass files to a <c>%u</c> handler.</summary>
     private static string? FindDesignFile(string arg, string workingDirectory)
     {
+        if (arg.StartsWith(FileUriPrefix, StringComparison.OrdinalIgnoreCase)
+            && Uri.TryCreate(arg, UriKind.Absolute, out var uri) && uri.IsFile)
+            arg = uri.LocalPath;
         if (!arg.EndsWith(DesignFileExtension, StringComparison.OrdinalIgnoreCase))
             return null;
         try

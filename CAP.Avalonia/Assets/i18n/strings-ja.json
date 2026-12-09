@@ -2484,5 +2484,14 @@
   "Handoff.Opened": "ブラウザーから渡された設計を開きました。保存するまでは未保存のコピーです。",
   "Handoff.ClipboardChanged": "ブラウザーからの設計がクリップボードにありません。ブラウザーで「Lunima Desktop で開く」をもう一度クリックしてください。",
   "Handoff.StoreFailed": "リンクの設計を保存できませんでした: {0}",
-  "Handoff.Failed": "設計を開けませんでした: {0}"
+  "Handoff.Failed": "設計を開けませんでした: {0}",
+  "Settings.Section.DesktopIntegration": "リンクとファイル",
+  "DesktopIntegration.Description": "Web アプリの「Lunima Desktop で開く」とダブルクリックした .lun ファイルは、ここで選んだ Lunima で開きます。",
+  "DesktopIntegration.State.ThisCopy": "この Lunima が lunima:// リンクと .lun ファイルを開きます。",
+  "DesktopIntegration.State.OtherCopy": "別の Lunima が lunima:// リンクと .lun ファイルを開きます。",
+  "DesktopIntegration.State.NotRegistered": "lunima:// リンクと .lun ファイルを開くアプリはまだありません。",
+  "DesktopIntegration.State.ManagedBySystem": "macOS はインストール済みの Lunima アプリで lunima:// リンクと .lun ファイルを開きます。",
+  "DesktopIntegration.State.Unsupported": "このビルドでは利用できません（開発用の実行）。",
+  "DesktopIntegration.Register": "このコピーを使う",
+  "DesktopIntegration.Problem": "一部のみ完了: {0}"
 }
