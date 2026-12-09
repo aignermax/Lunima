@@ -44,7 +44,6 @@ internal static class RepositoryTypeOwnership
         yield return new("CAP.Avalonia.Services.IMessageBoxService", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.IPortMappingDialogService", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.IUrlLauncher", RepositoryModules.Contracts);
-        yield return new("CAP.Avalonia.Services.DesignFileArguments", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.SourceConfigInfo", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.UserPreferences", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.AgentBridge.Hosting.IUiDispatcher", RepositoryModules.Contracts);

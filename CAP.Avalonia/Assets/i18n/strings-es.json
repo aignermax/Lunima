@@ -2480,5 +2480,9 @@
   "Share.Copied": "Enlace copiado ({0} KB). El diseño viaja dentro del enlace; no se sube nada.",
   "Share.TooLarge": "Este diseño ({0} KB) es demasiado grande para un enlace. Guárdalo como archivo .lun y envía el archivo.",
   "Share.NoClipboard": "El portapapeles no está disponible aquí.",
-  "Share.Damaged": "El enlace compartido está dañado o incompleto; no se pudo abrir el diseño."
+  "Share.Damaged": "El enlace compartido está dañado o incompleto; no se pudo abrir el diseño.",
+  "Handoff.Opened": "Se abrió el diseño enviado desde el navegador. Es una copia sin guardar hasta que lo guardes.",
+  "Handoff.ClipboardChanged": "El diseño del navegador ya no está en el portapapeles. Vuelve a hacer clic en «Abrir en Lunima Desktop» en el navegador.",
+  "Handoff.StoreFailed": "No se pudo guardar el diseño del enlace: {0}",
+  "Handoff.Failed": "No se pudo abrir el diseño: {0}"
 }

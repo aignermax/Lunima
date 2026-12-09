@@ -201,11 +201,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     public ViewModels.Onboarding.FirstStepsTutorial.StoreNumberTourViewModel StoreNumberTour => _learning.Chapters.Memory;
 
-    /// <summary>One-shot startup design path (command line or share link); takes precedence over reopening the last project.</summary>
-    public string? StartupDesignFile { get; set; }
-
-    /// <summary>Opens <see cref="StartupDesignFile"/> as an unsaved copy (a shared link), not as the current file.</summary>
-    public bool StartupDesignIsCopy { get; set; }
+    /// <summary>Opens what the app was started or activated with: a file, a link, a browser handoff.</summary>
+    public Sharing.LaunchRequestOpener Launches { get; }
 
     /// <summary>Canvas viewport navigation and zoom.</summary>
     public ViewportControlViewModel ViewportControl { get; }
@@ -419,6 +416,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
+        Launches = new Sharing.LaunchRequestOpener(Home, UpdateStatusText, message => errorConsoleService.LogError(message));
         ExportMenu = new ExportMenuViewModel(new IExportFormat[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),
