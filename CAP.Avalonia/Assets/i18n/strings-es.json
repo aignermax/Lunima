@@ -2483,5 +2483,6 @@
   "Share.Damaged": "El enlace compartido está dañado o incompleto; no se pudo abrir el diseño.",
   "Handoff.Opened": "Se abrió el diseño enviado desde el navegador. Es una copia sin guardar hasta que lo guardes.",
   "Handoff.ClipboardChanged": "El diseño del navegador ya no está en el portapapeles. Vuelve a hacer clic en «Abrir en Lunima Desktop» en el navegador.",
-  "Handoff.StoreFailed": "No se pudo guardar el diseño del enlace: {0}"
+  "Handoff.StoreFailed": "No se pudo guardar el diseño del enlace: {0}",
+  "Handoff.Failed": "No se pudo abrir el diseño: {0}"
 }

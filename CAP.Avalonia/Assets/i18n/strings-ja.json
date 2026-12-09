@@ -2483,5 +2483,6 @@
   "Share.Damaged": "共有リンクが破損しているか不完全なため、設計を開けませんでした。",
   "Handoff.Opened": "ブラウザーから渡された設計を開きました。保存するまでは未保存のコピーです。",
   "Handoff.ClipboardChanged": "ブラウザーからの設計がクリップボードにありません。ブラウザーで「Lunima Desktop で開く」をもう一度クリックしてください。",
-  "Handoff.StoreFailed": "リンクの設計を保存できませんでした: {0}"
+  "Handoff.StoreFailed": "リンクの設計を保存できませんでした: {0}",
+  "Handoff.Failed": "設計を開けませんでした: {0}"
 }

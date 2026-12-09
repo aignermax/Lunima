@@ -78,7 +78,7 @@ public sealed class DesktopLaunchHost : IAsyncDisposable
     private void Open(LaunchRequest request)
     {
         BringToFront();
-        _ = _vm.Launches.SubmitAsync(request);
+        _vm.Launches.Submit(request);
     }
 
     private void BringToFront()
@@ -95,6 +95,14 @@ public sealed class DesktopLaunchHost : IAsyncDisposable
     {
         if (Application.Current?.TryGetFeature<IActivatableLifetime>() is { } activatable)
             activatable.Activated -= OnActivated;
-        await _channel.DisposeAsync();
+        await _channel.DisposeAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Stops listening on exit, from the UI thread, without waiting on it.</summary>
+    public void Stop(TimeSpan timeout)
+    {
+        if (Application.Current?.TryGetFeature<IActivatableLifetime>() is { } activatable)
+            activatable.Activated -= OnActivated;
+        Task.Run(() => _channel.DisposeAsync().AsTask()).Wait(timeout);
     }
 }

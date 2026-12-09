@@ -39,6 +39,19 @@ public class DesktopLaunchHostTests
         vm.FileOperations.CurrentFilePath.ShouldBeNull();
     }
 
+    [AvaloniaFact]
+    public async Task StopOnExit_DoesNotStallTheUiThread()
+    {
+        var vm = MainViewModelTestHelper.CreateMainViewModel();
+        var host = DesktopLaunchHost.Attach(vm, () => null, $"lunima-test-{Guid.NewGuid():N}"[..28]);
+        await host.WhenListeningAsync();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        host.Stop(TimeSpan.FromSeconds(5));
+
+        watch.ElapsedMilliseconds.ShouldBeLessThan(1000, "the exit handler must not wait on the UI thread it blocks");
+    }
+
     [Fact]
     public void PlainStart_IsNeverForwarded()
     {

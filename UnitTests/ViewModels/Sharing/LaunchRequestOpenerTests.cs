@@ -67,6 +67,37 @@ public class LaunchRequestOpenerTests
     }
 
     [Fact]
+    public async Task ClipboardHandoff_ReadsAgain_WhenTheClipboardIsNotReadableYet()
+    {
+        var vm = MainViewModelTestHelper.CreateMainViewModel();
+        var shareLink = DesignShareLink.Create(DesignShareLink.PublicAppUrl, ExampleJson("Mach-Zehnder Interferometer.lun"));
+        var reads = 0;
+        vm.Launches.ReadClipboard = () => Task.FromResult(++reads == 1 ? null : shareLink);
+
+        (await vm.Launches.OpenAsync(new LaunchRequest.ClipboardHandoff(DesktopLaunchLink.HashOf(shareLink)))).ShouldBeTrue();
+
+        reads.ShouldBe(2);
+        vm.Canvas.Components.Count.ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task SubmittedRequestThatFails_IsReported_NotThrown()
+    {
+        var vm = MainViewModelTestHelper.CreateMainViewModel();
+        await vm.Launches.OpenStartupAsync();
+        vm.Launches.ReadClipboard = () => throw new InvalidOperationException("clipboard exploded");
+
+        vm.Launches.Submit(new LaunchRequest.ClipboardHandoff("0123456789abcdef"));
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!(vm.StatusText?.Contains("clipboard exploded", StringComparison.Ordinal) ?? false))
+        {
+            DateTime.UtcNow.ShouldBeLessThan(deadline, "the failure was not reported");
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact]
     public async Task DamagedLink_IsReported()
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();
@@ -81,7 +112,7 @@ public class LaunchRequestOpenerTests
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();
 
-        await vm.Launches.SubmitAsync(new LaunchRequest.SharedDesign(ExampleJson("Mach-Zehnder Interferometer.lun")));
+        vm.Launches.Submit(new LaunchRequest.SharedDesign(ExampleJson("Mach-Zehnder Interferometer.lun")));
         vm.Canvas.Components.Count.ShouldBe(0, "the editor is not ready before its startup open");
 
         await vm.Launches.OpenStartupAsync();

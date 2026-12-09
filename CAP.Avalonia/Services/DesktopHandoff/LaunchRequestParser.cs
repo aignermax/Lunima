@@ -17,8 +17,10 @@ public static class LaunchRequestParser
     {
         foreach (var arg in args)
         {
-            if (DesktopLaunchLink.IsLaunchLink(arg))
-                return ParseLaunchLink(arg);
+            if (string.IsNullOrEmpty(arg))
+                continue;
+            if (DesktopLaunchLink.IsLaunchLink(arg) && ParseLaunchLink(arg) is { } launch)
+                return launch;
             if (IsWebShareLink(arg))
                 return ReadDesign(arg);
             if (FindDesignFile(arg, workingDirectory) is { } path)
@@ -67,7 +69,7 @@ public static class LaunchRequestParser
             var fullPath = Path.GetFullPath(arg, workingDirectory);
             return File.Exists(fullPath) ? fullPath : null;
         }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
             return null;
         }

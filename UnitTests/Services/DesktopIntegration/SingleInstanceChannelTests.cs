@@ -87,6 +87,70 @@ public class SingleInstanceChannelTests
     }
 
     [Fact]
+    public async Task HandlerThatThrows_FailsThatForwardOnly()
+    {
+        var pipe = UniquePipe();
+        var calls = 0;
+        await using var listener = SingleInstanceChannel.Listen(pipe, _ =>
+            ++calls == 1 ? throw new InvalidOperationException("boom") : Task.CompletedTask);
+        await listener.WhenStartedAsync();
+
+        SingleInstanceChannel.TryForward(pipe, new LaunchMessage(["a.lun"], "/")).ShouldBeFalse("no acknowledgement, so the start opens it itself");
+        SingleInstanceChannel.TryForward(pipe, new LaunchMessage(["b.lun"], "/")).ShouldBeTrue();
+        listener.IsListening.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task NullArguments_AreDropped()
+    {
+        var pipe = UniquePipe();
+        var received = new TaskCompletionSource<LaunchMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var listener = SingleInstanceChannel.Listen(pipe, m => { received.TrySetResult(m); return Task.CompletedTask; });
+        await listener.WhenStartedAsync();
+        var json = """{"Args":[null,"a.lun"],"WorkingDirectory":"/"}"""u8.ToArray();
+
+        await SendRawAsync(pipe, [.. LengthPrefix(json.Length), .. json]);
+
+        (await received.Task.WaitAsync(TimeSpan.FromMilliseconds(DeliveryTimeoutMs))).Args.ShouldBe(["a.lun"]);
+    }
+
+    [Fact]
+    public async Task WaitingInstance_TakesOver_WhenTheListenerExits()
+    {
+        var pipe = UniquePipe();
+        var second = new TaskCompletionSource<LaunchMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstListener = SingleInstanceChannel.Listen(pipe, _ => Task.CompletedTask);
+        (await firstListener.WhenStartedAsync()).ShouldBeTrue();
+        await using var secondListener = SingleInstanceChannel.Listen(pipe, m => { second.TrySetResult(m); return Task.CompletedTask; },
+            takeOverInterval: TimeSpan.FromMilliseconds(100));
+        (await secondListener.WhenStartedAsync()).ShouldBeFalse();
+
+        await firstListener.DisposeAsync();
+        var deadline = DateTime.UtcNow.AddMilliseconds(DeliveryTimeoutMs);
+        while (!secondListener.IsListening)
+        {
+            DateTime.UtcNow.ShouldBeLessThan(deadline, "the waiting instance never took over");
+            await Task.Delay(50);
+        }
+
+        SingleInstanceChannel.TryForward(pipe, new LaunchMessage(["a.lun"], "/")).ShouldBeTrue();
+        (await second.Task.WaitAsync(TimeSpan.FromMilliseconds(DeliveryTimeoutMs))).Args.ShouldBe(["a.lun"]);
+    }
+
+    [Fact]
+    public async Task Dispose_StopsPromptly()
+    {
+        var listener = SingleInstanceChannel.Listen(UniquePipe(), _ => Task.CompletedTask);
+        await listener.WhenStartedAsync();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        await listener.DisposeAsync();
+
+        watch.ElapsedMilliseconds.ShouldBeLessThan(1000);
+        listener.IsListening.ShouldBeFalse();
+    }
+
+    [Fact]
     public void OversizedRequest_IsNotSent()
     {
         var huge = new string('x', SingleInstanceChannel.MaxMessageBytes);

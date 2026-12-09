@@ -2483,5 +2483,6 @@
   "Share.Damaged": "Der geteilte Link ist beschädigt oder unvollständig; das Design konnte nicht geöffnet werden.",
   "Handoff.Opened": "Das Design aus dem Browser ist geöffnet. Bis du es speicherst, ist es eine ungespeicherte Kopie.",
   "Handoff.ClipboardChanged": "Das Design aus dem Browser ist nicht mehr in der Zwischenablage. Klicke im Browser noch einmal auf „In Lunima Desktop öffnen“.",
-  "Handoff.StoreFailed": "Das Design aus dem Link konnte nicht abgelegt werden: {0}"
+  "Handoff.StoreFailed": "Das Design aus dem Link konnte nicht abgelegt werden: {0}",
+  "Handoff.Failed": "Das Design konnte nicht geöffnet werden: {0}"
 }

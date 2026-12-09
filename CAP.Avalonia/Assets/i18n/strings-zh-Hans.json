@@ -2483,5 +2483,6 @@
   "Share.Damaged": "分享链接已损坏或不完整，无法打开设计。",
   "Handoff.Opened": "已打开从浏览器传来的设计。保存之前它是一个未保存的副本。",
   "Handoff.ClipboardChanged": "剪贴板中已没有来自浏览器的设计。请在浏览器中再次点击“在 Lunima Desktop 中打开”。",
-  "Handoff.StoreFailed": "无法存储链接中的设计：{0}"
+  "Handoff.StoreFailed": "无法存储链接中的设计：{0}",
+  "Handoff.Failed": "无法打开设计：{0}"
 }

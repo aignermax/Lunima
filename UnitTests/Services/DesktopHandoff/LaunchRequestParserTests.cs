@@ -112,6 +112,12 @@ public class LaunchRequestParserTests : IDisposable
     }
 
     [Fact]
+    public void LinkWithoutDesign_DoesNotHideALaterFile()
+    {
+        LaunchRequestParser.Parse(["lunima://open", null!, "", _design], _folder).ShouldBe(new LaunchRequest.DesignFile(_design));
+    }
+
+    [Fact]
     public void FirstRequest_Wins()
     {
         var link = DesktopLaunchLink.Create(DesignShareLink.Create(DesignShareLink.PublicAppUrl, Json)).Url;

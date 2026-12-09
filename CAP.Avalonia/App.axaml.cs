@@ -150,7 +150,7 @@ public partial class App : Application
             if (AcceptDesktopLaunches)
             {
                 var launches = global::CAP.Avalonia.Services.DesktopIntegration.Hosting.DesktopLaunchHost.Attach(mainVm, () => desktop.MainWindow);
-                desktop.Exit += (_, _) => launches.DisposeAsync().AsTask().Wait(LaunchHostStopTimeoutMs);
+                desktop.Exit += (_, _) => launches.Stop(TimeSpan.FromMilliseconds(LaunchHostStopTimeoutMs));
             }
             window.Opened += async (_, _) => await _lifetime.ActivateAsync();
             // OS shutdown requests must pass through the same save/discard/cancel guard.
