@@ -22,7 +22,7 @@ public class AmplifierPersistenceTests
     private const string PdkJson = """
         {"fileFormatVersion":1, "name":"Amp test", "components":[{
           "name":"Test SOA", "category":"Amplifiers", "nazcaFunction":"demo.soa",
-          "widthMicrometers":500, "heightMicrometers":20,
+          "widthMicrometers":500, "heightMicrometers":20, "nazcaOriginOffsetX":0, "nazcaOriginOffsetY":10,
           "pins":[{"name":"in","offsetXMicrometers":0,"offsetYMicrometers":10,"angleDegrees":180},
                   {"name":"out","offsetXMicrometers":500,"offsetYMicrometers":10,"angleDegrees":0}],
           "sMatrix":{"wavelengthNm":1550,"connections":[{"fromPin":"in","toPin":"out","magnitude":10.0,"phaseDegrees":0}]},

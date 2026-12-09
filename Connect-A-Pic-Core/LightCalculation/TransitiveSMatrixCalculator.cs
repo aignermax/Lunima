@@ -232,22 +232,22 @@ public static class TransitiveSMatrixCalculator
     /// With declared gain elements a feedback loop can have round-trip gain ≥ 1. Then the
     /// series Σ Mᵏ diverges (the loop lases) and the linear solve would return a finite but
     /// non-causal answer. Only checked when gain is declared: passive circuits are bounded by
-    /// the single-hop passivity check. Rejects a spectral radius ρ(M) ≥ 1.
+    /// the single-hop passivity check. Rejects a loop spectral radius ρ &gt; 1; exactly 1 is a
+    /// lossless passive loop, which the singularity check already handles.
     /// </summary>
     private static void ThrowIfRegenerativeLoop(SMatrix singleHopMatrix, TransitiveClosureContext? context)
     {
         if (DeclaredGainBound(context) <= 1.0)
             return;
-        var eigenvalues = Matrix<Complex>.Build.DenseOfMatrix(singleHopMatrix.SMat).Evd().EigenValues;
-        double radius = eigenvalues.Count == 0 ? 0.0 : eigenvalues.Max(value => value.Magnitude);
-        if (radius < 1.0 - EnergyTolerance)
+        double radius = LoopGainEstimator.LargestLoopGain(singleHopMatrix.SMat);
+        if (radius <= 1.0 + EnergyTolerance)
             return;
         string wavelengthClause = context?.WavelengthNm is int nm
             ? $" at {nm.ToString(CultureInfo.InvariantCulture)} nm"
             : "";
         throw new NonConvergentCircuitException(
             $"A feedback loop containing a declared amplifier has round-trip gain " +
-            $"{radius.ToString("F3", CultureInfo.InvariantCulture)} ≥ 1{wavelengthClause} — " +
+            $"{radius.ToString("F3", CultureInfo.InvariantCulture)} > 1{wavelengthClause} — " +
             "it would oscillate (lase); a linear steady state does not exist. Lower the " +
             "amplifier gain or add loss to the loop.",
             NonConvergentCircuitKind.ResonantLoop,

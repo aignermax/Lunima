@@ -184,4 +184,27 @@ public class DeclaredGainPassivityTests
         DeclaredGainCollector.Add(group, declared);
         declared.Keys.ShouldBe(new[] { group.Id });
     }
+    [Fact]
+    public void LoopGainEstimator_IgnoresFeedForwardAndMeasuresLoops()
+    {
+        // Feed-forward (nilpotent) matrix: no loop, radius 0, no eigen-solver involved.
+        var feedForward = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(3, 3);
+        feedForward[1, 0] = 10;
+        feedForward[2, 1] = 0.5;
+        LoopGainEstimator.LargestLoopGain(feedForward).ShouldBe(0);
+
+        // Two-node loop 10 · 0.2 = 2 round trip: ρ = sqrt(2) per hop.
+        var loop = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(2, 2);
+        loop[1, 0] = 10;
+        loop[0, 1] = 0.2;
+        LoopGainEstimator.LargestLoopGain(loop).ShouldBe(Math.Sqrt(2), 1e-9);
+
+        // Three-node ring with phase, plus a feed-forward tail: ρ = (0.9·0.8·0.5)^(1/3).
+        var ring = MathNet.Numerics.LinearAlgebra.Matrix<Complex>.Build.Dense(4, 4);
+        ring[1, 0] = Complex.FromPolarCoordinates(0.9, 0.3);
+        ring[2, 1] = 0.8;
+        ring[0, 2] = Complex.FromPolarCoordinates(0.5, -1.1);
+        ring[3, 2] = 0.4;
+        LoopGainEstimator.LargestLoopGain(ring).ShouldBe(Math.Pow(0.9 * 0.8 * 0.5, 1.0 / 3), 1e-9);
+    }
 }
