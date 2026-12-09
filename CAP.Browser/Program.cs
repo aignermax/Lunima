@@ -37,6 +37,8 @@ internal sealed partial class Program
             var preferences = new BrowserPreferences(UserPreferencesService.DefaultFilePath);
             preferences.Restore();
             App.ConfigureHostServices = services => services.AddBrowserHost();
+            App.ConfigureHostMainViewModel = vm => BrowserShareLink.Apply(vm, BrowserInterop.PageUrl(),
+                problem => App.Services.GetRequiredService<ErrorConsoleService>().LogError(problem));
             await BuildAvaloniaApp().StartBrowserAppAsync("out");
             preferences.KeepSaved();
             MirrorErrorConsole(App.Services.GetRequiredService<ErrorConsoleService>());

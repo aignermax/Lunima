@@ -201,8 +201,11 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     public ViewModels.Onboarding.FirstStepsTutorial.StoreNumberTourViewModel StoreNumberTour => _learning.Chapters.Memory;
 
-    /// <summary>One-shot command-line design path; takes precedence over reopening the last project.</summary>
+    /// <summary>One-shot startup design path (command line or share link); takes precedence over reopening the last project.</summary>
     public string? StartupDesignFile { get; set; }
+
+    /// <summary>Opens <see cref="StartupDesignFile"/> as an unsaved copy (a shared link), not as the current file.</summary>
+    public bool StartupDesignIsCopy { get; set; }
 
     /// <summary>Canvas viewport navigation and zoom.</summary>
     public ViewportControlViewModel ViewportControl { get; }
@@ -233,6 +236,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     /// <summary>Unified menu over the registered export formats.</summary>
     public ExportMenuViewModel ExportMenu { get; }
+
+    /// <summary>"Copy share link": the design as a link that opens it in the web app.</summary>
+    public Sharing.ShareLinkViewModel ShareLink { get; }
 
     /// <summary>PhotonTorch format — exposes <c>ShowOptionsDialogAsync</c> for code-behind wiring.</summary>
     public PhotonTorchExportFormat PhotonTorchExportFormat { get; private set; } = null!;
@@ -412,6 +418,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
+        ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
         ExportMenu = new ExportMenuViewModel(new IExportFormat[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),

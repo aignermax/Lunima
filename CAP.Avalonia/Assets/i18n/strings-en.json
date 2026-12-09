@@ -2475,5 +2475,10 @@
   "DesktopOnly.Feature.OnaAnalyzer": "The optical network analyzer window",
   "DesktopOnly.Feature.AiAssistant": "The AI design assistant",
   "DesktopOnly.Feature.IsaPlayground": "The ISA playground",
-  "Web.SaveAs.FileName": "File name (downloaded to your computer):"
+  "Web.SaveAs.FileName": "File name (downloaded to your computer):",
+  "Toolbar.ShareLinkTip": "Copy share link: anyone with the link opens this design in the browser, no installation needed",
+  "Share.Copied": "Share link copied ({0} KB). The design travels inside the link; nothing is uploaded.",
+  "Share.TooLarge": "This design is too large for a link ({0} KB). Save it as a .lun file and send the file instead.",
+  "Share.NoClipboard": "The clipboard is not available here.",
+  "Share.Damaged": "The shared link is damaged or incomplete; the design could not be opened."
 }

@@ -46,3 +46,8 @@ export function onPageHide(callback) {
         }
     });
 }
+
+/** The page's full address; a share link carries its design in the fragment. */
+export function pageUrl() {
+    return globalThis.location.href;
+}

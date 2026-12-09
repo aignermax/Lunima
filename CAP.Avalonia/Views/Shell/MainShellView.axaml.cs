@@ -106,15 +106,11 @@ public partial class MainShellView : UserControl
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
 
         // Startup project — LAST, after every service/callback above is wired (dialogs, hierarchy
-        // override badges). A command-line .lun file wins; otherwise honor the reopen-last
-        // preference. The Home card is disabled while the load is in flight.
+        // override badges). The Home card is disabled while the load is in flight.
         vm.Home.IsStartupLoadInProgress = true;
         try
         {
-            if (vm.StartupDesignFile is { } startupFile)
-                await vm.FileOperations.LoadDesignFromPathAsync(startupFile);
-            else
-                await vm.Home.TryReopenLastProjectAsync();
+            await vm.Home.OpenStartupProjectAsync(vm.StartupDesignFile, vm.StartupDesignIsCopy);
         }
         finally
         {
@@ -224,6 +220,7 @@ public partial class MainShellView : UserControl
         _bindings.Bind(() => vm.RightPanel.RoutingDiagnostics.CopyToClipboard, value => vm.RightPanel.RoutingDiagnostics.CopyToClipboard = value, CopyIfAvailableAsync);
         _bindings.Bind(() => vm.RightPanel.DimensionValidator.CopyToClipboard, value => vm.RightPanel.DimensionValidator.CopyToClipboard = value, CopyIfAvailableAsync);
         _bindings.Bind(() => vm.BottomPanel.ErrorConsole.CopyToClipboard, value => vm.BottomPanel.ErrorConsole.CopyToClipboard = value, CopyIfAvailableAsync);
+        _bindings.Bind(() => vm.ShareLink.CopyToClipboard, value => vm.ShareLink.CopyToClipboard = value, CopyIfAvailableAsync);
         _bindings.Bind(() => vm.RightPanel.Netlist.CopyToClipboard, value => vm.RightPanel.Netlist.CopyToClipboard = value, async text =>
         {
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard ?? throw new InvalidOperationException(

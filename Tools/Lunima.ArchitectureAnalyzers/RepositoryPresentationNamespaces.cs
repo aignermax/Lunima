@@ -146,6 +146,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Settings.AgentBridge", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Shell", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Shell.DesktopOnly", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Sharing", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Simulation", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Solvers", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Solvers.DockerSetup", RepositoryModules.Presentation);
