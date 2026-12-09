@@ -2478,7 +2478,7 @@
   "Web.SaveAs.FileName": "File name (downloaded to your computer):",
   "Toolbar.ShareLinkTip": "Copy share link: anyone with the link opens this design in the browser, no installation needed",
   "Share.Copied": "Share link copied ({0} KB). The design travels inside the link; nothing is uploaded.",
-  "Share.TooLarge": "This design is too large for a link ({0} KB). Save it as a .lun file and send the file instead.",
+  "Share.TooLarge": "This design ({0} KB) is too large for a link. Save it as a .lun file and send the file instead.",
   "Share.NoClipboard": "The clipboard is not available here.",
   "Share.Damaged": "The shared link is damaged or incomplete; the design could not be opened."
 }

@@ -17,9 +17,17 @@ public static class DesignShareLink
     /// <summary>Longer links are refused: many chat tools and mail clients cut them.</summary>
     public const int MaxLinkLength = 64 * 1024;
 
+    /// <summary>
+    /// The largest design JSON a link carries (1 MiB). Larger designs are refused before compressing,
+    /// and a link that inflates beyond it is treated as damaged.
+    /// </summary>
+    public const int MaxDesignBytes = MaxLinkLength * MaxCompressionRatio;
+
+    /// <summary>Design JSON rarely compresses better than this, so larger designs cannot fit a link.</summary>
+    private const int MaxCompressionRatio = 16;
     private const string FragmentPrefix = "#design=";
-    private const int MaxDesignBytes = 64 * 1024 * 1024;
     private const int Base64Block = 4;
+    private const int CopyBufferBytes = 81920;
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>A link to <paramref name="appUrl"/> (any fragment removed) carrying the design.</summary>
@@ -28,6 +36,21 @@ public static class DesignShareLink
         var baseUrl = appUrl.Split('#')[0];
         return baseUrl + FragmentPrefix + ToBase64Url(Compress(Encoding.UTF8.GetBytes(designJson)));
     }
+
+    /// <summary>
+    /// The link for the design, or <c>null</c> when it would be longer than <see cref="MaxLinkLength"/>.
+    /// A design over <see cref="MaxDesignBytes"/> is refused without compressing it.
+    /// </summary>
+    public static string? TryCreate(string appUrl, string designJson)
+    {
+        if (Encoding.UTF8.GetByteCount(designJson) > MaxDesignBytes)
+            return null;
+        var link = Create(appUrl, designJson);
+        return link.Length > MaxLinkLength ? null : link;
+    }
+
+    /// <summary>Whether <paramref name="url"/> is a share link, damaged or not.</summary>
+    public static bool CarriesDesign(string url) => url.Contains(FragmentPrefix, StringComparison.Ordinal);
 
     /// <summary>
     /// The design JSON in <paramref name="url"/>; <c>null</c> without one or when it is damaged. A link
@@ -39,7 +62,7 @@ public static class DesignShareLink
         if (start < 0)
             return null;
         var payload = url[(start + FragmentPrefix.Length)..].Trim();
-        if (payload.Length == 0)
+        if (payload.Length == 0 || payload.Length > MaxLinkLength)
             return null;
         try
         {
@@ -66,12 +89,12 @@ public static class DesignShareLink
     {
         using var gzip = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
         using var output = new MemoryStream();
-        var buffer = new byte[81920];
+        var buffer = new byte[CopyBufferBytes];
         int read;
         while ((read = gzip.Read(buffer)) > 0)
         {
             if (output.Length + read > MaxDesignBytes)
-                throw new InvalidDataException("The shared design is larger than any design Lunima writes.");
+                throw new InvalidDataException("The shared design is larger than any link carries.");
             output.Write(buffer, 0, read);
         }
         return output.ToArray();

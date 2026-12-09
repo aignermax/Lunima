@@ -17,6 +17,7 @@ namespace CAP.Avalonia.ViewModels.Sharing;
 public partial class ShareLinkViewModel : ObservableObject
 {
     private const double BytesPerKilobyte = 1024;
+    private const string KilobyteFormat = "0.#";
     private static readonly JsonSerializerOptions CompactJson = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -42,25 +43,37 @@ public partial class ShareLinkViewModel : ObservableObject
     [ObservableProperty]
     private string? _lastLink;
 
+    /// <summary>
+    /// Captures the design on the calling (UI) thread, then serializes and compresses it on the
+    /// thread pool: a large design takes longer than the UI may freeze.
+    /// </summary>
     [RelayCommand]
     private async Task CopyLinkAsync()
     {
-        var link = DesignShareLink.Create(AppUrl(), JsonSerializer.Serialize(_captureDesign(), CompactJson));
-        var kilobytes = (link.Length / BytesPerKilobyte).ToString("0.#", CultureInfo.CurrentCulture);
-        if (link.Length > DesignShareLink.MaxLinkLength)
-        {
-            _reportStatus(Format("Share.TooLarge", kilobytes));
-            return;
-        }
-        if (CopyToClipboard == null)
+        if (CopyToClipboard is not { } copy)
         {
             _reportStatus(Translate("Share.NoClipboard"));
             return;
         }
-        await CopyToClipboard(link);
+        var design = _captureDesign();
+        var appUrl = AppUrl();
+        var (link, designBytes) = await Task.Run(() =>
+        {
+            var json = JsonSerializer.Serialize(design, CompactJson);
+            return (DesignShareLink.TryCreate(appUrl, json), System.Text.Encoding.UTF8.GetByteCount(json));
+        });
+        if (link == null)
+        {
+            _reportStatus(Format("Share.TooLarge", Kilobytes(designBytes)));
+            return;
+        }
+        await copy(link);
         LastLink = link;
-        _reportStatus(Format("Share.Copied", kilobytes));
+        _reportStatus(Format("Share.Copied", Kilobytes(link.Length)));
     }
+
+    private static string Kilobytes(int bytes) =>
+        (bytes / BytesPerKilobyte).ToString(KilobyteFormat, CultureInfo.CurrentCulture);
 
     private static string Translate(string key) => LocalizationService.Instance.Translate(key);
 

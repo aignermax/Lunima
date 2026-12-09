@@ -61,13 +61,50 @@ public class DesignShareLinkTests
     }
 
     [Fact]
-    public void ReadDesign_PayloadThatExpandsBeyondAnyDesign_IsRefused()
+    public void ReadDesign_PayloadThatInflatesBeyondAnyLinkDesign_IsRefused()
+    {
+        var payload = CompressedPayload(new byte[DesignShareLink.MaxDesignBytes + 1]);
+
+        payload.Length.ShouldBeLessThan(DesignShareLink.MaxLinkLength, "the bomb must pass the length check to reach the inflate cap");
+        DesignShareLink.ReadDesign("https://lunima.org/app/#design=" + payload).ShouldBeNull();
+    }
+
+    [Fact]
+    public void ReadDesign_PayloadLongerThanAnyLink_ReturnsNull()
+    {
+        var link = DesignShareLink.Create("https://lunima.org/app/", Design) + new string('A', DesignShareLink.MaxLinkLength);
+
+        DesignShareLink.ReadDesign(link).ShouldBeNull();
+    }
+
+    [Fact]
+    public void TryCreate_DesignOverTheCap_IsRefusedEvenIfItWouldCompressWell()
+    {
+        var huge = "{\"Name\":\"" + new string('x', DesignShareLink.MaxDesignBytes) + "\"}";
+
+        DesignShareLink.TryCreate("https://lunima.org/app/", huge).ShouldBeNull();
+    }
+
+    [Fact]
+    public void TryCreate_SmallDesign_ReturnsTheLink()
+    {
+        var link = DesignShareLink.TryCreate("https://lunima.org/app/", Design).ShouldNotBeNull();
+
+        DesignShareLink.ReadDesign(link).ShouldBe(Design);
+    }
+
+    [Theory]
+    [InlineData("https://lunima.org/app/#design=", true)]
+    [InlineData("https://lunima.org/app/#design=broken", true)]
+    [InlineData("https://lunima.org/app/", false)]
+    public void CarriesDesign_DetectsShareLinks(string url, bool expected) =>
+        DesignShareLink.CarriesDesign(url).ShouldBe(expected);
+
+    private static string CompressedPayload(byte[] content)
     {
         using var compressed = new MemoryStream();
         using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize))
-            gzip.Write(new byte[70 * 1024 * 1024]);
-        var payload = Convert.ToBase64String(compressed.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-        DesignShareLink.ReadDesign("https://lunima.org/app/#design=" + payload).ShouldBeNull();
+            gzip.Write(content);
+        return Convert.ToBase64String(compressed.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 }
