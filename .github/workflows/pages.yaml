@@ -1,0 +1,73 @@
+name: Website and web app
+
+# Builds lunima.org: the Jekyll site in docs/ plus the browser build of Lunima under /app/,
+# and deploys both together. Deploying needs the repository's Pages source set to
+# "GitHub Actions" and the repository variable LUNIMA_PAGES_FROM_ACTIONS = 'true'
+# (docs/WEB-APP.md, "Publishing on lunima.org"). Until then the branch build keeps serving
+# docs/ unchanged and this workflow only proves that the combined site builds; pull requests
+# that touch the site or the app's page never deploy.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/pages.yaml
+      - docs/index.html
+      - CAP.Browser/wwwroot/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 🌍 Build site and web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_PROCESSOR_COUNT: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+      - name: Build the website from docs/ (same Jekyll as the branch build)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+      - name: Publish the web app into /app/
+        run: |
+          dotnet publish CAP.Browser/CAP.Browser.csproj -c Release -o artifacts/web -nologo
+          sudo mkdir -p _site/app
+          sudo cp -r artifacts/web/wwwroot/. _site/app/
+          # Pages cannot serve precompressed copies; the examples' .gz files are the app's own data.
+          sudo find _site/app -name '*.br' -delete
+          sudo find _site/app -name '*.gz' -not -path '_site/app/examples/*' -delete
+          test -f _site/index.html
+          test -f _site/app/index.html
+          test -f _site/app/examples/index.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: 🚀 Deploy to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && vars.LUNIMA_PAGES_FROM_ACTIONS == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

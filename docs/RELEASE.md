@@ -17,6 +17,11 @@ The optional `version_change.yaml` workflow creates a version-change PR. Check i
 
 If a release PR used a different title, verify the intended `main` commit/version and existing tags before creating a tag manually. A `v*` tag push also triggers the release workflow. If a build fails, inspect and fix the failure; do not delete or move a published version tag to conceal it. Re-run a transient failure on the same commit, or release a new version for code changes.
 
+The same merge into `main` runs `pages.yaml`, which rebuilds lunima.org and the web app under
+`/app/` (once Pages is switched to GitHub Actions, see [WEB-APP.md](WEB-APP.md#publishing-on-lunimaorg)).
+After it finishes, open `https://lunima.org/app/`, check that the Home card lists examples, and
+open a share link made with the released desktop app.
+
 ## Verify the seven downloads
 
 For version `X.Y.Z`, the published release must contain non-empty assets:

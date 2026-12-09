@@ -34,6 +34,28 @@ and uploads the published site as the `lunima-web` artifact.
 | CJK font | `CAP.Browser/Assets/Fonts`, `scripts/web/build_cjk_font.py` | The browser has no system fonts. A 542 KiB subset of Noto Sans CJK JP (SIL OFL 1.1) with exactly the UI's Japanese and Chinese characters is the fallback font; `CjkWebFontCoverageTests` fails when a translation needs a character it lacks. |
 | Share links | `CAP.Avalonia/Services/DesignShareLink`, `ViewModels/Sharing/ShareLinkViewModel` → `CAP.Browser/BrowserShareLink` | The toolbar's link button copies a link carrying the whole design: compact JSON, gzip, base64url, in the fragment (`#design=…`). Browsers never send the fragment to a server, so nothing is uploaded or stored. The web app opens such a link as an unsaved copy at start; a damaged or cut-off link says so in the error console. Links made on the desktop point at `https://lunima.org/app/`. Links stop at 64 KB and designs at 1 MiB of JSON (the 4-bit adder is refused with a hint to send the `.lun`); serializing and compressing run off the UI thread. |
 
+## Publishing on lunima.org
+
+`.github/workflows/pages.yaml` builds the website from `docs/` with the same Jekyll as the
+branch build, publishes the web app into `/app/` and deploys both on every push to `main`
+(that is, with each release). The landing page shows "Try it in your browser" only once
+`app/index.html` answers, so the site never links to a missing app.
+
+Switching lunima.org over is a one-time step in the repository settings:
+
+1. *Settings → Pages → Build and deployment → Source*: **GitHub Actions** (the custom domain
+   `lunima.org` stays).
+2. *Settings → Secrets and variables → Actions → Variables*: `LUNIMA_PAGES_FROM_ACTIONS` = `true`.
+3. Run the workflow once (*Actions → Website and web app → Run workflow* on `main`), or merge
+   the next release.
+
+Until both are set the branch build keeps serving `docs/` exactly as before, and the
+workflow's build job still proves on every release that the combined site builds. To go back,
+set the source to *Deploy from a branch* (`main`, `/docs`) again.
+
+Share links made on the desktop point at `https://lunima.org/app/`; they open once the app
+is deployed there.
+
 ## What does not run in the browser
 
 Everything that launches an external tool or opens its own window stays desktop-only and says so
