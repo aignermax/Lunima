@@ -176,9 +176,64 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
   <true/>
   <key>CFBundleIconFile</key>
   <string>Lunima.icns</string>
+  <!-- "Open in Lunima Desktop" from the web app and lunima:// links (docs/DESKTOP-HANDOFF.md) -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.lunima.app.link</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>lunima</string>
+      </array>
+    </dict>
+  </array>
+  <!-- Double-clicking a .lun design opens it in Lunima -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Lunima design</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>Lunima.icns</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.lunima.design</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.lunima.design</string>
+      <key>UTTypeDescription</key>
+      <string>Lunima design</string>
+      <key>UTTypeIconFile</key>
+      <string>Lunima.icns</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.json</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>lun</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST
+if command -v plutil >/dev/null 2>&1; then
+  plutil -lint "${CONTENTS_DIR}/Info.plist"
+fi
 echo "      Info.plist written."
 
 # ---------------------------------------------------------------------------

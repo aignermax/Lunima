@@ -53,6 +53,12 @@ public partial class App : Application
     /// </summary>
     public static bool AcceptDesktopLaunches { get; set; }
 
+    /// <summary>
+    /// Set by release builds of the desktop executable: at start, a copy that finds no app for
+    /// <c>lunima://</c> links and <c>.lun</c> files registers itself (never over another copy).
+    /// </summary>
+    public static bool RegisterLinkHandlerAtStart { get; set; }
+
     private const int LaunchHostStopTimeoutMs = 1000;
 
     /// <summary>
@@ -72,6 +78,7 @@ public partial class App : Application
         services.AddCanvasAndPanels();
         services.AddCrossingInsertionFeature();
         services.AddSettingsFeature();
+        services.AddDesktopIntegrationFeature();
         services.AddPdkOffsetFeature();
         services.AddPdkResolutionFeature();
         services.AddFdtdFeature();
@@ -152,6 +159,9 @@ public partial class App : Application
                 var launches = global::CAP.Avalonia.Services.DesktopIntegration.Hosting.DesktopLaunchHost.Attach(mainVm, () => desktop.MainWindow);
                 desktop.Exit += (_, _) => launches.Stop(TimeSpan.FromMilliseconds(LaunchHostStopTimeoutMs));
             }
+            if (RegisterLinkHandlerAtStart)
+                global::CAP.Avalonia.Services.DesktopIntegration.Hosting.DesktopLaunchHost.RegisterInBackground(
+                    Services.GetRequiredService<global::CAP.Avalonia.Services.DesktopIntegration.Registration.IShellRegistration>());
             window.Opened += async (_, _) => await _lifetime.ActivateAsync();
             // OS shutdown requests must pass through the same save/discard/cancel guard.
             desktop.ShutdownRequested += (_, args) => { args.Cancel = true; window.Close(); };

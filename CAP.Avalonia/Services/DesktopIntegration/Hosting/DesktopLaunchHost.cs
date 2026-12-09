@@ -4,7 +4,9 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using System.Diagnostics;
 using CAP.Avalonia.Services.DesktopHandoff;
+using CAP.Avalonia.Services.DesktopIntegration.Registration;
 using CAP.Avalonia.ViewModels;
 
 namespace CAP.Avalonia.Services.DesktopIntegration.Hosting;
@@ -51,6 +53,27 @@ public sealed class DesktopLaunchHost : IAsyncDisposable
         WindowsForeground.AllowAnyProcess();
         return SingleInstanceChannel.TryForward(pipeName ?? SingleInstanceChannel.PipeNameForCurrentUser,
             new LaunchMessage(args, workingDirectory));
+    }
+
+    /// <summary>
+    /// Registers this copy for links and files off the UI thread unless another copy owns them;
+    /// a failure is logged, and the Settings page "Links and files" shows the state.
+    /// </summary>
+    public static void RegisterInBackground(IShellRegistration registration)
+    {
+        Task.Run(async () =>
+        {
+            try
+            {
+                var status = await registration.RegisterIfUnclaimedAsync().ConfigureAwait(false);
+                if (status.Problem != null)
+                    Trace.TraceWarning($"Lunima: link and file registration incomplete: {status.Problem}");
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning($"Lunima: link and file registration failed: {ex.Message}");
+            }
+        });
     }
 
     /// <summary>Whether forwarded starts reach this instance.</summary>

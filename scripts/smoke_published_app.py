@@ -29,6 +29,7 @@ import argparse
 import json
 import math
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -280,7 +281,22 @@ def check_child_process(app: PackagedApp) -> str:
     return "Python child started through the foundry DRC launcher"
 
 
+def check_macos_associations(app: PackagedApp) -> str:
+    """A macOS bundle declares the lunima:// scheme and owns .lun designs (docs/DESKTOP-HANDOFF.md)."""
+    if app.root.suffix != ".app":
+        return "not a macOS bundle (registered by the installer or at first start)"
+    with open(app.root / "Contents" / "Info.plist", "rb") as handle:
+        info = plistlib.load(handle)
+    schemes = [s for url in info.get("CFBundleURLTypes", []) for s in url.get("CFBundleURLSchemes", [])]
+    extensions = [e for t in info.get("UTExportedTypeDeclarations", [])
+                  for e in t.get("UTTypeTagSpecification", {}).get("public.filename-extension", [])]
+    if "lunima" not in schemes or "lun" not in extensions:
+        raise CheckFailed(f"Info.plist declares schemes {schemes} and extensions {extensions}")
+    return "lunima:// and .lun declared in Info.plist"
+
+
 CHECKS: Tuple[Tuple[str, Callable[[PackagedApp], str]], ...] = (
+    ("link and file associations", check_macos_associations),
     ("agent tools", check_tool_list),
     ("bundled example designs", check_example_designs),
     ("bundled ISA samples", bundled_files(ISA_SAMPLES_DIR, ISA_SAMPLES)),

@@ -2484,5 +2484,14 @@
   "Handoff.Opened": "Opened the design handed over from the browser. It is an unsaved copy until you save it.",
   "Handoff.ClipboardChanged": "The design from the browser is no longer on the clipboard. Click \"Open in Lunima Desktop\" in the browser again.",
   "Handoff.StoreFailed": "The design from the link could not be stored: {0}",
-  "Handoff.Failed": "The design could not be opened: {0}"
+  "Handoff.Failed": "The design could not be opened: {0}",
+  "Settings.Section.DesktopIntegration": "Links and files",
+  "DesktopIntegration.Description": "\"Open in Lunima Desktop\" in the web app and double-clicked .lun files start the Lunima chosen here.",
+  "DesktopIntegration.State.ThisCopy": "This copy of Lunima opens lunima:// links and .lun files.",
+  "DesktopIntegration.State.OtherCopy": "Another Lunima opens lunima:// links and .lun files.",
+  "DesktopIntegration.State.NotRegistered": "Nothing opens lunima:// links and .lun files yet.",
+  "DesktopIntegration.State.ManagedBySystem": "macOS opens lunima:// links and .lun files in the Lunima app you installed.",
+  "DesktopIntegration.State.Unsupported": "Not available in this build (development run).",
+  "DesktopIntegration.Register": "Use this copy",
+  "DesktopIntegration.Problem": "Partly done: {0}"
 }

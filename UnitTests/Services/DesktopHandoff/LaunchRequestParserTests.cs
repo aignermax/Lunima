@@ -54,6 +54,15 @@ public class LaunchRequestParserTests : IDisposable
     }
 
     [Fact]
+    public void FileUri_AsLinuxDesktopsPassFiles_OpensThatFile()
+    {
+        var spaced = Path.Combine(_folder, "my chip.lun");
+        File.WriteAllText(spaced, "{}");
+
+        LaunchRequestParser.Parse([new Uri(spaced).AbsoluteUri], "/").ShouldBe(new LaunchRequest.DesignFile(spaced));
+    }
+
+    [Fact]
     public void MissingOrInvalidDesignFiles_AreSkipped_AndTheFirstExistingWins()
     {
         var missing = Path.Combine(_folder, "missing.lun");
