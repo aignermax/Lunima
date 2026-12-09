@@ -149,6 +149,7 @@ public sealed class NativeGroupCapture
                 SliderValues = NativeComponentStateMapper.SnapshotSliderValues(child),
                 LaserOutputPowerMw = child.LaserOutputPowerMw == OpticalPower.DefaultLaserMilliwatts
                     ? null : child.LaserOutputPowerMw,
+                Photodetector = child.Photodetector,
                 IsLocked = child.IsLocked ? true : null,
                 HumanReadableName = child.HumanReadableName
             });

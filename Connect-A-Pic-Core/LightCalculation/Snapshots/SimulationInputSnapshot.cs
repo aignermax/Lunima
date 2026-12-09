@@ -10,8 +10,11 @@ namespace CAP_Core.LightCalculation.Snapshots;
 /// <param name="Field">Normalized field: |Field|² is the injected power in units of the laser's output power.</param>
 /// <param name="LaserOutputPowerMw">Absolute power in mW of one normalized unit of this source; its
 /// absolute field in √mW is <paramref name="Field"/>·√<paramref name="LaserOutputPowerMw"/>.</param>
+/// <param name="NoiseSourceId">Stable laser instance identity; null skips optional RIN propagation.</param>
+/// <param name="RinDbPerHz">Laser intensity-noise spectral density in dB/Hz.</param>
 public readonly record struct SimulationSourceInput(Guid FlowId, int WavelengthNm, Complex Field,
-    double LaserOutputPowerMw = OpticalPower.DefaultLaserMilliwatts);
+    double LaserOutputPowerMw = OpticalPower.DefaultLaserMilliwatts,
+    string? NoiseSourceId = null, double RinDbPerHz = -145);
 
 /// <summary>Detached simulation input captured at the document mutation boundary.</summary>
 public sealed class SimulationInputSnapshot
@@ -40,7 +43,9 @@ public sealed class SimulationInputSnapshot
 /// <param name="SystemMatrix">Diagnostic system matrix of the first wavelength.</param>
 /// <param name="AbsoluteFieldsSqrtMw">The same fields in √mW, each source scaled by the square root
 /// of its laser output power, so |E|² is in mW. Null only from callers that bypass the solver.</param>
+/// <param name="SourceIntensityResponses">Optional per-laser received-power sensitivities for RIN budgets.</param>
 public sealed record SimulationSnapshotResult(IReadOnlyDictionary<Guid, Complex> Fields, SMatrix? SystemMatrix,
-    IReadOnlyDictionary<Guid, Complex>? AbsoluteFieldsSqrtMw = null);
+    IReadOnlyDictionary<Guid, Complex>? AbsoluteFieldsSqrtMw = null,
+    IReadOnlyList<SourceIntensityResponse>? SourceIntensityResponses = null);
 
 internal readonly record struct SimulationTransfer(Guid From, Guid To, Complex Value);

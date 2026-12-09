@@ -27,6 +27,13 @@ public partial class Component : ICloneable
     /// <summary>Restores identity only for an isolated computation graph; ordinary Clone creates new identities.</summary>
     internal void RestoreSnapshotIdentity(Guid identity) => Id = identity;
 
+    /// <summary>Restores a native document identity before the component is admitted to a canvas.</summary>
+    public void RestorePersistedIdentity(Guid identity)
+    {
+        if (identity == Guid.Empty) throw new ArgumentException("Component identity must not be empty.", nameof(identity));
+        Id = identity;
+    }
+
     /// <summary>
     /// Human-readable name for this component (e.g., "MMI_1x2_1").
     /// Can be changed freely without affecting lookup-by-Id.
@@ -103,6 +110,10 @@ public partial class Component : ICloneable
         get => _laserOutputPowerMw;
         set => _laserOutputPowerMw = OpticalPower.FromMilliwatts(value).Milliwatts;
     }
+
+    /// <summary>Resolved PDK receiver assumptions; null uses the documented generic detector.</summary>
+    [JsonIgnore]
+    public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Photodetector { get; set; }
 
     /// <summary>
     /// User override marking ANY component as a light source (laser coupler) —
@@ -446,6 +457,7 @@ public partial class Component : ICloneable
         clonedComponent.IsLocked = false;  // Cloned components should always be unlocked
         clonedComponent.LaserEnabled = LaserEnabled;
         clonedComponent.LaserOutputPowerMw = LaserOutputPowerMw;
+        clonedComponent.Photodetector = Photodetector;
         clonedComponent.HumanReadableName = HumanReadableName;
         clonedComponent.TemplateName = TemplateName;
         clonedComponent.ModeFieldDiameterMicrometers = ModeFieldDiameterMicrometers;

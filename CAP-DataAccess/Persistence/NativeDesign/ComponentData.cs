@@ -1,3 +1,4 @@
+using CAP_Core.LightCalculation.Photodetection;
 using CAP_DataAccess.Persistence.PIR;
 
 namespace CAP_DataAccess.Persistence.NativeDesign;
@@ -16,6 +17,9 @@ public class ComponentData
     public double X { get; set; }
     public double Y { get; set; }
     public string Identifier { get; set; } = "";
+
+    /// <summary>Stable instance identity for reproducible receiver reports; absent in legacy files.</summary>
+    public Guid? ComponentGuid { get; set; }
     public int Rotation { get; set; }
 
     /// <summary>
@@ -64,6 +68,9 @@ public class ComponentData
 
     /// <summary>Relative intensity noise in dB/Hz (#819). Null in old files — default RIN.</summary>
     public double? LaserRinDbPerHz { get; set; }
+
+    /// <summary>Saved receiver assumptions; absent in legacy files, which use the library template.</summary>
+    public PhotodetectorDescription? Photodetector { get; set; }
 
     public bool? IsLocked { get; set; }
 

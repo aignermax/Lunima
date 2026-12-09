@@ -14,6 +14,7 @@ public class NoiseModel
     private const double ElementaryChargeCoulomb = 1.602176634e-19;
     private const double BoltzmannJoulePerKelvin = 1.380649e-23;
     private const double DecibelsPerDecade = 10.0;
+    private const double NanoamperesToAmperes = 1e-9;
 
     /// <summary>Photodiode responsivity in A/W (typical InGaAs PIN ≈ 0.8).</summary>
     public double ResponsivityAPerW
@@ -53,6 +54,10 @@ public class NoiseModel
     public double ThermalNoiseSigmaAmpere()
         => Math.Sqrt(4 * BoltzmannJoulePerKelvin * TemperatureKelvin * BandwidthHz / LoadResistanceOhm);
 
+    /// <summary>Dark-current shot noise in A, independent of signal shot noise.</summary>
+    public double DarkCurrentNoiseSigmaAmpere()
+        => Math.Sqrt(2 * ElementaryChargeCoulomb * (Detector?.DarkCurrentNa ?? 0) * NanoamperesToAmperes * BandwidthHz);
+
     /// <summary>RIN photocurrent σ in A: σ² = 10^(RIN/10) · (R·P)² · B.</summary>
     /// <param name="opticalPowerW">Received power in W; negatives are clamped only in legacy mode.</param>
     public double RinNoiseSigmaAmpere(double opticalPowerW)
@@ -63,7 +68,7 @@ public class NoiseModel
 
     /// <summary>
     /// Total noise σ expressed in optical-power units (W): the quadrature sum of
-    /// shot, thermal, and RIN photocurrent noise divided by the responsivity.
+    /// signal shot, dark-current shot, thermal, and RIN noise divided by the responsivity.
     /// </summary>
     /// <param name="opticalPowerW">Received optical power in W at the sampling instant.</param>
     public double TotalSigmaOpticalPower(double opticalPowerW)
@@ -71,6 +76,7 @@ public class NoiseModel
         double shot = ShotNoiseSigmaAmpere(opticalPowerW);
         double thermal = ThermalNoiseSigmaAmpere();
         double rin = RinNoiseSigmaAmpere(opticalPowerW);
-        return Math.Sqrt(shot * shot + thermal * thermal + rin * rin) / ResponsivityAPerW;
+        double dark = DarkCurrentNoiseSigmaAmpere();
+        return Math.Sqrt(shot * shot + thermal * thermal + rin * rin + dark * dark) / ResponsivityAPerW;
     }
 }

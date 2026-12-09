@@ -134,6 +134,7 @@ public static class ComponentTemplates
             physicalPins);
 
         component.SimulationModelStatus = template.SourceDraft?.ImportedModelStatus;
+        component.Photodetector = template.Photodetector;
         component.PhysicalX = x;
         component.PhysicalY = y;
         component.WidthMicrometers = template.WidthMicrometers;
@@ -217,6 +218,9 @@ public partial class ComponentTemplate : ObservableObject
     public string? NazcaParameters { get; set; }
 
     public string PdkSource { get; set; } = "Built-in";
+
+    /// <summary>Resolved receiver assumptions from the PDK process and compact model.</summary>
+    public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Photodetector { get; set; }
 
     /// <summary>
     /// Wavelength-dependent waveguide dispersion of this template's PDK (root

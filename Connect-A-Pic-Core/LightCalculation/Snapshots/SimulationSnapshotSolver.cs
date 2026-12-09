@@ -26,6 +26,7 @@ public static class SimulationSnapshotSolver
         var wavelengthFields = new List<Dictionary<Guid, Complex>>();
         var absoluteWavelengthFields = new List<Dictionary<Guid, Complex>>();
         SMatrix? diagnostic = null;
+        var intensity = new SourceIntensityAccumulator();
         foreach (var wavelength in snapshot.Sources.Select(source => source.WavelengthNm).Distinct())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -41,6 +42,10 @@ public static class SimulationSnapshotSolver
             if (uniformScale == null)
                 absoluteWavelengthFields.Add(FrozenMatrixPropagator.Propagate(matrix,
                     BuildInput(matrix, sources, AbsoluteField), cancellationToken));
+            if (sources.Any(source => source.NoiseSourceId != null))
+                intensity.AddWavelength(matrix, sources, uniformScale is { } amplitudeScale
+                    ? AbsoluteFieldScaling.Scale(fields, amplitudeScale)
+                    : absoluteWavelengthFields[^1], cancellationToken);
             diagnostic ??= BuildMatrix(snapshot, components, wavelength);
         }
         var merged = Combine(snapshot, wavelengthFields);
@@ -48,7 +53,7 @@ public static class SimulationSnapshotSolver
             ? AbsoluteFieldScaling.Scale(IncoherentFieldCombiner.Combine(wavelengthFields), scale)
             : IncoherentFieldCombiner.Combine(absoluteWavelengthFields);
         cancellationToken.ThrowIfCancellationRequested();
-        return new(merged.ToImmutableDictionary(), diagnostic, absolute.ToImmutableDictionary());
+        return new(merged.ToImmutableDictionary(), diagnostic, absolute.ToImmutableDictionary(), intensity.Build());
     }
 
     private static Complex AbsoluteField(SimulationSourceInput source) =>

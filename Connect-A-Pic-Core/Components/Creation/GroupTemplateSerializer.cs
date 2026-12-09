@@ -3,6 +3,7 @@ using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Parametric;
 using CAP_Core.LightCalculation;
+using CAP_Core.LightCalculation.Photodetection;
 using CAP_Core.Routing;
 using CAP_Core.Tiles;
 
@@ -211,6 +212,7 @@ public static class GroupTemplateSerializer
             NazcaFunctionParameters = comp.NazcaFunctionParameters,
             NazcaModuleName = comp.NazcaModuleName,
             GdsFactoryFunction = comp.GdsFactoryFunction,
+            Photodetector = comp.Photodetector,
             TypeNumber = comp.TypeNumber,
             PhysicalX = comp.PhysicalX,
             PhysicalY = comp.PhysicalY,
@@ -340,6 +342,7 @@ public static class GroupTemplateSerializer
             HeightMicrometers = dto.HeightMicrometers,
             NazcaModuleName = dto.NazcaModuleName,
             GdsFactoryFunction = dto.GdsFactoryFunction,
+            Photodetector = dto.Photodetector,
             HumanReadableName = dto.HumanReadableName,
             ParameterDefinitions = parameterDefinitions ?? Array.Empty<ParameterDefinition>()
         };
@@ -683,6 +686,9 @@ public class GroupTemplateDto
 /// </summary>
 public class ChildComponentDto
 {
+    /// <summary>Resolved receiver assumptions retained independently of the installed PDK.</summary>
+    public PhotodetectorDescription? Photodetector { get; set; }
+
     public bool IsGroup { get; set; }
     public string? Identifier { get; set; }
 

@@ -17,11 +17,15 @@ public readonly record struct OpticalPower
     public const double DefaultLaserMilliwatts = 1.0;
 
     private const double DecibelsPerDecade = 10.0;
+    private const double MilliwattsPerWatt = 1000;
 
     private OpticalPower(double milliwatts) => Milliwatts = milliwatts;
 
     /// <summary>The power in milliwatts (never negative).</summary>
     public double Milliwatts { get; }
+
+    /// <summary>The power in watts for physical receiver and noise models.</summary>
+    public double Watts => Milliwatts / MilliwattsPerWatt;
 
     /// <summary>The power in dBm; negative infinity for zero power.</summary>
     public double Dbm => DecibelsPerDecade * Math.Log10(Milliwatts / ReferenceMilliwatts);
