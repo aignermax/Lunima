@@ -57,13 +57,16 @@ export function pageUrl() {
 // installed. The page losing focus (the browser's "open with" prompt, then the app) is the only
 // signal; no focus change within the grace period means "probably not installed".
 const DESKTOP_GRACE_MS = 2500;
-const DESKTOP_LATE_MS = 60000;
+const DESKTOP_LATE_MS = 20000;
+const FRAME_LIFETIME_MS = 60000;
+const CLIPBOARD_TIMEOUT_MS = 5000;
+let stopCurrentLaunch = null;
 
 /** The visitor's operating system: windows, macos, linux or other (phones, tablets). */
 export function clientPlatform() {
     const agent = (navigator.userAgent || '').toLowerCase();
     const platform = (navigator.userAgentData?.platform || navigator.platform || agent).toLowerCase();
-    if (/android|iphone|ipad|ipod/.test(agent) || navigator.maxTouchPoints > 1 && platform.includes('mac')) {
+    if (/android|iphone|ipad|ipod/.test(agent) || (navigator.maxTouchPoints > 1 && platform.includes('mac'))) {
         return 'other';
     }
     if (platform.includes('win')) return 'windows';
@@ -75,32 +78,56 @@ export function clientPlatform() {
 /**
  * Opens `url` with the system, after writing `clipboardText` (a long design travels there; null
  * for none). Call while a click is handled. `onOutcome` gets 'opened', 'not-detected' or
- * 'clipboard-failed', and later 'opened' once more if the app takes the focus late.
+ * 'clipboard-failed', and later 'opened' once more if the app takes the focus late. A new call
+ * ends the previous one's watch.
  */
 export function launchExternal(url, clipboardText, onOutcome) {
+    stopCurrentLaunch?.();
     if (!clipboardText) {
-        watchFocus(onOutcome);
-        openExternal(url);
+        start(url, onOutcome);
         return;
     }
     if (!navigator.clipboard?.writeText) {
         onOutcome('clipboard-failed');
         return;
     }
-    // Launch only once the clipboard holds the design: the app reads it as soon as it starts.
-    navigator.clipboard.writeText(clipboardText).then(
-        () => {
-            watchFocus(onOutcome);
-            openExternal(url);
-        },
-        () => onOutcome('clipboard-failed'));
+    const writing = navigator.clipboard.writeText(clipboardText);
+    if (navigator.userAgentData) {
+        launchAfterWrite(writing, url, onOutcome);
+        return;
+    }
+    // Safari honours a click only within its own turn, so launch now; the app retries reading the
+    // clipboard for a moment, and the write finishes long before the app starts.
+    const stop = start(url, onOutcome);
+    writing.catch(() => {
+        stop();
+        onOutcome('clipboard-failed');
+    });
 }
 
-function openExternal(url) {
+/** Chromium keeps a click's permission for seconds: launch once the clipboard holds the design. */
+function launchAfterWrite(writing, url, onOutcome) {
+    let settled = false;
+    const settle = (action) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(stalled);
+        stopCurrentLaunch = null;
+        action();
+    };
+    const stalled = setTimeout(() => settle(() => onOutcome('clipboard-failed')), CLIPBOARD_TIMEOUT_MS);
+    stopCurrentLaunch = () => settle(() => {});
+    writing.then(() => settle(() => start(url, onOutcome)), () => settle(() => onOutcome('clipboard-failed')));
+}
+
+/** Launches `url` and watches the focus; returns the function that ends the watch. */
+function start(url, onOutcome) {
+    const stop = watchFocus(onOutcome);
+    stopCurrentLaunch = stop;
     if (navigator.userAgentData) {
         // Chromium: a top-level navigation to an external scheme shows "Open Lunima?" and stays here.
         globalThis.location.href = url;
-        return;
+        return stop;
     }
     // Firefox and Safari show an error page for an unknown scheme at the top level; a hidden
     // frame fails quietly when Lunima Desktop is missing.
@@ -108,27 +135,29 @@ function openExternal(url) {
     frame.style.display = 'none';
     frame.src = url;
     document.body.appendChild(frame);
-    setTimeout(() => frame.remove(), DESKTOP_LATE_MS);
+    setTimeout(() => frame.remove(), FRAME_LIFETIME_MS);
+    return stop;
 }
 
+/** Reports the first outcome and a late focus loss; returns the function that ends the watch. */
 function watchFocus(onOutcome) {
-    let opened = false;
+    let done = false;
     const left = () => {
-        if (opened || (document.visibilityState !== 'hidden' && document.hasFocus())) return;
-        opened = true;
+        if (done || (document.visibilityState !== 'hidden' && document.hasFocus())) return;
         stop();
         onOutcome('opened');
     };
-    const grace = setTimeout(() => {
-        if (!opened) onOutcome('not-detected');
-    }, DESKTOP_GRACE_MS);
+    const grace = setTimeout(() => onOutcome('not-detected'), DESKTOP_GRACE_MS);
     const late = setTimeout(() => stop(), DESKTOP_LATE_MS);
     function stop() {
+        done = true;
         clearTimeout(grace);
         clearTimeout(late);
         globalThis.removeEventListener('blur', left);
         document.removeEventListener('visibilitychange', left);
+        if (stopCurrentLaunch === stop) stopCurrentLaunch = null;
     }
     globalThis.addEventListener('blur', left);
     document.addEventListener('visibilitychange', left);
+    return stop;
 }

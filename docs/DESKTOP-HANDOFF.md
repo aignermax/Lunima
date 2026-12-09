@@ -73,8 +73,12 @@ As built (headless renders in `docs/pr-media/desktop-handoff/card-*.png`):
 
 - States: `Idle → Opening → Opened | NotDetected | Failed`; "Try again" returns to `Opening`,
   "Nothing opened?" goes from `Opened` to `NotDetected`, and a late focus loss (the app took
-  longer than the grace period) still turns `NotDetected` into `Opened`.
-- `Failed` covers a refused clipboard write: the design is offered as a `.lun` download instead.
+  longer than the grace period) still turns `NotDetected` into `Opened` — until the user acts on
+  the offer (download, other platforms, design file, "Nothing opened?"): a download prompt or a
+  new tab also takes the focus, so from then on the pending launch no longer reports.
+- A click while `Opening` starts no second launch; a new launch ends the page's previous watch.
+- `Failed` covers a refused or stalled (5 s) clipboard write and any error while preparing or
+  launching: the design is offered as a `.lun` download instead, never an endless spinner.
 - macOS gets the Apple-silicon DMG as the primary download; Intel Macs use "Other platforms".
 - The click itself writes the clipboard and launches (C4); there is no `await` before either.
 - Copy is three short sentences at most; icons from the design system; one primary action per
@@ -151,13 +155,14 @@ Installer/Product.wxs      HKLM classes at install; scripts/build_macos_bundle.s
 4. **Handed-over designs open as unsaved copies**, so a link never overwrites a file on disk and
    never lands in the recent list until saved.
 5. **Clipboard first, then the link.** `launchExternal` writes the clipboard in the click's own
-   turn and opens `lunima://` only once the write succeeded, so the app never starts on a stale
-   clipboard. Chromium opens the link with a top-level navigation (it shows "Open Lunima?" and
-   stays on the page); Firefox and Safari get a hidden frame, which fails quietly instead of
-   showing an error page when the app is missing.
+   turn. Chromium, which keeps a click's permission for seconds, opens `lunima://` once the write
+   succeeded, with a top-level navigation (it shows "Open Lunima?" and stays on the page).
+   Firefox and Safari get a hidden frame at once — WebKit honours a click only within its own
+   turn — which fails quietly when the app is missing; the app re-reads the clipboard for a
+   moment and opens only text whose hash matches, so it never takes a stale clipboard.
 6. **Focus as the only signal.** Browsers report neither success nor failure for an external
    link. Losing focus within 2.5 s (prompt or app) counts as opened; otherwise the card offers
-   the installer, and keeps listening for a minute in case the app was just slow.
+   the installer, and keeps listening for 20 s in case the prompt was read slowly.
 7. **GitHub is asked only when needed.** The installer lookup (`IReleaseCatalog`, the GitHub
    releases API) runs only after "not detected", never on a plain visit; offline, the generic
    button opens the release page.

@@ -146,11 +146,93 @@ public class OpenInDesktopViewModelTests
         var vm = Create();
         vm.OpenCommand.Execute(null);
         var first = _launcher.Callbacks[0];
-
-        vm.OpenCommand.Execute(null);
         first(DesktopLaunchOutcome.NotDetected);
 
+        vm.OpenCommand.Execute(null);
+        first(DesktopLaunchOutcome.Opened);
+
         vm.State.ShouldBe(OpenInDesktopState.Opening);
+    }
+
+    [Fact]
+    public void ClickWhileOpening_DoesNotLaunchASecondTime()
+    {
+        var vm = Create();
+
+        vm.OpenCommand.Execute(null);
+        vm.OpenCommand.Execute(null);
+
+        _launcher.Launches.Count.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("download")]
+    [InlineData("other-platforms")]
+    [InlineData("design-file")]
+    public async Task OnceTheUserActsOnTheInstallOffer_ALateFocusLossIsNotTheApp(string action)
+    {
+        var vm = Create();
+        vm.OpenCommand.Execute(null);
+        _launcher.Report(DesktopLaunchOutcome.NotDetected);
+
+        await (action switch
+        {
+            "download" => Run(vm.DownloadAppCommand),
+            "other-platforms" => Run(vm.OtherPlatformsCommand),
+            _ => vm.DownloadDesignCommand.ExecuteAsync(null),
+        });
+        _launcher.Report(DesktopLaunchOutcome.Opened);
+
+        vm.State.ShouldBe(OpenInDesktopState.NotDetected);
+    }
+
+    [Fact]
+    public void NothingOpened_IsNotOverturnedByTheSameLaunch()
+    {
+        var vm = Create();
+        vm.OpenCommand.Execute(null);
+
+        vm.ShowInstallCommand.Execute(null);
+        _launcher.Report(DesktopLaunchOutcome.Opened);
+
+        vm.State.ShouldBe(OpenInDesktopState.NotDetected);
+    }
+
+    [Fact]
+    public void ALaunchThePageRejects_EndsInFailed_NotInAnEndlessSpinner()
+    {
+        var vm = Create();
+        _launcher.Throws = new InvalidCastException("page went away");
+
+        vm.OpenCommand.Execute(null);
+
+        vm.State.ShouldBe(OpenInDesktopState.Failed);
+        vm.FailureText.ShouldContain("page went away");
+    }
+
+    [Fact]
+    public async Task ReleaseLookupWithoutAnswer_IsAskedAgainOnTheNextMiss()
+    {
+        _releases.SetupSequence(r => r.GetLatestReleaseAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((GitHubReleaseInfo?)null)
+            .ReturnsAsync(DesktopDownloadsTests.Release());
+        var vm = Create();
+        vm.OpenCommand.Execute(null);
+        _launcher.Report(DesktopLaunchOutcome.NotDetected);
+        await vm.WhenDownloadKnownAsync();
+        vm.Download.ShouldBeNull();
+
+        vm.ShowInstallCommand.Execute(null);
+        await vm.WhenDownloadKnownAsync();
+
+        vm.Download.ShouldNotBeNull();
+        _releases.Verify(r => r.GetLatestReleaseAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    private static Task Run(System.Windows.Input.ICommand command)
+    {
+        command.Execute(null);
+        return Task.CompletedTask;
     }
 
     [Fact]
@@ -200,8 +282,12 @@ public class OpenInDesktopViewModelTests
 
         public ClientPlatform Platform => platform;
 
+        public Exception? Throws { get; set; }
+
         public void Launch(DesktopLaunch launch, Action<DesktopLaunchOutcome> onOutcome)
         {
+            if (Throws != null)
+                throw Throws;
             Launches.Add(launch);
             Callbacks.Add(onOutcome);
         }

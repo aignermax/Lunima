@@ -115,43 +115,54 @@ public partial class OpenInDesktopViewModel : ObservableObject
     [RelayCommand]
     private void Open()
     {
-        if (_launcher is not { } launcher)
+        if (_launcher is not { } launcher || State == OpenInDesktopState.Opening)
             return;
         var attempt = ++_attempt;
         State = OpenInDesktopState.Opening;
-        DesktopLaunch launch;
         try
         {
             var json = ShareLinkViewModel.ToLinkJson(_captureDesign());
-            launch = DesktopLaunchLink.Create(DesignShareLink.Create(_appUrl(), json, fast: true));
+            var launch = DesktopLaunchLink.Create(DesignShareLink.Create(_appUrl(), json, fast: true));
+            launcher.Launch(launch, outcome => OnOutcome(attempt, outcome));
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            // The user's click must end in a state with a way out, whatever the page or capture threw.
             Fail(Format("OpenInDesktop.CaptureFailed", ex.Message));
-            return;
         }
-        launcher.Launch(launch, outcome => OnOutcome(attempt, outcome));
     }
 
     /// <summary>"Nothing opened?": switches to the install offer.</summary>
     [RelayCommand]
     private void ShowInstall()
     {
-        State = OpenInDesktopState.NotDetected;
-        ResolveDownload();
+        ForgetPendingLaunch();
+        OfferInstall();
     }
 
     /// <summary>Downloads the installer for this platform, or opens the release page.</summary>
     [RelayCommand]
-    private void DownloadApp() => _urls.Open(Download?.Url ?? DesktopDownloads.ReleasesPage);
+    private void DownloadApp()
+    {
+        ForgetPendingLaunch();
+        _urls.Open(Download?.Url ?? DesktopDownloads.ReleasesPage);
+    }
 
     /// <summary>Opens the release page with every platform's download.</summary>
     [RelayCommand]
-    private void OtherPlatforms() => _urls.Open(DesktopDownloads.ReleasesPage);
+    private void OtherPlatforms()
+    {
+        ForgetPendingLaunch();
+        _urls.Open(DesktopDownloads.ReleasesPage);
+    }
 
     /// <summary>Offers the design as a <c>.lun</c> file to open in the desktop app by hand.</summary>
     [RelayCommand]
-    private Task DownloadDesign() => _downloadDesign();
+    private Task DownloadDesign()
+    {
+        ForgetPendingLaunch();
+        return _downloadDesign();
+    }
 
     /// <summary>Closes the surface; after a handoff the banner has done its job too.</summary>
     [RelayCommand]
@@ -176,12 +187,25 @@ public partial class OpenInDesktopViewModel : ObservableObject
                 State = OpenInDesktopState.Opened;
                 break;
             case DesktopLaunchOutcome.NotDetected when State == OpenInDesktopState.Opening:
-                ShowInstall();
+                OfferInstall();
                 break;
             case DesktopLaunchOutcome.ClipboardFailed:
                 Fail(Translate("OpenInDesktop.ClipboardFailed"));
                 break;
         }
+    }
+
+    /// <summary>
+    /// Once the user acts on the result, a late focus loss (a download prompt, a new tab) says
+    /// nothing about the app any more, so the pending launch may no longer report.
+    /// </summary>
+    private void ForgetPendingLaunch() => _attempt++;
+
+    /// <summary>The app may still answer late (its prompt was read slowly), so the launch keeps listening.</summary>
+    private void OfferInstall()
+    {
+        State = OpenInDesktopState.NotDetected;
+        ResolveDownload();
     }
 
     private void Fail(string reason)
@@ -192,12 +216,18 @@ public partial class OpenInDesktopViewModel : ObservableObject
 
     private void ResolveDownload()
     {
-        if (_resolving != null || _releases == null || _launcher == null)
+        if (Download != null || _releases == null || _launcher == null)
+            return;
+        if (_resolving is { IsCompleted: false })
             return;
         _resolving = ResolveDownloadAsync(_releases, _launcher.Platform);
     }
 
-    /// <summary>Asks GitHub for the latest release only once nothing answered, never on a plain visit.</summary>
+    /// <summary>
+    /// Asks GitHub for the latest release only once nothing answered, never on a plain visit. Without
+    /// an answer (offline, rate-limited) the generic button opens the release page, and the next
+    /// "not detected" asks again.
+    /// </summary>
     private async Task ResolveDownloadAsync(IReleaseCatalog releases, ClientPlatform platform)
     {
         try
@@ -206,8 +236,7 @@ public partial class OpenInDesktopViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or JsonException)
         {
-            // Offline or rate-limited: the generic button opens the release page instead.
-            _resolving = null;
+            Download = null;
         }
     }
 

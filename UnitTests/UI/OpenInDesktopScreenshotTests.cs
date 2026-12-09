@@ -54,26 +54,32 @@ public class OpenInDesktopScreenshotTests
             await CaptureCardAsync(dir, "card-3-get-the-app-en.png", launcher => launcher.Report(DesktopLaunchOutcome.NotDetected));
             await CaptureCardAsync(dir, "card-4-failed-en.png", launcher => launcher.Report(DesktopLaunchOutcome.ClipboardFailed));
         });
-        await WithLanguageAsync(SupportedLanguage.German, () =>
-            CaptureCardAsync(dir, "card-3-get-the-app-de.png", launcher => launcher.Report(DesktopLaunchOutcome.NotDetected)));
+        await WithLanguageAsync(SupportedLanguage.German, async () =>
+        {
+            await CaptureCardAsync(dir, "card-3-get-the-app-de.png", launcher => launcher.Report(DesktopLaunchOutcome.NotDetected));
+            await CaptureCardAsync(dir, "card-4-failed-de.png", launcher => launcher.Report(DesktopLaunchOutcome.ClipboardFailed));
+        });
     }
 
     [AvaloniaFact]
     public async Task CaptureDesktopOnlyPrompt()
     {
         var dir = Directory();
-        await WithLanguageAsync(SupportedLanguage.English, () =>
+        await WithLanguageAsync(SupportedLanguage.English, () => CapturePromptAsync(dir, "desktop-only-prompt-en.png"));
+        await WithLanguageAsync(SupportedLanguage.German, () => CapturePromptAsync(dir, "desktop-only-prompt-de.png"));
+    }
+
+    private static Task CapturePromptAsync(string dir, string file)
+    {
+        var (handoff, _) = ConnectedFlow(ClientPlatform.MacOS);
+        var view = new DesktopOnlyFeatureView
         {
-            var (handoff, _) = ConnectedFlow(ClientPlatform.MacOS);
-            var view = new DesktopOnlyFeatureView
-            {
-                DataContext = new DesktopOnlyFeatureViewModel(
-                    LocalizationService.Instance.Translate("DesktopOnly.Feature.PdkImport"), Mock.Of<IUrlLauncher>(),
-                    () => Task.CompletedTask, () => handoff.OpenCommand.Execute(null)),
-            };
-            Capture(Framed(view, 520), Path.Combine(dir, "desktop-only-prompt-en.png"), 520 + 2 * CardMargin);
-            return Task.CompletedTask;
-        });
+            DataContext = new DesktopOnlyFeatureViewModel(
+                LocalizationService.Instance.Translate("DesktopOnly.Feature.PdkImport"), Mock.Of<IUrlLauncher>(),
+                () => Task.CompletedTask, () => handoff.OpenCommand.Execute(null)),
+        };
+        Capture(Framed(view, 520), Path.Combine(dir, file), 520 + 2 * CardMargin);
+        return Task.CompletedTask;
     }
 
     private static async Task CaptureEditorAsync(string dir, string file)
