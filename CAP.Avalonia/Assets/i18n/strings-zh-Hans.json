@@ -2461,5 +2461,19 @@
   "Routing.LengthLock.ReEqualize": "重新均衡整组（{0} 条路径）",
   "Routing.LengthLock.ReleaseOne": "解除此路径的锁定",
   "Routing.LengthLock.ReleaseGroup": "解除整组的锁定（{0} 条路径）",
-  "Examples.FiberArrayFanIn.Description": "十六路光纤阵列通道以长度不等的路径汇入更密集的芯片列——全部选中，一键统一长度。"
+  "Examples.FiberArrayFanIn.Description": "十六路光纤阵列通道以长度不等的路径汇入更密集的芯片列——全部选中，一键统一长度。",
+  "DesktopOnly.Title": "仅限桌面应用",
+  "DesktopOnly.Message": "{0} 需要在你的电脑上运行工具（Python、Nazca、Docker 等）或打开独立窗口，因此仅在桌面应用中可用。下载 Lunima 并带上你的设计：将其保存为 .lun 文件并在桌面应用中打开。",
+  "DesktopOnly.DownloadApp": "下载 Lunima",
+  "DesktopOnly.DownloadDesign": "下载设计 (.lun)",
+  "DesktopOnly.Feature.Settings": "此设置页面",
+  "DesktopOnly.Feature.ComponentEditor": "组件编辑器",
+  "DesktopOnly.Feature.PdkEditor": "PDK 与工艺编辑器",
+  "DesktopOnly.Feature.PdkImport": "PDK 导入",
+  "DesktopOnly.Feature.GdsImport": "GDS 导入",
+  "DesktopOnly.Feature.Export": "此导出",
+  "DesktopOnly.Feature.OnaAnalyzer": "光网络分析仪窗口",
+  "DesktopOnly.Feature.AiAssistant": "AI 设计助手",
+  "DesktopOnly.Feature.IsaPlayground": "ISA 演练场",
+  "Web.SaveAs.FileName": "文件名（将下载到你的电脑）："
 }

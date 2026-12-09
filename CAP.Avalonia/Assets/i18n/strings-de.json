@@ -2461,5 +2461,19 @@
   "Routing.LengthLock.ReEqualize": "Gruppe neu angleichen ({0} Routen)",
   "Routing.LengthLock.ReleaseOne": "Sperre dieser Route lösen",
   "Routing.LengthLock.ReleaseGroup": "Sperre der ganzen Gruppe lösen ({0} Routen)",
-  "Examples.FiberArrayFanIn.Description": "Sechzehn Faser-Array-Kanäle laufen auf eine dichtere Chip-Spalte zu, mit ungleich langen Routen – alle auswählen und die Längen mit einem Klick angleichen."
+  "Examples.FiberArrayFanIn.Description": "Sechzehn Faser-Array-Kanäle laufen auf eine dichtere Chip-Spalte zu, mit ungleich langen Routen – alle auswählen und die Längen mit einem Klick angleichen.",
+  "DesktopOnly.Title": "Nur in der Desktop-App",
+  "DesktopOnly.Message": "{0} startet Werkzeuge auf deinem Rechner (Python, Nazca, Docker …) oder öffnet eigene Fenster und ist deshalb nur in der Desktop-App verfügbar. Lade Lunima herunter und nimm dein Design mit: Speichere es als .lun-Datei und öffne es dort.",
+  "DesktopOnly.DownloadApp": "Lunima herunterladen",
+  "DesktopOnly.DownloadDesign": "Design herunterladen (.lun)",
+  "DesktopOnly.Feature.Settings": "Diese Einstellungsseite",
+  "DesktopOnly.Feature.ComponentEditor": "Der Komponenten-Editor",
+  "DesktopOnly.Feature.PdkEditor": "Der PDK- und Prozess-Editor",
+  "DesktopOnly.Feature.PdkImport": "Der PDK-Import",
+  "DesktopOnly.Feature.GdsImport": "Der GDS-Import",
+  "DesktopOnly.Feature.Export": "Dieser Export",
+  "DesktopOnly.Feature.OnaAnalyzer": "Das Fenster des optischen Netzwerkanalysators",
+  "DesktopOnly.Feature.AiAssistant": "Der KI-Design-Assistent",
+  "DesktopOnly.Feature.IsaPlayground": "Der ISA-Playground",
+  "Web.SaveAs.FileName": "Dateiname (wird auf deinen Rechner heruntergeladen):"
 }

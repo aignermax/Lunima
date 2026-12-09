@@ -1,0 +1,24 @@
+using System.Runtime.InteropServices.JavaScript;
+
+namespace CAP.Browser;
+
+/// <summary>The page functions in <c>wwwroot/lunima-host.js</c>.</summary>
+internal static partial class BrowserInterop
+{
+    private const string ModuleName = "lunima-host";
+
+    /// <summary>Loads the module; call once before any other member.</summary>
+    public static Task LoadAsync() => JSHost.ImportAsync(ModuleName, "../lunima-host.js");
+
+    /// <summary>Offers <paramref name="content"/> as a download named <paramref name="fileName"/>.</summary>
+    public static void DownloadFile(string fileName, string mimeType, byte[] content) =>
+        DownloadFileCore(fileName, mimeType, new ArraySegment<byte>(content));
+
+    [JSImport("downloadFile", ModuleName)]
+    private static partial void DownloadFileCore(string fileName, string mimeType,
+        [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> content);
+
+    /// <summary>Opens <paramref name="url"/> in a new browser tab.</summary>
+    [JSImport("openUrl", ModuleName)]
+    public static partial void OpenUrl(string url);
+}

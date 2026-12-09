@@ -7,6 +7,8 @@ using CAP.Avalonia.ViewModels;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Process;
 using CAP.Avalonia.Views.Dialogs;
+using CAP.Avalonia.Views.Shell.DesktopOnly;
+using CAP.Avalonia.Views.Shell.Hosting;
 using CAP_Core.Components.Core;
 
 namespace CAP.Avalonia.Views.Shell;
@@ -14,31 +16,36 @@ namespace CAP.Avalonia.Views.Shell;
 /// <summary>
 /// The complete editor surface: toolbar, library, canvas, side panels, analysis dock, tours and the
 /// Home card. The desktop hosts it in <see cref="MainWindow"/>; the browser shows it as the single
-/// view. Secondary windows are wired only where a desktop owner window exists.
+/// view. Dialogs go through an <see cref="IShellDialogPresenter"/>: windows on the desktop, in-page
+/// frames in the browser, where features that need a desktop window offer the desktop app instead.
 /// </summary>
 public partial class MainShellView : UserControl
 {
     private readonly ComponentEditorHostFactory _editorHosts;
     private readonly ShellToolWindowFactory _toolWindows;
     private readonly ShellPanelDialogBindings _panelDialogs;
+    private readonly ShellHostContext _host;
     private readonly CallbackBindings _bindings = new();
     private readonly SingleInstanceWindow<RegistryBrowserWindow> _registryBrowser = new();
     private readonly SingleInstanceWindow<AiAssistantWindow> _aiAssistant = new();
     private readonly SingleInstanceWindow<IsaPlaygroundWindow> _isaPlayground = new();
     private readonly MainShellKeyboard _keyboard;
-    private WindowFileDialogBindings? _fileDialogs;
+    private ShellFileDialogBindings? _fileDialogs;
+    private IShellDialogPresenter? _dialogs;
+    private DesktopOnlyGate? _desktopOnly;
     private IDisposable? _exportDialogs;
     private PdkWindowHost? _pdkWindows;
     private ComponentSettingsWindowHost? _componentSettingsWindows;
     private bool _wired;
 
     /// <summary>Creates the shell with the default editor hosts (designer and compatibility path).</summary>
-    public MainShellView() : this(DI.DefaultMainWindowComposition.CreateEditorHosts(), new(), new()) { }
+    public MainShellView() : this(DI.DefaultMainWindowComposition.CreateEditorHosts(), new(), new(),
+        DI.DefaultMainWindowComposition.CreateHostContext()) { }
 
     internal MainShellView(ComponentEditorHostFactory editorHosts, ShellToolWindowFactory toolWindows,
-        ShellPanelDialogBindings panelDialogs)
+        ShellPanelDialogBindings panelDialogs, ShellHostContext host)
     {
-        (_editorHosts, _toolWindows, _panelDialogs) = (editorHosts, toolWindows, panelDialogs);
+        (_editorHosts, _toolWindows, _panelDialogs, _host) = (editorHosts, toolWindows, panelDialogs, host);
         InitializeComponent();
         _keyboard = new MainShellKeyboard(this, DesignCanvasControl, GetActualViewportSize);
         Loaded += OnLoaded;
@@ -84,8 +91,11 @@ public partial class MainShellView : UserControl
             return;
         _wired = true;
 
+        WireDialogs(vm);
         if (OwnerWindow is { } owner)
             WireWindowFeatures(vm, owner);
+        else
+            WireWindowlessFeatures(vm);
         WireViewBindings(vm);
         var maybePromptForProcess = WireInitialProcessPrompt(vm);
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
@@ -125,9 +135,8 @@ public partial class MainShellView : UserControl
         _componentSettingsWindows = editors.Settings;
         _panelDialogs.Attach(owner, vm.LeftPanel, analyzer => OpenOnaAnalyzerWindow(owner, analyzer, vm));
 
-        _fileDialogs = new WindowFileDialogBindings(owner, vm.FileOperations, vm.GdsFactoryExport,
+        _fileDialogs = new ShellFileDialogBindings(new FileDialogService(owner), vm.FileOperations, vm.GdsFactoryExport,
             vm.LeftPanel, vm.GdsImport, vm.RightPanel, vm.BottomPanel);
-        vm.FileOperations.MessageBoxService = new MessageBoxService();
         _bindings.Bind(() => vm.RightPanel.OnaAnalysis.OpenWindowAsync, value => vm.RightPanel.OnaAnalysis.OpenWindowAsync = value,
             analyzer => OpenOnaAnalyzerWindow(owner, analyzer, vm));
         _exportDialogs = ExportDialogWiring.Wire(vm, owner, vm.ErrorConsole);
@@ -162,6 +171,46 @@ public partial class MainShellView : UserControl
         // on app start); refreshed every time the component-settings host mutates the user store.
         _componentSettingsWindows.RefreshTemplateOverrideBadges();
     }
+
+    /// <summary>Picks the host's dialog presenter and routes the shell's message boxes through it.</summary>
+    private void WireDialogs(MainViewModel vm)
+    {
+        _dialogs = OwnerWindow is { } owner ? new WindowDialogPresenter(owner) : new InPageDialogPresenter(InPageWindowLayer);
+        _host.Dialogs.Presenter = _dialogs;
+        _bindings.BindReference(() => vm.FileOperations.MessageBoxService, value => vm.FileOperations.MessageBoxService = value,
+            new MessageBoxService(_dialogs));
+    }
+
+    /// <summary>
+    /// The web app's counterpart of <see cref="WireWindowFeatures"/>: in-page process picker and
+    /// input dialogs, the host's file bridge and notifications, and the desktop-only prompt for
+    /// everything that needs a separate window or an external tool.
+    /// </summary>
+    private void WireWindowlessFeatures(MainViewModel vm)
+    {
+        var dialogs = _dialogs!;
+        _desktopOnly = new DesktopOnlyGate(dialogs, _host.Urls, () => vm.FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
+        WindowlessShellWiring.Wire(vm, _bindings, _desktopOnly, _host.Input, dialogs, _toolWindows.CreateSettingsModel);
+        _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
+        {
+            var selection = new ProcessSelectionViewModel(groups);
+            var title = Services.Localization.LocalizationService.Instance.Translate("ProcessSelection.Title");
+            await dialogs.ShowModalAsync(new ShellDialogRequest(title, new Process.ProcessSelectionView { DataContext = selection })
+            {
+                Width = ProcessSelectionWidth,
+                Height = ProcessSelectionHeight,
+            });
+            return selection.Result;
+        });
+        if (_host.FileDialogs is { } files)
+            _fileDialogs = new ShellFileDialogBindings(files, vm.FileOperations, vm.GdsFactoryExport,
+                vm.LeftPanel, vm.GdsImport, vm.RightPanel, vm.BottomPanel);
+        if (TopLevel.GetTopLevel(this) is { } topLevel)
+            _panelDialogs.AttachNotifications(topLevel);
+    }
+
+    private const double ProcessSelectionWidth = 460;
+    private const double ProcessSelectionHeight = 400;
 
     /// <summary>Bindings every host supports: clipboard, viewport geometry, console scrolling.</summary>
     private void WireViewBindings(MainViewModel vm)
@@ -223,20 +272,44 @@ public partial class MainShellView : UserControl
             await clipboard.SetTextAsync(text);
     }
 
-    private void PdkEditProcess_Click(object? sender, RoutedEventArgs e) => _pdkWindows?.EditProcess(sender, e);
+    private void PdkEditProcess_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!OfferDesktopApp(DesktopOnlyFeatures.PdkEditor))
+            _pdkWindows?.EditProcess(sender, e);
+    }
 
-    private void PdkDelete_Click(object? sender, RoutedEventArgs e) => _pdkWindows?.DeletePdk(sender, e);
+    private void PdkDelete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!OfferDesktopApp(DesktopOnlyFeatures.PdkEditor))
+            _pdkWindows?.DeletePdk(sender, e);
+    }
 
     private async void PdkCreate_Click(object? sender, RoutedEventArgs e)
     {
         if (_pdkWindows != null && OwnerWindow is { } owner)
             await _pdkWindows.CreateAsync(owner);
+        else
+            OfferDesktopApp(DesktopOnlyFeatures.PdkEditor);
     }
 
     private async void OpenModeSolverDialog_Click(object? sender, RoutedEventArgs e)
     {
         if (!_bindings.IsDisposed && OwnerWindow is { } owner)
             await _toolWindows.ShowModeSolverAsync(owner);
+        else
+            OfferDesktopApp(DesktopOnlyFeatures.ModeSolver);
+    }
+
+    /// <summary>
+    /// Shows the desktop-only prompt when the shell runs without windows (the web app).
+    /// </summary>
+    /// <returns><c>true</c> when the prompt was shown and the caller must not open its window.</returns>
+    private bool OfferDesktopApp(string featureKey)
+    {
+        if (_desktopOnly == null)
+            return false;
+        _desktopOnly.Show(featureKey);
+        return true;
     }
 
     /// <summary>Opens the non-modal Component Registry browser from either entry point.</summary>
@@ -253,6 +326,8 @@ public partial class MainShellView : UserControl
 
     private void OpenRegistryBrowserWindow()
     {
+        if (OfferDesktopApp(DesktopOnlyFeatures.Registry))
+            return;
         if (OwnerWindow is { } owner && DataContext is MainViewModel vm)
             _registryBrowser.ShowOrActivate(owner, () => new RegistryBrowserWindow { DataContext = vm.Registry });
     }
@@ -260,6 +335,8 @@ public partial class MainShellView : UserControl
     /// <summary>Opens the non-modal AI Design Assistant tool window from the toolbar.</summary>
     private void OpenAiAssistant_Click(object? sender, RoutedEventArgs e)
     {
+        if (OfferDesktopApp(DesktopOnlyFeatures.AiAssistant))
+            return;
         if (OwnerWindow is { } owner && DataContext is MainViewModel vm)
             _aiAssistant.ShowOrActivate(owner, () => new AiAssistantWindow { DataContext = vm });
     }
@@ -267,7 +344,7 @@ public partial class MainShellView : UserControl
     /// <summary>Opens the non-modal ISA playground tool window from the Tools flyout.</summary>
     private void OpenIsaPlayground_Click(object? sender, RoutedEventArgs e)
     {
-        if (OwnerWindow is not { } owner)
+        if (OfferDesktopApp(DesktopOnlyFeatures.IsaPlayground) || OwnerWindow is not { } owner)
             return;
         _isaPlayground.ShowOrActivate(owner, () =>
         {
@@ -283,6 +360,8 @@ public partial class MainShellView : UserControl
     /// <summary>Opens the "Check PDKs against Python" dialog from the Tools menu.</summary>
     private void OpenPdkResolutionCheckDialog_Click(object? sender, RoutedEventArgs e)
     {
+        if (OfferDesktopApp(DesktopOnlyFeatures.PdkCheck))
+            return;
         if (OwnerWindow is { } owner)
             _toolWindows.ShowPdkCheck(owner);
     }
@@ -322,7 +401,7 @@ public partial class MainShellView : UserControl
     /// <summary>Opens the "Check for openEBL…" dialog: exports the design to GDS and runs openEBL's checks.</summary>
     private async void CheckOpenEblMenuItem_Click(object? sender, RoutedEventArgs e)
     {
-        if (OwnerWindow is not { } owner)
+        if (OfferDesktopApp(DesktopOnlyFeatures.OpenEbl) || OwnerWindow is not { } owner)
             return;
         var designName = DataContext is MainViewModel vm && vm.FileOperations.CurrentFilePath != null
             ? System.IO.Path.GetFileNameWithoutExtension(vm.FileOperations.CurrentFilePath)
@@ -350,6 +429,8 @@ public partial class MainShellView : UserControl
 
     private void TemplateEditComponent_Click(object? sender, RoutedEventArgs e)
     {
+        if (OfferDesktopApp(DesktopOnlyFeatures.ComponentEditor))
+            return;
         if (DataContext is MainViewModel vm && sender is Control { DataContext: ComponentTemplate template })
             vm.LeftPanel.EditCustomComponentCommand.Execute(template);
     }

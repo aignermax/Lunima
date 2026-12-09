@@ -47,7 +47,11 @@ public class FileDialogService : IFileDialogService
         return results.Count > 0 ? results[0].Path.LocalPath : null;
     }
 
-    private List<FilePickerFileType> ParseFilters(string filters, string? defaultExtension)
+    /// <summary>
+    /// Converts a filter string such as <c>"Python Files|*.py|All Files|*.*"</c> into picker file
+    /// types; an empty string yields "All Files".
+    /// </summary>
+    public static List<FilePickerFileType> ParseFilters(string filters, string? defaultExtension)
     {
         var result = new List<FilePickerFileType>();
 

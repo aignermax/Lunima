@@ -36,6 +36,12 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Host-specific registrations applied after <see cref="ConfigureServices"/>, so they replace
+    /// shared ones: the web app swaps in its link, file and download services.
+    /// </summary>
+    public static Action<IServiceCollection>? ConfigureHostServices { get; set; }
+
+    /// <summary>
     /// Registers every feature's services into <paramref name="services"/>.
     /// Extracted from <see cref="OnFrameworkInitializationCompleted"/> so the full DI
     /// graph can be built and validated in a headless test (catches a missing/misplaced
@@ -100,6 +106,7 @@ public partial class App : Application
 
         var services = new ServiceCollection();
         ConfigureServices(services);
+        ConfigureHostServices?.Invoke(services);
         var provider = services.BuildServiceProvider();
         Services = provider;
         ActivateStartupSingletons(Services);

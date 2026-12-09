@@ -24,6 +24,8 @@ internal sealed partial class Program
         try
         {
             var bundledPdks = BundledPdkInstaller.Install(AppContext.BaseDirectory);
+            await BrowserInterop.LoadAsync();
+            App.ConfigureHostServices = services => services.AddBrowserHost();
             await BuildAvaloniaApp().StartBrowserAppAsync("out");
             MirrorErrorConsole(App.Services.GetRequiredService<ErrorConsoleService>());
             AnnounceWhenShellRendered(bundledPdks);

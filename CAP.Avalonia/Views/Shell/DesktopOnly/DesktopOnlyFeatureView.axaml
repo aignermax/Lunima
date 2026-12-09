@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.Shell.DesktopOnly"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Shell.DesktopOnly.DesktopOnlyFeatureView"
+             x:DataType="vm:DesktopOnlyFeatureViewModel">
+    <StackPanel Margin="20" Spacing="16">
+        <DockPanel>
+            <controls:Icon DockPanel.Dock="Left" Data="{StaticResource Icon.Download}" Size="20"
+                           Margin="0,2,12,0" VerticalAlignment="Top"
+                           Foreground="{DynamicResource Brush.Accent}"/>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap"/>
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="ghost" Content="{loc:Localize Common.Close}" Command="{Binding CloseCommand}"/>
+            <Button Content="{loc:Localize DesktopOnly.DownloadDesign}" Command="{Binding DownloadDesignCommand}"
+                    IsVisible="{Binding CanDownloadDesign}"/>
+            <Button x:Name="DownloadAppButton" Classes="primary" Content="{loc:Localize DesktopOnly.DownloadApp}"
+                    Command="{Binding DownloadAppCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -1,19 +1,26 @@
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.ApplicationLifetimes;
 using global::Avalonia.Layout;
-using global::Avalonia.Media;
 using CAP.Avalonia.Services.Localization;
+using CAP.Avalonia.Views.Shell.Hosting;
 
 namespace CAP.Avalonia.Services;
 
 /// <summary>
-/// Implementation of IInputDialogService using Avalonia Window dialogs.
+/// Text-input dialogs shown through the editor shell's dialog presenter: a window on the desktop,
+/// an in-page frame in the browser.
 /// </summary>
 public class InputDialogService : IInputDialogService
 {
+    private const double DialogWidth = 400;
+    private const double ButtonMinWidth = 80;
+    private readonly ShellDialogHost? _host;
+
+    /// <summary>Creates the service; without a <paramref name="host"/> it uses the desktop main window.</summary>
+    public InputDialogService(ShellDialogHost? host = null) => _host = host;
+
     /// <summary>
-    /// Shows a text input dialog.
+    /// Shows a single-field input dialog and returns the entered text, or <c>null</c> when cancelled.
     /// </summary>
     public async Task<string?> ShowInputDialogAsync(
         string title,
@@ -28,128 +35,65 @@ public class InputDialogService : IInputDialogService
     }
 
     /// <summary>
-    /// Shows a dialog with multiple input fields.
+    /// Shows a dialog with one text field per entry; returns the values keyed by label, or
+    /// <c>null</c> when cancelled or no presenter is available.
     /// </summary>
     public async Task<Dictionary<string, string>?> ShowMultiInputDialogAsync(
         string title,
         params (string label, string defaultValue)[] fields)
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+        var presenter = _host?.Resolve() ?? WindowDialogPresenter.ForMainWindow();
+        if (presenter == null)
             return null;
 
-        var mainWindow = desktop.MainWindow;
-        if (mainWindow == null)
-            return null;
-
-        // Create dialog window
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 400,
-            Height = fields.Length * 60 + 100,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-
-        var stackPanel = new StackPanel
-        {
-            Margin = new Thickness(20)
-        };
-
+        var panel = new StackPanel { Margin = new Thickness(20) };
         var textBoxes = new List<TextBox>();
-
-        // Add input fields
         foreach (var (label, defaultValue) in fields)
         {
-            stackPanel.Children.Add(new TextBlock
-            {
-                Text = label,
-                Margin = new Thickness(0, 10, 0, 5),
-                Foreground = Brushes.White
-            });
-
+            panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 10, 0, 5) });
             var textBox = new TextBox
             {
                 Text = defaultValue,
                 Watermark = string.Format(LocalizationService.Instance.Translate("Dialog.EnterWatermark"), label.ToLower()),
-                Background = new SolidColorBrush(Color.Parse("#1e1e1e")),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.Parse("#3e3e3e"))
             };
-
             textBoxes.Add(textBox);
-            stackPanel.Children.Add(textBox);
+            panel.Children.Add(textBox);
         }
 
-        // Add buttons
-        var buttonPanel = new StackPanel
+        var confirmed = false;
+        var okButton = CreateButton("Common.Ok");
+        okButton.IsDefault = true;
+        okButton.Classes.Add("primary");
+        var cancelButton = CreateButton("Common.Cancel");
+        cancelButton.IsCancel = true;
+        okButton.Click += (_, _) => { confirmed = true; ShellDialogs.Close(okButton); };
+        cancelButton.Click += (_, _) => ShellDialogs.Close(cancelButton);
+        panel.Children.Add(new StackPanel
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 20, 0, 0),
-            Spacing = 10
-        };
+            Spacing = 10,
+            Children = { okButton, cancelButton },
+        });
 
-        var okButton = new Button
-        {
-            Content = LocalizationService.Instance.Translate("Common.Ok"),
-            Width = 80,
-            Background = new SolidColorBrush(Color.Parse("#0d6efd")),
-            Foreground = Brushes.White
-        };
+        var first = textBoxes.FirstOrDefault();
+        if (first != null)
+            first.AttachedToVisualTree += (_, _) => first.SelectAll();
+        await presenter.ShowModalAsync(new ShellDialogRequest(title, panel) { Width = DialogWidth, InitialFocus = first });
 
-        var cancelButton = new Button
-        {
-            Content = LocalizationService.Instance.Translate("Common.Cancel"),
-            Width = 80,
-            Background = new SolidColorBrush(Color.Parse("#3d3d3d")),
-            Foreground = Brushes.White
-        };
-
-        bool? dialogResult = null;
-
-        okButton.Click += (s, e) =>
-        {
-            dialogResult = true;
-            dialog.Close();
-        };
-
-        cancelButton.Click += (s, e) =>
-        {
-            dialogResult = false;
-            dialog.Close();
-        };
-
-        buttonPanel.Children.Add(okButton);
-        buttonPanel.Children.Add(cancelButton);
-        stackPanel.Children.Add(buttonPanel);
-
-        dialog.Content = stackPanel;
-
-        // Focus first textbox and select all text
-        dialog.Opened += (s, e) =>
-        {
-            if (textBoxes.Count > 0)
-            {
-                textBoxes[0].Focus();
-                textBoxes[0].SelectAll();
-            }
-        };
-
-        // Show dialog
-        await dialog.ShowDialog(mainWindow);
-
-        // Return results
-        if (dialogResult == true)
-        {
-            var results = new Dictionary<string, string>();
-            for (int i = 0; i < fields.Length; i++)
-            {
-                results[fields[i].label] = textBoxes[i].Text ?? "";
-            }
-            return results;
-        }
-
-        return null;
+        if (!confirmed)
+            return null;
+        var results = new Dictionary<string, string>();
+        for (var i = 0; i < fields.Length; i++)
+            results[fields[i].label] = textBoxes[i].Text ?? "";
+        return results;
     }
+
+    private static Button CreateButton(string labelKey) => new()
+    {
+        Content = LocalizationService.Instance.Translate(labelKey),
+        MinWidth = ButtonMinWidth,
+        HorizontalContentAlignment = HorizontalAlignment.Center,
+    };
 }

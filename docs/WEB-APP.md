@@ -25,10 +25,16 @@ and uploads the published site as the `lunima-web` artifact.
 | Host capabilities | `CAP.Avalonia/Services/HostCapabilities` | The browser cannot launch processes or update itself. Startup checks and Python previews ask this instead of failing. |
 | Bundled PDKs | `CAP.Browser/BundledPdkInstaller` | Embedded in the app and written to `PDKs/` in the in-memory file system, where the shared loader finds them. |
 | Synchronization context | `CAP.Browser/BrowserSynchronizationContextGuard` | The WebAssembly runtime drops the UI context after thread-pool work; Avalonia's animations need it in resize and input callbacks. |
+| Dialogs | `CAP.Avalonia/Views/Shell/Hosting` | Dialogs go through `IShellDialogPresenter`: windows on the desktop, draggable in-page frames (`InPageWindowFrame`) in the browser. Message boxes, text input, the process picker and the settings use it. |
+| Desktop-only prompt | `CAP.Avalonia/Views/Shell/DesktopOnly` | Features that need their own window or a local tool offer the desktop download and a `.lun` download of the current design instead of doing nothing. |
+| Files | `CAP.Browser/BrowserFileBridge`, `BrowserDownloads` | The editor reads and writes paths. Opening copies the picked file into the in-memory file system; saving writes there and hands each new version to the user as a download (`wwwroot/lunima-host.js`). |
+| Host services | `App.ConfigureHostServices` → `CAP.Browser/BrowserHostServices` | Replaces the link launcher, file picker and settings pages after the shared registrations. |
 
 ## What does not run in the browser
 
-Everything that launches an external tool stays desktop-only: Nazca/gdsfactory GDS export and
-previews, the mode solver, Docker/Meep and Tidy3D FDTD, PDK import, openEBL checks, the AI
-assistant and the agent bridge. Separate windows (settings, dialogs, editors) need an in-page
-host and are being brought over step by step; see the tracking issue #1679.
+Everything that launches an external tool or opens its own window stays desktop-only and says so
+with a "Download Lunima / Download design (.lun)" prompt: Nazca/gdsfactory GDS export and
+previews, the mode solver, Docker/Meep and Tidy3D FDTD, PDK import and editing, the component
+editor, openEBL and PDK checks, the ONA window, the AI assistant, the ISA playground and the agent
+bridge. Settings open in-page with the pages that work there (grid, routing, chip size,
+interconnects, language). Progress is tracked in #1679.

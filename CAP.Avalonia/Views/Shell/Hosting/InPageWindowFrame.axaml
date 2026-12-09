@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Shell.Hosting.InPageWindowFrame"
+             Focusable="True">
+    <!-- A dialog drawn inside the page, for hosts without windows (the browser). -->
+    <Border Classes="overlay" Padding="0" ClipToBounds="True">
+        <DockPanel>
+            <Border x:Name="TitleBar" DockPanel.Dock="Top" Classes="paneHeader"
+                    Background="{DynamicResource Brush.Surface.Panel}" Cursor="SizeAll"
+                    PointerPressed="OnTitleBarPressed" PointerMoved="OnTitleBarMoved"
+                    PointerReleased="OnTitleBarReleased">
+                <DockPanel Margin="12,6,6,6">
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Classes="ghost icon" Click="OnCloseClicked"
+                            ToolTip.Tip="{loc:Localize Common.Close}">
+                        <controls:Icon Data="{StaticResource Icon.X}" Size="14"/>
+                    </Button>
+                    <TextBlock x:Name="TitleText" Classes="strong" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Border>
+            <ContentControl x:Name="Body"/>
+        </DockPanel>
+    </Border>
+</UserControl>
