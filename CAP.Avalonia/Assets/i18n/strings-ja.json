@@ -2461,5 +2461,19 @@
   "Routing.LengthLock.ReEqualize": "グループを再度揃える（{0} 本）",
   "Routing.LengthLock.ReleaseOne": "このルートのロックを解除",
   "Routing.LengthLock.ReleaseGroup": "グループ全体のロックを解除（{0} 本）",
-  "Examples.FiberArrayFanIn.Description": "16 チャンネルのファイバーアレイが、長さの異なるルートでより密なチップ列へ集まります。すべて選択し、ワンクリックで長さを揃えましょう。"
+  "Examples.FiberArrayFanIn.Description": "16 チャンネルのファイバーアレイが、長さの異なるルートでより密なチップ列へ集まります。すべて選択し、ワンクリックで長さを揃えましょう。",
+  "DesktopOnly.Title": "デスクトップアプリ専用",
+  "DesktopOnly.Message": "{0} はお使いのコンピューターでツール（Python、Nazca、Docker など）を実行するか独自のウィンドウを開くため、デスクトップアプリでのみ利用できます。Lunima をダウンロードし、設計を .lun ファイルとして保存してそちらで開いてください。",
+  "DesktopOnly.DownloadApp": "Lunima をダウンロード",
+  "DesktopOnly.DownloadDesign": "設計をダウンロード (.lun)",
+  "DesktopOnly.Feature.Settings": "この設定ページ",
+  "DesktopOnly.Feature.ComponentEditor": "コンポーネントエディター",
+  "DesktopOnly.Feature.PdkEditor": "PDK・プロセスエディター",
+  "DesktopOnly.Feature.PdkImport": "PDK のインポート",
+  "DesktopOnly.Feature.GdsImport": "GDS のインポート",
+  "DesktopOnly.Feature.Export": "このエクスポート",
+  "DesktopOnly.Feature.OnaAnalyzer": "光ネットワークアナライザーのウィンドウ",
+  "DesktopOnly.Feature.AiAssistant": "AI 設計アシスタント",
+  "DesktopOnly.Feature.IsaPlayground": "ISA プレイグラウンド",
+  "Web.SaveAs.FileName": "ファイル名（お使いのコンピューターにダウンロードされます）:"
 }

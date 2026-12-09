@@ -495,5 +495,8 @@
     <Border IsVisible="{Binding Home.IsHomeVisible}" Background="{DynamicResource Brush.Scrim}">
         <views:HomeView DataContext="{Binding Home}"/>
     </Border>
+
+    <!-- Dialogs and tool windows on hosts without windows (the browser); empty on the desktop. -->
+    <Panel x:Name="InPageWindowLayer"/>
     </Grid>
 </UserControl>

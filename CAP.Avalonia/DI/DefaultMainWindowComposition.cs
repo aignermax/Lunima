@@ -16,4 +16,13 @@ internal static class DefaultMainWindowComposition
                 imports, owner, errors, null, null, null, null, null, null, null, null);
         });
     }
+
+    /// <summary>Desktop defaults for a shell created without composition (designer, tests).</summary>
+    internal static Views.Shell.Hosting.ShellHostContext CreateHostContext()
+    {
+        var dialogs = new Views.Shell.Hosting.ShellDialogHost();
+        return new Views.Shell.Hosting.ShellHostContext(dialogs,
+            new Services.PlatformShellLauncher(CAP_Core.Export.ProcessLaunchFactory.CreateDefault()),
+            new Services.InputDialogService(dialogs));
+    }
 }

@@ -2461,5 +2461,19 @@
   "Routing.LengthLock.ReEqualize": "Volver a igualar el grupo ({0} rutas)",
   "Routing.LengthLock.ReleaseOne": "Liberar el bloqueo de esta ruta",
   "Routing.LengthLock.ReleaseGroup": "Liberar el bloqueo de todo el grupo ({0} rutas)",
-  "Examples.FiberArrayFanIn.Description": "Dieciséis canales de un array de fibras convergen en una columna del chip más densa con rutas desiguales: selecciónalas todas e iguala sus longitudes con un clic."
+  "Examples.FiberArrayFanIn.Description": "Dieciséis canales de un array de fibras convergen en una columna del chip más densa con rutas desiguales: selecciónalas todas e iguala sus longitudes con un clic.",
+  "DesktopOnly.Title": "Solo en la aplicación de escritorio",
+  "DesktopOnly.Message": "{0} ejecuta herramientas en tu ordenador (Python, Nazca, Docker …) o abre sus propias ventanas, por lo que solo está disponible en la aplicación de escritorio. Descarga Lunima y llévate tu diseño: guárdalo como archivo .lun y ábrelo allí.",
+  "DesktopOnly.DownloadApp": "Descargar Lunima",
+  "DesktopOnly.DownloadDesign": "Descargar diseño (.lun)",
+  "DesktopOnly.Feature.Settings": "Esta página de configuración",
+  "DesktopOnly.Feature.ComponentEditor": "El editor de componentes",
+  "DesktopOnly.Feature.PdkEditor": "El editor de PDK y procesos",
+  "DesktopOnly.Feature.PdkImport": "La importación de PDK",
+  "DesktopOnly.Feature.GdsImport": "La importación de GDS",
+  "DesktopOnly.Feature.Export": "Esta exportación",
+  "DesktopOnly.Feature.OnaAnalyzer": "La ventana del analizador de redes ópticas",
+  "DesktopOnly.Feature.AiAssistant": "El asistente de diseño con IA",
+  "DesktopOnly.Feature.IsaPlayground": "El entorno de pruebas ISA",
+  "Web.SaveAs.FileName": "Nombre del archivo (se descarga en tu ordenador):"
 }

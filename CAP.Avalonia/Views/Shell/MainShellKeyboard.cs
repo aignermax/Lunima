@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using CAP.Avalonia.Controls;
 using CAP.Avalonia.ViewModels;
@@ -68,7 +69,7 @@ internal sealed class MainShellKeyboard
     {
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || ViewModel is not { } mainVm)
             return;
-        if (FocusedElement is not TextBox textBox)
+        if (FocusedElement is not TextBox textBox || textBox.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
             return;
         if (e.Key == Key.Z && !textBox.CanUndo)
             mainVm.UndoCommand.Execute(null);

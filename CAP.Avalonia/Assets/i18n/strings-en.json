@@ -2461,5 +2461,19 @@
   "Routing.LengthLock.ReEqualize": "Re-equalize group ({0} routes)",
   "Routing.LengthLock.ReleaseOne": "Release lock of this route",
   "Routing.LengthLock.ReleaseGroup": "Release lock of the whole group ({0} routes)",
-  "Examples.FiberArrayFanIn.Description": "Sixteen fibre-array channels fan into a denser chip column with unequal routes — select them all and equalize their lengths in one click."
+  "Examples.FiberArrayFanIn.Description": "Sixteen fibre-array channels fan into a denser chip column with unequal routes — select them all and equalize their lengths in one click.",
+  "DesktopOnly.Title": "Only in the desktop app",
+  "DesktopOnly.Message": "{0} runs tools on your computer (Python, Nazca, Docker …) or opens its own windows, so it is only available in the desktop app. Download Lunima and take your design with you: save it as a .lun file and open it there.",
+  "DesktopOnly.DownloadApp": "Download Lunima",
+  "DesktopOnly.DownloadDesign": "Download design (.lun)",
+  "DesktopOnly.Feature.Settings": "This settings page",
+  "DesktopOnly.Feature.ComponentEditor": "The component editor",
+  "DesktopOnly.Feature.PdkEditor": "The PDK and process editor",
+  "DesktopOnly.Feature.PdkImport": "The PDK import",
+  "DesktopOnly.Feature.GdsImport": "The GDS import",
+  "DesktopOnly.Feature.Export": "This export",
+  "DesktopOnly.Feature.OnaAnalyzer": "The optical network analyzer window",
+  "DesktopOnly.Feature.AiAssistant": "The AI design assistant",
+  "DesktopOnly.Feature.IsaPlayground": "The ISA playground",
+  "Web.SaveAs.FileName": "File name (downloaded to your computer):"
 }

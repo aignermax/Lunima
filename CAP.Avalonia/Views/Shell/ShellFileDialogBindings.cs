@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Lifetime;
 using CAP.Avalonia.ViewModels.Export;
@@ -7,15 +6,17 @@ using CAP.Avalonia.ViewModels.Panels;
 
 namespace CAP.Avalonia.Views.Shell;
 
-/// <summary>Installs one window's file picker into its panels and restores only unchanged slots.</summary>
-internal sealed class WindowFileDialogBindings : IDisposable
+/// <summary>
+/// Installs the host's file picker into the shell's panels and restores only unchanged slots. The
+/// desktop passes a window-owned picker; the web app passes its in-memory file bridge.
+/// </summary>
+internal sealed class ShellFileDialogBindings : IDisposable
 {
     private readonly CallbackBindings _bindings = new();
 
-    public WindowFileDialogBindings(Window owner, FileOperationsViewModel files, GdsFactoryExportViewModel gdsFactory,
+    public ShellFileDialogBindings(IFileDialogService dialogs, FileOperationsViewModel files, GdsFactoryExportViewModel gdsFactory,
         LeftPanelViewModel library, GdsImportButtonViewModel import, RightPanelViewModel right, BottomPanelViewModel bottom)
     {
-        IFileDialogService dialogs = new FileDialogService(owner);
         _bindings.BindReference(() => files.FileDialogService, value => files.FileDialogService = value, dialogs);
         _bindings.BindReference(() => files.PhotonTorchExport.FileDialogService, value => files.PhotonTorchExport.FileDialogService = value, dialogs);
         _bindings.BindReference(() => files.VerilogAExport.FileDialogService, value => files.VerilogAExport.FileDialogService = value, dialogs);
