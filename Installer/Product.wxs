@@ -210,6 +210,7 @@
       <RegistryKey Root="HKLM" Key="Software\Classes\.lun">
         <RegistryValue Type="string" Value="Lunima.Design" />
         <RegistryValue Name="Content Type" Type="string" Value="application/x-lunima-design" />
+        <RegistryValue Key="OpenWithProgids" Name="Lunima.Design" Type="string" Value="" />
       </RegistryKey>
       <RegistryKey Root="HKLM" Key="Software\Classes\Lunima.Design">
         <RegistryValue Type="string" Value="Lunima design" />

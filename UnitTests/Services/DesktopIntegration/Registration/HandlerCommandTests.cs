@@ -32,11 +32,63 @@ public class HandlerCommandTests
     [InlineData("/opt/Lunima/Lunima")]
     [InlineData("/home/a b/Lunima 0.22/Lunima")]
     [InlineData("/home/x/odd \"name\" $HOME `cmd` back\\slash/Lunima")]
+    [InlineData("/home/x/Lunima 100%/Lunima %u")]
     public void DesktopEntryExec_RoundTripsAnyPath(string executable)
     {
         var entry = "[Desktop Entry]\nExec=" + HandlerCommand.ForDesktopEntry(executable) + "\n";
 
         HandlerCommand.ExecutableOfDesktopEntry(entry).ShouldBe(executable);
+    }
+
+    [Fact]
+    public void DesktopEntryExec_DoublesPercent_SoNoFieldCodeHidesInThePath()
+    {
+        HandlerCommand.ForDesktopEntry("/opt/100%/Lunima").ShouldBe("\"/opt/100%%/Lunima\" %u");
+    }
+
+    [Fact]
+    public void PathWithLineBreak_DoesNotFitADesktopEntry()
+    {
+        HandlerCommand.FitsDesktopEntry("/opt/Lunima/Lunima").ShouldBeTrue();
+        HandlerCommand.FitsDesktopEntry("/opt/evil\nExec=/bin/sh/Lunima").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void UnquotedWindowsCommandWithSpaces_ResolvesLikeWindows()
+    {
+        var installed = @"C:\Program Files\Other App\other.exe";
+
+        HandlerCommand.ExecutableOfWindowsCommand(installed + " \"%1\"", path => path == installed).ShouldBe(installed);
+        HandlerCommand.ExecutableOfWindowsCommand(@"C:\Tools\x.exe %1", _ => false).ShouldBe(@"C:\Tools\x.exe");
+    }
+
+    [Fact]
+    public void WindowsCommand_ExpandsEnvironmentVariables()
+    {
+        Environment.SetEnvironmentVariable("LUNIMA_TEST_ROOT", "/opt/lunima-test");
+
+        HandlerCommand.ExecutableOfWindowsCommand("\"%LUNIMA_TEST_ROOT%/CAP.Desktop.exe\" \"%1\"")
+            .ShouldBe("/opt/lunima-test/CAP.Desktop.exe");
+    }
+
+    [Fact]
+    public void Combine_AnotherCopyWins_MissingPartsNeedRepair()
+    {
+        HandlerCommand.Combine(ShellRegistrationState.ThisCopy, ShellRegistrationState.ThisCopy).ShouldBe(ShellRegistrationState.ThisCopy);
+        HandlerCommand.Combine(ShellRegistrationState.ThisCopy, ShellRegistrationState.NotRegistered).ShouldBe(ShellRegistrationState.NotRegistered);
+        HandlerCommand.Combine(ShellRegistrationState.ThisCopy, ShellRegistrationState.OtherCopy).ShouldBe(ShellRegistrationState.OtherCopy);
+    }
+
+    [Theory]
+    [InlineData("/home/u/Projects/Lunima/CAP.Desktop/bin/Release/net10.0/CAP.Desktop", true)]
+    [InlineData("/home/u/Projects/Lunima/CAP.Desktop/bin/Debug/net10.0/CAP.Desktop", true)]
+    [InlineData("/usr/share/dotnet/dotnet", true)]
+    [InlineData("/home/u/Apps/Lunima/Lunima", false)]
+    public void DevelopmentAndThrowAwayCopies_RegisterNothing(string executable, bool transient)
+    {
+        CAP.Avalonia.Services.DesktopIntegration.ShellRegistrationFactory.IsTransient(executable).ShouldBe(transient);
+        CAP.Avalonia.Services.DesktopIntegration.ShellRegistrationFactory.IsTransient(
+            Path.Combine(Path.GetTempPath(), "sandbox", "Lunima")).ShouldBeTrue();
     }
 
     [Fact]
@@ -73,6 +125,7 @@ public class HandlerCommandTests
         plan.ShouldContain(new WindowsClassesPlan.Value("lunima", "URL Protocol", ""));
         plan.ShouldContain(new WindowsClassesPlan.Value(WindowsClassesPlan.SchemeCommandKey, null, "\"D:\\Lunima\\Lunima.exe\" \"%1\""));
         plan.ShouldContain(new WindowsClassesPlan.Value(".lun", null, WindowsClassesPlan.DesignProgId));
+        plan.ShouldContain(new WindowsClassesPlan.Value(@".lun\OpenWithProgids", WindowsClassesPlan.DesignProgId, ""));
         plan.ShouldContain(new WindowsClassesPlan.Value(@"Lunima.Design\shell\open\command", null, "\"D:\\Lunima\\Lunima.exe\" \"%1\""));
     }
 

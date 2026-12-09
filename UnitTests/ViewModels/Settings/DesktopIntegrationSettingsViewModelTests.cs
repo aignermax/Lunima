@@ -66,7 +66,25 @@ public class DesktopIntegrationSettingsViewModelTests
         vm.CanRegister.ShouldBeFalse();
     }
 
-    private static async Task<DesktopIntegrationSettingsViewModel> LoadedAsync(FakeRegistration registration)
+    [Fact]
+    public async Task RegistrationThatThrows_IsShown_AndThePageStaysUsable()
+    {
+        var vm = await LoadedAsync(new ThrowingRegistration());
+
+        vm.ProblemText.ShouldContain("registry locked");
+        vm.IsBusy.ShouldBeFalse();
+    }
+
+    private sealed class ThrowingRegistration : IShellRegistration
+    {
+        public Task<ShellRegistrationStatus> QueryAsync(CancellationToken cancellationToken = default) =>
+            throw new UnauthorizedAccessException("registry locked");
+
+        public Task<ShellRegistrationStatus> RegisterAsync(CancellationToken cancellationToken = default) =>
+            throw new UnauthorizedAccessException("registry locked");
+    }
+
+    private static async Task<DesktopIntegrationSettingsViewModel> LoadedAsync(IShellRegistration registration)
     {
         var vm = new DesktopIntegrationSettingsViewModel(registration);
         if (vm.RefreshCommand.ExecutionTask is { } loading)

@@ -12,6 +12,7 @@ namespace CAP.Avalonia.Services.DesktopIntegration;
 public sealed class LinuxShellRegistration : IShellRegistration
 {
     private const string IconFileName = "lunima.png";
+    private const string DefaultDataDirs = "/usr/local/share:/usr/share";
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromSeconds(10);
 
     private readonly string _executable;
@@ -49,22 +50,29 @@ public sealed class LinuxShellRegistration : IShellRegistration
     /// <inheritdoc/>
     public async Task<ShellRegistrationStatus> QueryAsync(CancellationToken cancellationToken = default)
     {
-        if (File.Exists(EntryPath))
+        var defaultId = await DefaultHandlerAsync(cancellationToken);
+        var foreignDefault = defaultId.Length > 0 && defaultId != LinuxDesktopEntry.FileName && DesktopEntryExists(defaultId);
+        if (await ReadOwnEntryAsync(cancellationToken) is not { } entry)
         {
-            var registered = HandlerCommand.ExecutableOfDesktopEntry(await File.ReadAllTextAsync(EntryPath, cancellationToken));
-            return new ShellRegistrationStatus(HandlerCommand.Classify(registered, _executable, File.Exists), registered);
+            // Without our own entry, a default that still exists is another installation (a package, say).
+            return foreignDefault
+                ? new ShellRegistrationStatus(ShellRegistrationState.OtherCopy, defaultId)
+                : new ShellRegistrationStatus(ShellRegistrationState.NotRegistered);
         }
-        // Without our own entry, any default is another installation (a system-wide package, say).
-        var query = await RunAsync("xdg-mime", ["query", "default", LinuxDesktopEntry.SchemeMimeType], cancellationToken);
-        var handler = query.Succeeded ? query.Output.Trim() : string.Empty;
-        return handler.Length > 0
-            ? new ShellRegistrationStatus(ShellRegistrationState.OtherCopy, handler)
-            : new ShellRegistrationStatus(ShellRegistrationState.NotRegistered);
+        var registered = HandlerCommand.ExecutableOfDesktopEntry(entry);
+        var state = HandlerCommand.Classify(registered, _executable, File.Exists);
+        // Our entry may exist while the user or another package sent links elsewhere.
+        return state == ShellRegistrationState.ThisCopy && foreignDefault
+            ? new ShellRegistrationStatus(ShellRegistrationState.OtherCopy, defaultId)
+            : new ShellRegistrationStatus(state, registered);
     }
 
     /// <inheritdoc/>
     public async Task<ShellRegistrationStatus> RegisterAsync(CancellationToken cancellationToken = default)
     {
+        if (!HandlerCommand.FitsDesktopEntry(_executable))
+            return new ShellRegistrationStatus(ShellRegistrationState.NotRegistered, null,
+                "the program path contains a line break or control character; move Lunima to a plain folder");
         try
         {
             WriteFiles();
@@ -104,10 +112,45 @@ public sealed class LinuxShellRegistration : IShellRegistration
     /// <summary>xdg-mime can exit cleanly without changing anything, so ask the desktop what it resolves now.</summary>
     private async Task VerifyDefaultAsync(List<string> problems, CancellationToken cancellationToken)
     {
-        var query = await RunAsync("xdg-mime", ["query", "default", LinuxDesktopEntry.SchemeMimeType], cancellationToken);
-        var handler = query.Output.Trim();
-        if (query.Succeeded && handler != LinuxDesktopEntry.FileName)
+        var handler = await DefaultHandlerAsync(cancellationToken);
+        if (handler.Length > 0 && handler != LinuxDesktopEntry.FileName)
             problems.Add($"xdg-mime: {LinuxDesktopEntry.SchemeMimeType} opens with '{handler}'");
+    }
+
+    /// <summary>The desktop entry id the desktop opens <c>lunima://</c> links with; empty when none or unknown.</summary>
+    private async Task<string> DefaultHandlerAsync(CancellationToken cancellationToken)
+    {
+        var query = await RunAsync("xdg-mime", ["query", "default", LinuxDesktopEntry.SchemeMimeType], cancellationToken);
+        return query.Succeeded ? query.Output.Trim() : string.Empty;
+    }
+
+    private async Task<string?> ReadOwnEntryAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return File.Exists(EntryPath) ? await File.ReadAllTextAsync(EntryPath, cancellationToken) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether the desktop entry <paramref name="id"/> is installed: a default naming a removed
+    /// package must not keep this copy from registering.
+    /// </summary>
+    private bool DesktopEntryExists(string id)
+    {
+        var dataDirs = _toolEnvironment.TryGetValue("XDG_DATA_DIRS", out var configured) ? configured
+            : Environment.GetEnvironmentVariable("XDG_DATA_DIRS") is { Length: > 0 } fromEnvironment ? fromEnvironment
+            : DefaultDataDirs;
+        var folders = new[] { _dataHome }.Concat(dataDirs.Split(':', StringSplitOptions.RemoveEmptyEntries))
+            .Select(folder => Path.Combine(folder, "applications"));
+        // A file id "vendor-app.desktop" may also live at "vendor/app.desktop".
+        var names = new[] { id }.Concat(Enumerable.Range(0, id.Length).Where(i => id[i] == '-')
+            .Select(i => id[..i] + Path.DirectorySeparatorChar + id[(i + 1)..]));
+        return folders.Any(folder => names.Any(name => File.Exists(Path.Combine(folder, name))));
     }
 
     /// <summary>Runs a desktop tool; a missing or failing one is reported, the others still run.</summary>

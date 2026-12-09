@@ -37,6 +37,7 @@ public partial class DesktopIntegrationSettingsViewModel : ObservableObject
 
     /// <summary>Whether a query or registration is running.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RegisterCommand))]
     private bool _isBusy;
 
     /// <summary>Creates the page state and reads the current registration.</summary>
@@ -51,8 +52,10 @@ public partial class DesktopIntegrationSettingsViewModel : ObservableObject
     private Task RefreshAsync() => RunAsync(_registration.QueryAsync);
 
     /// <summary>Makes this copy open links and files, even when another copy did.</summary>
-    [RelayCommand(CanExecute = nameof(CanRegister))]
+    [RelayCommand(CanExecute = nameof(CanRegisterNow))]
     private Task RegisterAsync() => RunAsync(_registration.RegisterAsync);
+
+    private bool CanRegisterNow() => CanRegister && !IsBusy;
 
     private async Task RunAsync(Func<CancellationToken, Task<ShellRegistrationStatus>> step)
     {
@@ -60,6 +63,12 @@ public partial class DesktopIntegrationSettingsViewModel : ObservableObject
         try
         {
             Apply(await Task.Run(() => step(CancellationToken.None)));
+        }
+        catch (Exception ex)
+        {
+            // The page must stay usable whatever the registry or file system throws; say what failed.
+            ProblemText = string.Format(CultureInfo.CurrentCulture,
+                LocalizationService.Instance.Translate("DesktopIntegration.Problem"), ex.Message);
         }
         finally
         {

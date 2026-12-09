@@ -96,6 +96,48 @@ public class LinuxShellRegistrationTests : IDisposable
     }
 
     [Fact]
+    public async Task DefaultNamingARemovedPackage_DoesNotBlockRegistration()
+    {
+        if (!DesktopToolsAvailable())
+            return;
+        Directory.CreateDirectory(_configHome);
+        File.WriteAllText(Path.Combine(_configHome, "mimeapps.list"),
+            "[Default Applications]\nx-scheme-handler/lunima=removed-lunima.desktop\n");
+
+        (await For(_ownExecutable).QueryAsync()).State.ShouldBe(ShellRegistrationState.NotRegistered);
+        (await For(_ownExecutable).RegisterIfUnclaimedAsync()).State.ShouldBe(ShellRegistrationState.ThisCopy);
+    }
+
+    [Fact]
+    public async Task OwnEntry_ButLinksSentElsewhere_IsAnotherCopy()
+    {
+        if (!DesktopToolsAvailable())
+            return;
+        await For(_ownExecutable).RegisterAsync();
+        File.WriteAllText(Path.Combine(_dataHome, "applications", "other.desktop"),
+            "[Desktop Entry]\nType=Application\nName=Other\nExec=/bin/true %u\nMimeType=x-scheme-handler/lunima;\n");
+        File.WriteAllText(Path.Combine(_configHome, "mimeapps.list"), "[Default Applications]\nx-scheme-handler/lunima=other.desktop\n");
+
+        var status = await For(_ownExecutable).QueryAsync();
+
+        status.State.ShouldBe(ShellRegistrationState.OtherCopy);
+        status.Handler.ShouldBe("other.desktop");
+    }
+
+    [Fact]
+    public async Task PathWithLineBreak_IsRefused_WithAReason()
+    {
+        if (!OperatingSystem.IsLinux())
+            return;
+
+        var status = await For("/tmp/evil\nExec=/bin/sh/Lunima").RegisterAsync();
+
+        status.State.ShouldBe(ShellRegistrationState.NotRegistered);
+        status.Problem.ShouldNotBeNull();
+        File.Exists(Path.Combine(_dataHome, "applications", LinuxDesktopEntry.FileName)).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task DefaultThatCannotBeChanged_IsReported_NotFatal()
     {
         if (!DesktopToolsAvailable() || Environment.UserName == "root")

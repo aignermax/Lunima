@@ -16,6 +16,9 @@ public static class WindowsClassesPlan
     /// <summary>The file type <c>.lun</c> points at.</summary>
     public const string DesignProgId = "Lunima.Design";
 
+    /// <summary>Key holding the command that opens <c>.lun</c> files.</summary>
+    public const string DesignCommandKey = DesignProgId + @"\shell\open\command";
+
     /// <summary>One value to write: <paramref name="Key"/> below <c>Software\Classes</c>, <c>null</c> name for the default.</summary>
     public sealed record Value(string Key, string? Name, string Data);
 
@@ -32,9 +35,10 @@ public static class WindowsClassesPlan
             new(SchemeCommandKey, null, command),
             new(".lun", null, DesignProgId),
             new(".lun", "Content Type", LinuxDesktopEntry.DesignMimeType),
+            new(@".lun\OpenWithProgids", DesignProgId, ""),
             new(DesignProgId, null, "Lunima design"),
             new(DesignProgId + @"\DefaultIcon", null, icon),
-            new(DesignProgId + @"\shell\open\command", null, command),
+            new(DesignCommandKey, null, command),
         ];
     }
 }

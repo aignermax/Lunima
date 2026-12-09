@@ -25,10 +25,26 @@ public sealed class WindowsShellRegistration : IShellRegistration
     /// <inheritdoc/>
     public Task<ShellRegistrationStatus> QueryAsync(CancellationToken cancellationToken = default)
     {
-        using var key = Registry.ClassesRoot.OpenSubKey(WindowsClassesPlan.SchemeCommandKey);
-        var registered = HandlerCommand.ExecutableOfWindowsCommand(key?.GetValue(null) as string);
-        var state = HandlerCommand.Classify(registered, _executable, File.Exists);
-        return Task.FromResult(new ShellRegistrationStatus(state, registered));
+        try
+        {
+            var scheme = RegisteredProgram(WindowsClassesPlan.SchemeCommandKey);
+            var files = RegisteredProgram(WindowsClassesPlan.DesignCommandKey);
+            var state = HandlerCommand.Combine(
+                HandlerCommand.Classify(scheme, _executable, File.Exists),
+                HandlerCommand.Classify(files, _executable, File.Exists));
+            return Task.FromResult(new ShellRegistrationStatus(state, scheme ?? files));
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            return Task.FromResult(new ShellRegistrationStatus(ShellRegistrationState.NotRegistered, null, ex.Message));
+        }
+    }
+
+    /// <summary>The program the merged (user over machine) classes start for <paramref name="commandKey"/>.</summary>
+    private static string? RegisteredProgram(string commandKey)
+    {
+        using var key = Registry.ClassesRoot.OpenSubKey(commandKey);
+        return HandlerCommand.ExecutableOfWindowsCommand(key?.GetValue(null) as string);
     }
 
     /// <inheritdoc/>
