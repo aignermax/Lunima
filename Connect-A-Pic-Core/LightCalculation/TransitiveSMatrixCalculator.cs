@@ -76,6 +76,7 @@ public static class TransitiveSMatrixCalculator
             return singleHopMatrix;
 
         SingleHopPassivityChecker.ThrowIfNonPassive(singleHopMatrix, context);
+        ThrowIfRegenerativeLoop(singleHopMatrix, context);
 
         var reversePinRef = singleHopMatrix.PinReference.ToDictionary(kv => kv.Value, kv => kv.Key);
         var sourceIndices = ResolveSourceIndices(singleHopMatrix, context);
@@ -203,7 +204,8 @@ public static class TransitiveSMatrixCalculator
         Complex transfer, Guid inPin, Guid outPin,
         HashSet<Guid>? guardedPins, TransitiveClosureContext? context)
     {
-        if (transfer.Magnitude <= 1.0 + EnergyTolerance)
+        double bound = DeclaredGainBound(context);
+        if (transfer.Magnitude <= bound * (1.0 + EnergyTolerance))
             return;
         if (guardedPins != null && (!guardedPins.Contains(inPin) || !guardedPins.Contains(outPin)))
             return;
@@ -213,13 +215,60 @@ public static class TransitiveSMatrixCalculator
             ? $" at {nm.ToString(CultureInfo.InvariantCulture)} nm"
             : "";
         throw new NonConvergentCircuitException(
-            $"The multi-hop closure produced a transfer with |H| = {transfer.Magnitude.ToString("F3", CultureInfo.InvariantCulture)} > 1{wavelengthClause}{path} — " +
-            "a passive circuit cannot output more light than was injected. A component " +
-            "S-matrix is non-physical; refusing to show fabricated energy. Check the " +
-            "S-parameter data of the involved components.",
+            $"The multi-hop closure produced a transfer with |H| = {transfer.Magnitude.ToString("F3", CultureInfo.InvariantCulture)} > {bound.ToString(bound == 1.0 ? "F0" : "F3", CultureInfo.InvariantCulture)}{wavelengthClause}{path} — " +
+            (bound == 1.0
+                ? "a passive circuit cannot output more light than was injected. A component " +
+                  "S-matrix is non-physical; refusing to show fabricated energy. Check the " +
+                  "S-parameter data of the involved components."
+                : "more than all declared amplifiers together can provide. A component " +
+                  "S-matrix is non-physical; refusing to show fabricated energy. Check the " +
+                  "S-parameter data of the involved components."),
             NonConvergentCircuitKind.EnergyFabricated,
             wavelengthNm: context?.WavelengthNm,
-            excessPercent: (transfer.Magnitude - 1.0) * 100.0);
+            excessPercent: (transfer.Magnitude / bound - 1.0) * 100.0);
+    }
+
+    /// <summary>
+    /// With declared gain elements a feedback loop can have round-trip gain ≥ 1. Then the
+    /// series Σ Mᵏ diverges (the loop lases) and the linear solve would return a finite but
+    /// non-causal answer. Only checked when gain is declared: passive circuits are bounded by
+    /// the single-hop passivity check. Rejects a spectral radius ρ(M) ≥ 1.
+    /// </summary>
+    private static void ThrowIfRegenerativeLoop(SMatrix singleHopMatrix, TransitiveClosureContext? context)
+    {
+        if (DeclaredGainBound(context) <= 1.0)
+            return;
+        var eigenvalues = Matrix<Complex>.Build.DenseOfMatrix(singleHopMatrix.SMat).Evd().EigenValues;
+        double radius = eigenvalues.Count == 0 ? 0.0 : eigenvalues.Max(value => value.Magnitude);
+        if (radius < 1.0 - EnergyTolerance)
+            return;
+        string wavelengthClause = context?.WavelengthNm is int nm
+            ? $" at {nm.ToString(CultureInfo.InvariantCulture)} nm"
+            : "";
+        throw new NonConvergentCircuitException(
+            $"A feedback loop containing a declared amplifier has round-trip gain " +
+            $"{radius.ToString("F3", CultureInfo.InvariantCulture)} ≥ 1{wavelengthClause} — " +
+            "it would oscillate (lase); a linear steady state does not exist. Lower the " +
+            "amplifier gain or add loss to the loop.",
+            NonConvergentCircuitKind.ResonantLoop,
+            wavelengthNm: context?.WavelengthNm,
+            excessPercent: (radius - 1.0) * 100.0);
+    }
+
+    /// <summary>
+    /// Largest physically allowed transfer magnitude between observable pins: 1 for a passive
+    /// circuit, otherwise the product of every declared field gain. That product is a
+    /// conservative bound for feed-forward paths (a path cannot pass one amplifier twice);
+    /// regenerative gain in a feedback loop can exceed it and is still rejected.
+    /// </summary>
+    internal static double DeclaredGainBound(TransitiveClosureContext? context)
+    {
+        if (context?.DeclaredFieldGainByInstance is not { Count: > 0 } declared)
+            return 1.0;
+        double bound = 1.0;
+        foreach (var gain in declared.Values)
+            if (gain > 1.0) bound *= gain;
+        return bound;
     }
 
     /// <summary>Names the components owning the violating pin pair, when known.</summary>

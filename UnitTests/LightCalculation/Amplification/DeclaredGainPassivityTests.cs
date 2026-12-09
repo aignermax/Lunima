@@ -1,0 +1,187 @@
+using System.Numerics;
+using CAP_Core.Components.Core;
+using CAP_Core.LightCalculation;
+using CAP_Core.LightCalculation.Amplification;
+using Shouldly;
+using Xunit;
+
+namespace UnitTests.LightCalculation.Amplification;
+
+/// <summary>
+/// Declared gain elements pass the passivity checks up to their declared gain and fail above
+/// it; undeclared components keep the strict passive behaviour.
+/// </summary>
+public class DeclaredGainPassivityTests
+{
+    private static readonly SoaDescription Soa20Db = new(20, 10, 7, 1550, "generic", "Test amplifier");
+
+    private static SMatrix Matrix(IReadOnlyList<Guid> pins, params (Guid From, Guid To, Complex Value)[] transfers)
+    {
+        var matrix = new SMatrix(pins.ToList(), new());
+        matrix.SetValues(transfers.ToDictionary(t => (t.From, t.To), t => t.Value));
+        return matrix;
+    }
+
+    private static TransitiveClosureContext Context(Guid instance, Guid[] pins, double? declaredFieldGain,
+        IReadOnlyCollection<Guid>? observable = null) => new()
+    {
+        PinOwnerNames = pins.ToDictionary(p => p, _ => "SOA"),
+        PinOwnerInstanceIds = pins.ToDictionary(p => p, _ => instance),
+        DeclaredFieldGainByInstance = declaredFieldGain is { } g ? new Dictionary<Guid, double> { [instance] = g } : null,
+        ExternallyObservablePinIds = observable,
+        WavelengthNm = 1550,
+    };
+
+    [Fact]
+    public void DeclaredAmplifierAtItsGain_Passes()
+    {
+        var (pIn, pOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { pIn, pOut }, (pIn, pOut, new Complex(10, 0)));
+        var closure = TransitiveSMatrixCalculator.Compute(matrix,
+            Context(soa, new[] { pIn, pOut }, Soa20Db.MaxFieldGain, new[] { pIn, pOut }));
+        closure.GetNonNullValues()[(pIn, pOut)].Magnitude.ShouldBe(10, 1e-9);
+    }
+
+    [Fact]
+    public void DeclaredAmplifierAboveItsGain_FailsNamingTheDeclaration()
+    {
+        var (pIn, pOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { pIn, pOut }, (pIn, pOut, new Complex(12, 0)));
+        var ex = Should.Throw<NonConvergentCircuitException>(() =>
+            TransitiveSMatrixCalculator.Compute(matrix, Context(soa, new[] { pIn, pOut }, Soa20Db.MaxFieldGain)));
+        ex.Kind.ShouldBe(NonConvergentCircuitKind.NonPassiveComponent);
+        ex.ComponentName.ShouldBe("SOA");
+        ex.Message.ShouldContain("declared amplifier gain");
+        ex.ExcessPercent!.Value.ShouldBe(20, 1e-6);
+    }
+
+    [Fact]
+    public void UndeclaredComponentWithGain_FailsExactlyAsBefore()
+    {
+        var (pIn, pOut, instance) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { pIn, pOut }, (pIn, pOut, new Complex(10, 0)));
+        var ex = Should.Throw<NonConvergentCircuitException>(() =>
+            TransitiveSMatrixCalculator.Compute(matrix, Context(instance, new[] { pIn, pOut }, null)));
+        ex.Kind.ShouldBe(NonConvergentCircuitKind.NonPassiveComponent);
+        ex.Message.ShouldContain("exceeds passivity by 900.0%");
+        ex.Message.ShouldNotContain("declared");
+    }
+
+    [Fact]
+    public void DeclarationOfAnotherInstance_DoesNotExemptThisOne()
+    {
+        var (pIn, pOut, instance) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { pIn, pOut }, (pIn, pOut, new Complex(10, 0)));
+        var context = Context(instance, new[] { pIn, pOut }, null) with
+        {
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [Guid.NewGuid()] = 10 },
+        };
+        Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context))
+            .Message.ShouldContain("exceeds passivity");
+    }
+
+    [Fact]
+    public void EnergyGuard_BoundIsOneWithoutDeclaration_AndTheGainProductWithIt()
+    {
+        TransitiveSMatrixCalculator.DeclaredGainBound(null).ShouldBe(1);
+        TransitiveSMatrixCalculator.DeclaredGainBound(new TransitiveClosureContext()).ShouldBe(1);
+        TransitiveSMatrixCalculator.DeclaredGainBound(new TransitiveClosureContext
+        {
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [Guid.NewGuid()] = 10, [Guid.NewGuid()] = 3 },
+        }).ShouldBe(30, 1e-12);
+    }
+
+    [Fact]
+    public void EnergyGuard_ConnectionCannotAmplifyEvenWithDeclaredGainElsewhere()
+    {
+        // SOA (declared, ×10) followed by a connection weight > 1: the connection check stays strict.
+        var (aIn, aOut, bIn, soa, sink) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { aIn, aOut, bIn }, (aIn, aOut, new Complex(10, 0)), (aOut, bIn, new Complex(1.2, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA", [bIn] = "Sink" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa, [bIn] = sink },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+        };
+        Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context))
+            .Kind.ShouldBe(NonConvergentCircuitKind.ConnectionGain);
+    }
+
+    [Fact]
+    public void FeedForwardChain_WithAmplifierAndLoss_ComputesTheProduct()
+    {
+        var (aIn, aOut, bIn, bOut, soa, att) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { aIn, aOut, bIn, bOut },
+            (aIn, aOut, new Complex(10, 0)), (aOut, bIn, new Complex(0.9, 0)), (bIn, bOut, new Complex(0.5, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA", [bIn] = "Att", [bOut] = "Att" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa, [bIn] = att, [bOut] = att },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            ExternallyObservablePinIds = new[] { aIn, bOut },
+        };
+        TransitiveSMatrixCalculator.Compute(matrix, context).GetNonNullValues()[(aIn, bOut)].Magnitude
+            .ShouldBe(4.5, 1e-9);
+    }
+
+    [Fact]
+    public void LoopWithRoundTripGainAboveOne_IsRejectedAsLasing()
+    {
+        // SOA ×10 feeding back to its own input through a 0.2 connection: round trip 2 ≥ 1.
+        var (aIn, aOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { aIn, aOut }, (aIn, aOut, new Complex(10, 0)), (aOut, aIn, new Complex(0.2, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+        };
+        // The 0.2 feedback is a self-connection of the same instance, so it is part of the block:
+        // σ_max = 10 stays within the declaration; the loop check must catch the oscillation.
+        var ex = Should.Throw<NonConvergentCircuitException>(() => TransitiveSMatrixCalculator.Compute(matrix, context));
+        ex.Kind.ShouldBe(NonConvergentCircuitKind.ResonantLoop);
+        ex.Message.ShouldContain("round-trip gain");
+    }
+
+    [Fact]
+    public void LoopWithRoundTripGainBelowOne_IsSolved()
+    {
+        var (aIn, aOut, soa) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var matrix = Matrix(new[] { aIn, aOut }, (aIn, aOut, new Complex(10, 0)), (aOut, aIn, new Complex(0.05, 0)));
+        var context = new TransitiveClosureContext
+        {
+            PinOwnerNames = new Dictionary<Guid, string> { [aIn] = "SOA", [aOut] = "SOA" },
+            PinOwnerInstanceIds = new Dictionary<Guid, Guid> { [aIn] = soa, [aOut] = soa },
+            DeclaredFieldGainByInstance = new Dictionary<Guid, double> { [soa] = 10 },
+            ExternallyObservablePinIds = new[] { aIn },
+        };
+        // Σ (10·0.05)^k: transfer aIn→aOut = 10 / (1 − 0.5) = 20.
+        TransitiveSMatrixCalculator.Compute(matrix, context).GetNonNullValues()[(aIn, aOut)].Magnitude
+            .ShouldBe(20, 1e-9);
+    }
+
+    [Fact]
+    public void Collector_DeclaresAmplifiersAndGroupProducts_AndNothingForPassiveParts()
+    {
+        var amplifier = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
+        amplifier.Amplifier = Soa20Db;
+        var passive = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
+        var second = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
+        second.Amplifier = new SoaDescription(10, 10, 7, 1550, "generic", "Second");
+        var group = new ComponentGroup("Amplified");
+        group.AddChild(amplifier);
+        group.AddChild(passive);
+        group.AddChild(second);
+        var passiveGroup = new ComponentGroup("Passive");
+        passiveGroup.AddChild(TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
+
+        DeclaredGainCollector.DeclaredFieldGain(amplifier)!.Value.ShouldBe(10, 1e-12);
+        DeclaredGainCollector.DeclaredFieldGain(passive).ShouldBeNull();
+        DeclaredGainCollector.DeclaredFieldGain(group)!.Value.ShouldBe(10 * Math.Sqrt(10), 1e-9);
+        DeclaredGainCollector.DeclaredFieldGain(passiveGroup).ShouldBeNull();
+        var declared = new Dictionary<Guid, double>();
+        DeclaredGainCollector.Add(passive, declared);
+        DeclaredGainCollector.Add(group, declared);
+        declared.Keys.ShouldBe(new[] { group.Id });
+    }
+}

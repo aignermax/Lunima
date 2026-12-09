@@ -108,15 +108,20 @@ internal static class TransientCircuitFactory
     private static TransitiveClosureContext BuildClosureContext(DesignCanvasViewModel canvas)
     {
         var owners = new Dictionary<Guid, string>();
+        var ownerInstances = new Dictionary<Guid, Guid>();
+        var declaredGain = new Dictionary<Guid, double>();
         var couplerPinIds = new HashSet<Guid>();
         foreach (var compVm in canvas.Components)
         {
             bool isCoupler = compVm.IsLightSource;
+            DeclaredGainCollector.Add(compVm.Component, declaredGain);
             foreach (var pin in compVm.Component.PhysicalPins)
             {
                 if (pin.LogicalPin == null) continue;
                 owners[pin.LogicalPin.IDInFlow] = compVm.Name;
                 owners[pin.LogicalPin.IDOutFlow] = compVm.Name;
+                ownerInstances[pin.LogicalPin.IDInFlow] = compVm.Component.Id;
+                ownerInstances[pin.LogicalPin.IDOutFlow] = compVm.Component.Id;
                 if (isCoupler && pin.LogicalPin.MatterType == MatterType.Light)
                 {
                     couplerPinIds.Add(pin.LogicalPin.IDInFlow);
@@ -127,6 +132,8 @@ internal static class TransientCircuitFactory
         return new TransitiveClosureContext
         {
             PinOwnerNames = owners,
+            PinOwnerInstanceIds = ownerInstances,
+            DeclaredFieldGainByInstance = declaredGain.Count > 0 ? declaredGain : null,
             ExternallyObservablePinIds = couplerPinIds.Count > 0 ? couplerPinIds : null,
         };
     }

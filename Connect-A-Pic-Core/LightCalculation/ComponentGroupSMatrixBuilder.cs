@@ -246,12 +246,16 @@ public class ComponentGroupSMatrixBuilder
         var owners = new Dictionary<Guid, string>();
         var ownerInstances = new Dictionary<Guid, Guid>();
         CollectPinOwnerNames(group, owners, ownerInstances);
+        var declaredGain = new Dictionary<Guid, double>();
+        foreach (var child in group.ChildComponents)
+            DeclaredGainCollector.Add(child, declaredGain);
 
         var externalPinIds = CollectExternalPinFlowIds(group);
         return new TransitiveClosureContext
         {
             PinOwnerNames = owners,
             PinOwnerInstanceIds = ownerInstances,
+            DeclaredFieldGainByInstance = declaredGain.Count > 0 ? declaredGain : null,
             ExternallyObservablePinIds = externalPinIds,
             SourcePinIds = restrictSolveToExternalPins ? externalPinIds : null,
             WavelengthNm = wavelengthNm,

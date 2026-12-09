@@ -116,6 +116,13 @@ public partial class Component : ICloneable
     public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Photodetector { get; set; }
 
     /// <summary>
+    /// Amplifier description that declares this component a gain element; null for every
+    /// passive component. The passivity check allows its S-matrix up to the declared gain.
+    /// </summary>
+    [JsonIgnore]
+    public CAP_Core.LightCalculation.Amplification.SoaDescription? Amplifier { get; set; }
+
+    /// <summary>
     /// User override marking ANY component as a light source (laser coupler) —
     /// for imported GDS cells the name-based classifier can never know the
     /// role (a foundry cell name says nothing). Runtime-only in v1 (not
@@ -458,6 +465,7 @@ public partial class Component : ICloneable
         clonedComponent.LaserEnabled = LaserEnabled;
         clonedComponent.LaserOutputPowerMw = LaserOutputPowerMw;
         clonedComponent.Photodetector = Photodetector;
+        clonedComponent.Amplifier = Amplifier;
         clonedComponent.HumanReadableName = HumanReadableName;
         clonedComponent.TemplateName = TemplateName;
         clonedComponent.ModeFieldDiameterMicrometers = ModeFieldDiameterMicrometers;
