@@ -47,6 +47,9 @@ jobs:
           dotnet publish CAP.Browser/CAP.Browser.csproj -c Release -o artifacts/web -nologo
           sudo mkdir -p _site/app
           sudo cp -r artifacts/web/wwwroot/. _site/app/
+          # Pages cannot serve precompressed copies; the examples' .gz files are the app's own data.
+          sudo find _site/app -name '*.br' -delete
+          sudo find _site/app -name '*.gz' -not -path '_site/app/examples/*' -delete
           test -f _site/index.html
           test -f _site/app/index.html
           test -f _site/app/examples/index.txt
