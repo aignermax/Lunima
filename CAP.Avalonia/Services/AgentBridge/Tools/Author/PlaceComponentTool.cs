@@ -33,7 +33,8 @@ public sealed class PlaceComponentTool : IAgentBridgeTool
         "rotation_deg counter-clockwise (0/90/180/270). Refuses an occupied spot unless nudge=true (moves to the " +
         "nearest free spot). Optional name sets the display name. Undoable. Returns the new component with its pins. " +
         "Port-relative placement instead of x/y: attach_to=\"<component>.<pin>\" plus pin=<own pin> puts the new part so " +
-        "its pin faces that pin gap_um in front of it (rotation is chosen automatically) and wires them (connect=false to skip).";
+        "its pin faces that pin gap_um in front of it (rotation is chosen automatically) and wires them (connect=false to skip). " +
+        "The target pin's die owns the new part; port-relative placement never nudges and is one undo step.";
 
     /// <inheritdoc/>
     public object InputSchema => new
@@ -74,21 +75,23 @@ public sealed class PlaceComponentTool : IAgentBridgeTool
                 ? await new GroupTemplatePlacement(_session, library!).PlaceAsync(groupTemplate, arguments, context)
                 : AgentToolResult.Error(error!);
         }
-        var (allowed, reason) = _session.Placement.CheckPlacement(template.PdkSource);
-        if (!allowed)
-            return AgentToolResult.Error(reason ?? $"'{template.Name}' belongs to another fabrication process.");
-
         var attachment = ResolveAttachment(template, arguments, out error);
         if (error != null)
             return AgentToolResult.Error(error);
-        var x = attachment?.Pose.X ?? ToolArguments.GetDouble(arguments, "x");
-        var y = attachment?.Pose.Y ?? ToolArguments.GetDouble(arguments, "y");
+        if (attachment != null)
+            return await AttachedComponentPlacement.PlaceAsync(_session, template, attachment.Pose,
+                attachment.Target, attachment.OwnPin, arguments, context);
+        var (allowed, reason) = _session.Placement.CheckPlacement(template.PdkSource);
+        if (!allowed)
+            return AgentToolResult.Error(reason ?? $"'{template.Name}' belongs to another fabrication process.");
+        var x = ToolArguments.GetDouble(arguments, "x");
+        var y = ToolArguments.GetDouble(arguments, "y");
         if (x == null || y == null)
             return AgentToolResult.Error("Pass x and y (µm, top-left corner), or attach_to and pin.");
         var rotation = (int)(ToolArguments.GetDouble(arguments, "rotation_deg") ?? 0);
         if (rotation % QuarterTurn != 0)
             return AgentToolResult.Error("rotation_deg must be 0, 90, 180 or 270.");
-        var quarterTurns = attachment?.Pose.QuarterTurns ?? ((rotation / QuarterTurn) % 4 + 4) % 4;
+        var quarterTurns = ((rotation / QuarterTurn) % 4 + 4) % 4;
 
         var command = ResolvePlacement(template, x.Value, y.Value, quarterTurns,
             ToolArguments.GetBool(arguments, "nudge"), out error);
@@ -101,21 +104,12 @@ public sealed class PlaceComponentTool : IAgentBridgeTool
         var name = ToolArguments.GetString(arguments, "name");
         if (!string.IsNullOrWhiteSpace(name))
             edit.Commit(() => _session.Commands.ExecuteCommand(new RenameComponentCommand(placed.Component, name)));
-        bool? routed = null;
-        if (attachment != null && ToolArguments.GetBool(arguments, "connect", fallback: true))
-        {
-            var ownPin = ComponentPins.Find(placed.Component, attachment.OwnPin)!.Pin;
-            var wire = new CreateConnectionCommand(_session.Canvas, attachment.Target, ownPin);
-            edit.Commit(() => _session.Commands.ExecuteCommand(wire));
-            await wire.HomingCompletion;
-            routed = await edit.RouteAsync();
-        }
         edit.Commit(_session.Canvas.InvalidateSimulation);
 
         return AgentToolResult.Json(new
         {
             Placed = ComponentDescriber.Describe(_session, placed),
-            RoutingComplete = routed,
+            RoutingComplete = (bool?)null,
             Nudged = Math.Abs(placed.X - x.Value) > SamePositionTolerance || Math.Abs(placed.Y - y.Value) > SamePositionTolerance,
         });
     }
@@ -136,7 +130,7 @@ public sealed class PlaceComponentTool : IAgentBridgeTool
             error = "Port-relative placement needs attach_to=\"<component>.<pin>\" and pin=<own pin>.";
             return null;
         }
-        var component = _session.FindComponent(target[..dot]);
+        var component = _session.FindWiringComponent(target[..dot]);
         var targetPin = component == null ? null : ComponentPins.Find(component.Component, target[(dot + 1)..]);
         if (targetPin == null)
         {
