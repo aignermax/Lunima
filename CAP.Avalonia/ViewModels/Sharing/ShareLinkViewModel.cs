@@ -45,7 +45,9 @@ public partial class ShareLinkViewModel : ObservableObject
 
     /// <summary>
     /// Captures the design on the calling (UI) thread, then serializes and compresses it on the
-    /// thread pool: a large design takes longer than the UI may freeze.
+    /// thread pool: a large design takes longer than the UI may freeze. The browser has one thread,
+    /// so there the work runs at once: deferring it would only move the clipboard write past the
+    /// click, and Safari accepts clipboard writes only while a click is being handled.
     /// </summary>
     [RelayCommand]
     private async Task CopyLinkAsync()
@@ -57,11 +59,9 @@ public partial class ShareLinkViewModel : ObservableObject
         }
         var design = _captureDesign();
         var appUrl = AppUrl();
-        var (link, designBytes) = await Task.Run(() =>
-        {
-            var json = JsonSerializer.Serialize(design, CompactJson);
-            return (DesignShareLink.TryCreate(appUrl, json), System.Text.Encoding.UTF8.GetByteCount(json));
-        });
+        var (link, designBytes) = OperatingSystem.IsBrowser()
+            ? BuildLink(design, appUrl)
+            : await Task.Run(() => BuildLink(design, appUrl));
         if (link == null)
         {
             _reportStatus(Format("Share.TooLarge", Kilobytes(designBytes)));
@@ -70,6 +70,12 @@ public partial class ShareLinkViewModel : ObservableObject
         await copy(link);
         LastLink = link;
         _reportStatus(Format("Share.Copied", Kilobytes(link.Length)));
+    }
+
+    private static (string? Link, int DesignBytes) BuildLink(DesignFileData design, string appUrl)
+    {
+        var json = JsonSerializer.Serialize(design, CompactJson);
+        return (DesignShareLink.TryCreate(appUrl, json), System.Text.Encoding.UTF8.GetByteCount(json));
     }
 
     private static string Kilobytes(int bytes) =>
