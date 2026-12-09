@@ -15,6 +15,7 @@ internal sealed class BrowserExamples(HttpClient http, string targetDirectory)
     private const string PartialSuffix = ".part";
     private const byte GzipMagic1 = 0x1f;
     private const byte GzipMagic2 = 0x8b;
+    private const byte JsonObjectStart = (byte)'{';
 
     /// <summary>Downloads every listed example; returns how many arrived.</summary>
     public async Task<int> FetchAllAsync()
@@ -29,7 +30,8 @@ internal sealed class BrowserExamples(HttpClient http, string targetDirectory)
                 await FetchAsync(name);
                 fetched++;
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException)
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException
+                                           or OperationCanceledException or UnauthorizedAccessException)
             {
                 Console.Error.WriteLine($"[Lunima] Error: example {name} could not be loaded: {ex.Message}");
             }
@@ -53,8 +55,24 @@ internal sealed class BrowserExamples(HttpClient http, string targetDirectory)
     {
         var bytes = await http.GetByteArrayAsync(RemoteFolder + Uri.EscapeDataString(name + CompressedSuffix));
         var path = Path.Combine(targetDirectory, name);
-        await File.WriteAllBytesAsync(path + PartialSuffix, Decompress(bytes));
+        var design = Decompress(bytes);
+        if (!LooksLikeJson(design))
+            throw new InvalidDataException("the server answered with something other than a design");
+        await File.WriteAllBytesAsync(path + PartialSuffix, design);
         File.Move(path + PartialSuffix, path, overwrite: true);
+    }
+
+    /// <summary>
+    /// Keeps a host's fallback page (HTML for a missing file) out of the catalog; the catalog itself
+    /// parses the design.
+    /// </summary>
+    private static bool LooksLikeJson(byte[] content)
+    {
+        var text = content.AsSpan();
+        if (text.StartsWith(System.Text.Encoding.UTF8.Preamble))
+            text = text[System.Text.Encoding.UTF8.Preamble.Length..];
+        var start = text.IndexOfAnyExcept(" \t\r\n"u8);
+        return start >= 0 && text[start] == JsonObjectStart;
     }
 
     /// <summary>A host that already decoded the gzip (Content-Encoding) hands over the plain file.</summary>

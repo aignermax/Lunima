@@ -97,8 +97,8 @@ internal sealed partial class Program
     }
 
     /// <summary>
-    /// Fetches the example designs after the editor is up, then refreshes the Home card and the
-    /// learning path's example list. The smoke test waits for the "Examples ready" line.
+    /// Fetches the example designs after the editor is up, then refreshes the Home card's example
+    /// list. The smoke test waits for the "Examples ready" line.
     /// </summary>
     private static async Task LoadExamplesAsync(Control shell)
     {
@@ -110,7 +110,8 @@ internal sealed partial class Program
             Dispatcher.UIThread.Post(() => (shell.DataContext as MainViewModel)?.Home.RefreshExamples());
             Console.WriteLine($"[Lunima] Examples ready: {count} example files.");
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or UriFormatException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UriFormatException
+                                       or OperationCanceledException)
         {
             Console.Error.WriteLine($"[Lunima] Error: the example designs could not be loaded: {ex.Message}");
         }

@@ -36,3 +36,13 @@ export function loadSetting(key) {
 export function saveSetting(key, value) {
     globalThis.localStorage.setItem(key, value);
 }
+
+/** Calls back when the page is hidden, reloaded or closed: the last moment to store state. */
+export function onPageHide(callback) {
+    globalThis.addEventListener('pagehide', () => callback());
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            callback();
+        }
+    });
+}

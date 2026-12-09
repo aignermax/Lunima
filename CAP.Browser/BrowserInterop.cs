@@ -33,4 +33,8 @@ internal static partial class BrowserInterop
     /// <summary>Stores a value in the browser's local storage.</summary>
     [JSImport("saveSetting", ModuleName)]
     public static partial void SaveSetting(string key, string value);
+
+    /// <summary>Calls <paramref name="callback"/> when the page is hidden, reloaded or closed.</summary>
+    [JSImport("onPageHide", ModuleName)]
+    public static partial void OnPageHide([JSMarshalAs<JSType.Function>] Action callback);
 }

@@ -23,11 +23,15 @@ internal sealed class BrowserPreferences(string filePath)
         _saved = FileStamp.Of(filePath);
     }
 
-    /// <summary>Copies the file to local storage whenever the app has changed it.</summary>
+    /// <summary>
+    /// Copies the file to local storage whenever the app has changed it, and once more when the page
+    /// is hidden, so a setting changed just before a reload is not lost.
+    /// </summary>
     public void KeepSaved()
     {
         _timer ??= new DispatcherTimer(SaveInterval, DispatcherPriority.Background, (_, _) => SaveIfChanged());
         _timer.Start();
+        BrowserInterop.OnPageHide(SaveIfChanged);
     }
 
     private void SaveIfChanged()
@@ -35,10 +39,11 @@ internal sealed class BrowserPreferences(string filePath)
         var current = FileStamp.Of(filePath);
         if (!current.Exists || current == _saved)
             return;
+        // A failed write is retried only after the next change, so a full storage logs once.
+        _saved = current;
         try
         {
             BrowserInterop.SaveSetting(StorageKey, File.ReadAllText(filePath));
-            _saved = current;
         }
         catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.JavaScript.JSException)
         {
