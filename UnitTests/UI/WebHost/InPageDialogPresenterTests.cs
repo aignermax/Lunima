@@ -101,6 +101,62 @@ public class InPageDialogPresenterTests
     }
 
     [AvaloniaFact]
+    public async Task EscapeInTheInputDialog_CancelsOnce_AndDoesNotReachTheShell()
+    {
+        var (window, _, presenter) = CreatePage();
+        var shellSawEscape = false;
+        window.KeyDown += (_, e) => shellSawEscape |= e.Key == Key.Escape;
+        var input = new InputDialogService(new ShellDialogHost { Presenter = presenter });
+        var answer = input.ShowInputDialogAsync("Rename", "Name", "Old");
+        UiInput.RunJobs();
+        UiInput.Descendants<TextBox>(presenter.OpenFrames.Single()).Single().IsFocused.ShouldBeTrue();
+
+        UiInput.PressKey(window, Key.Escape);
+        UiInput.RunJobs();
+
+        (await answer).ShouldBeNull();
+        shellSawEscape.ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ContentWithoutInitialFocus_FocusesItsFirstControl_SoItsOwnKeyHandlersRun()
+    {
+        var (window, _, presenter) = CreatePage();
+        var list = new ListBox { ItemsSource = new[] { "SOI", "SiN" } };
+        var contentSawEnter = false;
+        var content = new Border { Child = list };
+        content.KeyDown += (_, e) => contentSawEnter |= e.Key == Key.Enter;
+        _ = presenter.ShowModalAsync(new ShellDialogRequest("Process", content));
+        UiInput.RunJobs();
+
+        UiInput.PressKey(window, Key.Enter);
+
+        list.IsKeyboardFocusWithin.ShouldBeTrue();
+        contentSawEnter.ShouldBeTrue();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task CloseAll_CompletesOpenModals_AndRestoresTheEditorFocus()
+    {
+        var (window, layer, presenter) = CreatePage();
+        var editorBox = new TextBox();
+        layer.Children.Add(editorBox);
+        UiInput.RunJobs();
+        editorBox.Focus().ShouldBeTrue();
+        var shown = presenter.ShowModalAsync(new ShellDialogRequest("Title", new Button { Content = "OK" }));
+        UiInput.RunJobs();
+
+        presenter.CloseAll();
+        UiInput.RunJobs();
+
+        await shown;
+        editorBox.IsFocused.ShouldBeTrue();
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void ShowModeless_KeepsTheFrameUntilItsCloseButtonIsClicked()
     {
         var (window, _, presenter) = CreatePage();

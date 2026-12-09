@@ -21,6 +21,8 @@ namespace CAP.Avalonia.Views.Shell;
 /// </summary>
 public partial class MainShellView : UserControl
 {
+    private const double ProcessSelectionWidth = 460;
+    private const double ProcessSelectionHeight = 400;
     private readonly ComponentEditorHostFactory _editorHosts;
     private readonly ShellToolWindowFactory _toolWindows;
     private readonly ShellPanelDialogBindings _panelDialogs;
@@ -64,6 +66,9 @@ public partial class MainShellView : UserControl
     internal void ReleaseBindings()
     {
         _keyboard.Detach();
+        if (ReferenceEquals(_host.Dialogs.Presenter, _dialogs))
+            _host.Dialogs.Presenter = null;
+        (_dialogs as InPageDialogPresenter)?.CloseAll();
         _bindings.Dispose();
         _panelDialogs.Dispose();
         _fileDialogs?.Dispose();
@@ -208,9 +213,6 @@ public partial class MainShellView : UserControl
         if (TopLevel.GetTopLevel(this) is { } topLevel)
             _panelDialogs.AttachNotifications(topLevel);
     }
-
-    private const double ProcessSelectionWidth = 460;
-    private const double ProcessSelectionHeight = 400;
 
     /// <summary>Bindings every host supports: clipboard, viewport geometry, console scrolling.</summary>
     private void WireViewBindings(MainViewModel vm)

@@ -22,6 +22,13 @@ public sealed class InPageDialogPresenter : IShellDialogPresenter
         _layer.Children.Add(_modeless);
     }
 
+    /// <summary>Closes every open frame, completing the modal ones; used when the shell goes away.</summary>
+    public void CloseAll()
+    {
+        foreach (var frame in OpenFrames.ToList())
+            frame.Close();
+    }
+
     /// <summary>The frames currently shown, topmost last.</summary>
     public IEnumerable<InPageWindowFrame> OpenFrames =>
         _layer.GetLogicalDescendants().OfType<InPageWindowFrame>();
@@ -33,9 +40,11 @@ public sealed class InPageDialogPresenter : IShellDialogPresenter
         var canvas = new Canvas { Children = { frame } };
         var modal = new Panel { Children = { CreateScrim(), canvas } };
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var previousFocus = TopLevel.GetTopLevel(_layer)?.FocusManager?.GetFocusedElement();
         frame.Closed += (_, _) =>
         {
             _layer.Children.Remove(modal);
+            previousFocus?.Focus();
             closed.TrySetResult();
         };
         _layer.Children.Add(modal);

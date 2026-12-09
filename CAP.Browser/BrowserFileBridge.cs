@@ -43,12 +43,9 @@ internal sealed class BrowserFileBridge(Func<TopLevel?> topLevel, IInputDialogSe
     {
         var extension = "." + defaultExtension.TrimStart('.');
         var prompt = LocalizationService.Instance.Translate("Web.SaveAs.FileName");
-        var name = await input.ShowInputDialogAsync(title, prompt, DefaultFileName + extension);
-        if (string.IsNullOrWhiteSpace(name))
+        var answer = await input.ShowInputDialogAsync(title, prompt, DefaultFileName + extension);
+        if (DownloadFileName.FromTyped(answer, extension) is not { } name)
             return null;
-        name = Path.GetFileName(name.Trim());
-        if (!Path.HasExtension(name))
-            name += extension;
         var path = PathFor(name);
         downloads.TrackWrites(path);
         return path;

@@ -14,6 +14,9 @@ public class InputDialogService : IInputDialogService
 {
     private const double DialogWidth = 400;
     private const double ButtonMinWidth = 80;
+    private static readonly Thickness ContentMargin = new(20);
+    private static readonly Thickness LabelMargin = new(0, 10, 0, 5);
+    private static readonly Thickness ButtonRowMargin = new(0, 20, 0, 0);
     private readonly ShellDialogHost? _host;
 
     /// <summary>Creates the service; without a <paramref name="host"/> it uses the desktop main window.</summary>
@@ -46,11 +49,11 @@ public class InputDialogService : IInputDialogService
         if (presenter == null)
             return null;
 
-        var panel = new StackPanel { Margin = new Thickness(20) };
+        var panel = new StackPanel { Margin = ContentMargin };
         var textBoxes = new List<TextBox>();
         foreach (var (label, defaultValue) in fields)
         {
-            panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 10, 0, 5) });
+            panel.Children.Add(new TextBlock { Text = label, Margin = LabelMargin });
             var textBox = new TextBox
             {
                 Text = defaultValue,
@@ -72,7 +75,7 @@ public class InputDialogService : IInputDialogService
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 20, 0, 0),
+            Margin = ButtonRowMargin,
             Spacing = 10,
             Children = { okButton, cancelButton },
         });

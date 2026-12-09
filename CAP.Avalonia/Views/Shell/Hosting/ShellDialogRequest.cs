@@ -16,7 +16,7 @@ public sealed record ShellDialogRequest(string Title, Control Content)
     /// <summary>Frame height; <c>null</c> sizes the frame to its content.</summary>
     public double? Height { get; init; }
 
-    /// <summary>Whether the user may resize the frame.</summary>
+    /// <summary>Whether the user may resize a desktop dialog window; in-page frames fit the page instead.</summary>
     public bool CanResize { get; init; }
 
     /// <summary>The control focused when the dialog opens, typically its default button.</summary>

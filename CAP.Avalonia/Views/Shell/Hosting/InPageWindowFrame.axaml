@@ -3,7 +3,8 @@
              xmlns:controls="using:CAP.Avalonia.Controls"
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
              x:Class="CAP.Avalonia.Views.Shell.Hosting.InPageWindowFrame"
-             Focusable="True">
+             Focusable="True"
+             KeyboardNavigation.TabNavigation="Cycle">
     <!-- A dialog drawn inside the page, for hosts without windows (the browser). -->
     <Border Classes="overlay" Padding="0" ClipToBounds="True">
         <DockPanel>
