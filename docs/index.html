@@ -118,6 +118,7 @@
   .btn-primary:focus-visible, .btn-sm:focus-visible, .fab:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 3px; box-shadow: 0 0 0 5px var(--accent-subtle); }
   .btn-ghost { color: var(--fg); border: 1px solid var(--line); }
   .btn-ghost:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--accent-subtle); }
+  .btn[hidden] { display: none; }
   .platforms {
     font-family: var(--mono); font-size: 12.5px; color: var(--dim);
     letter-spacing: 0.06em; margin-bottom: 8px;
@@ -374,6 +375,7 @@
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" data-release-cta href="https://github.com/aignermax/Lunima/releases/tag/v0.19.0">Download v0.19.0</a>
+        <a class="btn btn-ghost" data-web-app href="app/" hidden>Try it in your browser</a>
         <a class="btn btn-ghost" href="https://github.com/aignermax/Lunima">View on GitHub</a>
       </div>
       <p class="platforms">Windows · Linux · macOS — MIT licensed</p>
@@ -743,6 +745,9 @@
     locally hosted preview image; no YouTube player is loaded until you choose to play it.
     Playing loads YouTube's privacy-enhanced player and shares data with Google; see
     <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.
+    The browser version (<a href="app/">app/</a>) runs entirely on your device: designs stay in
+    your browser, settings are kept in its local storage, and a share link carries the design
+    after the <code>#</code>, which browsers never send to a server.
     Release information is requested from GitHub's public API. The site is hosted on GitHub Pages, so GitHub — as the
     hosting provider — technically processes visitor IP addresses in its server logs to serve
     the page; see the <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement">GitHub Privacy Statement</a> for details.
@@ -765,6 +770,19 @@
     document.getElementById("trailer-player").replaceChildren(player);
     player.focus();
   });
+})();
+</script>
+
+<!-- The browser version is served from app/ once the site is deployed with it. The button
+     stays hidden until that page answers, so a site without the app shows no dead link.
+     Same-origin request only — nothing leaves lunima.org. -->
+<script>
+(function () {
+  "use strict";
+  fetch("app/index.html", { method: "HEAD", cache: "no-store" }).then(function (response) {
+    if (!response.ok) return;
+    document.querySelectorAll("[data-web-app]").forEach(function (el) { el.hidden = false; });
+  }).catch(function () {});
 })();
 </script>
 
