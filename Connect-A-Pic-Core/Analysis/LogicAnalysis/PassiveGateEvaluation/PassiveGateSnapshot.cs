@@ -85,6 +85,8 @@ public sealed class PassiveGateSnapshot
             PassiveGateValidation.ValidateLinear(matrix);
             matrix.EvaluateParameterOnlyConnections();
             matrix.NonLinearConnections.Clear();
+            // Interpolation normalizes gain, so validate the evaluated wavelength stops first.
+            PassiveGateValidation.ValidateMatrix(matrix, token);
         }
         var system = _circuit.BuildMatrix(components, _wavelength);
         PassiveGateValidation.ValidateMatrix(system, token);

@@ -126,6 +126,39 @@ public sealed class PassiveGateValidationTests
         await Should.ThrowAsync<NotSupportedException>(() => snapshot.EvaluateAsync(new Dictionary<string, Complex> { ["a"] = 1 }, ZeroBias()));
     }
 
+    /// <summary>Interpolation must not hide amplification in numeric or evaluated formula coefficients.</summary>
+    [Theory]
+    [InlineData(1500, false)]
+    [InlineData(1550, false)]
+    [InlineData(1600, false)]
+    [InlineData(1500, true)]
+    [InlineData(1550, true)]
+    [InlineData(1600, true)]
+    public async Task AmplifyingWavelengthStopsAreRejected(int wavelength, bool useFormula)
+    {
+        var group = LogicGateFixtureFactory.CreateCombinerGroup();
+        var matrices = group.ChildComponents.Single().WaveLengthToSMatrixMap;
+        var matrix = matrices[1550];
+        var transfer = (Pin(group, "a").LogicalPin!.IDInFlow, Pin(group, "y").LogicalPin!.IDOutFlow);
+        if (useFormula)
+            matrix.NonLinearConnections.Add(transfer, new ConnectionFunction(
+                _ => throw new Exception("Live delegate must not run"), "ToComplex(2, 0)", [], IsInnerLoopFunction: false));
+        else
+            matrix.SetValues(new() { [transfer] = 2 });
+        matrices.Clear();
+        matrices.Add(1500, matrix);
+        matrices.Add(1600, matrix);
+        var before = matrix.SMat.Clone();
+        var snapshot = PassiveGateSnapshot.Capture(group, ["a"], ["y"], ["b"], wavelength);
+
+        var error = await Should.ThrowAsync<NotSupportedException>(() => snapshot.EvaluateAsync(
+            new Dictionary<string, Complex> { ["a"] = 1 }, ZeroBias()));
+
+        error.Message.ShouldContain("gain");
+        matrix.SMat.Equals(before).ShouldBeTrue();
+        matrix.NonLinearConnections.Count.ShouldBe(useFormula ? 1 : 0);
+    }
+
     /// <summary>Pre-canceled capture and evaluation fail, while the same snapshot remains reusable.</summary>
     [Fact]
     public async Task PreCanceledWorkNeverReturnsAPartialResult()
