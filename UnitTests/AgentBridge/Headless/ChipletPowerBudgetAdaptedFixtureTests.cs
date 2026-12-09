@@ -1,97 +1,99 @@
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Nodes;
+using CAP.Avalonia.Commands;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.AgentBridge.Headless;
+using CAP.Avalonia.ViewModels.Diagnostics;
 using CAP_Core.Components.Core;
-using CAP_Core.Components.Dies;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using AvaloniaFactAttribute = Avalonia.Headless.XUnit.AvaloniaFactAttribute;
 
 namespace UnitTests.AgentBridge.Headless;
 
-/// <summary>Reproduces the authoring boundary after the temporary receiver-outline adaptation.</summary>
-public class ChipletPowerBudgetAdaptedFixtureTests
+/// <summary>Exercises the approved hybrid MCP/service budget journey on a temporary native design.</summary>
+public class ChipletPowerBudgetAdaptedFixtureTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    /// <summary>A geometrically contained receiver remains unowned and cannot be connected through MCP.</summary>
+    /// <summary>Owned receivers expose coupling loss, alignment recovery, attenuation and native persistence.</summary>
     [AvaloniaFact]
-    public async Task EnlargedNativeReceiver_PlacementSucceedsButConnectionIsRefused()
+    public async Task OwnedReceivers_MisalignAlignAttenuateAndRoundtrip()
     {
         var path = Path.Combine(Path.GetTempPath(), $"chiplet-budget-{Guid.NewGuid():N}.lun");
         await using var session = HeadlessAgentSession.Create(TextWriter.Null);
         try
         {
-            await Call(session, "load_example", new { name = "Two Chiplets - Edge-Coupler Link.lun" });
-            var identities = Identities(session);
-            await Call(session, "save_design", new { path });
-            var original = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
-            var adapted = original.DeepClone();
-            var receiverData = adapted["Groups"]!.AsArray()
-                .Single(g => g!["GroupDto"]!["GroupName"]!.GetValue<string>() == "Receiver Chiplet")!;
-            receiverData["Die"]!["WidthMicrometers"].GetValue<double>().ShouldBe(230);
-            receiverData["Die"]!["HeightMicrometers"].GetValue<double>().ShouldBe(69);
-            receiverData["Die"]!["WidthMicrometers"] = 500;
-            receiverData["Die"]!["HeightMicrometers"] = 300;
-            await File.WriteAllTextAsync(path, adapted.ToJsonString());
-            await Call(session, "open_design", new { path });
-            Identities(session).ShouldBe(identities);
-
+            await ChipletBudgetFixture.Prepare(session, path);
             var canvas = session.Main.Canvas;
-            var receiver = canvas.Components.Select(c => c.Component).OfType<ComponentGroup>()
-                .Single(g => g.GroupName == "Receiver Chiplet");
-            var outline = DieAssembly.OutlineOf(receiver);
-            outline.Width.ShouldBe(500);
-            outline.Height.ShouldBe(300);
-            var connections = canvas.ConnectionManager.Connections.ToArray();
-            connections.Length.ShouldBe(4);
-            var link = connections.Single(c => c.IsCrossChipletFacetLink);
-            var start = link.StartPin.GetAbsolutePosition();
-            var end = link.EndPin.GetAbsolutePosition();
-            start.ShouldBe((310d, 9.5d));
-            end.ShouldBe(start);
+            var receiver = canvas.Dies.RootDies.Single(g => g.GroupName == "Receiver Chiplet");
+            var process = JsonSerializer.Serialize(receiver.ProcessBinding);
+            var originalConnections = canvas.ConnectionManager.Connections.ToArray();
+            var link = originalConnections.Single(c => c.IsCrossChipletFacetLink);
+            link.StartPin.GetAbsolutePosition().ShouldBe((310d, 9.5d));
+            link.EndPin.GetAbsolutePosition().ShouldBe((310d, 9.5d));
 
-            await Call(session, "place_component", new { type = "Photodetector", pdk = "Demo PDK", name = "budget_receiver",
-                attach_to = "Receiver Chiplet.b_wg_b0", pin = "in", gap_um = 5 });
-            var detector = canvas.Components.Single(c => c.Component.HumanReadableName == "budget_receiver").Component;
+            await ChipletBudgetFixture.Call(session, "place_component", new { type = "Photodetector", pdk = "Demo PDK",
+                name = "budget_receiver", attach_to = "Receiver Chiplet.b_wg_b0", pin = "in", gap_um = 5 });
+            var detector = receiver.ChildComponents.Single(c => c.HumanReadableName == "budget_receiver");
+            detector.ParentGroup.ShouldBeSameAs(receiver);
             detector.PhysicalX.ShouldBe(520);
-            detector.PhysicalY.ShouldBeGreaterThanOrEqualTo(-25);
-            (detector.PhysicalX + detector.WidthMicrometers).ShouldBeLessThanOrEqualTo(810);
-            (detector.PhysicalY + detector.HeightMicrometers).ShouldBeLessThanOrEqualTo(275);
-            receiver.ChildComponents.ShouldNotContain(detector);
-            canvas.ConnectionManager.Connections.ShouldBe(connections);
+            var attachment = canvas.ConnectionManager.Connections.Except(originalConnections).ShouldHaveSingleItem();
+            new[] { attachment.StartPin, attachment.EndPin }.ShouldContain(detector.PhysicalPins.Single(p => p.Name == "in"));
 
-            var refusal = await session.Catalog.InvokeAsync("create_connection", JsonSerializer.SerializeToElement(new
-            {
-                from_component = "Receiver Chiplet", from_pin = "b_wg_b0",
-                to_component = "budget_receiver", to_pin = "in"
-            }));
-            refusal.IsError.ShouldBeTrue();
-            refusal.Content[0].Text.ShouldBe("A waveguide cannot cross a die edge; link dies through edge couplers (link_dies).");
-            canvas.ConnectionManager.Connections.ShouldBe(connections);
-            link.StartPin.GetAbsolutePosition().ShouldBe(start);
-            link.EndPin.GetAbsolutePosition().ShouldBe(end);
-            var report = await Call(session, "power_budget", new { });
-            report.GetProperty("paths").EnumerateArray().ShouldBeEmpty();
-            report.GetProperty("weakest_path").ValueKind.ShouldBe(JsonValueKind.Null);
+            // A disconnected local launcher gives a same-die control without altering the shipped optical chain.
+            await ChipletBudgetFixture.Call(session, "place_component", new { type = "Grating Coupler", pdk = "Demo PDK",
+                name = "control_source", attach_to = "Receiver Chiplet.b_wg_b0", pin = "fiber", gap_um = 100, connect = false });
+            await ChipletBudgetFixture.Call(session, "place_component", new { type = "Photodetector", pdk = "Demo PDK",
+                name = "control_receiver", attach_to = "control_source.waveguide", pin = "in", gap_um = 5 });
+            var control = receiver.ChildComponents.Single(c => c.HumanReadableName == "control_receiver");
+            control.ParentGroup.ShouldBeSameAs(receiver);
+            JsonSerializer.Serialize(receiver.ProcessBinding).ShouldBe(process);
+            await ChipletBudgetFixture.SetSourcePower(session, path, 1);
+            var baseline = await ChipletBudgetFixture.Budget(session);
+            ChipletBudgetAssertions.Check(baseline, 0);
+            output.WriteLine(JsonSerializer.Serialize(baseline));
+            baseline.Paths.Count.ShouldBeGreaterThanOrEqualTo(2);
+            baseline.Paths.ShouldAllBe(p => p.Status == "pass" && Math.Abs(p.LaunchPowerDbm) < 1e-9);
+            baseline.Paths.ShouldContain(p => p.Detector.Contains(detector.Identifier)
+                && p.Breakdown.Count(b => b.Kind == "chiplet_link") == 1);
+            baseline.Paths.Single(p => p.Detector.Contains(control.Identifier)).Breakdown
+                .ShouldNotContain(b => b.Kind == "chiplet_link");
 
-            // Restoring just the two dimensions must recover every original persisted field.
-            receiverData["Die"]!["WidthMicrometers"] = 230;
-            receiverData["Die"]!["HeightMicrometers"] = 69;
-            JsonNode.DeepEquals(original, adapted).ShouldBeTrue();
+            await ChipletBudgetFixture.Call(session, "move_die", new { die = "Receiver Chiplet", dx = 0, dy = 1 });
+            var shifted = await ChipletBudgetFixture.Budget(session);
+            // Equal 1.5 um Gaussian waists at zero gap: -10 log10(exp(-d^2 / w^2)).
+            const double WaistMicrometers = 1.5;
+            var extraLoss = 10 / Math.Log(10) / (WaistMicrometers * WaistMicrometers);
+            ChipletBudgetAssertions.Check(shifted, extraLoss);
+            ChipletBudgetAssertions.CompareMargins(baseline, shifted, extraLoss, 0);
+
+            var currentLink = canvas.ConnectionManager.Connections.Single(c => c.IsCrossChipletFacetLink);
+            currentLink.StartPin.ParentComponent.ModeFieldDiameterMicrometers.ShouldBe(3);
+            currentLink.EndPin.ParentComponent.ModeFieldDiameterMicrometers.ShouldBe(3);
+            new ChipletAlignmentService(canvas, session.Services.GetRequiredService<CommandManager>())
+                .TryAlign(currentLink, baseline.Paths[0].WavelengthNm).ShouldBeNull();
+            var aligned = await ChipletBudgetFixture.Budget(session);
+            ChipletBudgetAssertions.Check(aligned, 0);
+            ChipletBudgetAssertions.CompareMargins(baseline, aligned, 0, 0);
+
+            await ChipletBudgetFixture.SetSourcePower(session, path, 0.1);
+            var attenuated = await ChipletBudgetFixture.Budget(session);
+            ChipletBudgetAssertions.Check(attenuated, 0);
+            ChipletBudgetAssertions.CompareMargins(aligned, attenuated, 10, 10, sourceDrop: 10);
+            attenuated.Paths.ShouldAllBe(p => Math.Abs(p.LaunchPowerDbm + 10) < 1e-9);
+            attenuated.WeakestPath!.Status.ShouldBe("fail");
+            attenuated.Paths.Single(p => p.Detector.Contains(control.Identifier)).Status.ShouldBe("pass");
+            attenuated.WeakestPath!.Detector.ShouldContain(detector.Identifier);
+            attenuated.WeakestPath.MarginDb.ShouldBe(attenuated.Paths.Min(p => p.MarginDb), 1e-9);
+
+            var identities = ChipletBudgetFixture.Identities(session);
+            var endpoints = ChipletBudgetFixture.Endpoints(session);
+            await ChipletBudgetFixture.Call(session, "save_design", new { path, overwrite = true });
+            await ChipletBudgetFixture.Call(session, "open_design", new { path });
+            ChipletBudgetFixture.Identities(session).ShouldBe(identities);
+            ChipletBudgetFixture.Endpoints(session).ShouldBe(endpoints);
+            var reopened = await ChipletBudgetFixture.Budget(session);
+            ChipletBudgetAssertions.Roundtrip(attenuated, reopened);
         }
         finally { if (File.Exists(path)) File.Delete(path); }
-    }
-
-    private static string[] Identities(HeadlessAgentSession session) =>
-        SimulationService.GetAllComponentsRecursively(session.Main.Canvas.Components)
-            .Select(c => c.Identifier).Order().ToArray();
-
-    private static async Task<JsonElement> Call(HeadlessAgentSession session, string tool, object arguments)
-    {
-        var result = await session.Catalog.InvokeAsync(tool, JsonSerializer.SerializeToElement(arguments))
-            .WaitAsync(TimeSpan.FromSeconds(60));
-        result.IsError.ShouldBeFalse(result.Content[0].Text);
-        using var document = JsonDocument.Parse(result.Content[0].Text!);
-        return document.RootElement.Clone();
     }
 }

@@ -53,8 +53,8 @@ public class ChipletPowerBudgetJourneyTests
             attach_to = "Receiver Chiplet.b_wg_b0", pin = "in", gap_um = AttachmentGapMicrometers
         })).WaitAsync(TimeSpan.FromSeconds(60));
 
-        result.IsError.ShouldBeTrue("This is a blocker reproduction, not a passing power-budget journey.");
-        result.Content[0].Text.ShouldBe("No free spot for this component on the chip.");
+        result.IsError.ShouldBeTrue("The exact attachment must not escape the target die.");
+        result.Content[0].Text.ShouldBe("The exact attachment position is occupied or off the target die.");
         SimulationService.GetAllComponentsRecursively(canvas.Components).ShouldBe(componentsBefore);
         canvas.ConnectionManager.Connections.ShouldBe(connectionsBefore);
         DieAssembly.OutlineOf(receiver).ShouldBe(outline);

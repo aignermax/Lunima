@@ -1,100 +1,104 @@
-# Chiplet power-budget journey: blocked
+# Chiplet power-budget journey
 
-Issue #1643 / PR #1672 is **not an accepted positive journey**. The tests
-retain the two original controls and characterize an additional authoring blocker using the real registered headless MCP tools.
-A green characterization test must not be interpreted as passing the original
-misalign / align / attenuate / save-reload acceptance criteria.
+Issue #1643 / PR #1672 now exercises a positive **hybrid MCP/service integration
+journey**, after integrating the attachment repair from #1674 and persistent leaf
+component identities from #1671. This is worker verification, not independent
+customer acceptance. #1643 remains open and Stage 2 stays gated pending review.
 
-## Reproduction
+## Fixture and coverage boundary
 
-1. `load_example` with `{"name":"Logic Gate Across Two Chiplets.lun"}`.
-2. `power_budget` with `{}` returns no paths, a null weakest path, and the warning
-   `No source-to-receiver path above the transmission floor was found.`
-   The test also checks that the loaded leaf matrices do not contain inner-loop
-   nonlinear connections. No launchers or detectors are added to this example.
-3. In a fresh session, `load_example` with
-   `{"name":"Two Chiplets - Edge-Coupler Link.lun"}`.
-4. Call `place_component` with:
+The registered headless MCP tools load `Two Chiplets - Edge-Coupler Link.lun`
+and save a temporary native copy. Only its receiver outline changes initially:
+width 230 → 500 µm and height 69 → 300 µm, giving x=310..810, y=-25..275 µm.
+Restoring those two fields must make the adapted JSON equal to the original.
+The original process, components and coincident link endpoints (310, 9.5) µm
+are preserved. No shipped example or production code is changed.
 
-   ```json
-   {
-     "type": "Photodetector",
-     "pdk": "Demo PDK",
-     "name": "budget_receiver",
-     "attach_to": "Receiver Chiplet.b_wg_b0",
-     "pin": "in",
-     "gap_um": 5
-   }
-   ```
+MCP `place_component` attaches an explicit Demo PDK photodetector named
+`budget_receiver` to `Receiver Chiplet.b_wg_b0`, with `pin=in`, `gap_um=5`.
+It starts at x=520 µm, belongs to the receiver die, and gets the requested
+connection. The obsolete unowned-placement characterization is gone.
 
-   The tool returns an error: `No free spot for this component on the chip.`
-   The regression test requires this exact refusal and unchanged components,
-   connections, and receiver die outline.
+A same-chiplet control is authored with the same tool: a Demo PDK Grating Coupler
+named `control_source`, attached geometrically to `Receiver Chiplet.b_wg_b0`
+using `pin=fiber`, `gap_um=100`, `connect=false`; then `control_receiver` is
+attached to `control_source.waveguide` using `pin=in`, `gap_um=5`.
+Both belong to the receiver die. The local launcher is optically independent of
+the shipped chain, with its receiver at x=720 µm. Receiver process identity is
+unchanged. No receiver or connection is injected directly into the model.
 
-The receiver die spans x=310..540 µm and y=-25..44 µm (230 × 69 µm).
-Its downstream port is at x=515 µm. The Demo PDK detector is 70 × 55 µm;
-with a 5 µm attachment gap its right edge would be x=590 µm, outside the die.
-The registered die authoring tools do not expose a resize operation.
-The shipped examples and production code remain unchanged.
+The four classified light sources (original grating coupler, two edge couplers,
+and control grating coupler) receive unit normalized power and 1 mW (0 dBm)
+absolute launch power in the temporary persisted model, reloaded via MCP.
+Nested-source configuration is **not MCP authoring coverage**. Align uses the
+existing `ChipletAlignmentService`, also **not MCP Align coverage**. Load,
+placement/attachment, movement, budget, save and reopen use registered tools.
 
-## Outstanding acceptance
+## Proved behavior
 
-The PO approved a temporary outline adaptation, exercised below. Receiver connection remains blocked by ownership handling; the same-chiplet receiver control and positive proof remain outstanding. Empty budgets do not count as success.
+`ChipletPowerBudgetAdaptedFixtureTests` and its fixture/assertion helpers verify:
 
-The intended follow-up is a **hybrid MCP/service integration journey**: real MCP
-load, authoring, `power_budget`, save and reopen; nested-source power settings on
-the temporary persisted model; and the existing `ChipletAlignmentService` for
-Align. Nested-source settings and Align remain explicit MCP coverage gaps.
-Full MCP acceptance is unmet.
+1. Nonempty budgets include both crossing paths to `budget_receiver` and an
+   independent non-crossing path to `control_receiver`. All baseline paths pass.
+2. Every path's itemized dB losses sum to its total; received dBm equals launch
+   dBm minus loss; margin equals received dBm minus sensitivity. Chiplet coupling
+   is a separate `chiplet_link` entry with model provenance, also present in the
+   report's link breakdown.
+3. MCP `move_die` shifts the receiver by (0, 1) µm. The independent oracle uses
+   equal Gaussian waists w=1.5 µm (the Demo couplers declare 3 µm diameter),
+   zero axial gap, and `L = 10 / ln(10) * d² / w²`: 1.930197697 dB at d=1 µm.
+   It does not call the production coupling functions. Every crossing path gains
+   exactly that loss and loses that margin; every non-crossing path is unchanged.
+4. Service Align restores zero coupling loss and every baseline path margin.
+5. All four sources are persisted at 0.1 mW (-10 dBm). Every launch and margin
+   drops exactly 10 dB; losses stay unchanged. The fixed assumptions throughout
+   are the generic illustrative -20 dBm sensitivity and **3 dB required margin**.
+   These are synthetic acceptance inputs, not foundry-qualified receiver data.
+   The weakest crossing receiver switches from pass to fail and is named by the
+   report; its margin equals the minimum of all path margins. The independent
+   local receiver still passes. Status is checked against the threshold on every
+   path, rather than assuming every receiver must fail.
+6. Native MCP save/reopen preserves source/detector/wavelength-keyed paths,
+   launch/received power, loss totals and items, sensitivity assumptions, model
+   provenance, status, weakest endpoint, warnings and analysis scope. Numerical
+   tolerance is 1e-8 dB. Path enumeration is not treated as identity.
 
-Loss-sum checks, link-model loss, misalignment deltas, restored alignment,
-fixed-threshold failure after −10 dB attenuation, weakest-path identity, and
-report equality after native save/reload remain unverified in this journey.
-Receiver sensitivity and required margin must be recorded as synthetic test
-inputs, not hardware specifications, when that positive fixture is implemented.
+Leaf component GUIDs and identifiers survive reopen, including the authored
+receivers. Group identifiers and parent ownership survive; group runtime GUIDs
+still regenerate. Connection endpoints are compared using leaf GUIDs and pin
+names. Generated connection GUIDs and ordinal report path IDs are not asserted
+as persistent identities. This replaces the overly broad historical claim that
+all runtime component GUIDs regenerate.
 
-## Approved adaptation attempted: a second authoring blocker
+## Retained controls
 
-The PO-authorized temporary native copy was exercised through registered
-`load_example`, `save_design`, `open_design`, `place_component`,
-`create_connection` and `power_budget` tools. The new
-`ChipletPowerBudgetAdaptedFixtureTests` is a **negative characterization**, not
-completion of the positive hybrid MCP/service integration journey.
+`ChipletPowerBudgetJourneyTests` retains the uninstrumented
+`Logic Gate Across Two Chiplets.lun` control: empty paths, null weakest path,
+and the explicit no-source-to-receiver-path warning. Its loaded leaf matrices
+have no inner-loop nonlinear function; no unsupported-nonlinear result is claimed.
 
-Exact adaptation: receiver `Die.WidthMicrometers` 230 → 500 and
-`Die.HeightMicrometers` 69 → 300. Origin and offsets stay unchanged: the outline
-becomes x=310..810 µm, y=-25..275 µm. No other persisted field is edited; the test
-restores those two dimensions on its in-memory copy and requires deep equality
-with the original capture. It verifies stable component identifiers across reopen (runtime GUIDs are regenerated) and
-both link endpoints remain (310, 9.5) µm. Shipped files are never written.
+The original edge-coupler example retains its 230 × 69 µm receiver outline. The
+same detector attachment cannot fit and must return the current explicit error:
+`The exact attachment position is occupied or off the target die.` Components,
+connections and outline must remain unchanged. The obsolete generic free-space
+error is not retained.
 
-With the same 5 µm attachment request documented above, placement now succeeds:
-the 70 × 55 µm detector starts at x=520 µm and fits completely inside the outline.
-However, it remains a top-level component rather than a receiver-die child.
-The four existing connections remain unchanged: **the requested attachment
-creates no connection despite reporting success**. An explicit follow-up:
+## Verification
 
-```json
-{
-  "from_component": "Receiver Chiplet",
-  "from_pin": "b_wg_b0",
-  "to_component": "budget_receiver",
-  "to_pin": "in"
-}
+Run serially according to `CLAUDE.md`:
+
+```powershell
+dotnet build -m:1
+py scripts/run_tests.py ChipletPowerBudget
+py scripts/run_tests.py
 ```
 
-returns `A waveguide cannot cross a die edge; link dies through edge couplers (link_dies).`
-The report still has no receiver paths and null weakest path. This failure occurs
-before save/reopen of the instrumented design, so it is an authoring/ownership
-failure, not evidence of report persistence failure. The original two negative
-controls remain unchanged.
+The standard helper excludes Slow/Heavy. Current-head counts, log paths and CI
+links belong in the PR body. Windows local evidence does not establish local
+Linux/macOS execution. This tests/docs slice has no UI change or new screenshot
+claim. The cumulative diff excludes unrelated `.agent.toml`, `docs/TESTING.md`
+and `scripts/tests/test_run_tests.py` changes.
 
-The production failure was reported to the PO before expanding scope. No
-production resize/ownership tool, example rewrite, runner-timeout change, or
-fabricated positive assertion is included. The unexecuted remainder is still:
-receiver/control paths owned by the appropriate die, independent loss oracle and
-path sums, crossing-only misalignment degradation, service Align recovery,
-−10 dB attenuation across a fixed synthetic threshold, weakest receiver, and
-native report/identity roundtrip. No claim is made about nonlinear unsupported
-results in the loaded logic example. No independent customer acceptance is
-available; #1643 remains incomplete and Stage 2 stays gated.
+The budget remains a simple-path analysis without coherent interference or
+repeated round trips. Full MCP source-configuration/Align coverage and independent
+customer acceptance are not established by this journey.
