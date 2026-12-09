@@ -17,3 +17,22 @@ export function downloadFile(name, mimeType, view) {
 export function openUrl(url) {
     globalThis.open(url, '_blank', 'noopener');
 }
+
+/** The page's base address; the published example designs are fetched relative to it. */
+export function baseUrl() {
+    return document.baseURI;
+}
+
+/** A value from local storage, or null when absent or when storage is blocked. */
+export function loadSetting(key) {
+    try {
+        return globalThis.localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+/** Stores a value in local storage. Throws when storage is full or blocked. */
+export function saveSetting(key, value) {
+    globalThis.localStorage.setItem(key, value);
+}

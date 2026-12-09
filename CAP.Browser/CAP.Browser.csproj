@@ -30,4 +30,48 @@
          loader finds them exactly as on the desktop. -->
     <EmbeddedResource Include="..\CAP-DataAccess\PDKs\*.json" LogicalName="PDKs/%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- CJK fallback for the ja and zh-Hans UI: the browser has no system fonts. A subset of
+         Noto Sans CJK (SIL OFL 1.1), rebuilt by scripts/web/build_cjk_font.py. -->
+    <AvaloniaResource Include="Assets\Fonts\*.otf" />
+    <FontLicense Include="Assets\Fonts\*-LICENSE.txt" />
+  </ItemGroup>
+
+  <!-- The example designs are 36 MB of JSON but 2.6 MB gzipped. Publish writes them compressed to
+       wwwroot/examples with an index (smallest first); BrowserExamples fetches them after startup. -->
+  <ItemGroup>
+    <WebExampleFile Include="..\examples\*.lun;..\examples\examples.json" />
+  </ItemGroup>
+
+  <UsingTask TaskName="CompressWebExamples" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(OutputDirectory);
+        var ordered = Files.Select(item => new FileInfo(item.ItemSpec)).OrderBy(file => file.Length).ToList();
+        foreach (var file in ordered)
+        {
+            using (var source = file.OpenRead())
+            using (var target = File.Create(Path.Combine(OutputDirectory, file.Name + ".gz")))
+            using (var gzip = new GZipStream(target, CompressionLevel.Optimal))
+                source.CopyTo(gzip);
+        }
+        File.WriteAllLines(Path.Combine(OutputDirectory, "index.txt"), ordered.Select(file => file.Name));
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="PublishWebExamples" AfterTargets="Publish">
+    <CompressWebExamples Files="@(WebExampleFile)" OutputDirectory="$(PublishDir)wwwroot/examples" />
+    <!-- The OFL requires the license to travel with the embedded font. -->
+    <Copy SourceFiles="@(FontLicense)" DestinationFolder="$(PublishDir)wwwroot/licenses" />
+  </Target>
 </Project>

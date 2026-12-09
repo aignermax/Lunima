@@ -64,14 +64,4 @@ internal sealed class BrowserDownloads
             Console.Error.WriteLine($"[Lunima] Error: download of {Path.GetFileName(path)} failed: {ex.Message}");
         }
     }
-
-    /// <summary>What identifies one version of a file.</summary>
-    private readonly record struct FileStamp(bool Exists, DateTime WrittenUtc, long Length)
-    {
-        public static FileStamp Of(string path)
-        {
-            var info = new FileInfo(path);
-            return info.Exists ? new FileStamp(true, info.LastWriteTimeUtc, info.Length) : default;
-        }
-    }
 }
