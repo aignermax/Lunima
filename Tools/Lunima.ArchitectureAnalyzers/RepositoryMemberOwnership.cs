@@ -8,6 +8,6 @@ internal static class RepositoryMemberOwnership
     internal static IEnumerable<KeyValuePair<string, string>> Entries()
     {
         // The public compatibility constructor assembles default ports; the view itself stays presentation.
-        yield return new("M:CAP.Avalonia.Views.MainWindow.#ctor", RepositoryModules.Composition);
+        yield return new("M:CAP.Avalonia.Views.Shell.MainShellView.#ctor", RepositoryModules.Composition);
     }
 }

@@ -161,7 +161,7 @@ public class Issue880AutoConnectWalkthroughTests
             manifest);
     }
 
-    /// <summary>Hosts the canvas in a MainView window and captures one frame.</summary>
+    /// <summary>Hosts the canvas in a canvas host window and captures one frame.</summary>
     private static async Task CaptureCanvasWindow(
         DesignCanvasViewModel canvas, string dir, string filename, string caption,
         List<ManifestEntry> manifest)
@@ -171,7 +171,7 @@ public class Issue880AutoConnectWalkthroughTests
         {
             Width = CanvasWindowWidth,
             Height = CanvasWindowHeight,
-            Content = new MainView { DataContext = vm },
+            Content = new CanvasHostView { DataContext = vm },
         };
         window.Show();
         Dispatcher.UIThread.RunJobs();

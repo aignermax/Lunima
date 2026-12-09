@@ -81,13 +81,27 @@ public sealed class ShellActivationTests
         await first;
     }
 
+    [Fact]
+    public async Task BrowserHost_SkipsPythonSearchAndUpdateCheck()
+    {
+        using var handler = new BlockingHandler();
+        using var http = new HttpClient(handler);
+        var gds = new EmptyDiscovery();
+        await using var activation = Create(http, gds, (_, _) => Task.CompletedTask, HostCapabilities.Browser);
+
+        await activation.ActivateAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+        handler.Calls.ShouldBe(0);
+        gds.Searches.ShouldBe(0);
+    }
+
     private static ShellActivationCoordinator Create(HttpClient http, GdsExportViewModel gds,
-        Func<TimeSpan, CancellationToken, Task> delay)
+        Func<TimeSpan, CancellationToken, Task> delay, HostCapabilities? host = null)
     {
         var preferences = new UserPreferencesService(Path.Combine(Path.GetTempPath(), "activation-" + Guid.NewGuid() + ".json"));
         var updates = new UpdateViewModel(new UpdateChecker(http, "test", "local-handler"),
             new UpdateDownloader(http), preferences, Mock.Of<IUrlLauncher>(), Mock.Of<IInstaller>());
-        return new ShellActivationCoordinator(updates, gds, null, null, new ErrorConsoleService(), delay);
+        return new ShellActivationCoordinator(updates, gds, null, null, new ErrorConsoleService(), delay, host ?? HostCapabilities.Desktop);
     }
 
     private static TaskCompletionSource Signal() => new(TaskCreationOptions.RunContinuationsAsynchronously);

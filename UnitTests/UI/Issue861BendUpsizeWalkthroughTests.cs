@@ -140,7 +140,7 @@ public class Issue861BendUpsizeWalkthroughTests
     {
         Width = WindowWidth,
         Height = WindowHeight,
-        Content = new MainView { DataContext = vm },
+        Content = new CanvasHostView { DataContext = vm },
     };
 
     /// <summary>Drains pending repaint jobs and forces a fresh render of the routes.</summary>

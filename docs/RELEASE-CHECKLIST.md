@@ -330,6 +330,13 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] No direct `ProcessStartInfo` / `Process.Start` calls outside sanctioned launchers. `(auto: Architecture/CrossPlatformProcessLaunchTests)`
 - [ ] File paths use `Path.Combine` and OS-appropriate separators. `(manual / code review)`
 
+## 18a. Web app (browser)
+
+- [ ] The web app publishes and boots in headless Chrome without page errors, unhandled exceptions or error-console errors, with the bundled PDKs installed. `(auto: Web app workflow — scripts/web/run_web.py --smoke)`
+- [ ] Startup on the browser host skips the Python search, managed-Python setup, update check, Claude Code prompt and Python component previews; the library shows schematic previews without a Python hint. `(auto: ShellActivationTests.BrowserHost_SkipsPythonSearchAndUpdateCheck, GdsPreviewRenderServiceTests.TryGetPreview_RendererUnavailable_NeverRendersOrReportsFailure)`
+- [ ] `python3 scripts/web/run_web.py` opens Lunima in Chrome, Firefox and Safari: the Home card appears, a placed component can be selected and moved, two pins connect in Connect mode, and Optik → Simulation lights the route. Keyboard shortcuts (Ctrl+Z/Y, Delete, Ctrl+1…4) and panel splitters work. `(manual)`
+- [ ] The desktop editor is unchanged by the shared shell: windows, dialogs, shortcuts (also with focus inside a docked panel) and splitter widths behave as before. `(auto: ShellControlAnchorContractTests, UiFlowPanelSplitterTests, MainShellView screenshot tests; manual: one pass per OS)`
+
 ## 19. Performance & stability
 
 - [ ] Import a hierarchical GDS without expanding its cells. Place and route through empty space inside an outlined cell; actual polygon bodies and their clearance remain blocked, including after rotation/mirroring. Check single/multiple drag and library placement previews.

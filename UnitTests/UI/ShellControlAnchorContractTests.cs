@@ -28,7 +28,7 @@ public class ShellControlAnchorContractTests
         {
             vm.Home.IsHomeVisible = false;
             vm.LeftRail.ShowLibraryCommand.Execute(null);
-            var root = (global::Avalonia.Controls.Grid)window.Content!;
+            var root = (global::Avalonia.Controls.Grid)window.Shell.Content!;
             var overlay = new TourAnchorOverlay { Card = new TextBlock { Text = "Anchor contract" } };
             root.Children.Add(overlay);
             Dispatcher.UIThread.RunJobs();
@@ -86,7 +86,7 @@ public class ShellControlAnchorContractTests
             vm.LeftPanel.SelectedGroupTemplate.ShouldBeNull();
 
             vm.LeftPanel.SelectedGroupTemplate = first.Template;
-            var border = window.FindControl<Border>("LeftPanelBorder").ShouldNotBeNull();
+            var border = window.Shell.FindControl<Border>("LeftPanelBorder").ShouldNotBeNull();
             pane.DataContext = vm; // Keep its binding source while testing visual-tree detachment.
             border.Child = null;
             Dispatcher.UIThread.RunJobs();

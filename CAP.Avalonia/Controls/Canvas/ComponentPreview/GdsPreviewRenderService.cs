@@ -313,7 +313,7 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
     /// </summary>
     public NazcaPreviewResult? TryGetGeometry(GdsPreviewKey key)
     {
-        if (!key.IsRenderable) return null;
+        if (!key.IsRenderable || !RendererAvailable) return null;
         var renderKey = key.Hash();
         lock (_environmentGate)
         {
@@ -335,6 +335,12 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
         }
         return null;
     }
+
+    /// <summary>
+    /// Whether the Python preview renderers can run on this host. Without them (the browser app)
+    /// components keep their schematic drawing and no render is attempted or reported as failed.
+    /// </summary>
+    public bool RendererAvailable { get; init; } = true;
 
     /// <summary>Awaits currently pending preview fetches.</summary>
     public Task WaitForPendingAsync() => Task.WhenAll(_pending.Values.ToArray());

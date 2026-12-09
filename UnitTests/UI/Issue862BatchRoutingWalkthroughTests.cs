@@ -184,7 +184,7 @@ public class Issue862BatchRoutingWalkthroughTests
         {
             ColumnDefinitions = new ColumnDefinitions($"*,{PanelColumnWidth}"),
         };
-        var mainView = new MainView { DataContext = vm };
+        var mainView = new CanvasHostView { DataContext = vm };
         AvaloniaGrid.SetColumn(mainView, 0);
         grid.Children.Add(mainView);
         var panel = new ConnectionRoutingPanel { DataContext = vm };
