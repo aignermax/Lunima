@@ -52,26 +52,77 @@ def is_shipping_csharp(path):
     return path.endswith(".cs") and path.startswith(SHIPPING_ROOTS) and not is_build_output(path)
 
 
+_RAW_STRING = re.compile(r'\$*("{3,})')
+_VERBATIM_STRING = re.compile(r'(?:\$@|@\$|@)"')
+
+
+def _blank(chunk):
+    return "".join(c if c == "\n" else " " for c in chunk)
+
+
+def _end_of_quoted(text, start, quote, verbatim):
+    """Index after the closing quote of a string or char literal opened just before `start`."""
+    i, n = start, len(text)
+    while i < n:
+        c = text[i]
+        if verbatim and c == quote:
+            if text[i + 1:i + 2] == quote:
+                i += 2
+                continue
+            return i + 1
+        if not verbatim:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote:
+                return i + 1
+            if c == "\n":
+                return i  # Unterminated on this line: stop, do not swallow the file.
+        i += 1
+    return n
+
+
+def blank_non_code(text):
+    """Replace comments and string/char literals with spaces, keeping line structure.
+
+    Handles //, /* */, regular, interpolated, verbatim and raw (\"\"\") strings, so text
+    inside them cannot look like a using directive, namespace or App.Services access.
+    """
+    out, i, n = [], 0, len(text)
+    while i < n:
+        two = text[i:i + 2]
+        if two == "//":
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+        elif two == "/*":
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+        else:
+            raw = _RAW_STRING.match(text, i)
+            verbatim = None if raw else _VERBATIM_STRING.match(text, i)
+            if raw:
+                close = text.find(raw.group(1), raw.end())
+                end = n if close < 0 else close + len(raw.group(1))
+            elif verbatim:
+                end = _end_of_quoted(text, verbatim.end(), '"', True)
+            elif text[i] == '"' or two == '$"':
+                end = _end_of_quoted(text, i + (2 if two == '$"' else 1), '"', False)
+            elif text[i] == "'":
+                end = _end_of_quoted(text, i + 1, "'", False)
+            else:
+                out.append(text[i])
+                i += 1
+                continue
+        out.append(_blank(text[i:end]))
+        i = end
+    return "".join(out)
+
+
 def code_lines(text):
-    """Yield (line_number, line) for lines outside comments; block comments are blanked."""
-    in_block = False
-    for number, line in enumerate(text.splitlines(), 1):
-        if in_block:
-            end = line.find("*/")
-            if end < 0:
-                continue
-            line = " " * (end + 2) + line[end + 2:]
-            in_block = False
-        stripped = line.lstrip()
-        if stripped.startswith("//"):
-            continue
-        if stripped.startswith("/*"):
-            end = stripped.find("*/", 2)
-            if end < 0:
-                in_block = True
-                continue
-            line = line[:len(line) - len(stripped)] + " " * (end + 2) + stripped[end + 2:]
-        yield number, line
+    """Yield (line_number, line) with comments and literals blanked; blank lines are skipped."""
+    for number, line in enumerate(blank_non_code(text).splitlines(), 1):
+        if line.strip():
+            yield number, line
 
 
 def using_directives(text):
@@ -85,26 +136,36 @@ def using_directives(text):
 
 
 def type_declarations(text):
-    """Top-level-ish type declarations with the namespace in effect at that line."""
-    namespace = ""
+    """Top-level type declarations with the namespace in effect, including nested block namespaces.
+
+    Brace depth separates top-level types from nested ones: a type is top-level when the only
+    braces open around it belong to namespaces.
+    """
+    file_namespace = ""
+    stack = []  # [name, depth before its "{", opened]
+    depth = 0
     found = []
     for number, line in code_lines(text):
         match = _NAMESPACE.match(line)
-        if match:
-            namespace = match.group(1)
-            continue
-        match = _TYPE.match(line) or _DELEGATE.match(line)
-        if match:
-            indent = len(match.group(1).expandtabs(4))
-            found.append(TypeDeclaration(number, namespace, match.group(2).lstrip("@"), indent))
-    return outermost(found)
-
-
-def outermost(declarations):
-    """Drop nested types: per namespace, keep declarations at the smallest indentation."""
-    minimum = {}
-    for declaration in declarations:
-        current = minimum.get(declaration.namespace)
-        if current is None or declaration.indent < current:
-            minimum[declaration.namespace] = declaration.indent
-    return [d for d in declarations if d.indent == minimum[d.namespace]]
+        if match and line.rstrip().endswith(";"):
+            file_namespace = match.group(1)
+        elif match:
+            stack.append([match.group(1), depth, False])
+        else:
+            declaration = _TYPE.match(line) or _DELEGATE.match(line)
+            opened = [entry for entry in stack if entry[2]]
+            if declaration and depth == len(opened):
+                parts = ([file_namespace] if file_namespace else []) + [entry[0] for entry in stack]
+                found.append(TypeDeclaration(number, ".".join(parts), declaration.group(2).lstrip("@"),
+                                             len(declaration.group(1).expandtabs(4))))
+        for c in line:
+            if c == "{":
+                depth += 1
+                for entry in stack:
+                    if not entry[2] and depth == entry[1] + 1:
+                        entry[2] = True
+            elif c == "}":
+                depth -= 1
+                while stack and stack[-1][2] and depth <= stack[-1][1]:
+                    stack.pop()
+    return found

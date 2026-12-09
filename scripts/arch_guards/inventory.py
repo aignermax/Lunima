@@ -10,6 +10,7 @@ ANALYZER_DIR = "Tools/Lunima.ArchitectureAnalyzers"
 NAMESPACE_FILES = ("RepositoryModelNamespaces.cs", "RepositoryPresentationNamespaces.cs")
 TYPE_FILES = ("RepositoryTypeOwnership.cs", "RepositoryBoundaryOwnership.cs")
 EXTERNAL_FILES = ("RepositoryExternalAssemblies.cs",)
+MEMBER_FILES = ("RepositoryMemberOwnership.cs",)
 
 # Packages whose root namespace differs from their assembly name (assembly -> namespace).
 NAMESPACE_ALIASES = {
@@ -27,11 +28,12 @@ class InventoryError(Exception):
 
 
 class Inventory(object):
-    def __init__(self, namespaces, types, externals, edges):
+    def __init__(self, namespaces, types, externals, edges, members=None):
         self.namespaces = namespaces
         self.types = types
         self.externals = externals
         self.edges = edges
+        self.members = members or {}
 
     def allows(self, source, target):
         return source == target or (source, target) in self.edges
@@ -40,6 +42,20 @@ class Inventory(object):
         """ArchitectureDependencyCollector.Module: exact type entry, else exact namespace entry."""
         full = (namespace + "." + name) if namespace else name
         return self.types.get(full) or self.namespaces.get(namespace)
+
+    def file_modules(self, declarations):
+        """Modules of a file's types, plus reviewed member owners (RepositoryMemberOwnership).
+
+        A member entry such as `M:CAP.Avalonia.Views.Shell.MainShellView.#ctor` lets that one
+        member act as composition; any of these modules may justify an import in the file.
+        """
+        modules = set()
+        for declaration in declarations:
+            modules.add(self.type_module(declaration.namespace, declaration.name))
+            full = (declaration.namespace + "." + declaration.name) if declaration.namespace else declaration.name
+            modules.update(module for member, module in self.members.items()
+                           if member.split(":", 1)[-1].startswith(full + "."))
+        return modules
 
     def import_modules(self, directive):
         """Modules a using directive can bring into scope; empty when the guard cannot tell.
@@ -80,6 +96,7 @@ def load(root):
         namespaces = _entries(directory, NAMESPACE_FILES, constants)
         types = _entries(directory, TYPE_FILES, constants)
         externals = _entries(directory, EXTERNAL_FILES, constants)
+        members = _entries(directory, MEMBER_FILES, constants)
     except (OSError, KeyError, UnicodeError) as error:
         raise InventoryError("cannot read the analyzer inventory in %s: %s" % (ANALYZER_DIR, error))
     for namespace, assembly in NAMESPACE_ALIASES.items():
@@ -87,7 +104,7 @@ def load(root):
             externals.setdefault(namespace, externals[assembly])
     if not namespaces or not edges:
         raise InventoryError("the analyzer inventory in %s is empty or changed shape" % ANALYZER_DIR)
-    return Inventory(namespaces, types, externals, edges)
+    return Inventory(namespaces, types, externals, edges, members)
 
 
 def _entries(directory, names, constants):

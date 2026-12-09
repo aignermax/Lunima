@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 
-sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 from arch_guards import (guard_design_tokens, guard_layer_imports, guard_namespace_ownership,  # noqa: E402
                          guard_process_launch, guard_service_locator, guard_source_size,
@@ -29,8 +29,9 @@ from arch_guards.common import SetupError, SourceFile  # noqa: E402
 
 GUARDS = (guard_namespace_ownership, guard_layer_imports, guard_service_locator, guard_process_launch,
           guard_vertical_slice, guard_design_tokens, guard_tmp_paths, guard_source_size)
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+ROOT = pathlib.Path(os.path.realpath(__file__)).parents[2]
 BLOCK = 2
+GUARDED_SUFFIXES = (".cs", ".axaml")  # Every guard except source-size reads only these.
 BYPASS_VALUES = ("0", "off", "false", "no", "skip")
 _PATCH_FILE = re.compile(r"^\*\*\* (?:Add File|Update File|Move to): (.+?)\s*$", re.M)
 
@@ -97,33 +98,19 @@ def report(findings, stream):
 
 
 def relative(path, base):
-    """Repository-relative POSIX path, or None for files outside this repository."""
-    candidate = pathlib.Path(path)
-    if not candidate.is_absolute():
-        candidate = pathlib.Path(base) / candidate
+    """Repository-relative POSIX path, or None for files outside this checkout.
+
+    Both sides go through realpath, so symlinks, junctions, mapped/subst drives, 8.3 short
+    names (RUNNER~1) and /var -> /private/var still resolve to the same checkout.
+    """
+    candidate = path if os.path.isabs(path) else os.path.join(base, path)
     try:
-        resolved = pathlib.Path(os.path.normcase(os.path.abspath(str(candidate))))
-        root = pathlib.Path(os.path.normcase(os.path.abspath(str(ROOT))))
-        rel = resolved.relative_to(root)
-    except ValueError:
+        rel = os.path.relpath(os.path.realpath(candidate), os.path.realpath(str(ROOT)))
+    except ValueError:  # Another drive on Windows.
         return None
-    # normcase lowercases on Windows; recover the on-disk spelling from the original path.
-    original = pathlib.Path(os.path.abspath(str(candidate)))
-    parts = original.parts[-len(rel.parts):] if rel.parts else ()
-    return "/".join(parts) or None
-
-
-def _strings(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            for text in _strings(item):
-                yield text
-    elif isinstance(value, list):
-        for item in value:
-            for text in _strings(item):
-                yield text
+    if rel == os.curdir or rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        return None
+    return rel.replace(os.sep, "/")
 
 
 def hook_paths(event):
@@ -137,17 +124,21 @@ def hook_paths(event):
     for key in ("file_path", "notebook_path"):
         if isinstance(tool_input.get(key), str):
             paths.append(tool_input[key])
-    for text in _strings(tool_input):
-        if "*** Begin Patch" in text:
+    # Codex puts the apply_patch text in tool_input.command (a string or an argv list).
+    command = tool_input.get("command")
+    for text in (command if isinstance(command, list) else [command]):
+        if isinstance(text, str) and "*** Begin Patch" in text:
             paths.extend(_PATCH_FILE.findall(text))
     return paths
 
 
-def read_disk(paths, base):
+def read_disk(paths, base, notes=None):
     sources = []
     for path in paths:
         rel = relative(path, base)
         if rel is None:
+            if notes is not None:
+                notes.append("not checked, outside this checkout (%s): %s" % (ROOT, path))
             continue
         file = ROOT / rel
         if file.is_file():
@@ -164,9 +155,16 @@ def git_paths(*args):
     return [p.decode("utf-8") for p in git(*args).split(b"\0") if p]
 
 
-def staged_sources():
+def wanted(path, skip):
+    """Only read blobs some guard looks at; the size guard alone needs every source file."""
+    if path.endswith(GUARDED_SUFFIXES):
+        return True
+    return guard_source_size.NAME not in skip
+
+
+def staged_sources(skip):
     paths = git_paths("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
-    return [SourceFile(path, git("show", ":" + path)) for path in paths]
+    return [SourceFile(path, git("show", ":" + path)) for path in paths if wanted(path, skip)]
 
 
 class UsageError(Exception):
@@ -190,17 +188,17 @@ def parse_args(argv):
     return parser.parse_args(argv)
 
 
-def collect(args):
+def collect(args, notes):
     if args.hook:
         raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
         event = json.loads(raw) if raw.strip() else {}
         base = event.get("cwd") or os.getcwd()
-        return read_disk(hook_paths(event), base)
+        return read_disk(hook_paths(event), base, notes)
     if args.staged:
-        return staged_sources()
+        return staged_sources(set(args.skip))
     if args.all:
         return read_disk(git_paths("ls-files", "-z"), ROOT)
-    return read_disk(args.paths, os.getcwd())
+    return read_disk(args.paths, os.getcwd(), notes)
 
 
 def main(argv=None):
@@ -216,8 +214,10 @@ def main(argv=None):
         sys.stderr.write("Lunima architecture guards: %s\n" % error)
         return 1
     try:
-        sources = collect(args)
+        dropped = []
+        sources = collect(args, dropped)
         findings, notes = run(Repo(ROOT), sources, skip=set(args.skip))
+        notes = dropped + notes
     except Exception as error:  # Fail open on malformed events, git or I/O problems.
         sys.stderr.write("Lunima architecture guards skipped (internal error: %r).\n" % (error,))
         return 0

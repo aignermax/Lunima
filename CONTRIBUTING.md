@@ -74,11 +74,17 @@ outside composition roots (`LUN001`), direct process launches
 (`CrossPlatformProcessLaunchTests`), cross-feature reach-ins
 (`VerticalSliceConventionTests`), hex colors and tiny fonts in views
 (`DesignTokenGuardTests`), literal `/tmp/` writes in tests (`HardcodedTempPathTests`)
-and the 999-line ceiling. Allowlists and baselines are read from those analyzer and
-test files, never copied. Python 3.6+ is the only requirement.
+and the 999-line ceiling. The ownership inventory, allowlists, feature tables and
+baselines are read from those analyzer and test files at runtime. The few constants
+that live in C# code (project roots, the vertical-slice exemptions) are copied and
+covered by drift tests. The import guard reads `using` directives, so it is stricter
+than `LUN001` for an unused forbidden `using`; delete the unused directive. The hooks
+need Python 3.6+ and git, plus a POSIX `sh` for Claude Code and for Codex outside
+Windows.
 
 - **Claude Code:** `.claude/settings.json` runs the guards after `Write`/`Edit`/`MultiEdit`
-  and feeds a violation back to the agent. Nothing to enable.
+  and feeds a violation back to the agent. Nothing to enable. Personal hooks or
+  overrides belong in `.claude/settings.local.json`.
 - **Codex:** `.codex/hooks.json` runs them after `apply_patch`. Codex only loads hooks
   from a trusted project and only runs a hook after it has been reviewed: trust the
   project when asked, then approve the hook in `/hooks`. Re-approve after the hook

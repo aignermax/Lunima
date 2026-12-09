@@ -29,7 +29,7 @@ def check(source, repo):
     if not is_shipping_csharp(source.path):
         return []
     inventory = repo.inventory()
-    modules = set(inventory.type_module(d.namespace, d.name) for d in type_declarations(source.text))
+    modules = inventory.file_modules(type_declarations(source.text))
     if not modules or None in modules:
         return []  # Unowned types are reported by namespace-ownership; nothing to compare here.
     findings = []

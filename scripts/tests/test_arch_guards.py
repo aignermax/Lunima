@@ -11,7 +11,7 @@ sys.path.append(str(SCRIPTS))
 from arch_guards import (guard_design_tokens, guard_layer_imports, guard_namespace_ownership,  # noqa: E402
                          guard_process_launch, guard_service_locator, guard_source_size,
                          guard_tmp_paths, guard_vertical_slice, run_guards)
-from arch_guards.common import SourceFile  # noqa: E402
+from arch_guards.common import SHIPPING_ROOTS, SourceFile  # noqa: E402
 
 def source(path, text):
     return SourceFile(path, text.encode("utf-8"))
@@ -63,6 +63,20 @@ class NamespaceOwnershipTests(GuardCase):
     def test_ignores_tests_and_tooling(self):
         self.assertClean("UnitTests/Brand/WidgetTests.cs", "namespace UnitTests.Brand;\npublic class WidgetTests { }\n")
 
+    def test_resolves_nested_block_namespaces(self):
+        self.assertClean("Connect-A-Pic-Core/Analysis/Widget.cs",
+                         "namespace CAP_Core\n{\n    namespace Analysis\n    {\n        public class Widget { }\n"
+                         "    }\n}\n")
+        found = self.assertBlocked("Connect-A-Pic-Core/Brand/Widget.cs",
+                                   "namespace CAP_Core\n{\n    namespace Brand\n    {\n        public class Widget { }\n"
+                                   "    }\n}\n")
+        self.assertIn("'CAP_Core.Brand'", found[0].message)
+
+    def test_namespace_text_inside_strings_is_ignored(self):
+        self.assertClean("Connect-A-Pic-Core/Analysis/Widget.cs",
+                         "namespace CAP_Core.Analysis;\npublic class Widget\n{\n    const string Code = @\"\n"
+                         "namespace Fake;\nclass Ghost { }\n\";\n    const string Raw = \"\"\"\nnamespace Fake2;\n\"\"\";\n}\n")
+
 
 class LayerImportTests(GuardCase):
     guard = guard_layer_imports
@@ -110,6 +124,13 @@ class LayerImportTests(GuardCase):
     def test_ignores_commented_imports(self):
         self.assertClean("Connect-A-Pic-Core/Analysis/Widget.cs", "// using Avalonia.Media;\n" + self.CORE)
 
+    def test_member_owned_composition_justifies_the_import(self):
+        # RepositoryMemberOwnership makes MainShellView's parameterless constructor composition.
+        shell = ("using CAP.Avalonia.DI;\nusing Microsoft.Extensions.DependencyInjection;\n"
+                 "namespace CAP.Avalonia.Views.Shell;\npublic partial class %s { }\n")
+        self.assertClean("CAP.Avalonia/Views/Shell/MainShellView.axaml.cs", shell % "MainShellView")
+        self.assertBlocked("CAP.Avalonia/Views/Shell/OtherView.axaml.cs", shell % "OtherView", count=2)
+
 
 class ServiceLocatorTests(GuardCase):
     guard = guard_service_locator
@@ -127,6 +148,12 @@ class ServiceLocatorTests(GuardCase):
                          "    static object Get() => App.Services;\n}\n")
         self.assertClean("CAP.Avalonia/ViewModels/Analysis/SweepViewModel.cs",
                          "// App.Services is debt\n" + self.VIEWMODEL % "new object()")
+
+    def test_ignores_strings_and_trailing_comments(self):
+        self.assertClean("CAP.Avalonia/ViewModels/Analysis/SweepViewModel.cs",
+                         self.VIEWMODEL % "\"App.Services is debt\"")
+        self.assertClean("CAP.Avalonia/ViewModels/Analysis/SweepViewModel.cs",
+                         self.VIEWMODEL % "new object() // not App.Services")
 
 
 class ProcessLaunchTests(GuardCase):
@@ -233,6 +260,31 @@ class SourceSizeTests(GuardCase):
     def test_passes_the_ceiling_and_non_source_files(self):
         self.assertClean("CAP.Avalonia/Services/Big.cs", "// line\n" * 999)
         self.assertClean("CAP-DataAccess/PDKs/data.json", "1\n" * 5000)
+
+class CopiedConstantDriftTests(unittest.TestCase):
+    """The few rule constants that live in C# code, not data, must match their source."""
+
+    def read(self, relative):
+        return (ROOT / relative).read_text(encoding="utf-8-sig")
+
+    def test_shipping_roots_match_the_process_launch_test(self):
+        text = self.read("UnitTests/Architecture/CrossPlatformProcessLaunchTests.cs")
+        block = re.search(r"ProductionRoots\s*=\s*\{(.*?)\};", text, re.S).group(1)
+        expected = sorted(root + "/" for root in re.findall(r'"([^"]+)"', block))
+        self.assertEqual(expected, sorted(SHIPPING_ROOTS))
+
+    def test_presentation_roots_match_the_inventory_sections(self):
+        text = self.read("Tools/Lunima.ArchitectureAnalyzers/RepositoryPresentationNamespaces.cs")
+        sections = sorted(name + "/" for name in re.findall(r"^\s*// (CAP\.\w+)\s*$", text, re.M))
+        self.assertEqual(sections, sorted(guard_namespace_ownership._PRESENTATION_ROOTS))
+
+    def test_vertical_slice_exemptions_match_the_test(self):
+        text = self.read("UnitTests/Architecture/VerticalSliceConventionTests.cs")
+        for literal in ("CAP.Avalonia/Services/AgentBridge/", "CAP.Avalonia/ViewModels/Settings/AgentBridge/",
+                        "UnitTests/AgentBridge/", "CAP.Avalonia/Services/AgentBridge/Registration/") \
+                + guard_vertical_slice._PROCESS_IMPORTS:
+            self.assertIn('"%s"' % literal, text)
+        self.assertEqual(2, text.count('import == "CAP_Core.Export.Process'))
 
 
 if __name__ == "__main__":

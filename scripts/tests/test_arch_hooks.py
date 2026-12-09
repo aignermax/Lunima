@@ -29,6 +29,19 @@ RULE_SOURCES = (
 )
 
 
+def make_directory_link(link, target):
+    """Symlink (POSIX, or Windows with the privilege) or junction; False if the OS refuses both."""
+    try:
+        os.symlink(str(target), str(link), target_is_directory=True)
+        return True
+    except (OSError, NotImplementedError, AttributeError):
+        pass
+    if os.name == "nt":
+        made = subprocess.run(["cmd.exe", "/C", "mklink", "/J", str(link), str(target)],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return made.returncode == 0
+    return False
+
 
 class HookPayloadTests(unittest.TestCase):
     def test_claude_write_and_edit_events(self):
@@ -45,6 +58,16 @@ class HookPayloadTests(unittest.TestCase):
 
     def test_unrelated_events_have_no_paths(self):
         self.assertEqual([], run_guards.hook_paths({"tool_name": "Bash", "tool_input": {"command": "ls"}}))
+
+    def test_patch_text_inside_written_content_is_not_parsed(self):
+        event = {"tool_name": "Write", "tool_input": {"file_path": "docs/patch.md",
+                                                      "content": "*** Begin Patch\n*** Add File: x.cs\n"}}
+        self.assertEqual(["docs/patch.md"], run_guards.hook_paths(event))
+
+    def test_staged_mode_reads_only_guarded_blobs_when_size_is_skipped(self):
+        self.assertTrue(run_guards.wanted("CAP.Avalonia/Views/A.axaml", {"source-size"}))
+        self.assertFalse(run_guards.wanted("CAP-DataAccess/PDKs/big.json", {"source-size"}))
+        self.assertTrue(run_guards.wanted("README.md", set()))
 
 
 class EndToEndTests(unittest.TestCase):
@@ -64,7 +87,7 @@ class EndToEndTests(unittest.TestCase):
                 shutil.copytree(str(source_path), str(target),
                                 ignore=shutil.ignore_patterns("__pycache__", "bin", "obj"))
             else:
-                shutil.copyfile(str(source_path), str(target))
+                shutil.copy2(str(source_path), str(target))  # Keeps the hook's exec bit.
         self.runner = self.repo / "scripts/arch_guards/run_guards.py"
         self.widget = self.repo / "Connect-A-Pic-Core/Analysis/Widget.cs"
         self.widget.parent.mkdir(parents=True)
@@ -101,12 +124,34 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(2, self.run_runner(["--hook", "codex"], event).returncode)
 
     def test_files_outside_the_repository_are_ignored(self):
-        outside = tempfile.NamedTemporaryFile("w", suffix=".cs", delete=False)
-        self.addCleanup(os.unlink, outside.name)
-        outside.write(self.VIOLATION)
-        outside.close()
-        event = {"tool_name": "Write", "tool_input": {"file_path": outside.name}}
-        self.assertEqual(0, self.run_runner(["--hook"], event).returncode)
+        self.widget.write_text(self.VIOLATION, encoding="utf-8")
+        self.assertEqual(2, self.run_runner(["--hook"], self.claude_event()).returncode)
+        outside_dir = tempfile.mkdtemp(prefix="lunima-outside-")
+        self.addCleanup(shutil.rmtree, outside_dir)
+        outside = pathlib.Path(outside_dir) / "Connect-A-Pic-Core/Analysis/Widget.cs"
+        outside.parent.mkdir(parents=True)
+        outside.write_text(self.VIOLATION, encoding="utf-8")
+        result = self.run_runner(["--hook"], {"tool_name": "Write", "tool_input": {"file_path": str(outside)}})
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(b"outside this checkout", result.stderr)
+
+    def test_paths_through_a_directory_link_are_checked(self):
+        self.widget.write_text(self.VIOLATION, encoding="utf-8")
+        holder = tempfile.mkdtemp(prefix="lunima-link-")
+        self.addCleanup(shutil.rmtree, holder)
+        link = pathlib.Path(holder) / "linked-checkout"
+        if not make_directory_link(link, self.repo):
+            self.skipTest("this OS cannot create a directory symlink or junction")
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, str(link))
+        via_link = link / "Connect-A-Pic-Core/Analysis/Widget.cs"
+        result = self.run_runner(["--hook"], {"tool_name": "Write", "tool_input": {"file_path": str(via_link)}})
+        self.assertEqual(2, result.returncode, result.stderr)
+        # And the other way round: runner reached through the link, event path real.
+        linked_runner = link / "scripts/arch_guards/run_guards.py"
+        result = subprocess.run([sys.executable, str(linked_runner), "--hook"],
+                                input=json.dumps(self.claude_event()).encode("utf-8"),
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(self.repo))
+        self.assertEqual(2, result.returncode, result.stderr)
 
     def test_fails_open_on_bad_input_and_missing_rule_sources(self):
         self.assertEqual(0, self.run_runner(["--hook"], "{not json").returncode)
@@ -121,6 +166,7 @@ class EndToEndTests(unittest.TestCase):
 
     def test_environment_bypass(self):
         self.widget.write_text(self.VIOLATION, encoding="utf-8")
+        self.assertEqual(2, self.run_runner(["--hook"], self.claude_event()).returncode)
         result = self.run_runner(["--hook"], self.claude_event(), env={"LUNIMA_ARCH_HOOKS": "0"})
         self.assertEqual(0, result.returncode)
 
@@ -138,6 +184,15 @@ class EndToEndTests(unittest.TestCase):
         event = {"tool_name": "apply_patch", "cwd": str(self.repo), "tool_input": {"command": patch}}
         return subprocess.run(argv, input=json.dumps(event).encode("utf-8"), stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, cwd=str(self.widget.parent), env=environment)
+
+    @unittest.skipUnless(shutil.which("sh"), "POSIX sh is not available")
+    def test_posix_commands_do_nothing_without_the_launcher(self):
+        # An older worktree branch has no guards: that must not look like a violation (exit 2).
+        (self.repo / "scripts/arch_guards/hook.sh").unlink()
+        for config in (".claude/settings.json", ".codex/hooks.json"):
+            result = self.run_configured(["sh", "-c", self.configured_command(config, "command")],
+                                         env={"CLAUDE_PROJECT_DIR": str(self.repo)})
+            self.assertEqual(0, result.returncode, (config, result.stderr))
 
     @unittest.skipUnless(shutil.which("sh"), "POSIX sh is not available")
     def test_claude_settings_command_blocks(self):

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/scripts/arch_guards/hook.sh\" claude",
+            "command": "f=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}/scripts/arch_guards/hook.sh\"; [ -f \"$f\" ] || exit 0; exec sh \"$f\" claude",
             "timeout": 30
           }
         ]
