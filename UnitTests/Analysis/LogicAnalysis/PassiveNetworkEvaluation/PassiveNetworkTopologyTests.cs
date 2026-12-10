@@ -11,7 +11,7 @@ using static UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation.PassiveNe
 
 namespace UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 
-/// <summary>Logic wiring follows dominant transfers; physics keeps crosstalk, reflection, loss and phase.</summary>
+/// <summary>Logic wiring follows signal paths; physics keeps crosstalk, reflection, loss and phase.</summary>
 public sealed class PassiveNetworkTopologyTests
 {
     /// <summary>
@@ -106,6 +106,59 @@ public sealed class PassiveNetworkTopologyTests
         error.Message.ShouldContain("'B.a'");
         error.Message.ShouldContain($"{coupler.Identifier}.waveguide");
         completed.ShouldBeNull();
+    }
+
+    /// <summary>A custom dense model without crossing semantics cannot receive a guessed order.</summary>
+    [Fact]
+    public async Task UndeclaredDenseTransfersRejectWithoutPublishing()
+    {
+        var a = Gate("A"); var b = Gate("B");
+        var crossing = Crossing();
+        crossing.TemplateName = "Custom four-port component";
+        var snapshot = PassiveNetworkSnapshot.Capture([b, crossing, a],
+            [ToCrossing(a, "y", crossing, "port 1"), FromCrossing(crossing, "port 2", b, "a")], 1550);
+        PassiveNetworkResult? completed = null;
+        var error = await Should.ThrowAsync<NotSupportedException>(async () => completed =
+            await snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 }, Biases(snapshot)));
+        error.Message.ShouldContain("Ambiguous signal paths");
+        error.Message.ShouldContain(crossing.Identifier);
+        completed.ShouldBeNull();
+    }
+
+    /// <summary>Crossing axes come from captured semantics even when crosstalk exceeds through transmission.</summary>
+    [Fact]
+    public async Task CrossingAxesDoNotDependOnCoefficientStrength()
+    {
+        var a = Gate("A"); var b = Gate("B"); var c = Gate("C");
+        var crossing = Crossing();
+        var matrix = crossing.WaveLengthToSMatrixMap[1550];
+        matrix.SMat.Multiply(0.1, matrix.SMat);
+        var ports = crossing.PhysicalPins;
+        foreach (var (from, to) in new[] { ("port 1", "port 2"), ("port 2", "port 1"),
+                     ("port 3", "port 4"), ("port 4", "port 3") })
+            matrix.SetValues(new() { [(ports.Single(pin => pin.Name == from).LogicalPin.IDInFlow,
+                ports.Single(pin => pin.Name == to).LogicalPin.IDOutFlow)] = 0.001 });
+        var snapshot = PassiveNetworkSnapshot.Capture([c, b, crossing, a],
+            [ToCrossing(a, "y", crossing, "port 1"), FromCrossing(crossing, "port 2", b, "a"),
+                ToCrossing(b, "y", crossing, "port 3"), FromCrossing(crossing, "port 4", c, "a")], 1550);
+        crossing.TemplateName = null;
+        foreach (var pin in ports) pin.AngleDegrees = 0;
+        var result = await snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 },
+            Biases(snapshot));
+        result.Gates.Select(gate => gate.GateId).ShouldBe(new[] { "A", "B", "C" });
+        result.Gates[2].Inputs["a"].PowerMilliwatts.ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>Declared crossing semantics require unambiguous opposite ports.</summary>
+    [Fact]
+    public void CrossingWithAmbiguousAxesRejectsCapture()
+    {
+        var crossing = Crossing();
+        foreach (var pin in crossing.PhysicalPins) pin.AngleDegrees = 0;
+        var error = Should.Throw<NotSupportedException>(() =>
+            PassiveNetworkSnapshot.Capture([Gate("A"), crossing], [], 1550));
+        error.Message.ShouldContain(crossing.Identifier);
+        error.Message.ShouldContain("Ambiguous signal paths");
     }
 
     private static Component Crossing()

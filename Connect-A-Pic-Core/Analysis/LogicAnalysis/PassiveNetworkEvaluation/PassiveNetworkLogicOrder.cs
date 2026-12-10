@@ -5,8 +5,8 @@ namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// <summary>
 /// Logical gate order, independent of the optical solve. Gate B depends on gate A when light
 /// leaving an output of A reaches an input or bias of B along
-/// <see cref="PassiveNetworkTransfers.LogicEdges"/> (wires and dominant component transfers,
-/// never gate internals, reflections or crosstalk). Those are physical feedback that the field
+/// <see cref="PassiveNetworkTransfers.LogicEdges"/> (wires, all splitter branches and declared crossing axes,
+/// never gate internals, reflections or crossing crosstalk). Those are physical feedback that the field
 /// solver handles exactly. A cycle here is a combinational loop and is rejected regardless of
 /// how strongly it attenuates. A wired gate input that no gate output reaches at all is rejected
 /// too: its far end is an open port (e.g. a grating coupler) that this API cannot launch into.

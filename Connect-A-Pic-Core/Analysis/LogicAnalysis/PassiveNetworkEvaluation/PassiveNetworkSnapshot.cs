@@ -20,10 +20,11 @@ public sealed class PassiveNetworkSnapshot
         ImmutableDictionary<string, Guid> Outputs);
     internal sealed record Edge(Guid From, Guid To, Complex Transfer);
     internal sealed record Owner(string Name, Guid Instance);
+    internal sealed record Intermediate(ComponentMatrixSnapshot Physics, ImmutableHashSet<(Guid, Guid)>? CrossingPaths);
 
     /// <summary>Everything captured on the owning thread; immutable and safe to share across solves.</summary>
     internal sealed record Topology(int Wavelength, ImmutableArray<Gate> Gates,
-        ImmutableArray<ComponentMatrixSnapshot> Components, ImmutableArray<Owner> ComponentOwners,
+        ImmutableArray<Intermediate> Components, ImmutableArray<Owner> ComponentOwners,
         ImmutableArray<Edge> Wires, ImmutableHashSet<Guid> Wired, ImmutableHashSet<(Guid, Guid)> Reflections,
         ImmutableDictionary<Guid, string> WireNeighbors);
 

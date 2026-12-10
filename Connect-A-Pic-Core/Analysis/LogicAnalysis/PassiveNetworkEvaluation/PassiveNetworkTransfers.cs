@@ -11,15 +11,11 @@ namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// <see cref="Transfers"/> keeps every validated coefficient for the exact field solve. The
 /// two edge lists describe logic wiring only: <see cref="DrivingEdges"/> are all transfers but
 /// same-port reflections (does light from a gate reach this input at all?), and
-/// <see cref="LogicEdges"/> keep per entry port only the dominant transfer, the generalisation
-/// of <c>LogicPinTracer</c>'s straight-through rule (a crossing passes a signal straight on,
-/// a balanced splitter to both outputs, crosstalk is not wiring). Gate internals are never logic edges.
+/// <see cref="LogicEdges"/> retain every splitter/coupler branch and only the declared axes
+/// of crossings. Gate internals are never logic edges.
 /// </summary>
 internal sealed class PassiveNetworkTransfers
 {
-    // Coefficients designed equal (a balanced splitter) differ only by rounding; not an optical threshold.
-    private const double DominantTieTolerance = 1e-9;
-
     internal Dictionary<(Guid From, Guid To), Complex> Transfers { get; } = new();
     internal List<Edge> LogicEdges { get; } = new();
     internal List<Edge> DrivingEdges { get; } = new();
@@ -50,12 +46,14 @@ internal sealed class PassiveNetworkTransfers
     private void AddComponent(Topology topology, int index, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var sample = Sample(topology.Components[index], topology.Wavelength, token);
+        var component = topology.Components[index];
+        var sample = Sample(component.Physics, topology.Wavelength, token);
         var edges = Edges(sample).ToList();
         foreach (var edge in edges) Add(edge);
         var carrying = edges.Where(edge => !topology.Reflections.Contains((edge.From, edge.To))).ToList();
         DrivingEdges.AddRange(carrying);
-        LogicEdges.AddRange(Dominant(carrying));
+        LogicEdges.AddRange(PassiveComponentSignalPaths.Select(component.Physics, carrying,
+            component.CrossingPaths, topology.ComponentOwners[index].Name));
         Own(sample, topology.ComponentOwners[index]);
     }
 
@@ -73,13 +71,6 @@ internal sealed class PassiveNetworkTransfers
         PassiveGateValidation.ValidateMatrix(sample, token, requireFeedForward: false);
         return sample;
     }
-
-    private static IEnumerable<Edge> Dominant(IEnumerable<Edge> edges) =>
-        edges.GroupBy(edge => edge.From).SelectMany(port =>
-        {
-            var strongest = port.Max(edge => edge.Transfer.Magnitude);
-            return port.Where(edge => edge.Transfer.Magnitude >= strongest * (1 - DominantTieTolerance));
-        });
 
     private void Add(Edge edge) =>
         Transfers[(edge.From, edge.To)] = Transfers.GetValueOrDefault((edge.From, edge.To)) + edge.Transfer;
