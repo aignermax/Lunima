@@ -27,7 +27,7 @@ internal static class FdtdFeatureExtensions
             var buildContext = Directory.GetParent(Path.GetDirectoryName(dockerfile)!)?.FullName
                                ?? AppDomain.CurrentDomain.BaseDirectory;
             return new DockerFdtdSMatrixService(
-                "lunima-meep:1", dockerfile, buildContext,
+                "lunima-meep:2", dockerfile, buildContext,
                 launchFactory: sp.GetRequiredService<ProcessLaunchFactory>());
         });
         // The NewComponent editor goes through the registry picker too; the bare
@@ -54,6 +54,9 @@ internal static class FdtdFeatureExtensions
                 [FdtdBackendType.Tidy3D] = sp.GetRequiredService<Tidy3dSMatrixService>(),
             },
             sp.GetRequiredService<UserPreferencesService>()));
+        // Light fields of FDTD runs live per user next to (never inside) the design.
+        services.AddSingleton(_ => new CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore(
+            Path.Combine(CAP_Core.Helpers.AppDataFolders.LocalApplicationData, "Lunima", "fdtd-fields")));
         // Guided "Set up FDTD" dialog (issue #649): shown when Docker is missing
         // or its engine is stopped, with platform-specific install/start guidance.
         services.AddSingleton<IDockerSetupDialogService, DockerSetupDialogService>();

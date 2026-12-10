@@ -70,13 +70,22 @@
 
   <!-- FDTD S-matrix solver bridge (issue #569). DockerFdtdSMatrixService /
        FindFdtdDockerfile() look for `<baseDir>/scripts/fdtd/Dockerfile`, and that
-       Dockerfile COPYs `fdtd_sparams.py` relative to its build context (the
+       Dockerfile COPYs `fdtd_sparams.py` and the field-capture scripts relative to its build context (the
        scripts/ folder). Both must ship next to the binary in that exact layout,
        or "Recalculate S-matrix (FDTD)" can't build its Docker image on a fresh
        install. (Docker itself is a user prerequisite — not bundled.) -->
   <ItemGroup>
     <Content Include="..\scripts\fdtd_sparams.py"
              Link="scripts\fdtd_sparams.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <!-- Light-field capture of the FDTD run: the Dockerfile COPYs both into the image. -->
+    <Content Include="..\scripts\fdtd_field_capture.py"
+             Link="scripts\fdtd_field_capture.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\scripts\fdtd_field_helpers.py"
+             Link="scripts\fdtd_field_helpers.py"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\scripts\fdtd\Dockerfile"

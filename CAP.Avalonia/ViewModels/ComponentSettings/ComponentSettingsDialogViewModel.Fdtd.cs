@@ -259,7 +259,7 @@ public partial class ComponentSettingsDialogViewModel
             return;
         }
 
-        operation.TryCommit(caller, () =>
+        var committed = operation.TryCommit(caller, () =>
         {
         var note = string.Format(
             LocalizationService.Instance.Translate("CompSettings.FdtdProvenance"),
@@ -291,6 +291,8 @@ public partial class ComponentSettingsDialogViewModel
                 LocalizationService.Instance.Translate("CompSettings.NotifyRecomputed"), _displayName, note));
         RefreshEntries(notifyChanged: true);
         });
+        if (committed)
+            await ShowRunFieldAsync(result);
     }
 
     /// <summary>

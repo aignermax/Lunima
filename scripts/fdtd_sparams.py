@@ -19,14 +19,17 @@ Input JSON (stdin):
       "resolution":  20,               # pixels/um
       "is_3d":       false,
       "ymargin":     2.0,
-      "xmargin":     2.0
+      "xmargin":     2.0,
+      "capture_field": true            # optional: record the light field (fdtd_field_capture.py)
     }
 
 Output JSON (stdout) - success:
     { "success": true, "is_3d": false, "resolution": 20,
       "ports": ["o1","o2"], "wavelengths": [...],
       "s": { "o2@0,o1@0": [[re,im], ...], ... },
-      "energy_sum_per_input": { "o1@0": 0.996, ... } }
+      "energy_sum_per_input": { "o1@0": 0.996, ... },
+      "field": { ... } | null,         # only with capture_field, see fdtd_field_capture.py
+      "field_error": "..." }           # only when capturing the field failed (S-matrix still valid)
 
 Output JSON (stdout) - failure:
     { "success": false, "error": "...", "missing_backend": "gdsfactory"|null }
@@ -100,6 +103,12 @@ def run(spec):
 
     component = build_component(spec)
 
+    capture = None
+    if spec.get("capture_field"):
+        from fdtd_field_capture import FieldCapture
+        capture = FieldCapture(spec)
+        capture.install()
+
     sp = write_sparameters_meep(
         component=component,
         is_3d=bool(spec.get("is_3d", False)),
@@ -111,10 +120,10 @@ def run(spec):
         wavelength_points=int(spec.get("wavelength_points", 11)),
         overwrite=True,
     )
-    return component, sp
+    return component, sp, capture
 
 
-def serialise(component, sp, spec):
+def serialise(component, sp, spec, capture=None):
     import numpy as np
 
     keys = [k for k in sp if "@" in k]
@@ -125,7 +134,7 @@ def serialise(component, sp, spec):
         inp = k.split(",")[1]
         energy_sum[inp] = energy_sum.get(inp, 0.0) + float(abs(arr[len(arr) // 2]) ** 2)
 
-    return {
+    out = {
         "success": True,
         "is_3d": bool(spec.get("is_3d", False)),
         "resolution": int(spec.get("resolution", 20)),
@@ -134,6 +143,14 @@ def serialise(component, sp, spec):
         "s": s_out,
         "energy_sum_per_input": energy_sum,
     }
+    if capture is not None:
+        # A failed field capture must never cost the user the S-matrix it rode along with.
+        try:
+            out["field"] = capture.payload(s_out, out["ports"], out["wavelengths"])
+        except Exception as e:
+            out["field"] = None
+            out["field_error"] = str(e)
+    return out
 
 
 def _load_spec():
@@ -147,8 +164,8 @@ def _load_spec():
 
 def main():
     spec = _load_spec()
-    component, sp = run(spec)
-    _emit(serialise(component, sp, spec))
+    component, sp, capture = run(spec)
+    _emit(serialise(component, sp, spec, capture))
 
 
 if __name__ == "__main__":

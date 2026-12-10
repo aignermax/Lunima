@@ -128,6 +128,7 @@ public class ComponentFdtdRequestFactory
             WavelengthStart = sweep.StartUm,
             WavelengthStop = sweep.StopUm,
             WavelengthPoints = sweep.Points,
+            CaptureField = true,
         };
     }
 

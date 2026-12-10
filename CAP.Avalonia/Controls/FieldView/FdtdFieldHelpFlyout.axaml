@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ha="using:CAP.Avalonia.Controls.HelpAnimations"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FieldView.FdtdFieldHelpFlyout"
+             MaxWidth="380">
+
+    <!-- (?) content of the FDTD field view (#1682): the looping wave-packet / heat-map
+         animation plus three short sentences. The HelpFlyoutButton supplies the title. -->
+
+    <StackPanel Spacing="8">
+        <Border Background="{DynamicResource Brush.Surface.Panel}"
+                BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.S}" Padding="4">
+            <ha:FieldViewHelpAnimation IsHitTestVisible="False"/>
+        </Border>
+        <Grid ColumnDefinitions="*,*">
+            <TextBlock Grid.Column="0" Classes="caption" HorizontalAlignment="Center"
+                       Text="{loc:Localize FieldView.HelpAnimationCaption}"/>
+            <TextBlock Grid.Column="1" Classes="caption" HorizontalAlignment="Center"
+                       Text="{loc:Localize FieldView.HelpHeatMapCaption}"/>
+        </Grid>
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FieldView.HelpBody1}"/>
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FieldView.HelpBody2}"/>
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FieldView.HelpBody3}"/>
+    </StackPanel>
+</UserControl>

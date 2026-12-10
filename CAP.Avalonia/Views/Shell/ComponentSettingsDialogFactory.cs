@@ -17,7 +17,8 @@ internal sealed class ComponentSettingsDialogFactory(
     CAP.Avalonia.Services.Solvers.IDockerSetupDialogService? dockerSetupDialog,
     INotificationService? notificationService,
     CAP.Avalonia.Services.Solvers.FdtdBackendRegistry? fdtdBackendRegistry, IUrlLauncher? urlLauncher,
-    Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null)
+    Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null,
+    CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore? fieldStore = null)
 {
     public (ComponentSettingsDialogViewModel Dialog, FdtdBackendSelectionViewModel? Backend) Create(
         Func<Task<ComponentTemplate?>>? resetToPdkOriginal, Action openSolverSettings)
@@ -59,7 +60,8 @@ internal sealed class ComponentSettingsDialogFactory(
             dockerSetupDialog: dockerSetupDialog,
             backendSelection: backendSelection,
             resetToPdkOriginal: resetToPdkOriginal,
-            applicationWork: applicationWork);
+            applicationWork: applicationWork,
+            fieldStore: fieldStore);
 
         return (dialogVm, backendSelection);
     }

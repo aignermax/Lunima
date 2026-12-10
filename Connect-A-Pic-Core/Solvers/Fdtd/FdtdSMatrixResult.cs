@@ -55,6 +55,15 @@ public class FdtdSMatrixResult
     public IReadOnlyDictionary<string, double> EnergySumPerInput { get; init; }
         = new Dictionary<string, double>();
 
+    /// <summary>
+    /// Light field recorded during the run, when the request asked for it and the
+    /// backend supports it; null otherwise.
+    /// </summary>
+    public FieldView.FdtdFieldData? Field { get; init; }
+
+    /// <summary>Why a requested field is missing, when the backend reported a capture problem.</summary>
+    public string? FieldError { get; init; }
+
     /// <summary>Creates a failure result.</summary>
     public static FdtdSMatrixResult Fail(string error, string? rawStderr = null, string? missingDependency = null) =>
         new() { Success = false, Error = error, RawStderr = rawStderr, MissingDependency = missingDependency };
