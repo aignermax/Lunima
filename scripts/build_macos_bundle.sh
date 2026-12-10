@@ -15,7 +15,8 @@
 #   --version V  App version stamped into the build (default: the .csproj <Version>),
 #                e.g. a preview build's 0.25.0-dev.53
 #   --bundle-version N
-#                Numeric CFBundleVersion / CFBundleShortVersionString (default: the version).
+#                Numeric CFBundleVersion (default: the version); CFBundleShortVersionString
+#                keeps the real version (e.g. 0.25.0-dev.53) for Finder / About.
 #                A preview passes the same number as its MSI (0.24.10053, see
 #                scripts/release/build_version.py): it sorts between the previous and the
 #                next stable release, which Launch Services uses to pick the newest
@@ -197,7 +198,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>${BUNDLE_VERSION}</string>
+  <string>${APP_VERSION}</string>
   <key>CFBundleVersion</key>
   <string>${BUNDLE_VERSION}</string>
   <key>LSMinimumSystemVersion</key>

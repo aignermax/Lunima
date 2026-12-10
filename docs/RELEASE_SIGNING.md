@@ -60,7 +60,11 @@ version between two stable releases (`scripts/release/build_version.py`):
 | `1.0.0-dev.7` | `0.255.10007` |
 
 The MSI therefore upgrades stable → preview → newer preview → next stable in place. A stable
-patch release must stay below `X.Y.10000`, and N below 55536.
+patch release must stay below `X.Y.10000`, and N below 55536. Windows "Apps & features" shows
+this numeric version for a preview (e.g. `0.24.10053` for `0.25.0-dev.53`); the app itself and
+macOS `CFBundleShortVersionString` show the real version. A preview release is created as a draft
+and published only once all seven artifacts and the signed manifest are attached; the updater
+also ignores any `-dev.N` prerelease that carries no `release-manifest.json`.
 
 Only the signing step receives the secret. It never writes the private key to disk;
 errors use a fixed message so parser/crypto exceptions cannot echo key material.

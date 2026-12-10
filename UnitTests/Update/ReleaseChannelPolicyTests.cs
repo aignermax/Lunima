@@ -5,8 +5,27 @@ namespace UnitTests.Update;
 
 public class ReleaseChannelPolicyTests
 {
-    private static GitHubReleaseInfo Release(string tag, bool prerelease = false) =>
-        new() { TagName = tag, IsPrerelease = prerelease };
+    private static GitHubReleaseInfo Release(string tag, bool prerelease = false, bool signed = true) =>
+        new()
+        {
+            TagName = tag,
+            IsPrerelease = prerelease,
+            Assets = signed
+                ? [new GitHubReleaseAsset { Name = ReleaseChannelPolicy.ManifestAssetName }]
+                : [],
+        };
+
+    [Fact]
+    public void PreviewWithoutManifest_IsSkipped_AndDoesNotShadowAnOlderSignedPreview()
+    {
+        var unsigned = Release("v0.25.0-dev.12", prerelease: true, signed: false);
+        var signed = Release("v0.25.0-dev.11", prerelease: true);
+
+        ReleaseChannelPolicy.IsPreviewBuild(unsigned).ShouldBeFalse();
+        ReleaseChannelPolicy.NewestPreview([unsigned, signed]).ShouldBeSameAs(signed);
+        ReleaseChannelPolicy.SelectCandidate(Release("v0.24.0"), unsigned, includePrereleases: true)!
+            .TagName.ShouldBe("v0.24.0");
+    }
 
     [Fact]
     public void StableChannel_IgnoresNewerPreview()

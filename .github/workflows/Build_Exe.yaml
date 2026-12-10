@@ -19,6 +19,10 @@ on:
   # github.ref = main, so enabling it needs a scheduled job that dispatches this workflow on
   # dev ("gh workflow run Build_Exe.yaml --ref dev") rather than a bare cron trigger here.
 
+# Read-only by default; only the release job writes (tag + GitHub release).
+permissions:
+  contents: read
+
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_NOLOGO: true
@@ -37,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
           # Tags: a preview leads up to the minor after the newest stable vX.Y.Z tag.
           fetch-depth: 0
       # A re-dispatched older tag predates build_version.py: it is a stable build of its
@@ -66,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
       - id: lookup
         # A lookup that cannot even start (e.g. re-dispatching an old tag without this
         # script) must not block the release: no output means the tests run.
@@ -92,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -180,7 +184,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -221,7 +225,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -306,7 +310,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -381,7 +385,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
           # Full history (not a shallow depth-1 clone) so the changelog step's
           # `git log <prev-tag>..<curr-tag>` can see every commit in the range.
           # With the default shallow checkout only the tip commit is present, so
@@ -464,6 +468,24 @@ jobs:
               shutil.copyfile(source, target / name)
           artifact_inventory(target, version)
           PY
+
+      # Defense in depth before the key is reachable, inline so it also guards a re-dispatched
+      # older tag whose prepare_release.py predates the check: a stable release must be a
+      # commit already on main (a v* tag pushed on any other commit is refused), a preview
+      # must be a run on dev.
+      - name: Require a reviewed source (stable on main, preview from dev)
+        env:
+          STABLE: ${{ steps.info.outputs.stable }}
+          CHANNEL: ${{ steps.info.outputs.channel }}
+          SOURCE_COMMIT: ${{ steps.info.outputs.commit }}
+        run: |
+          if [ "$STABLE" = "true" ]; then
+            git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main
+            git merge-base --is-ancestor "$SOURCE_COMMIT" origin/main \
+              || { echo "::error::Stable release source $SOURCE_COMMIT is not on main"; exit 1; }
+          elif [ "$CHANNEL" = "preview" ] && [ "$GITHUB_REF" != "refs/heads/dev" ]; then
+            echo "::error::Preview builds are signed only for runs on dev"; exit 1
+          fi
 
       # Stable releases and dev previews are signed with the same pinned publisher key; a
       # preview's tag does not exist yet (the release below creates it), so it is bound to the
@@ -555,6 +577,8 @@ jobs:
           echo "$CHANGELOG" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
+      # A preview is created as a draft and published only after every asset, the signed
+      # manifest included, is uploaded: installed apps never see a preview without it.
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -562,6 +586,7 @@ jobs:
           name: Lunima v${{ steps.info.outputs.version }}
           target_commitish: ${{ steps.info.outputs.commit }}
           prerelease: ${{ steps.info.outputs.stable != 'true' }}
+          draft: ${{ steps.info.outputs.channel == 'preview' }}
           fail_on_unmatched_files: true
           body: |
             ${{ steps.info.outputs.stable == 'true' && 'Publisher-authenticated release: release-manifest.json binds all seven artifacts to this source commit.' || steps.info.outputs.channel == 'preview' && '**Preview build from dev: unstable, for trying new features early.** Publisher-authenticated: release-manifest.json binds all seven artifacts to this source commit. Installed apps receive it only with Settings > Software Updates > "Receive pre-release versions" switched on.' || 'Manual build / prerelease: no stable publisher manifest; manual download only. Automatic updates will not install this build.' }}
@@ -601,3 +626,14 @@ jobs:
             **Commit:** ${{ steps.info.outputs.commit }}
           files: |
             release-assets/*
+
+      - name: Publish the preview after all assets are attached
+        if: steps.info.outputs.channel == 'preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.info.outputs.tag }}
+        run: |
+          assets=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          echo "$assets" | grep -qx 'release-manifest.json' || { echo "Signed manifest missing; preview stays a draft" >&2; exit 1; }
+          [ "$(echo "$assets" | wc -l)" -eq 8 ] || { echo "Expected 7 artifacts + manifest; preview stays a draft" >&2; exit 1; }
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false

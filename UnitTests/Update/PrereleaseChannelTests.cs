@@ -23,9 +23,11 @@ public sealed class PrereleaseChannelTests : IDisposable
     private const string ReleaseListJson = """
         [
           { "tag_name": "v99.1.0-dev.7", "name": "Preview", "body": "preview 7", "prerelease": true,
-            "published_at": "2099-02-02T00:00:00Z", "assets": [] },
+            "published_at": "2099-02-02T00:00:00Z", "assets": [ { "name": "release-manifest.json", "browser_download_url": "https://example.com/m.json", "size": 1, "content_type": "application/json" } ] },
           { "tag_name": "v99.1.0-dev.12", "name": "Preview", "body": "preview 12", "prerelease": true,
-            "published_at": "2099-02-03T00:00:00Z", "assets": [] },
+            "published_at": "2099-02-03T00:00:00Z", "assets": [ { "name": "release-manifest.json", "browser_download_url": "https://example.com/m.json", "size": 1, "content_type": "application/json" } ] },
+          { "tag_name": "v99.1.0-dev.13", "name": "Preview, signing failed", "body": "no manifest", "prerelease": true,
+            "published_at": "2099-02-05T00:00:00Z", "assets": [] },
           { "tag_name": "v99.0.0-build.40", "name": "Manual", "body": "manual", "prerelease": true,
             "published_at": "2099-02-04T00:00:00Z", "assets": [] },
           { "tag_name": "v99.0.0", "name": "Lunima v99.0.0", "body": "stable", "prerelease": false,
@@ -54,13 +56,13 @@ public sealed class PrereleaseChannelTests : IDisposable
     {
         var releases = UpdateChecker.ParseReleaseListJson(ReleaseListJson);
 
-        releases.Count.ShouldBe(4);
+        releases.Count.ShouldBe(5);
         UpdateChecker.ParseReleaseListJson("{ not json").ShouldBeEmpty();
         UpdateChecker.ParseReleaseListJson("{}").ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task GetLatestPreviewReleaseAsync_ReturnsNewestDevBuild()
+    public async Task GetLatestPreviewReleaseAsync_ReturnsNewestSignedDevBuild()
     {
         var checker = new UpdateChecker(new HttpClient(new RoutedHandler()), "owner", "repo");
 

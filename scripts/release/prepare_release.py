@@ -53,6 +53,30 @@ def preview_metadata(project_version, build_version, run, head, expected):
                 tag_commit="", stable="false", channel="preview")
 
 
+RELEASE_BRANCH = "origin/main"
+
+
+def require_signable_source(result, ref, is_on_main):
+    """Only sources that went through review get the publisher signature.
+
+    A stable release must be a commit already on main (a v* tag pushed on any other commit is
+    refused), a preview must come from a run on dev. ``is_on_main(commit)`` answers whether the
+    commit is an ancestor of origin/main. Unsigned manual builds are not restricted.
+    """
+    channel = result["channel"]
+    if channel == "stable" and not is_on_main(result["commit"]):
+        raise ValueError("A stable release must be built from a commit on main")
+    if channel == "preview" and ref != PREVIEW_BRANCH:
+        raise ValueError("A preview must be built from dev")
+    return result
+
+
+def is_ancestor_of_main(commit):
+    subprocess.check_call(["git", "fetch", "--no-tags", "--quiet", "origin",
+                           "+refs/heads/main:refs/remotes/origin/main"])
+    return subprocess.run(["git", "merge-base", "--is-ancestor", commit, RELEASE_BRANCH]).returncode == 0
+
+
 def git_commit(reference):
     return subprocess.check_output(["git", "rev-parse", "--verify", reference + "^{commit}"],
                                    text=True).strip()
@@ -70,6 +94,7 @@ def main():
     tag_commit = None if event_name == "workflow_dispatch" else git_commit("refs/tags/v" + version)
     result = metadata(event_name, event, os.environ, version, git_commit("HEAD"), tag_commit,
                       os.environ.get("BUILD_VERSION"))
+    require_signable_source(result, os.environ.get("GITHUB_REF", ""), is_ancestor_of_main)
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         output.write("".join(f"{key}={value}\n" for key, value in result.items()))
 

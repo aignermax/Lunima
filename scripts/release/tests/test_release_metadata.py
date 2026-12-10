@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.release.prepare_release import metadata
+from scripts.release.prepare_release import metadata, require_signable_source
 
 
 COMMIT = "a" * 40
@@ -49,6 +49,22 @@ class ReleaseMetadataTests(unittest.TestCase):
                 metadata("workflow_dispatch", {}, env, "2.3.4", COMMIT, None, build_version)
         with self.assertRaises(ValueError):
             metadata("workflow_dispatch", {}, env, "2.3.4", "b" * 40, None, "2.4.0-dev.17")
+
+    def test_stable_release_must_be_on_main(self):
+        env = dict(GITHUB_SHA=COMMIT, GITHUB_REF_TYPE="tag", GITHUB_REF_NAME="v2.3.4")
+        result = metadata("push", {}, env, "2.3.4", COMMIT, COMMIT)
+        require_signable_source(result, "refs/tags/v2.3.4", lambda commit: commit == COMMIT)
+        with self.assertRaises(ValueError):
+            require_signable_source(result, "refs/tags/v2.3.4", lambda commit: False)
+
+    def test_preview_must_come_from_dev_and_manual_builds_are_unrestricted(self):
+        preview = dict(channel="preview", commit=COMMIT)
+        require_signable_source(preview, "refs/heads/dev", lambda commit: False)
+        for ref in ("refs/heads/feature", "refs/heads/main", "refs/tags/v2.4.0-dev.1", ""):
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                require_signable_source(preview, ref, lambda commit: True)
+        require_signable_source(dict(channel="manual", commit=COMMIT), "refs/heads/feature",
+                                lambda commit: False)
 
 
 if __name__ == "__main__":

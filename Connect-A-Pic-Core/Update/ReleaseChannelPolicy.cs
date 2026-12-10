@@ -15,12 +15,18 @@ public static class ReleaseChannelPolicy
         @"\Av(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-dev\.(0|[1-9]\d*)\z",
         RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
+    /// <summary>Asset name of the signed publisher manifest a preview must carry.</summary>
+    public const string ManifestAssetName = "release-manifest.json";
+
     /// <summary>
-    /// True for a published preview build: a GitHub prerelease tagged <c>vX.Y.Z-dev.N</c>.
+    /// True for a published preview build: a GitHub prerelease tagged <c>vX.Y.Z-dev.N</c> that
+    /// carries a publisher manifest. A preview whose signing or upload failed is skipped so it
+    /// cannot shadow an older, properly signed one (the signature itself is checked at download).
     /// Older manual <c>-build.N</c> prereleases carry no publisher manifest and never qualify.
     /// </summary>
     public static bool IsPreviewBuild(GitHubReleaseInfo release) =>
-        release.IsPrerelease && PreviewTag.IsMatch(release.TagName);
+        release.IsPrerelease && PreviewTag.IsMatch(release.TagName)
+        && release.Assets.Any(asset => asset.Name == ManifestAssetName);
 
     /// <summary>The newest preview build in <paramref name="releases"/>, or null.</summary>
     public static GitHubReleaseInfo? NewestPreview(IEnumerable<GitHubReleaseInfo> releases) =>
