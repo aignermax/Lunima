@@ -21,6 +21,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.LogicAnalysis.GateView", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveLogicReport", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MeasuredSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);

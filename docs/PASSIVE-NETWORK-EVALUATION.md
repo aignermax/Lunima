@@ -83,7 +83,10 @@ No thresholds or restored bits are used.
   loss. `OpticalConnectionSnapshot` supplies coherent propagation phase and the
   existing effective-index fallback. No geometry means the existing zero-length,
   zero-loss connection convention.
-- Registers, combinational cycles, gain, field-dependent models, chiplet links,
+- Cross-chiplet facet links use the existing captured Gaussian coupling model at the
+  requested wavelength. The facet overlap replaces on-chip route attenuation and phase;
+  edge-coupler component insertion loss remains in the component matrices.
+- Registers, combinational cycles, gain, field-dependent models,
   electrical wires and mismatched imported endpoints fail explicitly. Every component
   and gate matrix must be passive (largest singular value at most 1 within floating
   point tolerance).
@@ -137,3 +140,119 @@ py scripts/run_tests.py PassiveNetwork --timeout 300 --lock-timeout 60
 
 Use `python3` on Linux/macOS. No UI, MCP tool, hardware access, or shipped-example
 modifications are part of this slice.
+
+## Failure-depth and weakest-point report
+
+`PassiveLogicReport.PassiveLogicReportSnapshot.Capture` captures the same network
+and detached `TruthTableSnapshot` inputs. `EvaluateAsync` uses the existing
+`LogicGateModel` lookup for ideal expectations and the exact passive network solver
+for raw fields. No physical output is restored to a Boolean level.
+Within one report, the existing solver's exact closure is calculated once and
+applied to each launch vector and extinction control. Matrix coefficients and
+solver checks are identical to individual evaluations; no new solver is used.
+
+The caller supplies a finite list of distinct named-signal vectors, a sourced
+low/high complex field for **every physical primary port**, every bias field, and
+an explicitly sourced positive reference power in mW. `AllCombinations(maximum)`
+enumerates the distinct named signals only if the caller's bound permits it.
+Shared signal names share bits, not optical power. The returned report retains
+these assumptions, every evaluated vector, possible/evaluated counts and an
+`Exhaustive` flag. Sampled results never establish exhaustive correctness.
+
+Threshold conversion is an explicit **generic assumption**:
+`T_mW = stored_normalized_threshold * reference_power_mW`. The reference represents
+the physical power assigned to a normalized output level of one; it need not equal
+the actual launch power. Normalized extraction does not establish that calibration.
+This API does not silently reinterpret normalized thresholds as measured detector
+sensitivities. The explicit reference must be chosen by the experiment owner.
+
+For each output and vector, the margin is `10 log10(P/T)` for expected one and
+`10 log10(T/P)` for expected zero. Classification preserves the lookup convention:
+one passes at equality, zero **fails** at equality. Zero output power has negative
+infinite margin when one is expected and positive infinite margin when zero is
+expected. There is no artificial power floor. Empty expected-bit classes are null,
+not zero-valued measurements. Consumers serializing IEEE infinities must choose an
+explicit representation; the core record does not fabricate finite dB values.
+The existing solver's passivity, residual and numerical-zero tolerances still
+apply; the report adds no further truncation or normalization.
+
+Depth counts gates, starting at one for primary gates; wires, crossings and splitters
+do not increment it. Reconvergent paths use the longest predecessor depth. The
+first failure and weakest output are over the evaluated vectors only. Ties for
+weakest output are resolved by ordinal gate/pin name. Multiple ideal drivers at
+one input are unsupported because no Boolean combining rule has been specified.
+Cancellation, invalid topology and solve failures throw without a partial report.
+
+Every numeric result is a `ReportValue<T>` with `Source = generic` and an explicit
+assumption, including reference power, complex fields, thresholds, depths, coverage,
+control results and contribution losses. These are configured models, not foundry
+qualification. No coefficient or hardware limit is introduced.
+
+Cause evidence is deliberately bounded:
+
+- For expected-zero failures, a control sets low primary launches to exact zero
+  while preserving all high launches, biases and model coefficients. A failure
+  cured by this comparison is attributed to finite-extinction zero-level creep.
+  The control output power is retained; an absent control entry means not evaluated.
+- A unique scalar path without coherent sums or feedback additionally provides
+  an additive coefficient-loss breakdown, checked against the exact output power.
+  Its largest loss category can establish splitter fan-out (including the stored
+  branch insertion loss), wire or link loss. Gate/other attenuation remains unknown.
+  The launch must itself meet the output threshold; otherwise attenuation alone
+  does not explain the deficit. No loss-removal counterfactual is applied to a
+  multipath network: changing loss there can also change interference and resonance.
+  An empty `SinglePathLossDb` means no qualifying path proof, not zero network loss.
+- Coherent cancellation, intrinsic gate extinction, ambiguous multipath causes and
+  unproven combinations remain `unknown/mixed`. In particular, a high expected-zero
+  output alone does not prove extinction creep. Contributions do not imply causality.
+
+The contribution inventory records each directed wire/link and splitter branch;
+reverse directions are separate entries, **not losses to add together**. Chiplet
+loss is `-20 log10(ChipletEdgeCouplerCoupling.FieldFactor(...))`, included once in
+each direction. Component insertion loss remains distinct. Coherent multipath
+inventories are not an additive power budget.
+
+Headless analytic checks cover chain depth/attenuation, wire-loss removal, finite
+launch extinction, real splitter fan-out, exact zeros, missing classes, reference
+conversion, named-signal coverage, snapshot isolation, cancellation and cycles.
+The two-chiplet fixture compares the report to both the existing model and the
+independent Gaussian formula at a 5 µm gap and 1.5 µm offset (generic assumptions).
+
+```powershell
+py scripts/run_tests.py PassiveLogicReport --timeout 300 --lock-timeout 30
+```
+
+### Unchanged 4-bit adder experiment
+
+`UnchangedFourBitAdderReportsMeasuredSampleBaseline` loads the shipped
+`Logic Gate 4-Bit Adder.lun` and its actual connections without modification.
+It evaluates all-low and all-high vectors for A0–A3, B0–B3 and Cin: **2 of 512**
+combinations, not exhaustive coverage. The generic experiment uses 1550 nm,
+independent coherent primary fields of zero/one sqrt(mW), unit bias fields,
+and a 1 mW normalized reference with the stored thresholds. These are explicit
+test assumptions, not calibrated launch powers or receiver specifications.
+
+The heavy test prints the measured first failure depth, weakest output and margin,
+and representative failing gates. Its assertions require a completed report with
+344 outputs and a failure; they deliberately do not prescribe a target depth.
+
+```powershell
+py scripts/run_tests.py UnchangedFourBitAdderReportsMeasuredSampleBaseline --include-expensive --timeout 1800 --lock-timeout 30
+```
+
+**Measurement status, 2026-12-10: acceptance blocked.** On the Windows worker,
+the isolated test did not complete within 1800 seconds, even with one exact
+closure reused across vectors. No failure depth or weakest-margin measurement
+was produced. The baseline is therefore **not yet measured**, not a passing
+result and not a prescribed depth. The shipped-adder completion criterion remains
+unmet; the analytic tests do not substitute for it.
+
+The run used `DOTNET_PROCESSOR_COUNT=2`, the repository test lock/timeout helper,
+and the exact filter above with detailed console and TRX loggers. It ran from
+17:39 to 18:09 CET; local evidence is
+`TestResults/local/tests-20261210-173927-18952.log`. Earlier pre-reuse runs timed
+out at 300 and 900 seconds (`tests-20261210-171322-23368.log` and
+`tests-20261210-172123-63432.log` in the same directory). These are timeouts,
+not assertion failures or proof of host overload. No coefficients, shipped design,
+or solver approximation were changed to manufacture a baseline. Completing this
+measurement remains follow-up verification; no further unchanged retry was made.
