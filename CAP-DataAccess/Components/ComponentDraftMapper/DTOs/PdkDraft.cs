@@ -147,6 +147,13 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper.DTOs
         [JsonPropertyName("compactModel")]
         public string? CompactModel { get; set; }
 
+        /// <summary>
+        /// Optional amplifier section: declares this component a gain element (see
+        /// docs/PDK_AMPLIFIER.md). Invalid or incomplete sections fail PDK loading.
+        /// </summary>
+        [JsonPropertyName("amplifier")]
+        public CAP_Core.LightCalculation.Amplification.SoaDescription? Amplifier { get; set; }
+
         [JsonPropertyName("compactModelParameters")]
         public Dictionary<string, double>? CompactModelParameters { get; set; }
 

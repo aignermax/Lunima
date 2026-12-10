@@ -1,5 +1,31 @@
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #14161a; }
 #out { height: 100vh; width: 100vw; }
 .avalonia-splash { position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; color: #e6e8eb; font-family: system-ui, sans-serif; }
+    align-items: center; justify-content: center; gap: 6px; color: #e6e8eb; font-family: system-ui, sans-serif;
+    background: radial-gradient(ellipse at center, #161920 0%, #0b0d11 70%); }
+.splash-mark { width: 220px; height: auto; margin-bottom: 18px; }
+.splash-route { width: min(320px, 80vw); height: auto; overflow: visible; }
+.splash-route .wg { stroke: #5b8cff; stroke-width: 2; fill: none; opacity: 0.6; }
+.splash-route .port { fill: #3dbe84; }
+.splash-route .pulse { stroke: #dfe9ff; stroke-width: 3; fill: none; stroke-linecap: round;
+    stroke-dasharray: 10 200; animation: splash-travel 1.6s linear infinite;
+    filter: drop-shadow(0 0 4px #5b8cff); }
+@keyframes splash-travel { from { stroke-dashoffset: 10; } to { stroke-dashoffset: -100; } }
+.splash-text { margin: 14px 0 0; font-size: 15px; animation: splash-breathe 1.8s ease-in-out infinite; }
+.splash-hint { margin: 0; font-size: 12.5px; color: #a3acbb; max-width: 80vw; text-align: center; }
+@keyframes splash-breathe { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .splash-route .pulse, .splash-text { animation: none; } }
 .avalonia-splash.splash-close { transition: opacity 200ms; opacity: 0; pointer-events: none; }
+/* Note for people who open a shared design link (shared-banner.js). */
+.shared-banner { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 1000;
+    display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px);
+    padding: 8px 8px 8px 16px; border-radius: 8px; border: 1px solid #2b313d; background: #161920f2;
+    color: #e6e9ef; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.7); }
+.shared-banner a { color: #7aa3ff; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.shared-banner a:hover { text-decoration: underline; }
+.shared-banner button { border: 0; background: transparent; color: #a3acbb; font-size: 18px; line-height: 1;
+    padding: 2px 8px; cursor: pointer; border-radius: 4px; }
+.shared-banner button:hover { color: #e6e9ef; background: #232833; }
+.shared-banner :focus-visible { outline: 2px solid #5b8cff; outline-offset: 2px; }
+@media (max-width: 720px) { .shared-banner { flex-wrap: wrap; bottom: 12px; } }

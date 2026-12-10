@@ -1,0 +1,59 @@
+/* The browser version on the landing page: hero note, share section and badge. */
+[data-web-app][hidden], [data-web-mobile][hidden] { display: none !important; }
+
+.web-note {
+  margin: 2px 0 8px; color: var(--fg); font-size: 0.95rem;
+}
+.web-note span { color: var(--green); }
+.web-mobile-note { color: var(--dim); font-size: 0.9rem; max-width: 52ch; margin-bottom: 8px; }
+.web-mobile-note strong:not(:empty) { display: block; margin-top: 6px; color: var(--fg); word-break: break-all; }
+
+.share { margin-top: 112px; }
+.share h2 {
+  font-size: clamp(1.7rem, 3.2vw, 2.3rem); line-height: 1.12;
+  letter-spacing: -0.02em; font-weight: 750; margin: 14px 0 16px;
+}
+.share-steps {
+  list-style: none; counter-reset: step;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 30px;
+}
+.share-steps li {
+  counter-increment: step; position: relative;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  padding: 20px 20px 20px 62px; color: var(--dim); font-size: 0.97rem;
+}
+.share-steps li::before {
+  content: counter(step); position: absolute; left: 18px; top: 18px;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--mono); font-size: 14px; font-weight: 700;
+  color: var(--on-accent); background: var(--btn);
+  box-shadow: 0 0 12px rgba(91, 140, 255, 0.45);
+}
+.share-steps strong { display: block; color: var(--fg); font-weight: 650; margin-bottom: 4px; }
+
+.share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+.share-card {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--base);
+  padding: 22px; color: var(--dim); font-size: 0.95rem; min-width: 0;
+}
+.share-card h3 { color: var(--fg); font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+.share-card .badge-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; flex-wrap: wrap; }
+.share-card .badge-row img { width: 132px; height: 20px; }
+.share-card pre {
+  font-family: var(--mono); font-size: 11.5px; color: var(--accent-hover);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+  padding: 8px 10px; white-space: pre-wrap; word-break: break-all;
+}
+.copy-btn {
+  font: 600 12.5px var(--sans); color: var(--fg); cursor: pointer;
+  background: transparent; border: 1px solid var(--line); border-radius: var(--radius-m);
+  padding: 5px 12px;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent-hover); background: var(--accent-subtle); }
+.share .cta-row { margin-top: 30px; }
+
+@media (max-width: 920px) {
+  .share { margin-top: 72px; }
+  .share-steps, .share-grid { grid-template-columns: 1fr; }
+}

@@ -79,6 +79,8 @@ public sealed class NativeGroupLoader
 
                 if (childData.Photodetector != null)
                     child.Photodetector = childData.Photodetector;
+                if (childData.Amplifier != null)
+                    child.Amplifier = childData.Amplifier;
 
                 if (childData.IsLocked == true)
                     child.IsLocked = true;

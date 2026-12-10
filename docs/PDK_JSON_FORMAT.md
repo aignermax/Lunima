@@ -573,3 +573,10 @@ These files show correct usage of all fields including multi-pin components, opt
 The optional `process.photodetector` schema, provenance rules, generic literature
 references and receiver resolution precedence are documented in
 [PDK_PHOTODETECTOR.md](PDK_PHOTODETECTOR.md).
+
+## Amplifier extension
+
+The optional per-component `amplifier` section declares a gain element (a
+semiconductor optical amplifier). Its schema, the saturation and noise model and
+how the passivity check treats declared gain are documented in
+[PDK_AMPLIFIER.md](PDK_AMPLIFIER.md).
