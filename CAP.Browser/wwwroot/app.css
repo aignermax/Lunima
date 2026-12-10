@@ -1,7 +1,20 @@
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #14161a; }
 #out { height: 100vh; width: 100vw; }
 .avalonia-splash { position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; color: #e6e8eb; font-family: system-ui, sans-serif; }
+    align-items: center; justify-content: center; gap: 6px; color: #e6e8eb; font-family: system-ui, sans-serif;
+    background: radial-gradient(ellipse at center, #161920 0%, #0b0d11 70%); }
+.splash-mark { width: 220px; height: auto; margin-bottom: 18px; }
+.splash-route { width: min(320px, 80vw); height: auto; overflow: visible; }
+.splash-route .wg { stroke: #5b8cff; stroke-width: 2; fill: none; opacity: 0.6; }
+.splash-route .port { fill: #3dbe84; }
+.splash-route .pulse { stroke: #dfe9ff; stroke-width: 3; fill: none; stroke-linecap: round;
+    stroke-dasharray: 10 200; animation: splash-travel 1.6s linear infinite;
+    filter: drop-shadow(0 0 4px #5b8cff); }
+@keyframes splash-travel { from { stroke-dashoffset: 10; } to { stroke-dashoffset: -100; } }
+.splash-text { margin: 14px 0 0; font-size: 15px; animation: splash-breathe 1.8s ease-in-out infinite; }
+.splash-hint { margin: 0; font-size: 12.5px; color: #a3acbb; max-width: 80vw; text-align: center; }
+@keyframes splash-breathe { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .splash-route .pulse, .splash-text { animation: none; } }
 .avalonia-splash.splash-close { transition: opacity 200ms; opacity: 0; pointer-events: none; }
 /* Note for people who open a shared design link (shared-banner.js). */
 .shared-banner { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 1000;
