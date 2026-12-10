@@ -9,9 +9,9 @@
   "widths_um": [0.5, 0.45],
   "radii_um": [1, 1.5, 2, 3, 5, 10],
   "wavelengths_nm": [1500, 1550, 1600],
-  "resolutions_px_per_um": [32, 48],
+  "resolutions_px_per_um": [32, 40],
   "pml_um": 1.0,
-  "lateral_padding_um": 1.0,
+  "lateral_padding_um": 2.0,
   "vertical_padding_um": 1.0,
   "reference_offset_um": 1.0,
   "arm_um": 2.0,
@@ -24,9 +24,9 @@
   "convergence_probe": {
     "width_um": 0.5,
     "radius_um": 2,
-    "resolutions_px_per_um": [24, 32, 48],
-    "pml_um": [1.0, 1.5],
-    "pml_check_resolution": 32
+    "resolutions_px_per_um": [24, 32, 40],
+    "lateral_padding_um": [2.0, 3.0],
+    "padding_check_resolution": 24
   },
   "anchor_absolute_tolerance_db": 0.01,
   "anchor_relative_tolerance": 0.3,

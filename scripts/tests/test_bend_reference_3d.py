@@ -31,7 +31,7 @@ def _run(kind, output_forward, hashes, radius=RADIUS):
     powers = [dict(wavelength_nm=w, input_forward=1.0, input_backward=0.0,
                    output_forward=output_forward, output_backward=0.0)
               for w in CONFIG["wavelengths_nm"]]
-    return dict(width_um=WIDTH, radius_um=radius, resolution=32, kind=kind, pml_um=1.0,
+    return dict(width_um=WIDTH, radius_um=radius, resolution=32, kind=kind, padding_um=CONFIG["lateral_padding_um"],
                 reference_length_um=plan.reference_length(CONFIG, radius), powers=powers,
                 provenance=dict(version=CONFIG["meep_module_version"],
                                 experiment_sha256=hashes["experiment.json"],
@@ -111,19 +111,19 @@ class GeometryPlanTests(unittest.TestCase):
         expected = (len(CONFIG["widths_um"]) * len(CONFIG["radii_um"])
                     * len(CONFIG["resolutions_px_per_um"]) * 2)
         stems = {plan.point_stem(p["width_um"], p["radius_um"], p["resolution"], p["kind"],
-                                 p["pml_um"]) for p in points}
+                                 p["padding_um"]) for p in points}
         self.assertEqual(expected, len(points))
         self.assertEqual(expected, len(stems))
-        self.assertIn("bend-w450-r1.5-n48-pml1", stems)
+        self.assertIn("bend-w450-r1.5-n40-pad2", stems)
 
-    def test_probe_repeats_one_resolution_with_a_thicker_pml(self):
+    def test_probe_repeats_one_resolution_with_a_more_distant_pml(self):
         points = plan.probe_points(CONFIG)
-        thick = [p for p in points if p["pml_um"] != CONFIG["pml_um"]]
+        thick = [p for p in points if p["padding_um"] > CONFIG["lateral_padding_um"]]
         self.assertEqual(2, len(thick))
         self.assertEqual({"bend", "straight"}, {p["kind"] for p in thick})
 
     def test_voxel_estimate_uses_the_z_mirror(self):
-        point = dict(width_um=WIDTH, radius_um=RADIUS, resolution=10, kind="bend", pml_um=1.0)
+        point = dict(width_um=WIDTH, radius_um=RADIUS, resolution=10, kind="bend", padding_um=2.0)
         sx, sy, sz = self.bend["cell_size"]
         self.assertEqual(math.ceil(sx * 10) * math.ceil(sy * 10) * math.ceil(sz * 5),
                          plan.voxel_estimate(CONFIG, point))
@@ -136,15 +136,15 @@ class NormalizationTests(unittest.TestCase):
     def test_excess_loss_divides_out_the_equal_length_straight(self):
         straight = 0.97
         bend = straight * 10 ** (-0.013 / 10)
-        runs = {(WIDTH, RADIUS, 32, 1.0, "straight"): _run("straight", straight, self.hashes),
-                (WIDTH, RADIUS, 32, 1.0, "bend"): _run("bend", bend, self.hashes)}
+        runs = {(WIDTH, RADIUS, 32, 2.0, "straight"): _run("straight", straight, self.hashes),
+                (WIDTH, RADIUS, 32, 2.0, "bend"): _run("bend", bend, self.hashes)}
         losses = analyze.excess_losses(runs)
         self.assertEqual(3, len(losses))
         for value in losses.values():
             self.assertAlmostEqual(0.013, value, places=12)
 
     def test_bend_without_straight_reference_yields_no_loss(self):
-        runs = {(WIDTH, RADIUS, 32, 1.0, "bend"): _run("bend", 0.9, self.hashes)}
+        runs = {(WIDTH, RADIUS, 32, 2.0, "bend"): _run("bend", 0.9, self.hashes)}
         self.assertEqual({}, analyze.excess_losses(runs))
 
     def test_anchor_check_puts_grid_spread_before_agreement(self):
@@ -157,7 +157,7 @@ class NormalizationTests(unittest.TestCase):
                                                             CONFIG)[0])
 
     def test_anchor_uses_nearest_width_and_two_finest_resolutions(self):
-        losses = {(w, 2, n, 1.0, 1550): value for w, n, value in [
+        losses = {(w, 2, n, 2.0, 1550): value for w, n, value in [
             (0.5, 24, 0.5), (0.45, 24, 0.9), (0.45, 32, 0.016), (0.45, 48, 0.014)]}
         rows = analyze.anchor_rows(losses, CONFIG)
         self.assertEqual(1, len(rows))

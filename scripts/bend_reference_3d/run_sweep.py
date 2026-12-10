@@ -37,7 +37,7 @@ def pending(points, output, hashes):
 
 def _stem_args(point):
     return dict(width=point["width_um"], radius=point["radius_um"],
-                resolution=point["resolution"], kind=point["kind"], pml=point["pml_um"])
+                resolution=point["resolution"], kind=point["kind"], padding=point["padding_um"])
 
 
 def write_manifest(output, config_bytes):
@@ -56,7 +56,7 @@ def run_point(point, output, ranks, timeout):
     command = ["mpirun", "-np", str(ranks), sys.executable, str(HERE / "collect.py"),
                "--width", f"{point['width_um']:g}", "--radius", f"{point['radius_um']:g}",
                "--resolution", str(point["resolution"]), "--kind", point["kind"],
-               "--pml", f"{point['pml_um']:g}", "--output", str(output / f"{stem}.json")]
+               "--padding", f"{point['padding_um']:g}", "--output", str(output / f"{stem}.json")]
     started = time.monotonic()
     with (output / f"{stem}.log").open("w") as log:
         subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, check=True)

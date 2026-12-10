@@ -40,11 +40,11 @@ def is_current(run, hashes):
 
 
 def point_key(run):
-    return (run["width_um"], run["radius_um"], run["resolution"], run["pml_um"])
+    return (run["width_um"], run["radius_um"], run["resolution"], run["padding_um"])
 
 
 def load_runs(directory, config, hashes=None):
-    """Index valid runs by (width, radius, resolution, pml, kind); reject anything unproven."""
+    """Index valid runs by (width, radius, resolution, padding, kind); reject anything unproven."""
     hashes = hashes or source_hashes()
     runs = {}
     for path in sorted(Path(directory).rglob("*.json")):
@@ -65,7 +65,7 @@ def load_runs(directory, config, hashes=None):
 
 
 def excess_losses(runs):
-    """Excess loss per (width, radius, resolution, pml, wavelength) where both kinds exist."""
+    """Excess loss per (width, radius, resolution, padding, wavelength) where both kinds exist."""
     losses = {}
     for key, bend in runs.items():
         if key[-1] != "bend" or key[:-1] + ("straight",) not in runs:
@@ -89,13 +89,13 @@ def anchor_status(simulated, uncertainty, anchor, config):
 def sweep_rows(losses, config):
     """One row per width/radius/wavelength: coarse, fine and their spread as uncertainty."""
     coarse, fine = config["resolutions_px_per_um"]
-    pml = config["pml_um"]
+    padding = config["lateral_padding_um"]
     rows = []
     for width in config["widths_um"]:
         for radius in config["radii_um"]:
             for wavelength in config["wavelengths_nm"]:
-                low = losses.get((width, radius, coarse, pml, wavelength))
-                high = losses.get((width, radius, fine, pml, wavelength))
+                low = losses.get((width, radius, coarse, padding, wavelength))
+                high = losses.get((width, radius, fine, padding, wavelength))
                 if low is None or high is None:
                     continue
                 rows.append(dict(width_um=width, radius_um=radius, wavelength_nm=wavelength,
@@ -109,7 +109,7 @@ def anchor_rows(losses, config):
     rows = []
     for anchor in config["anchors"]:
         matches = {k: v for k, v in losses.items()
-                   if k[1] == anchor["radius_um"] and k[3] == config["pml_um"]
+                   if k[1] == anchor["radius_um"] and k[3] == config["lateral_padding_um"]
                    and k[4] == anchor["wavelength_nm"]}
         if not matches:
             continue
@@ -117,9 +117,9 @@ def anchor_rows(losses, config):
         resolutions = sorted(k[2] for k in matches if k[0] == width)
         if len(resolutions) < 2:
             continue
-        fine = matches[(width, anchor["radius_um"], resolutions[-1], config["pml_um"],
+        fine = matches[(width, anchor["radius_um"], resolutions[-1], config["lateral_padding_um"],
                         anchor["wavelength_nm"])]
-        coarse = matches[(width, anchor["radius_um"], resolutions[-2], config["pml_um"],
+        coarse = matches[(width, anchor["radius_um"], resolutions[-2], config["lateral_padding_um"],
                           anchor["wavelength_nm"])]
         tolerance, status = anchor_status(fine, abs(fine - coarse), anchor, config)
         rows.append(dict(anchor=anchor["loss_db_per_90"], anchor_width_um=anchor["width_um"],
@@ -138,8 +138,8 @@ def main():
     runs = load_runs(args.raw, config)
     losses = excess_losses(runs)
     for key in sorted(losses):
-        width, radius, resolution, pml, wavelength = key
-        print(f"w={width:g} R={radius:g} n={resolution} pml={pml:g} "
+        width, radius, resolution, padding, wavelength = key
+        print(f"w={width:g} R={radius:g} n={resolution} pad={padding:g} "
               f"lambda={wavelength}: {losses[key]:.4f} dB/90")
     for row in anchor_rows(losses, config):
         print(f"anchor {row['anchor']} dB (w={row['anchor_width_um']:g}) vs "

@@ -19,23 +19,21 @@ def vertical_extent(config, pml):
     return config["core_height_um"] + 2 * (config["vertical_padding_um"] + pml)
 
 
-def _lateral_margin(config, width, pml):
-    return width / 2 + config["lateral_padding_um"] + pml
-
-
-def layout(config, width, radius, kind, pml=None):
+def layout(config, width, radius, kind, padding=None):
     """Return cell size/centre (local coordinates), primitives and monitor/source planes."""
     if kind not in KINDS:
         raise ValueError(f"Unknown kind: {kind}")
     if width <= 0 or radius <= width / 2:
         raise ValueError("Radius must exceed the half width")
-    pml = config["pml_um"] if pml is None else pml
+    pml = config["pml_um"]
+    padding = config["lateral_padding_um"] if padding is None else padding
     arm, offset = config["arm_um"], config["reference_offset_um"]
     source_x = -offset - config["source_gap_um"]
     if source_x <= -arm:
         raise ValueError("Source would sit inside the PML")
     height = config["core_height_um"]
-    margin = _lateral_margin(config, width, pml)
+    # Lateral clearance between the guide edge and the PML: the PML distance under study.
+    margin = width / 2 + padding + pml
     sz = vertical_extent(config, pml)
     if kind == "straight":
         length = reference_length(config, radius)
@@ -53,6 +51,7 @@ def layout(config, width, radius, kind, pml=None):
     if window > 2 * (margin - pml):
         raise ValueError("Mode window reaches into the PML")
     return dict(kind=kind, width_um=width, radius_um=radius, pml_um=pml,
+                padding_um=padding,
                 cell_size=(xmax - xmin, ymax - ymin, sz),
                 cell_center=((xmin + xmax) / 2, (ymin + ymax) / 2, 0.0),
                 primitives=primitives,
@@ -101,33 +100,36 @@ def material_at(primitives, x, y, z):
     return found
 
 
-def point_stem(width, radius, resolution, kind, pml):
+def point_stem(width, radius, resolution, kind, padding):
     """File stem of one simulation; encodes every axis of the matrix."""
-    return f"{kind}-w{width * 1000:.0f}-r{radius:g}-n{resolution}-pml{pml:g}"
+    return f"{kind}-w{width * 1000:.0f}-r{radius:g}-n{resolution}-pad{padding:g}"
 
 
 def sweep_points(config):
     """Full production matrix: width x radius x resolution x kind at the default PML."""
-    return [dict(width_um=w, radius_um=r, resolution=n, kind=k, pml_um=config["pml_um"])
+    padding = config["lateral_padding_um"]
+    return [dict(width_um=w, radius_um=r, resolution=n, kind=k, padding_um=padding)
             for w in config["widths_um"] for r in config["radii_um"]
             for n in config["resolutions_px_per_um"] for k in KINDS]
 
 
 def probe_points(config):
-    """Convergence probe: resolution ladder at the default PML plus a thicker-PML repeat."""
+    """Convergence probe: resolution ladder at the default clearance plus wider-PML repeats."""
     probe = config["convergence_probe"]
     w, r = probe["width_um"], probe["radius_um"]
-    points = [dict(width_um=w, radius_um=r, resolution=n, kind=k, pml_um=config["pml_um"])
+    padding = config["lateral_padding_um"]
+    points = [dict(width_um=w, radius_um=r, resolution=n, kind=k, padding_um=padding)
               for n in probe["resolutions_px_per_um"] for k in KINDS]
-    points += [dict(width_um=w, radius_um=r, resolution=probe["pml_check_resolution"],
-                    kind=k, pml_um=p)
-               for p in probe["pml_um"] if p != config["pml_um"] for k in KINDS]
+    points += [dict(width_um=w, radius_um=r, resolution=probe["padding_check_resolution"],
+                    kind=k, padding_um=p)
+               for p in probe["lateral_padding_um"] if p != padding for k in KINDS]
     return points
 
 
 def voxel_estimate(config, point):
     """Simulated voxels after the z mirror; drives the runtime model in the README."""
-    plan = layout(config, point["width_um"], point["radius_um"], point["kind"], point["pml_um"])
+    plan = layout(config, point["width_um"], point["radius_um"], point["kind"],
+                  point["padding_um"])
     sx, sy, sz = plan["cell_size"]
     n = point["resolution"]
     return math.ceil(sx * n) * math.ceil(sy * n) * math.ceil(sz * n / 2)

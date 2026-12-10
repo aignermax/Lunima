@@ -50,7 +50,7 @@ def _plane(layout, key):
 
 def simulate(config, point):
     layout = plan.layout(config, point["width_um"], point["radius_um"], point["kind"],
-                         point["pml_um"])
+                         point["padding_um"])
     frequencies = [1000 / wavelength for wavelength in config["wavelengths_nm"]]
     parity = mp.EVEN_Z  # TE-like: in-plane E even about the core mid-plane.
     source_center, source_size, _ = _plane(layout, "source")
@@ -61,7 +61,7 @@ def simulate(config, point):
     sim = mp.Simulation(cell_size=mp.Vector3(*layout["cell_size"]),
                         geometry=_objects(layout, config), sources=[source],
                         default_material=mp.Medium(index=config["cladding_index"]),
-                        boundary_layers=[mp.PML(point["pml_um"])],
+                        boundary_layers=[mp.PML(config["pml_um"])],
                         symmetries=[mp.Mirror(mp.Z)],
                         resolution=point["resolution"], eps_averaging=True)
     monitors = {}
@@ -98,7 +98,7 @@ def main():
     parser.add_argument("--radius", type=float, required=True)
     parser.add_argument("--resolution", type=int, required=True)
     parser.add_argument("--kind", choices=plan.KINDS, required=True)
-    parser.add_argument("--pml", type=float, required=True)
+    parser.add_argument("--padding", type=float, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     config_bytes = (HERE / "experiment.json").read_bytes()
@@ -106,7 +106,7 @@ def main():
     if mp.__version__ != config["meep_module_version"]:
         raise RuntimeError(f"Expected Meep {config['meep_module_version']}, got {mp.__version__}")
     point = dict(width_um=args.width, radius_um=args.radius, resolution=args.resolution,
-                 kind=args.kind, pml_um=args.pml)
+                 kind=args.kind, padding_um=args.padding)
     if point not in plan.sweep_points(config) + plan.probe_points(config):
         parser.error("Point is outside the declared sweep and probe matrix")
     mp.verbosity(1)
