@@ -16,7 +16,9 @@ env:
 jobs:
   test:
     name: Run Tests
-    runs-on: ubuntu-latest
+    # Pinned like xUnitTests.yaml: ubuntu-latest is moving to 26.04, which has no `klayout`
+    # apt package. Revisit when 26.04 ships it.
+    runs-on: ubuntu-24.04
     # Safety net: the sharded suite takes ~20 min; a hang must not eat the 6-h default.
     timeout-minutes: 60
     steps:
