@@ -11,14 +11,27 @@ public static class FdtdRunEstimateText
     private const double BytesPerGigabyte = BytesPerMegabyte * 1024.0;
     private const int PercentScale = 100;
 
-    /// <summary>"Estimate (3D, 8 cores): ~1 h 12 min run time, ~3.4 GB memory."</summary>
+    /// <summary>"Estimate (3D, 32 px/µm, 8 cores): ~1 h 12 min run time, ~3.4 GB memory."</summary>
     public static string Describe(FdtdRunEstimate estimate)
     {
         ArgumentNullException.ThrowIfNull(estimate);
         return string.Format(CultureInfo.CurrentCulture,
             LocalizationService.Instance.Translate("CompSettings.RunEstimate"),
-            FdtdDimensionalityTag.For(estimate.Dimensionality), estimate.Ranks,
+            FdtdDimensionalityTag.For(estimate.Dimensionality), estimate.Resolution, estimate.Ranks,
             FormatDuration(estimate.Duration), FormatBytes(estimate.MemoryBytes));
+    }
+
+    /// <summary>
+    /// What the run's accuracy is: for 3D the resolution and the expected deviation from the
+    /// converged value, for 2D that it is an approximation.
+    /// </summary>
+    public static string Accuracy(FdtdRunEstimate estimate)
+    {
+        ArgumentNullException.ThrowIfNull(estimate);
+        return estimate.Dimensionality == FdtdDimensionality.ThreeD
+            ? string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance.Translate("CompSettings.RunAccuracy3D"),
+                estimate.Resolution, FdtdResolutionPolicy.ThreeDExpectedDeviationPercent)
+            : LocalizationService.Instance.Translate("CompSettings.RunAccuracy2D");
     }
 
     /// <summary>The note for <paramref name="verdict"/>, empty when the run comfortably fits.</summary>

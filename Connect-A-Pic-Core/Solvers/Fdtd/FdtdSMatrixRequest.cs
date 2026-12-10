@@ -77,9 +77,16 @@ public record FdtdSMatrixRequest
     /// </summary>
     public TimeSpan? Timeout { get; init; }
 
-    /// <summary>Copy of this request with the given dimensionality.</summary>
+    /// <summary>
+    /// Copy of this request with the given dimensionality and that mode's default mesh
+    /// resolution (<see cref="FdtdResolutionPolicy"/>).
+    /// </summary>
     public FdtdSMatrixRequest WithDimensionality(FdtdDimensionality dimensionality)
-        => this with { Is3D = dimensionality == FdtdDimensionality.ThreeD };
+        => this with
+        {
+            Is3D = dimensionality == FdtdDimensionality.ThreeD,
+            Resolution = FdtdResolutionPolicy.For(dimensionality),
+        };
 
     /// <summary>Copy of this request with a run timeout.</summary>
     public FdtdSMatrixRequest WithTimeout(TimeSpan timeout)

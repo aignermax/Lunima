@@ -68,7 +68,7 @@ public class FdtdRunPlanningTests
     }
 
     [Fact]
-    public void WithDimensionality_CopiesTheRequestAndKeepsEverythingElse()
+    public void WithDimensionality_CopiesTheRequestWithTheModesResolution()
     {
         var request = new FdtdSMatrixRequest { Resolution = 33, CaptureField = true };
 
@@ -76,7 +76,7 @@ public class FdtdRunPlanningTests
 
         threeD.Is3D.ShouldBeTrue();
         request.Is3D.ShouldBeFalse();
-        threeD.Resolution.ShouldBe(33);
+        threeD.Resolution.ShouldBe(FdtdResolutionPolicy.ThreeD);
         threeD.CaptureField.ShouldBeTrue();
         threeD.Stack3D.ShouldBe(Fdtd3DStack.Default);
     }

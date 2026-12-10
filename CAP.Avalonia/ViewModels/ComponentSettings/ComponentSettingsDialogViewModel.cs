@@ -106,9 +106,13 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         Solvers.FdtdBackendSelectionViewModel? backendSelection = null,
         Func<Task<Library.ComponentTemplate?>>? resetToPdkOriginal = null,
         ApplicationWorkCoordinator? applicationWork = null,
-        FdtdFieldStore? fieldStore = null)
+        FdtdFieldStore? fieldStore = null,
+        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null)
     {
         _fieldStore = fieldStore;
+        _memoryBudget = memoryBudget;
+        if (memoryBudget != null)
+            AvailableMemoryBytes = () => memoryBudget.AvailableBytes;
         _fileDialogService = fileDialogService;
         _errorConsole = errorConsole;
         _portMappingDialog = portMappingDialog;
@@ -168,6 +172,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         _ = _work.RunAsync(_ => LoadStoredFieldAsync());
         OnPropertyChanged(nameof(CanRecalculate));
         RefreshRunEstimate();
+        _ = RefreshMemoryBudgetAsync();
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
     }
 

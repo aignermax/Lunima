@@ -2554,15 +2554,17 @@
   "FieldView.HelpBody3": "La luz fuera del contorno se irradia o se refleja: indica pérdidas por curvatura o un borde demasiado cercano.",
   "CompSettings.FdtdModeLabel": "Simulación:",
   "CompSettings.FdtdMode2D": "2D (rápida, aproximada)",
-  "CompSettings.FdtdMode3D": "3D (precisa)",
-  "CompSettings.FdtdMode2DTip": "Simula solo el plano del chip: minutos en lugar de horas, útil para tendencias. Sobrestima la pérdida por radiación en curvas unas 10-20 veces.",
-  "CompSettings.FdtdMode3DTip": "Simula en 3D el núcleo de silicio de 220 nm con revestimiento de SiO2: pérdidas fiables, pero horas de cálculo y gigabytes de memoria.",
-  "CompSettings.RunEstimate": "Estimación ({0}, {1} núcleos): {2} de cálculo, {3} de memoria.",
+  "CompSettings.FdtdMode3D": "3D (más precisa)",
+  "CompSettings.FdtdMode2DTip": "Simula solo el plano del chip: minutos en lugar de horas, útil para comparar variantes. Sin confinamiento vertical sobrestima la pérdida por radiación en curvas.",
+  "CompSettings.FdtdMode3DTip": "Simula en 3D el núcleo de silicio de 220 nm con revestimiento de SiO2 a 32 px/µm, a un 10 % aproximado de la pérdida convergida en un estudio de convergencia de una curva. Requiere horas y gigabytes de memoria.",
+  "CompSettings.RunEstimate": "Estimación ({0}, {1} px/µm, {2} núcleos): {3} de cálculo, {4} de memoria.",
   "CompSettings.RunEstimateTight": "Usa cerca del {0} % de los {1} de memoria de este equipo, y Docker Desktop puede tener menos. La ejecución puede ralentizar el equipo o fallar.",
   "CompSettings.RunEstimateExceeds": "No iniciada: necesita {0} de memoria, más de lo que este equipo ofrece ({1}). Usa 2D o simplifica el componente.",
   "CompSettings.RunEstimateUnderMinute": "menos de 1 min",
   "CompSettings.RunProgressTip": "Progreso estimado a partir del tiempo transcurrido y la estimación.",
   "CompSettings.CancelRun": "Cancelar ejecución",
   "CompSettings.DimensionalityTagTip": "Calculado con una ejecución FDTD 2D o 3D. La 2D sobrestima la pérdida en curvas; compara resultados del mismo tipo.",
-  "CompSettings.FdtdModeTip": "2D es rápida y útil para tendencias; 3D es lenta pero da pérdidas fiables. Cada resultado conserva su etiqueta 2D/3D."
+  "CompSettings.FdtdModeTip": "2D es rápida y aproximada; 3D es más lenta y más precisa. Cada resultado conserva su etiqueta 2D/3D.",
+  "CompSettings.RunAccuracy3D": "3D, más precisa: resolución {0} px/µm, a un {1} % aproximado del valor convergido.",
+  "CompSettings.RunAccuracy2D": "Aproximación 2D: sin confinamiento vertical, la pérdida por radiación en curvas sale demasiado alta."
 }

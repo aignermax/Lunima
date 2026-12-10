@@ -5,7 +5,8 @@ namespace CAP_Core.Solvers.Fdtd.RunPlanning;
 /// one of the 3D bend-loss reference benchmark (<c>scripts/bend_reference_3d/plan.py</c>,
 /// <c>estimated_seconds</c>): voxels × time steps over a measured throughput, with memory
 /// fitted to the peak RSS of its convergence runs (e.g. R = 2 µm at 40 px/µm: 9.3 M voxels,
-/// about 2250 s and 1.85 GB on 4 MPI ranks).
+/// about 2250 s and 1.85 GB on 4 MPI ranks). Like the benchmark, a z-symmetric 3D stack is
+/// simulated as its upper half, so the voxels counted are the ones actually stepped.
 /// </summary>
 public static class FdtdRunEstimator
 {
@@ -50,8 +51,10 @@ public static class FdtdRunEstimator
         var interiorY = Math.Max(0, footprint.HeightUm) + 2 * footprint.YMarginUm;
         var n = Math.Max(1, footprint.Resolution);
 
-        var voxels = Cells(interiorX + 2 * pml, n) * Cells(interiorY + 2 * pml, n)
-                     * (is3D ? Cells(footprint.Stack.CellHeightUm, n) : 1);
+        var zCells = is3D ? Cells(footprint.Stack.CellHeightUm, n) : 1;
+        if (footprint.UsesZMirror)
+            zCells = (zCells + 1) / 2;
+        var voxels = Cells(interiorX + 2 * pml, n) * Cells(interiorY + 2 * pml, n) * zCells;
         var simulatedTime = ReferenceSimulatedTime + SimulatedTimePerUm * (interiorX + interiorY - ReferencePathUm);
         var stepsPerSimulation = (long)Math.Ceiling(Math.Max(ReferenceSimulatedTime, simulatedTime)
                                                     * StepsPerTimeUnitPerResolution * n);
@@ -61,7 +64,7 @@ public static class FdtdRunEstimator
         var perVoxel = BytesPerVoxel + (footprint.CapturesFieldVolume ? FieldVolumeBytesPerVoxel : 0);
         var memory = (long)(ranks * BaselineBytesPerRank + voxels * perVoxel);
         return new FdtdRunEstimate(footprint.Dimensionality, voxels, stepsPerSimulation, simulations,
-            ranks, TimeSpan.FromSeconds(seconds), memory);
+            ranks, TimeSpan.FromSeconds(seconds), memory, n);
     }
 
     /// <summary>

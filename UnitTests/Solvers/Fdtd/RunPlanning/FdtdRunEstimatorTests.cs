@@ -22,34 +22,49 @@ public class FdtdRunEstimatorTests
     };
 
     [Fact]
-    public void Estimate_3DReferenceBend_CountsTheFullCell()
+    public void Estimate_3DReferenceBend_CountsTheUpperHalfOfTheSymmetricCell()
     {
         var estimate = FdtdRunEstimator.Estimate(ReferenceBend3D(), ranks: 4);
 
-        // 8.25 µm × 40 px/µm = 330 cells laterally, 4.22 µm × 40 = 169 cells vertically.
-        estimate.Voxels.ShouldBe(330L * 330 * 169);
+        // 8.25 µm × 40 px/µm = 330 cells laterally, 4.22 µm × 40 = 169 cells vertically,
+        // of which the z-mirror steps the upper 85.
+        estimate.Voxels.ShouldBe(330L * 330 * 85);
         estimate.Dimensionality.ShouldBe(FdtdDimensionality.ThreeD);
+        estimate.Resolution.ShouldBe(40);
+    }
+
+    [Fact]
+    public void Estimate_ZMirror_HalvesRunTimeAndFieldMemory()
+    {
+        var symmetric = ReferenceBend3D();
+        symmetric.UsesZMirror.ShouldBeTrue();
+        var mirrored = FdtdRunEstimator.Estimate(symmetric, 4);
+
+        var full = 330L * 330 * 169;
+        (mirrored.Voxels / (double)full).ShouldBe(0.5, 0.01);
+        (symmetric with { Dimensionality = FdtdDimensionality.TwoD }).UsesZMirror.ShouldBeFalse();
     }
 
     [Fact]
     public void Estimate_3DReferenceBend_AgreesWithTheBenchmarkWithinAFactorOfTwo()
     {
-        // The benchmark simulated half the cell (z mirror): 2252 s and 1.85 GB on 4 ranks.
-        // The app's pipeline simulates the whole cell, so it needs about twice that.
-        const double benchmarkSecondsFullCell = 2 * 2252;
-        const double benchmarkBytesFullCell = (2 * (1.85 - 0.43) + 0.43) * BytesPerGigabyte;
+        // The benchmark simulated half the cell (z mirror), as the app now does: 2252 s and
+        // 1.85 GB peak RSS on 4 ranks.
+        const double benchmarkSeconds = 2252;
+        const double benchmarkBytes = 1.85 * BytesPerGigabyte;
 
         var estimate = FdtdRunEstimator.Estimate(ReferenceBend3D(), ranks: 4);
 
-        estimate.Duration.TotalSeconds.ShouldBeInRange(benchmarkSecondsFullCell / 2, benchmarkSecondsFullCell * 2);
-        ((double)estimate.MemoryBytes).ShouldBeInRange(benchmarkBytesFullCell * 0.8, benchmarkBytesFullCell * 1.25);
+        estimate.Duration.TotalSeconds.ShouldBeInRange(benchmarkSeconds / 2, benchmarkSeconds * 2);
+        ((double)estimate.MemoryBytes).ShouldBeInRange(benchmarkBytes * 0.8, benchmarkBytes * 1.25);
     }
 
     [Fact]
-    public void Estimate_2DIsAtLeastFiftyTimesCheaperThan3D()
+    public void Estimate_2DAtItsDefaultIsAtLeastFiftyTimesCheaperThan3DAtItsDefault()
     {
-        var threeD = FdtdRunEstimator.Estimate(ReferenceBend3D(20), ranks: 8);
-        var twoD = FdtdRunEstimator.Estimate(ReferenceBend3D(20) with { Dimensionality = FdtdDimensionality.TwoD }, ranks: 8);
+        var threeD = FdtdRunEstimator.Estimate(ReferenceBend3D(FdtdResolutionPolicy.ThreeD), ranks: 8);
+        var twoD = FdtdRunEstimator.Estimate(ReferenceBend3D(FdtdResolutionPolicy.TwoD)
+            with { Dimensionality = FdtdDimensionality.TwoD }, ranks: 8);
 
         (threeD.Duration / twoD.Duration).ShouldBeGreaterThan(50);
         twoD.MemoryBytes.ShouldBeLessThan(threeD.MemoryBytes);
@@ -67,7 +82,7 @@ public class FdtdRunEstimatorTests
     }
 
     [Fact]
-    public void Estimate_FieldVolumeCapture_CostsExtraMemoryOnly()
+    public void Estimate_ChargesAFieldVolumeOnlyWhenOneIsRecorded()
     {
         var plain = FdtdRunEstimator.Estimate(ReferenceBend3D(), 4);
         var withVolume = FdtdRunEstimator.Estimate(ReferenceBend3D() with { CapturesFieldVolume = true }, 4);
@@ -118,6 +133,29 @@ public class FdtdRunEstimatorTests
         footprint.PortCount.ShouldBe(2);
         footprint.Resolution.ShouldBe(30);
         footprint.Dimensionality.ShouldBe(FdtdDimensionality.ThreeD);
-        footprint.CapturesFieldVolume.ShouldBeTrue();
+        footprint.CapturesFieldVolume.ShouldBeFalse("this field capture records 2D planes only");
+    }
+
+    [Fact]
+    public void Estimate_A3DFieldCapture_CostsNoVolumeMemory()
+    {
+        var request = new FdtdSMatrixRequest
+        {
+            Polygons = new[] { new FdtdPolygon { Points = new[] { new FdtdPoint(0, 0), new FdtdPoint(2.25, 2.25) } } },
+            Ports = new[] { new FdtdPort { Name = "o1", X = 0, Y = 0 } },
+        }.WithDimensionality(FdtdDimensionality.ThreeD);
+        var withField = FdtdRunEstimator.Estimate(FdtdRunFootprint.FromRequest(request with { CaptureField = true }), 4);
+        var withoutField = FdtdRunEstimator.Estimate(FdtdRunFootprint.FromRequest(request), 4);
+
+        withField.MemoryBytes.ShouldBe(withoutField.MemoryBytes);
+    }
+
+    [Theory]
+    [InlineData(FdtdDimensionality.TwoD, 20)]
+    [InlineData(FdtdDimensionality.ThreeD, 32)]
+    public void WithDimensionality_UsesTheModesDefaultResolution(FdtdDimensionality mode, int resolution)
+    {
+        new FdtdSMatrixRequest().WithDimensionality(mode).Resolution.ShouldBe(resolution);
+        FdtdResolutionPolicy.For(mode).ShouldBe(resolution);
     }
 }
