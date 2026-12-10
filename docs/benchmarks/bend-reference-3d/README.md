@@ -8,10 +8,13 @@ excess-loss table is [`comparison.csv`](comparison.csv). Calibrating
 `BendLossPresets.SoiStrip` from these numbers is a separate follow-up.
 
 **Convergence (prism bend, R = 2 µm, 500 nm, 1550 nm):** 0.0660 / 0.0697 / 0.0710 / 0.0721
-dB/90° at 32 / 40 / 48 / 56 px/µm. The increments shrink (3.7, 1.3, 1.1 mdB), so the series
-approaches a limit of about 0.073-0.075 dB/90°. The 40 px/µm sweep value is therefore about
-5 % low, the 32 px/µm value about 10 % low. The seamed CSG bend at 32 px/µm differs from the
-prism by only 1.7 mdB.
+dB/90° at 32 / 40 / 48 / 56 px/µm. The increments are 3.7 / 1.3 / 1.1 mdB; relative to the
+grid ratios that is an observed order of about 0, and at 1500 nm the last increment grows
+again (3.2 / 0.8 / 1.0 mdB). The series is therefore **not yet asymptotic** (Acceptance 1 is
+not met). A Richardson estimate with p = 2 from 48 / 56 gives about 0.075 dB/90°, which puts
+the 40 px/µm sweep about 7 % low and 32 px/µm about 12 % low; treat these as lower bounds of
+the grid error. The `uncertainty_db` column (|n40 - n32|) underestimates the grid error
+accordingly. The seamed CSG bend at 32 px/µm differs from the prism by only 1.7 mdB.
 
 **Sweep (excess loss in dB/90°, 1550 nm, 40 px/µm; 32 px/µm in brackets):**
 
@@ -23,10 +26,14 @@ prism by only 1.7 mdB.
 | 3 | 0.028 (0.027) | 0.029 (0.028) |
 | 5 | 0.011 (0.009) | 0.011 (0.010) |
 
-At R = 1.5 µm the 450 nm wire loses less than the 500 nm wire, unlike at R = 1 µm. The
-excess loss includes both straight-to-bend junctions, whose mode-mismatch share depends on
-width and radius, so this is not necessarily an artefact, but it should be checked before
-calibration. 1500 and 1600 nm values are in `comparison.csv`.
+**Open before calibration: R = 1.5 µm.** There the 450 nm wire loses less than the 500 nm
+wire, and the 500 nm loss falls with wavelength (0.179 / 0.163 / 0.162 dB at 1500 / 1550 /
+1600 nm) while every other point rises strongly. A code error is unlikely (generic geometry,
+T_straight about 1.000, back-reflection below 1e-4), so the data suggest an oscillating
+share of about ±0.03-0.05 dB: interference of the two junctions, which depends on the arc
+length, or radiation still overlapping the output monitor only 1 µm behind the bend.
+Re-run R = 1.5 µm with `output_offset_um` 2-3 µm plus an intermediate radius before fitting
+loss against R. 1500 and 1600 nm values are in `comparison.csv`.
 
 **First-probe finding** ([`probe/`](probe/), frozen recipe of commit `a0768bc3`, seamed
 cylinder/block bend): R = 2 µm, 500 nm, 1550 nm gives **0.066-0.071 dB/90°**. That loss
@@ -99,7 +106,9 @@ Excess loss per 90° (dB):
 
 - **PML distance:** 2 µm and 3 µm agree to five digits. The earlier 1 µm-clearance runs in
   [`padding-evidence/`](padding-evidence/) cover 32 px/µm with a 1.5 µm PML. They give the
-  same 0.0548 / 0.0677 / 0.0855 dB, and the straight transmission agrees to 1e-6. The
+  same 0.0548 / 0.0677 / 0.0855 dB, and the straight transmission agrees to 1e-6. (That folder predates
+  `provenance.json` and `padding_um`, so `analyze.py` refuses it; the values were checked by
+  hand and by the CSG point in `probe-convergence/`.) The
   default clearance is therefore 1 µm, which cuts cell cost.
 - **Resolution:** the increments grow (1550 nm: 0.066 -> 0.068 -> 0.071), so this is not
   asymptotic. See the extended probe.
@@ -172,7 +181,7 @@ a running or failed point is not listed. Source files must keep LF line endings
 19 point-hours by the cost model, or about **5 h** with `--jobs 4`. The longest point is
 the R = 5 µm bend at 40 px/µm, about 1.5 h. A shared straight reference with several
 monitors could save the straight half of the cost. It is not implemented, because each
-straight currently matches its bend's exact path length and cell discretization.
+straight currently matches its bend's exact path length (the cell and the waveguide's position in the grid differ).
 
 ## Acceptance
 

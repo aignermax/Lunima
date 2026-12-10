@@ -275,6 +275,16 @@ class CommittedDataTests(unittest.TestCase):
             self.assertEqual(expected, digest, name)
 
 
+    def test_convergence_probe_and_sweep_match_their_manifests(self):
+        for folder, points in (("probe-convergence", 9), ("raw", 40)):
+            data = DATA / folder
+            manifest = json.loads((data / "manifest.json").read_text())
+            self.assertEqual(2 * points, len(manifest["sha256"]), folder)
+            for name, expected in manifest["sha256"].items():
+                digest = hashlib.sha256((data / name).read_bytes()).hexdigest()
+                self.assertEqual(expected, digest, f"{folder}/{name}")
+
+
 class ResumeAndManifestTests(unittest.TestCase):
     def test_only_current_results_are_skipped(self):
         points = [_point("bend"), _point("straight"), _point("bend-csg")]
