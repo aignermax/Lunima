@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\docs\benchmarks\bend-reference\comparison.csv"
+             Link="BendReference\comparison.csv" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Update\Fixtures\python-signed-release.json" LogicalName="Lunima.Tests.PythonSignedRelease.json" />
   </ItemGroup>
 
