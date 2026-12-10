@@ -185,14 +185,18 @@ def collect(args, notes):
 
 
 def delegate_all(foreign, skip):
-    """Let every other checkout's own runner judge its files; True when one of them blocked."""
-    blocked = False
+    """Let every other checkout's own runner judge its files; return (blocked, files checked)."""
+    blocked, checked = False, 0
     for root in sorted(foreign):
         try:
-            blocked = checkouts.delegate(root, foreign[root], sys.stderr, skip) == BLOCK or blocked
+            code = checkouts.delegate(root, foreign[root], sys.stderr, skip)
         except Exception as error:  # Fail open, like every other setup problem.
             sys.stderr.write("Lunima architecture guards: %s not checked (internal error: %r).\n" % (root, error))
-    return blocked
+            continue
+        if code is not None:
+            blocked = blocked or code == BLOCK
+            checked += len(foreign[root])
+    return blocked, checked
 
 
 def main(argv=None):
@@ -217,14 +221,13 @@ def main(argv=None):
         return 0
     for note in notes:
         sys.stderr.write("Lunima architecture guards: %s\n" % note)
-    blocked = delegate_all(foreign, args.skip)
+    blocked, delegated = delegate_all(foreign, args.skip)
     if findings:
         report(findings, sys.stderr)
     if findings or blocked:
         return BLOCK
     if not args.hook:
-        checked = len(sources) + sum(len(paths) for paths in foreign.values())
-        print("Lunima architecture guards passed: %d file(s) checked." % checked)
+        print("Lunima architecture guards passed: %d file(s) checked." % (len(sources) + delegated))
     return 0
 
 

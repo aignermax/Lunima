@@ -52,23 +52,28 @@ def split(paths, base, home):
 
 
 def delegate(root, paths, stream, skip=()):
-    """Run `root`'s own runner on `paths`; return its exit code (0 when it has no guards).
+    """Run `root`'s own runner on `paths`; return its exit code, or None when nothing was checked.
 
-    Its messages are copied to `stream`; its stdout summary is dropped (hooks report on stderr).
+    Its messages are copied to `stream` under a line naming the checkout, because its report
+    shows paths relative to that checkout; its stdout summary is dropped (hooks report on stderr).
     """
     runner = os.path.join(root, RUNNER)
     if not os.path.isfile(runner):
         stream.write("Lunima architecture guards: not checked, checkout %s has no architecture guards: %s\n"
                      % (root, ", ".join(paths)))
-        return 0
+        return None
     environment = dict(os.environ)
     environment[DELEGATED] = "1"
     options = [argument for name in skip for argument in ("--skip", name)]
-    result = subprocess.run([sys.executable, runner] + options + ["--"] + paths, cwd=root, env=environment, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT_SECONDS)
-    stream.write(result.stderr.decode("utf-8", errors="replace").replace("\r\n", "\n"))
+    result = subprocess.run([sys.executable, runner] + options + ["--"] + paths, cwd=root, env=environment,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            timeout=TIMEOUT_SECONDS)
+    messages = result.stderr.decode("utf-8", errors="replace").replace("\r\n", "\n")
+    if messages:
+        stream.write("Lunima architecture guards: results from checkout %s\n" % root)
+        stream.write(messages)
     if result.returncode not in (0, 2):
         stream.write("Lunima architecture guards: the runner of %s failed (exit %d); not blocking.\n"
                      % (root, result.returncode))
-        return 0
+        return None
     return result.returncode

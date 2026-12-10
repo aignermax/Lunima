@@ -1,5 +1,6 @@
 """Guards judge an edited file by the checkout it lives in, and staged mode reads rules from the index."""
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -39,6 +40,8 @@ class WorktreeCheckoutTests(CopiedRepoCase):
         result = self.run_runner(["--hook", "claude"], write_event(widget))
         self.assertEqual(2, result.returncode, result.stderr)
         self.assertIn(b"LUN001", result.stderr)
+        header = "results from checkout %s" % os.path.realpath(str(widget.parents[2]))
+        self.assertIn(header, result.stderr.decode("utf-8"))
 
     def test_sibling_worktree_edit_is_blocked(self):
         widget = self.add_worktree(self.sibling_path())
@@ -68,6 +71,16 @@ class WorktreeCheckoutTests(CopiedRepoCase):
         result = self.run_runner(["--hook"], write_event(widget))
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn(b"no architecture guards", result.stderr)
+        listed = self.run_runner([str(widget)])
+        self.assertIn(b"passed: 0 file(s) checked", listed.stdout)
+
+    def test_pass_summary_counts_delegated_files(self):
+        widget = self.add_worktree(self.repo / ".claude/worktrees/agent-x")
+        widget.write_text(CLEAN, encoding="utf-8")
+        self.widget.write_text(CLEAN, encoding="utf-8")
+        result = self.run_runner([str(widget), str(self.widget)])
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(b"passed: 2 file(s) checked", result.stdout)
 
     @unittest.skipUnless(shutil.which("sh"), "POSIX sh is not available")
     def test_claude_settings_command_from_the_main_checkout_blocks_worktree_edits(self):
