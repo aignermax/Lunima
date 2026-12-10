@@ -15,6 +15,18 @@ namespace UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// </summary>
 public sealed class PassiveNetworkFullAdderTests(ITestOutputHelper output)
 {
+    // Regression pin of the exact solve at 1550 nm, 1 sqrt(mW) on every launch and bias; documented in
+    // docs/PASSIVE-NETWORK-EVALUATION.md. Tolerance only absorbs LU rounding across platforms.
+    private const double PinnedRelativeTolerance = 1e-6;
+    private static readonly Dictionary<string, double> PinnedOutputMilliwatts = new()
+    {
+        ["H1N1A1"] = 0.2572353268, ["H1N21"] = 0.4315942406, ["H1N31"] = 0.1897056487,
+        ["H1SUM1"] = 0.80194326, ["H1CARRY"] = 0.807564438, ["H2N1A"] = 0.6641996166,
+        ["H2N1B"] = 1.324580957, ["H2N2"] = 1.249229502, ["H2N3"] = 0.593620054,
+        ["H2SUM"] = 0.4442275698, ["H2N5"] = 0.3064315021, ["H2CARRY"] = 0.4535778063,
+        ["ORNOT1"] = 1.293771087, ["ORNOT2"] = 0.8632492292, ["OROUT"] = 0.3319489692,
+    };
+
     /// <summary>Every gate of the shipped design gets finite raw input and output levels, feedback included.</summary>
     [Fact]
     public async Task ShippedFullAdderTraversalFinishesWithFiniteLevelsForEveryGate()
@@ -39,9 +51,13 @@ public sealed class PassiveNetworkFullAdderTests(ITestOutputHelper output)
             foreach (var level in gate.Inputs.Values.Concat(gate.Biases.Values).Concat(gate.Outputs.Values))
                 double.IsFinite(level.PowerMilliwatts).ShouldBeTrue();
             var levels = gate.Outputs.Select(pair =>
-                FormattableString.Invariant($"{pair.Key}={pair.Value.PowerMilliwatts:G6} mW"));
+                FormattableString.Invariant($"{pair.Key}={pair.Value.PowerMilliwatts:G10} mW"));
             output.WriteLine($"{gate.GateId}: {string.Join(", ", levels)}");
         }
+        foreach (var gate in result.Gates) gate.Outputs.Values.ShouldAllBe(level => level.PowerMilliwatts > 0);
+        var outputs = result.Gates.ToDictionary(gate => gate.GateId, gate => gate.Outputs["Y"].PowerMilliwatts);
+        foreach (var (gateId, expected) in PinnedOutputMilliwatts)
+            outputs[gateId].ShouldBe(expected, expected * PinnedRelativeTolerance, gateId);
         result.PrimaryOutputs.ShouldNotBeEmpty();
         result.PrimaryOutputs.Values.ShouldAllBe(level => double.IsFinite(level.PowerMilliwatts));
     }

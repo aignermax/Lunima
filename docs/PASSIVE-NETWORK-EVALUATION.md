@@ -49,10 +49,17 @@ No thresholds or restored bits are used.
   above unit magnitude are rejected as fabricated energy.
 - Logical order and cycle checks are separate from the optical solve. Gate B depends on
   gate A when light leaving an output of A reaches an input or bias of B through wires
-  and intermediate components, excluding gate internals, same-port reflections and
-  crossing crosstalk (a crossing carries a signal straight through, exactly as
-  `LogicPinTracer` reads it). A cycle in that graph is a combinational loop and fails
-  before any field is solved, even when the loop is completely attenuated.
+  and the dominant transfers of intermediate components: per entry port only the
+  strongest coefficient (ties of designed-equal coefficients kept). This generalises
+  `LogicPinTracer`'s straight-through rule to any component, catalogued crossing or not:
+  a crossing passes a signal straight on, a balanced splitter to both outputs, and
+  crosstalk, reflections and gate internals are not wiring. A cycle in that graph is a
+  combinational loop and fails before any field is solved, even when fully attenuated.
+  An asymmetric tap's weak branch is not logic wiring, so it never orders gates.
+- A wired gate input that no gate output reaches at all (its wire ends at an open port,
+  e.g. a grating coupler) fails with a message naming the gate pin and the component
+  pin. Launching into open component ports is not modelled; unwired gate inputs are
+  the launch ports. A resonant-loop failure names the components and gates of the loop.
 - Unassigned, unwired gate ports and unused intermediate ports are matched loads.
   A wire on an unassigned gate port is rejected. All declared biases remain explicit.
 - Real splitter and crossing components retain their actual S-matrix coefficients,
@@ -91,7 +98,7 @@ changed or suppressed.
 With 1 sqrt(mW) at every independent primary input and every bias, traversal finishes
 and all 32 gates have finite raw levels, for example `H1SUM1.Y = 0.801943 mW`,
 `H2SUM.Y = 0.444228 mW`, `H2CARRY.Y = 0.453578 mW` and `OROUT.Y = 0.331949 mW`.
-`PassiveNetworkFullAdderTests` prints every gate output. These are raw levels of a
+`PassiveNetworkFullAdderTests` prints every gate output and pins 15 of them (relative 1e-6). These are raw levels of a
 generic model with independent launches, not a statement that the adder works as logic.
 
 ## Headless verification

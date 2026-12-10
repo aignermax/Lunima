@@ -3,7 +3,6 @@ using System.Numerics;
 using CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation;
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
-using CAP_Core.LightCalculation;
 using CAP_Core.LightCalculation.Snapshots;
 
 namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
@@ -12,33 +11,31 @@ namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// Detached passive network. Capture synchronously on the document owner, then evaluate off-thread.
 /// Primary fields are per physical gate pin, even when Boolean signal names coincide.
 /// Unused intermediate component ports are matched loads; gate biases are always explicit.
+/// Optical feedback is solved exactly; the logic between gates must be feed-forward.
 /// </summary>
 public sealed class PassiveNetworkSnapshot
 {
-    internal sealed record Gate(string Id, PassiveGateSnapshot Physics,
+    internal sealed record Gate(string Id, Guid Instance, PassiveGateSnapshot Physics,
         ImmutableDictionary<string, Guid> Inputs, ImmutableDictionary<string, Guid> Biases,
         ImmutableDictionary<string, Guid> Outputs);
     internal sealed record Edge(Guid From, Guid To, Complex Transfer);
+    internal sealed record Owner(string Name, Guid Instance);
 
-    private readonly ImmutableArray<Gate> _gates;
-    private readonly ImmutableArray<ComponentMatrixSnapshot> _components;
-    private readonly ImmutableArray<Edge> _wires;
+    /// <summary>Everything captured on the owning thread; immutable and safe to share across solves.</summary>
+    internal sealed record Topology(int Wavelength, ImmutableArray<Gate> Gates,
+        ImmutableArray<ComponentMatrixSnapshot> Components, ImmutableArray<Owner> ComponentOwners,
+        ImmutableArray<Edge> Wires, ImmutableHashSet<Guid> Wired, ImmutableHashSet<(Guid, Guid)> Reflections,
+        ImmutableDictionary<Guid, string> WireNeighbors);
+
+    private readonly Topology _topology;
     private readonly ImmutableDictionary<LogicPinRef, Guid> _inputs, _biases, _outputs;
-    private readonly ImmutableHashSet<(Guid, Guid)> _nonLogical;
-    private readonly int _wavelength;
 
-    internal PassiveNetworkSnapshot(int wavelength, IEnumerable<Gate> gates,
-        IEnumerable<ComponentMatrixSnapshot> components, IEnumerable<Edge> wires, ISet<Guid> wired,
-        IEnumerable<(Guid InFlow, Guid OutFlow)> nonLogicalTransfers)
+    internal PassiveNetworkSnapshot(Topology topology)
     {
-        _wavelength = wavelength;
-        _nonLogical = nonLogicalTransfers.ToImmutableHashSet();
-        _gates = gates.ToImmutableArray();
-        _components = components.ToImmutableArray();
-        _wires = wires.ToImmutableArray();
-        _inputs = Ports(gate => gate.Inputs).Where(pair => !wired.Contains(pair.Value)).ToImmutableDictionary();
+        _topology = topology;
+        _inputs = Ports(gate => gate.Inputs).Where(pair => !topology.Wired.Contains(pair.Value)).ToImmutableDictionary();
         _biases = Ports(gate => gate.Biases).ToImmutableDictionary();
-        _outputs = Ports(gate => gate.Outputs).Where(pair => !wired.Contains(pair.Value)).ToImmutableDictionary();
+        _outputs = Ports(gate => gate.Outputs).Where(pair => !topology.Wired.Contains(pair.Value)).ToImmutableDictionary();
     }
 
     /// <summary>Independent launch ports; signal names never implicitly split or duplicate power.</summary>
@@ -67,36 +64,17 @@ public sealed class PassiveNetworkSnapshot
 
     private PassiveNetworkResult Solve(Dictionary<Guid, Complex> incident, CancellationToken token)
     {
-        var transfers = new Dictionary<(Guid From, Guid To), Complex>();
-        var logical = _wires.ToList();
-        foreach (var wire in _wires) Add(transfers, wire);
-        foreach (var component in _components)
-        {
-            token.ThrowIfCancellationRequested();
-            var matrices = component.Rebuild();
-            foreach (var matrix in matrices.Values)
-            {
-                PassiveGateValidation.ValidateLinear(matrix);
-                matrix.EvaluateParameterOnlyConnections();
-                matrix.NonLinearConnections.Clear();
-                PassiveGateValidation.ValidateMatrix(matrix, token, requireFeedForward: false);
-            }
-            var sample = OpticalCircuitSnapshot.SampleComponents([matrices], _wavelength).Single();
-            PassiveGateValidation.ValidateMatrix(sample, token, requireFeedForward: false);
-            foreach (var edge in Edges(sample))
-            {
-                Add(transfers, edge);
-                if (!_nonLogical.Contains((edge.From, edge.To))) logical.Add(edge);
-            }
-        }
-        // Gate internals are solved exactly but never count as logic wiring between gates.
-        foreach (var gate in _gates)
-            foreach (var edge in Edges(gate.Physics.BuildValidatedMatrix(token, requireFeedForward: false)))
-                Add(transfers, edge);
+        var network = PassiveNetworkTransfers.Build(_topology, token);
         // The logical order is validated before any field is solved or published.
-        var order = PassiveNetworkLogicOrder.Sort(_gates, logical, token);
+        var order = PassiveNetworkLogicOrder.Sort(_topology.Gates, network, WiredInputs(), token);
         var observable = incident.Keys.Concat(_outputs.Values).ToList();
-        var fields = PassiveNetworkFieldSolver.Solve(transfers, incident, observable, _wavelength, token);
+        var fields = PassiveNetworkFieldSolver.Solve(network, incident, observable, _topology.Wavelength, token);
+        return Publish(order, fields, token);
+    }
+
+    private PassiveNetworkResult Publish(IEnumerable<Gate> order, Dictionary<Guid, Complex> fields,
+        CancellationToken token)
+    {
         var results = ImmutableArray.CreateBuilder<PassiveNetworkGateResult>();
         foreach (var gate in order)
         {
@@ -105,22 +83,19 @@ public sealed class PassiveNetworkSnapshot
                 Measures(ReadFields(gate.Biases, fields)), Measures(ReadFields(gate.Outputs, fields))));
         }
         token.ThrowIfCancellationRequested();
-        return new(_wavelength, results.ToImmutable(),
+        return new(_topology.Wavelength, results.ToImmutable(),
             _outputs.ToImmutableDictionary(pair => pair.Key, pair => Measure(fields.GetValueOrDefault(pair.Value))));
     }
 
-    private static void Add(Dictionary<(Guid From, Guid To), Complex> transfers, Edge edge) =>
-        transfers[(edge.From, edge.To)] = transfers.GetValueOrDefault((edge.From, edge.To)) + edge.Transfer;
-
-    private static IEnumerable<Edge> Edges(SMatrix matrix)
-    {
-        var ids = matrix.PinReference.ToDictionary(pair => pair.Value, pair => pair.Key);
-        foreach (var (row, column, value) in matrix.SMat.EnumerateIndexed(MathNet.Numerics.LinearAlgebra.Zeros.AllowSkip))
-            if (value != Complex.Zero) yield return new(ids[column], ids[row], value);
-    }
+    /// <summary>Wired gate inputs, keyed by in-flow, described as "gate.pin" and the pin the wire reaches.</summary>
+    private Dictionary<Guid, (string Pin, string Neighbor)> WiredInputs() =>
+        Ports(gate => gate.Inputs).Where(pair => _topology.Wired.Contains(pair.Value)).ToDictionary(
+            pair => pair.Value,
+            pair => ($"{pair.Key.GateId}.{pair.Key.PinName}", _topology.WireNeighbors.GetValueOrDefault(pair.Value, "?")));
 
     private IEnumerable<KeyValuePair<LogicPinRef, Guid>> Ports(Func<Gate, ImmutableDictionary<string, Guid>> select) =>
-        _gates.SelectMany(gate => select(gate).Select(pin => new KeyValuePair<LogicPinRef, Guid>(new(gate.Id, pin.Key), pin.Value)));
+        _topology.Gates.SelectMany(gate => select(gate)
+            .Select(pin => new KeyValuePair<LogicPinRef, Guid>(new(gate.Id, pin.Key), pin.Value)));
 
     private static Dictionary<Guid, Complex> CopyFields(IReadOnlyDictionary<LogicPinRef, Complex> fields,
         ImmutableDictionary<LogicPinRef, Guid> ports)
@@ -132,7 +107,8 @@ public sealed class PassiveNetworkSnapshot
     }
 
     private static Dictionary<string, Complex> ReadFields(ImmutableDictionary<string, Guid> ports,
-        Dictionary<Guid, Complex> fields) => ports.ToDictionary(pair => pair.Key, pair => fields.GetValueOrDefault(pair.Value));
+        Dictionary<Guid, Complex> fields) =>
+        ports.ToDictionary(pair => pair.Key, pair => fields.GetValueOrDefault(pair.Value));
 
     private static ImmutableDictionary<string, PassiveGateOutput> Measures(Dictionary<string, Complex> fields) =>
         fields.ToImmutableDictionary(pair => pair.Key, pair => Measure(pair.Value));

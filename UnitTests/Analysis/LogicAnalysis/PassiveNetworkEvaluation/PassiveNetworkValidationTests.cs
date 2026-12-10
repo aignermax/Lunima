@@ -63,8 +63,9 @@ public sealed class PassiveNetworkValidationTests
         }
         var snapshot = PassiveNetworkSnapshot.Capture([a, b], [Wire(a, "y", b, "a")], 1550);
         PassiveNetworkResult? completed = null;
-        await Should.ThrowAsync<NonConvergentCircuitException>(async () => completed = await snapshot.EvaluateAsync(
+        var error = await Should.ThrowAsync<NonConvergentCircuitException>(async () => completed = await snapshot.EvaluateAsync(
             new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 }, Biases(snapshot)));
+        error.LoopComponentNames.ShouldBe(new[] { "A", "B" }, ignoreOrder: true);
         completed.ShouldBeNull();
     }
 
@@ -87,7 +88,8 @@ public sealed class PassiveNetworkValidationTests
         if (fullyAttenuated)
             foreach (var gate in new[] { a, b }) gate.ChildComponents.Single().WaveLengthToSMatrixMap[1550].SMat.Clear();
         var snapshot = PassiveNetworkSnapshot.Capture([a, b], [Wire(a, "y", b, "a"), Wire(b, "y", a, "a")], 1550);
-        var error = await Should.ThrowAsync<NotSupportedException>(() => snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex>(), Biases(snapshot)));
+        var error = await Should.ThrowAsync<NotSupportedException>(() =>
+            snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex>(), Biases(snapshot)));
         error.Message.ShouldContain("cycles");
     }
 

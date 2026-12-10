@@ -5,20 +5,29 @@ using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.LightCalculation.BendLoss;
 using CAP_Core.LightCalculation.Snapshots;
-using CAP_Core.Routing.CrossingInsertion;
+using static CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation.PassiveNetworkSnapshot;
 
 namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 
+/// <summary>
+/// One-shot capture of a passive logic network on the design's owning thread. Walks the
+/// component tree (groups with persisted logic roles become gates, other leaves become
+/// intermediate components), freezes model definitions and wire coefficients at the requested
+/// wavelength, and rejects unsupported topology up front. Never materializes pins, reroutes or
+/// edits matrices; the resulting <see cref="Topology"/> owns only private copies.
+/// </summary>
 internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken token)
 {
-    private readonly List<PassiveNetworkSnapshot.Gate> _gates = new();
+    private readonly List<Gate> _gates = new();
     private readonly List<ComponentMatrixSnapshot> _components = new();
-    private readonly List<PassiveNetworkSnapshot.Edge> _wires = new();
+    private readonly List<Owner> _owners = new();
+    private readonly List<Edge> _wires = new();
     private readonly List<FrozenWaveguidePath> _paths = new();
     private readonly Dictionary<PhysicalPin, PhysicalPin> _aliases = new();
     private readonly HashSet<Guid> _flows = new(), _biases = new(), _wired = new();
     private readonly HashSet<Guid> _connectedPins = new();
-    private readonly HashSet<(Guid, Guid)> _nonLogical = new();
+    private readonly HashSet<(Guid, Guid)> _reflections = new();
+    private readonly Dictionary<Guid, string> _neighbors = new();
 
     internal PassiveNetworkSnapshot Capture(IReadOnlyList<Component> components,
         IReadOnlyList<WaveguideConnection> connections)
@@ -31,57 +40,72 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
         if (_gates.Count == 0) throw new ArgumentException("No group has persisted logic pin roles.");
         if (_gates.Select(gate => gate.Id).Distinct().Count() != _gates.Count)
             throw new ArgumentException("Logic gate paths must be unique.");
-        foreach (var wire in connections)
-        {
-            token.ThrowIfCancellationRequested();
-            if (wire.IsElectrical || wire.IsCrossChipletFacetLink || wire.HasImportedEndpointMismatch)
-                throw new NotSupportedException("Electrical, chiplet-link and mismatched-endpoint connections are unsupported.");
-            var loss = ConnectionLossCalculator.Compute(wire.RoutedPath, wire.BendLoss,
-                wire.DispersionModel?.LossDbPerCmAt(wavelength) ?? wire.PropagationLossDbPerCm,
-                wire.ExcessBendLossDbPer90Deg);
-            AddWire(wire.StartPin, wire.EndPin, OpticalConnectionSnapshot.Capture(wire, coherent: true), loss);
-        }
-        foreach (var path in _paths)
-        {
-            token.ThrowIfCancellationRequested();
-            var dispersion = path.DispersionModel ?? path.StartPin?.ParentComponent?.WaveguideDispersion
-                ?? path.EndPin?.ParentComponent?.WaveguideDispersion;
-            var loss = ConnectionLossCalculator.Compute(path.Path, path.ResolveBendLoss(),
-                dispersion?.LossDbPerCmAt(wavelength) ?? path.PropagationLossDbPerCm, path.ExcessBendLossDbPer90Deg);
-            AddWire(path.StartPin, path.EndPin, OpticalConnectionSnapshot.Capture(path, coherent: true), loss);
-        }
+        foreach (var wire in connections) CaptureConnection(wire);
+        foreach (var path in _paths) CapturePath(path);
         token.ThrowIfCancellationRequested();
-        return new(wavelength, _gates, _components, _wires, _wired, _nonLogical);
+        return new(new Topology(wavelength, _gates.ToImmutableArray(), _components.ToImmutableArray(),
+            _owners.ToImmutableArray(), _wires.ToImmutableArray(), _wired.ToImmutableHashSet(),
+            _reflections.ToImmutableHashSet(), _neighbors.ToImmutableDictionary()));
+    }
+
+    private void CaptureConnection(WaveguideConnection wire)
+    {
+        token.ThrowIfCancellationRequested();
+        if (wire.IsElectrical || wire.IsCrossChipletFacetLink || wire.HasImportedEndpointMismatch)
+            throw new NotSupportedException("Electrical, chiplet-link and mismatched-endpoint connections are unsupported.");
+        var loss = ConnectionLossCalculator.Compute(wire.RoutedPath, wire.BendLoss,
+            wire.DispersionModel?.LossDbPerCmAt(wavelength) ?? wire.PropagationLossDbPerCm,
+            wire.ExcessBendLossDbPer90Deg);
+        AddWire(wire.StartPin, wire.EndPin, OpticalConnectionSnapshot.Capture(wire, coherent: true), loss);
+    }
+
+    private void CapturePath(FrozenWaveguidePath path)
+    {
+        token.ThrowIfCancellationRequested();
+        var dispersion = path.DispersionModel ?? path.StartPin?.ParentComponent?.WaveguideDispersion
+            ?? path.EndPin?.ParentComponent?.WaveguideDispersion;
+        var loss = ConnectionLossCalculator.Compute(path.Path, path.ResolveBendLoss(),
+            dispersion?.LossDbPerCmAt(wavelength) ?? path.PropagationLossDbPerCm, path.ExcessBendLossDbPer90Deg);
+        AddWire(path.StartPin, path.EndPin, OpticalConnectionSnapshot.Capture(path, coherent: true), loss);
     }
 
     private void Visit(Component component, string? parent)
     {
         token.ThrowIfCancellationRequested();
-        if (component is ComponentGroup group)
+        if (component is not ComponentGroup group)
         {
-            var id = parent == null ? group.GroupName : $"{parent}/{group.GroupName}";
-            foreach (var pin in group.PhysicalPins)
-                if (group.ExternalPins.SingleOrDefault(external => external.Name == pin.Name)?.InternalPin is { } target)
-                    _aliases.Add(pin, target);
-            if (group.TruthTablePinAssignment is { } roles)
-            {
-                RegisterInternalWires(group);
-                var physics = PassiveGateSnapshot.CaptureWithMatchedUnusedPorts(group, roles.InputPinNames, roles.OutputPinNames,
-                    roles.BiasPinNames, wavelength, token);
-                var inputs = Ports(group, roles.InputPinNames, output: false);
-                var biases = Ports(group, roles.BiasPinNames, output: false);
-                var outputs = Ports(group, roles.OutputPinNames, output: true);
-                _gates.Add(new(id, physics, inputs, biases, outputs));
-                var names = roles.InputPinNames.Concat(roles.BiasPinNames).Concat(roles.OutputPinNames).ToArray();
-                foreach (var flow in Ports(group, names, output: false).Values.Concat(Ports(group, names, output: true).Values))
-                    if (!_flows.Add(flow)) throw new ArgumentException("Gate boundaries alias an optical port.");
-                _biases.UnionWith(biases.Values);
-                return;
-            }
-            _paths.AddRange(group.InternalPaths);
-            foreach (var child in group.ChildComponents) Visit(child, id);
+            VisitComponent(component);
             return;
         }
+        var id = parent == null ? group.GroupName : $"{parent}/{group.GroupName}";
+        foreach (var pin in group.PhysicalPins)
+            if (group.ExternalPins.SingleOrDefault(external => external.Name == pin.Name)?.InternalPin is { } target)
+                _aliases.Add(pin, target);
+        if (group.TruthTablePinAssignment is { } roles)
+        {
+            VisitGate(group, id, roles);
+            return;
+        }
+        _paths.AddRange(group.InternalPaths);
+        foreach (var child in group.ChildComponents) Visit(child, id);
+    }
+
+    private void VisitGate(ComponentGroup group, string id, TruthTablePinAssignment roles)
+    {
+        RegisterInternalWires(group);
+        var physics = PassiveGateSnapshot.CaptureWithMatchedUnusedPorts(group, roles.InputPinNames,
+            roles.OutputPinNames, roles.BiasPinNames, wavelength, token);
+        var biases = Ports(group, roles.BiasPinNames, output: false);
+        _gates.Add(new(id, group.Id, physics, Ports(group, roles.InputPinNames, output: false), biases,
+            Ports(group, roles.OutputPinNames, output: true)));
+        var names = roles.InputPinNames.Concat(roles.BiasPinNames).Concat(roles.OutputPinNames).ToArray();
+        foreach (var flow in Ports(group, names, output: false).Values.Concat(Ports(group, names, output: true).Values))
+            if (!_flows.Add(flow)) throw new ArgumentException("Gate boundaries alias an optical port.");
+        _biases.UnionWith(biases.Values);
+    }
+
+    private void VisitComponent(Component component)
+    {
         if (component.SimulationModelStatus == "geometry-only" || component.WaveLengthToSMatrixMap.Count == 0)
             throw new InvalidDataException($"Component '{component.Name}' needs a passive simulation model.");
         foreach (var matrix in component.WaveLengthToSMatrixMap.Values) PassiveGateValidation.ValidateLinear(matrix);
@@ -94,25 +118,11 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
                     throw new InvalidDataException("Component ports are missing from its simulation matrix.");
             if (!_flows.Add(logical.IDInFlow) || !_flows.Add(logical.IDOutFlow))
                 throw new ArgumentException("Components share optical flow identities.");
+            // A same-port reflection is physics, never a logic signal path.
+            _reflections.Add((logical.IDInFlow, logical.IDOutFlow));
         }
-        RegisterNonLogicalTransfers(component);
         _components.Add(ComponentMatrixSnapshot.Capture(component));
-    }
-
-    /// <summary>
-    /// Same-port reflections never carry a logic signal, and a crossing carries it only straight
-    /// through, exactly as the Boolean wiring tracer reads it. Physics keeps every coefficient.
-    /// </summary>
-    private void RegisterNonLogicalTransfers(Component component)
-    {
-        var crossing = CrossingComponentCatalog.IsCrossing(component);
-        foreach (var pin in component.PhysicalPins)
-        {
-            var exit = crossing ? CrossingComponentCatalog.StraightThroughExit(pin) : null;
-            foreach (var other in component.PhysicalPins)
-                if (ReferenceEquals(other, pin) || (exit != null && !ReferenceEquals(other, exit)))
-                    _nonLogical.Add((pin.LogicalPin!.IDInFlow, other.LogicalPin!.IDOutFlow));
-        }
+        _owners.Add(new(component.Identifier, component.Id));
     }
 
     private static ImmutableDictionary<string, Guid> Ports(ComponentGroup group, IEnumerable<string> names, bool output) =>
@@ -174,6 +184,8 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
         var reverse = AddDirection(end.IDOutFlow, start.IDInFlow, transfer);
         if (!forward || !reverse)
             throw new ArgumentException("Wire does not connect supported output/input ports of this network.");
+        _neighbors[end.IDInFlow] = LogicPinTracer.DescribePin(startPort);
+        _neighbors[start.IDInFlow] = LogicPinTracer.DescribePin(endPort);
     }
 
     private bool AddDirection(Guid from, Guid to, Complex transfer)
