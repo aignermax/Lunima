@@ -95,17 +95,39 @@ Linux, both macOS runners and Windows.
 | Job | What it does |
 |-----|--------------|
 | `🧭 Select test shards` | Decides which shards this run needs (`scripts/ci/select_test_shards.py`). |
-| `🧪 <shard>` | One job per shard on its own runner: build, install the tools the shard needs, one `dotnet test --filter` process. |
+| `🧪 <shard>` | One job per shard on its own runner: build (in the background while the tools the shard needs install), one `dotnet test --filter` process. |
 | `🧮 Shard partition check` | Lists the tests each filter selects and fails unless every test is in exactly one shard (`scripts/ci/check_test_shards.py`). |
 | `🔍 xUnit Tests` | The required status check. Green when every selected shard and the partition check passed, or when the change needed no tests. |
 
 **Shards** are defined once in `scripts/ci/test-shards.json`: `fast-*` (`Category!=Slow`) and
-`slow-*` (`Category=Slow`), split by namespace. A new top-level namespace automatically falls
+`slow-*` (`Category=Slow`), split by namespace (and, for `UnitTests.Integration` and
+`UnitTests.UI`, by class-name prefix). A new top-level namespace automatically falls
 into `fast-rest` / `slow-rest`. Slow UI classes (`UnitTests.UI.*` with `Category=Slow`) always
 run alone in `slow-ui` — mixing them with other classes in one process deadlocked the Linux
 runner. Inside a shard, tests run serially (`xunit.runner.json`). To check the partition
 locally after a build: `python3 scripts/ci/check_test_shards.py` (it only lists tests, it does
 not run them).
+
+**Shard sizing.** The PR wall time is the slowest shard plus ~20 s for the selection and
+aggregation jobs. Every shard pays a fixed setup of ~2.5 min (checkout, .NET, NuGet cache,
+restore ~40 s, then the ~1.5 min build running in parallel with the test-tool install of
+~1–1.5 min). Splitting therefore only pays while a shard's test step is well above that
+setup; aim for a test step of ~3 min or less on a pull request (≈ 5 min per shard, ≈ 6 min
+wall). Each extra shard also takes a runner from the account's concurrent-job limit. To find
+what to move, download the `testresults-<shard>` artifact of a recent run and sum the TRX
+durations per namespace or class. When a shard grows past the budget, split it by namespace
+or class prefix, give every new filter its complement in the remaining shard, and let the
+partition check prove it.
+
+Measured on PR runs before the December 2026 re-split, the two long poles had different
+causes: `fast-rest` held ~9,300 tests from every namespace no other shard claimed (Export,
+AgentBridge, Analysis, ViewModels, …; ~300 s in total, no single slow class), and `fast-ui`
+was dominated by `ResponsivenessBudgetTests` (~107 s for 23 tests) plus the `UI.Flows`
+journeys (~87 s). Both ran ~5.5–6 min of tests after ~3.5 min of sequential build and tool
+setup. They are now split into `fast-export-agentbridge-solvers`,
+`fast-analysis-viewmodels-pdkoffset`, `fast-rest` and `fast-ui-responsiveness`,
+`fast-ui-flows`, `fast-ui`; `fast-integration` is split the same way into
+`fast-integration-examples-logic` and `fast-integration`.
 
 **Heavy tests.** Tests that take ~25 s or more carry `[Trait("Category", "Heavy")]` in addition
 to their other traits. Pull requests skip them (`&Category!=Heavy` is appended to every
@@ -121,8 +143,9 @@ commit) decide what runs:
   source names the file as a string literal, in which case everything runs. A PR that only
   touches docs-only paths gets a green check without running any shard.
 - *Narrow rules* (`narrowRules` in `test-shards.json`) run a subset. Today there is one: other
-  workflow files (e.g. `Build_Exe.yaml`) run only `fast-rest`, where the tests that read
-  workflow files live. The partition check fails if that stops being true.
+  workflow files (e.g. `Build_Exe.yaml`) run only `fast-rest` and
+  `fast-export-agentbridge-solvers`, where the tests that read workflow files live. The
+  partition check fails if that stops being true.
 - *Everything else* runs every shard. That includes all code, `UnitTests/**`, `*.csproj`,
   `Directory.Build.*`, `examples/**`, PDK JSON files, localization JSON, `scripts/**` and
   this workflow. All test code sits in one assembly that references every production
@@ -130,6 +153,12 @@ commit) decide what runs:
 
 When in doubt the selection runs everything. Each push to `dev` runs the full suite
 including Heavy, so anything a PR run skipped is caught right after merge.
+
+**Architecture guardrails on macOS.** `.github/workflows/architecture.yaml` runs the
+`Shared test lock` and `Local architecture hooks` jobs on Linux, Windows and macOS. macOS
+runners often queued 15 min or more, so pull requests run only the Linux and Windows legs;
+pushes to `dev`/`main`, the nightly schedule (02:45 UTC, on `dev`) and manual runs add macOS.
+None of these jobs is a required check (the rulesets require only `🔍 xUnit Tests`).
 
 ## Packaged-app smoke
 

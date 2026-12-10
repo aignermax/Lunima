@@ -1,5 +1,5 @@
 {
-  "_comment": "CI test shards for .github/workflows/xUnitTests.yaml. Each shard is one dotnet test process on its own runner. The filters must partition the suite (every test in exactly one shard) — scripts/ci/check_test_shards.py proves it on every CI run. Slow UI classes (Category=Slow in UnitTests.UI.) stay alone in slow-ui: mixing them with other classes deadlocks the Linux runner. 'simulationTools' installs PhotonTorch/sax/OpenVAF/NGSpice (only UnitTests.Export.* executes them). On pull requests every filter gets '&Category!=Heavy' appended.",
+  "_comment": "CI test shards for .github/workflows/xUnitTests.yaml. Each shard is one dotnet test process on its own runner. The filters must partition the suite (every test in exactly one shard) — scripts/ci/check_test_shards.py proves it on every CI run. Shards are sized so the test step of a PR run stays at ~3 min or less next to ~2.5 min of fixed setup per runner; split a shard again when its test step grows past that (docs/TESTING.md, 'CI test pipeline'). Slow UI classes (Category=Slow in UnitTests.UI.) stay alone in slow-ui: mixing them with other classes deadlocks the Linux runner. 'simulationTools' installs PhotonTorch/sax/OpenVAF/NGSpice (only UnitTests.Export.* executes them; the shards carved out of the former fast-rest keep them, which costs no wall time because the tools install while the build runs). On pull requests every filter gets '&Category!=Heavy' appended.",
   "heavyExclusion": "Category!=Heavy",
   "shards": [
     {
@@ -8,18 +8,43 @@
       "simulationTools": false
     },
     {
-      "name": "fast-integration",
-      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.Integration.",
+      "name": "fast-integration-examples-logic",
+      "filter": "Category!=Slow&(FullyQualifiedName~UnitTests.Integration.Example|FullyQualifiedName~UnitTests.Integration.Logic)",
       "simulationTools": false
     },
     {
-      "name": "fast-rest",
-      "filter": "Category!=Slow&FullyQualifiedName!~UnitTests.Routing.&FullyQualifiedName!~UnitTests.Dies.&FullyQualifiedName!~UnitTests.Integration.&FullyQualifiedName!~UnitTests.UI.",
+      "name": "fast-integration",
+      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.Integration.&FullyQualifiedName!~UnitTests.Integration.Example&FullyQualifiedName!~UnitTests.Integration.Logic",
+      "simulationTools": false
+    },
+    {
+      "name": "fast-export-agentbridge-solvers",
+      "filter": "Category!=Slow&(FullyQualifiedName~UnitTests.Export.|FullyQualifiedName~UnitTests.AgentBridge.|FullyQualifiedName~UnitTests.Solvers.)",
       "simulationTools": true
     },
     {
+      "name": "fast-analysis-viewmodels-pdkoffset",
+      "filter": "Category!=Slow&(FullyQualifiedName~UnitTests.Analysis.|FullyQualifiedName~UnitTests.ViewModels.|FullyQualifiedName~UnitTests.PdkOffset.)",
+      "simulationTools": true
+    },
+    {
+      "name": "fast-rest",
+      "filter": "Category!=Slow&FullyQualifiedName!~UnitTests.Routing.&FullyQualifiedName!~UnitTests.Dies.&FullyQualifiedName!~UnitTests.Integration.&FullyQualifiedName!~UnitTests.UI.&FullyQualifiedName!~UnitTests.Export.&FullyQualifiedName!~UnitTests.AgentBridge.&FullyQualifiedName!~UnitTests.Solvers.&FullyQualifiedName!~UnitTests.Analysis.&FullyQualifiedName!~UnitTests.ViewModels.&FullyQualifiedName!~UnitTests.PdkOffset.",
+      "simulationTools": true
+    },
+    {
+      "name": "fast-ui-responsiveness",
+      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.UI.ResponsivenessBudgetTests.",
+      "simulationTools": false
+    },
+    {
+      "name": "fast-ui-flows",
+      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.UI.Flows.",
+      "simulationTools": false
+    },
+    {
       "name": "fast-ui",
-      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.UI.",
+      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.UI.&FullyQualifiedName!~UnitTests.UI.Flows.&FullyQualifiedName!~UnitTests.UI.ResponsivenessBudgetTests.",
       "simulationTools": false
     },
     {
@@ -51,9 +76,9 @@
   "narrowRules": [
     {
       "pattern": "^\\.github/workflows/(?!xUnitTests\\.yaml$)[^/]+$",
-      "shards": ["fast-rest"],
+      "shards": ["fast-rest", "fast-export-agentbridge-solvers"],
       "readerPattern": "\"(\\.github|workflows)[\"/]",
-      "why": "Other workflows only matter to tests that read them (ExamplesPackagingTests reads Build_Exe.yaml); the partition check verifies every such reader runs in the listed shards."
+      "why": "Other workflows only matter to tests that read them (ExamplesPackagingTests and FileSizeLimitTests in UnitTests.Architecture, OpenEblToolchainRequirementsTests in UnitTests.Export); the partition check verifies every such reader runs in the listed shards."
     }
   ]
 }
