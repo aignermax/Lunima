@@ -3,7 +3,6 @@
 Source of truth: Tools/Lunima.ArchitectureAnalyzers/Repository*.cs. The guards parse the
 `yield return new("Name", RepositoryModules.X)` entries and the allowed module edges.
 """
-import pathlib
 import re
 
 ANALYZER_DIR = "Tools/Lunima.ArchitectureAnalyzers"
@@ -86,17 +85,20 @@ class Inventory(object):
         return best[1] if best else None
 
 
-def load(root):
-    directory = pathlib.Path(root) / ANALYZER_DIR
+def load(read):
+    """Parse the inventory; `read` maps a repository-relative path to its text (working tree or index)."""
+    def analyzer_file(name):
+        return read(ANALYZER_DIR + "/" + name)
     try:
-        constants = dict(_CONSTANT.findall(_read(directory / "RepositoryModules.cs")))
+        modules = analyzer_file("RepositoryModules.cs")
+        constants = dict(_CONSTANT.findall(modules))
         edges = set()
-        for source, target in _EDGE.findall(_read(directory / "RepositoryModules.cs")):
+        for source, target in _EDGE.findall(modules):
             edges.add((constants[source], constants[target]))
-        namespaces = _entries(directory, NAMESPACE_FILES, constants)
-        types = _entries(directory, TYPE_FILES, constants)
-        externals = _entries(directory, EXTERNAL_FILES, constants)
-        members = _entries(directory, MEMBER_FILES, constants)
+        namespaces = _entries(analyzer_file, NAMESPACE_FILES, constants)
+        types = _entries(analyzer_file, TYPE_FILES, constants)
+        externals = _entries(analyzer_file, EXTERNAL_FILES, constants)
+        members = _entries(analyzer_file, MEMBER_FILES, constants)
     except (OSError, KeyError, UnicodeError) as error:
         raise InventoryError("cannot read the analyzer inventory in %s: %s" % (ANALYZER_DIR, error))
     for namespace, assembly in NAMESPACE_ALIASES.items():
@@ -107,13 +109,9 @@ def load(root):
     return Inventory(namespaces, types, externals, edges, members)
 
 
-def _entries(directory, names, constants):
+def _entries(analyzer_file, names, constants):
     entries = {}
     for name in names:
-        for key, constant in _ENTRY.findall(_read(directory / name)):
+        for key, constant in _ENTRY.findall(analyzer_file(name)):
             entries[key] = constants[constant]
     return entries
-
-
-def _read(path):
-    return path.read_text(encoding="utf-8-sig")

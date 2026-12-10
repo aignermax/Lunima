@@ -22,10 +22,11 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
-from arch_guards import (guard_design_tokens, guard_layer_imports, guard_namespace_ownership,  # noqa: E402
-                         guard_process_launch, guard_service_locator, guard_source_size,
-                         guard_tmp_paths, guard_vertical_slice, inventory)
-from arch_guards.common import SetupError, SourceFile  # noqa: E402
+from arch_guards import (checkouts, guard_design_tokens, guard_layer_imports,  # noqa: E402
+                         guard_namespace_ownership, guard_process_launch, guard_service_locator,
+                         guard_source_size, guard_tmp_paths, guard_vertical_slice)
+from arch_guards.common import SetupError, SourceFile  # noqa: E402,F401  (SetupError: re-exported)
+from arch_guards.repo import IndexRepo, Repo  # noqa: E402,F401  (re-exported for the tests)
 
 GUARDS = (guard_namespace_ownership, guard_layer_imports, guard_service_locator, guard_process_launch,
           guard_vertical_slice, guard_design_tokens, guard_tmp_paths, guard_source_size)
@@ -34,33 +35,6 @@ BLOCK = 2
 GUARDED_SUFFIXES = (".cs", ".axaml")  # Every guard except source-size reads only these.
 BYPASS_VALUES = ("0", "off", "false", "no", "skip")
 _PATCH_FILE = re.compile(r"^\*\*\* (?:Add File|Update File|Move to): (.+?)\s*$", re.M)
-
-
-class Repo(object):
-    """Repository root plus lazily loaded, cached rule sources."""
-
-    def __init__(self, root):
-        self.root = pathlib.Path(root)
-        self._cache = {}
-
-    def cached(self, key, loader):
-        if key not in self._cache:
-            self._cache[key] = loader()
-        return self._cache[key]
-
-    def read_text(self, relative):
-        try:
-            return (self.root / relative).read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeError) as error:
-            raise SetupError("cannot read %s: %s" % (relative, error))
-
-    def inventory(self):
-        def load():
-            try:
-                return inventory.load(self.root)
-            except inventory.InventoryError as error:
-                raise SetupError(str(error))
-        return self.cached("inventory", load)
 
 
 def run(repo, sources, skip=()):
@@ -188,17 +162,37 @@ def parse_args(argv):
     return parser.parse_args(argv)
 
 
+def disk_sources(paths, base, notes):
+    """Files of this checkout to check here, plus the files other checkouts must check."""
+    own, foreign, unplaced = checkouts.split(paths, base, ROOT)
+    for path in unplaced:
+        notes.append("not checked, outside this checkout (%s): %s" % (ROOT, path))
+    return read_disk(own, base, notes), Repo(ROOT), foreign
+
+
 def collect(args, notes):
+    """Return (sources to check here, where their rules come from, {other checkout: paths})."""
     if args.hook:
         raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
         event = json.loads(raw) if raw.strip() else {}
         base = event.get("cwd") or os.getcwd()
-        return read_disk(hook_paths(event), base, notes)
+        return disk_sources(hook_paths(event), base, notes)
     if args.staged:
-        return staged_sources(set(args.skip))
+        return staged_sources(set(args.skip)), IndexRepo(ROOT), {}
     if args.all:
-        return read_disk(git_paths("ls-files", "-z"), ROOT)
-    return read_disk(args.paths, os.getcwd(), notes)
+        return read_disk(git_paths("ls-files", "-z"), ROOT), Repo(ROOT), {}
+    return disk_sources(args.paths, os.getcwd(), notes)
+
+
+def delegate_all(foreign, skip):
+    """Let every other checkout's own runner judge its files; True when one of them blocked."""
+    blocked = False
+    for root in sorted(foreign):
+        try:
+            blocked = checkouts.delegate(root, foreign[root], sys.stderr, skip) == BLOCK or blocked
+        except Exception as error:  # Fail open, like every other setup problem.
+            sys.stderr.write("Lunima architecture guards: %s not checked (internal error: %r).\n" % (root, error))
+    return blocked
 
 
 def main(argv=None):
@@ -215,19 +209,22 @@ def main(argv=None):
         return 1
     try:
         dropped = []
-        sources = collect(args, dropped)
-        findings, notes = run(Repo(ROOT), sources, skip=set(args.skip))
+        sources, repo, foreign = collect(args, dropped)
+        findings, notes = run(repo, sources, skip=set(args.skip))
         notes = dropped + notes
     except Exception as error:  # Fail open on malformed events, git or I/O problems.
         sys.stderr.write("Lunima architecture guards skipped (internal error: %r).\n" % (error,))
         return 0
     for note in notes:
         sys.stderr.write("Lunima architecture guards: %s\n" % note)
+    blocked = delegate_all(foreign, args.skip)
     if findings:
         report(findings, sys.stderr)
+    if findings or blocked:
         return BLOCK
     if not args.hook:
-        print("Lunima architecture guards passed: %d file(s) checked." % len(sources))
+        checked = len(sources) + sum(len(paths) for paths in foreign.values())
+        print("Lunima architecture guards passed: %d file(s) checked." % checked)
     return 0
 
 
