@@ -8,6 +8,7 @@ namespace CAP_Core.Solvers.Fdtd.RunPlanning;
 /// <param name="Ranks">MPI ranks the run uses.</param>
 /// <param name="Duration">Predicted wall time of the whole run.</param>
 /// <param name="MemoryBytes">Predicted peak memory of all ranks together.</param>
+/// <param name="Resolution">Mesh resolution in pixels per µm the estimate assumes.</param>
 public sealed record FdtdRunEstimate(
     FdtdDimensionality Dimensionality,
     long Voxels,
@@ -15,7 +16,8 @@ public sealed record FdtdRunEstimate(
     int Simulations,
     int Ranks,
     TimeSpan Duration,
-    long MemoryBytes)
+    long MemoryBytes,
+    int Resolution = 0)
 {
     /// <summary>
     /// Wall time after which a run is considered hung: five times the estimate (the

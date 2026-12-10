@@ -4,6 +4,7 @@ using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.ComponentSettings;
 using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.RunPlanning;
 using CAP_DataAccess.Persistence.PIR;
 using Moq;
 using Shouldly;
@@ -104,6 +105,41 @@ public class ComponentSettingsDialogFdtdModeTests
         vm.Is3DMode.ShouldBeTrue();
         vm.RunEstimateText.ShouldContain("3D");
         vm.RunEstimateText.ShouldNotBe(twoD);
+    }
+
+    [Fact]
+    public async Task ThreeD_RunsAt32PxPerUmAndSaysHowAccurateThatIs()
+    {
+        var (vm, service, _) = Create();
+
+        vm.ModeIndex = 1;
+        vm.RunEstimateText.ShouldContain("32 px/µm");
+        vm.RunAccuracyText.ShouldContain("about 10 %");
+        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+
+        service.Verify(s => s.SolveAsync(It.Is<FdtdSMatrixRequest>(r => r.Is3D && r.Resolution == 32),
+            It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
+        vm.ModeIndex = 0;
+        vm.RunEstimateText.ShouldContain("20 px/µm");
+        vm.RunAccuracyText.ShouldContain("approximation");
+    }
+
+    [Fact]
+    public async Task DockersMemoryLimit_ReplacesHostRamForTheVerdict()
+    {
+        var budget = new FdtdMemoryBudget(_ => Task.FromResult<long?>(64 * Megabyte), () => Terabyte);
+        var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
+            Mock.Of<IFileDialogService>(), fdtdService: Create().Service.Object,
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(Request()), memoryBudget: budget);
+        vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
+            liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
+        vm.Is3DMode = true;
+
+        await budget.ResolveAsync();
+        for (int i = 0; i < 50 && !vm.IsRunEstimateBlocking; i++)
+            await Task.Delay(10);
+
+        vm.IsRunEstimateBlocking.ShouldBeTrue("64 MB of Docker memory cannot hold a 3D run");
     }
 
     [Fact]

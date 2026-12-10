@@ -3,17 +3,22 @@ fdtd_field_volume.py - records the 3D field of a Meep run for Lunima's 3D field 
 (issue #1719).
 
 In a 3D run, VolumeCapture adds one DFT monitor over the whole simulated volume (inside
-the PML) at the centre wavelength, for all six field components. After the run it reads
-the arrays, box-averages them down to at most MAX_VOLUME_SIDE voxels per side and emits
-|E|^2, |H|^2 and the real part of each component, each normalised to its own maximum
-over the volume, as base64 float16 in (z, y, x) order - x fastest, as the app reads it.
+the PML) at the centre wavelength, for all six field components. After the run it fetches
+one component at a time, box-averages it down to at most MAX_VOLUME_SIDE voxels per side
+right away and drops the full array, so the peak per rank is one full complex component
+plus, on the master, its reduction. get_dft_array is collective (every rank must call it
+and every rank receives the whole array); only the master keeps the reduced copies.
 
-The DFT adds 6 complex values per voxel to the run's memory; the app's run estimate
-counts that. Pure helpers (downsampling, packing) are numpy-only and unit-tested in
+The payload carries |E|^2, |H|^2 and the real part of each component, each normalised to
+its own maximum over the volume, as base64 float16 in (z, y, x) order - x fastest, as the
+app reads it - and the true extent of the averaged grid (partial edge blocks included).
+
+A failure here never touches the S-matrix or the 2D field: it is kept in `error` and the
+volume is left out. Pure helpers are numpy-only and unit-tested in
 scripts/tests/test_fdtd_field_volume.py; the Meep calls are thin.
 """
 
-from fdtd_field_helpers import encode_f16
+from fdtd_field_helpers import encode_f16, grid_extent
 
 MAX_VOLUME_SIDE = 48
 COMPONENT_NAMES = ("Ex", "Ey", "Ez", "Hx", "Hy", "Hz")
@@ -38,6 +43,20 @@ def block_mean_3d(array, factors):
     return np.nanmean(blocks, axis=(1, 3, 5))
 
 
+def reduce_component(array, shape, factors):
+    """Trims a component to the common shape and box-averages it to complex64."""
+    import numpy as np
+    a = np.asarray(array)
+    if any(n < s for n, s in zip(a.shape, shape)):
+        raise ValueError(f"component grid {a.shape} is smaller than the common grid {shape}")
+    return block_mean_3d(a[:shape[0], :shape[1], :shape[2]], factors).astype(np.complex64)
+
+
+def common_grid(first_shape):
+    """Grid every component covers: Meep's DFT grids differ by at most one voxel per axis."""
+    return tuple(max(1, n - 1) for n in first_shape)
+
+
 def normalised(array):
     """Scales to 0..1 (intensity) or -1..1 (real part) by the maximum magnitude."""
     import numpy as np
@@ -45,20 +64,17 @@ def normalised(array):
     return array / peak if peak > 0 else array
 
 
-def pack_volume(fields, bounds, core_z, wavelength_um):
-    """JSON-ready volume from complex (x, y, z) arrays per component name.
+def pack_volume(small, origin, counts, factors, resolution, core_z, wavelength_um):
+    """JSON-ready volume from box-averaged complex (x, y, z) arrays per component name.
 
-    bounds = ((x_min, x_max), (y_min, y_max), (z_min, z_max)) in um."""
+    origin = first Meep sample (x, y, z) in um; counts = samples per axis before averaging."""
     import numpy as np
-    shape = common_shape_3d([fields[c] for c in COMPONENT_NAMES])
-    factors = volume_factors(shape)
-    small = {c: block_mean_3d(fields[c][:shape[0], :shape[1], :shape[2]], factors) for c in COMPONENT_NAMES}
     e2 = sum(np.abs(small[c]) ** 2 for c in ("Ex", "Ey", "Ez"))
     h2 = sum(np.abs(small[c]) ** 2 for c in ("Hx", "Hy", "Hz"))
     arrays = {"|E|²": normalised(e2), "|H|²": normalised(h2)}
     arrays.update({c: normalised(np.real(small[c])) for c in COMPONENT_NAMES})
     nx, ny, nz = e2.shape
-    (x0, x1), (y0, y1), (z0, z1) = bounds
+    (x0, x1), (y0, y1), (z0, z1) = (grid_extent(o, n, f, resolution) for o, n, f in zip(origin, counts, factors))
     return {
         "nx": int(nx), "ny": int(ny), "nz": int(nz),
         "x_min": x0, "x_max": x1, "y_min": y0, "y_max": y1, "z_min": z0, "z_max": z1,
@@ -69,11 +85,6 @@ def pack_volume(fields, bounds, core_z, wavelength_um):
     }
 
 
-def common_shape_3d(arrays):
-    """Smallest shape of all arrays: Meep's DFT grids can differ by one voxel per component."""
-    return tuple(min(a.shape[d] for a in arrays) for d in range(3))
-
-
 class VolumeCapture:
     """DFT of all six components over the simulated volume at one frequency."""
 
@@ -82,23 +93,65 @@ class VolumeCapture:
         self.core_z = (-core_height / 2, core_height / 2)
         self.dft = None
         self.region = None
-        self.fields = None
+        self.resolution = None
+        self.shape = None
+        self.factors = None
+        self.small = None
+        self.error = None
 
     def attach(self, sim, pml):
-        import meep as mp
-        size = mp.Vector3(*(s - 2 * pml for s in (sim.cell_size.x, sim.cell_size.y, sim.cell_size.z)))
-        self.region = mp.Volume(center=sim.geometry_center, size=size)
-        components = [getattr(mp, c) for c in COMPONENT_NAMES]
-        self.dft = sim.add_dft_fields(components, [self.frequency], where=self.region)
+        """Adds the volume DFT; a failure disables only the volume."""
+        try:
+            import meep as mp
+            size = mp.Vector3(*(s - 2 * pml for s in (sim.cell_size.x, sim.cell_size.y, sim.cell_size.z)))
+            self.region = mp.Volume(center=sim.geometry_center, size=size)
+            self.resolution = float(sim.resolution)
+            components = [getattr(mp, c) for c in COMPONENT_NAMES]
+            self.dft = sim.add_dft_fields(components, [self.frequency], where=self.region)
+        except Exception as e:  # noqa: BLE001 - the volume must never cost the run
+            self._fail("attach", e)
 
     def collect(self, sim):
+        """Collective: every rank fetches each component in the same order; never raises."""
+        if self.dft is None:
+            return
         import meep as mp
-        import numpy as np
-        self.fields = {c: np.asarray(sim.get_dft_array(self.dft, getattr(mp, c), 0)) for c in COMPONENT_NAMES}
+        master = mp.am_master()
+        small = {}
+        for name in COMPONENT_NAMES:
+            try:
+                array = sim.get_dft_array(self.dft, getattr(mp, name), 0)
+            except Exception as e:  # noqa: BLE001
+                self._fail("collect", e)
+                return
+            if master and self.error is None:
+                small[name] = self._reduce(array)
+            del array
+        self.small = small if master and self.error is None else None
+
+    def _reduce(self, array):
+        try:
+            if self.shape is None:
+                self.shape = common_grid(array.shape)
+                self.factors = volume_factors(self.shape)
+            return reduce_component(array, self.shape, self.factors)
+        except Exception as e:  # noqa: BLE001
+            self._fail("collect", e)
+            return None
+
+    def _fail(self, step, error):
+        self.error = self.error or f"3D field volume failed in {step}: {error}"
+        self.small = None
 
     def payload(self):
-        if self.fields is None:
+        """The volume for the JSON output, or None (see `error`)."""
+        if self.small is None or self.error is not None:
             return None
-        c, s = self.region.center, self.region.size
-        bounds = tuple((float(m - n / 2), float(m + n / 2)) for m, n in ((c.x, s.x), (c.y, s.y), (c.z, s.z)))
-        return pack_volume(self.fields, bounds, self.core_z, 1.0 / self.frequency)
+        try:
+            c, s = self.region.center, self.region.size
+            origin = (c.x - s.x / 2, c.y - s.y / 2, c.z - s.z / 2)
+            return pack_volume(self.small, origin, self.shape, self.factors, self.resolution,
+                               self.core_z, 1.0 / self.frequency)
+        except Exception as e:  # noqa: BLE001
+            self._fail("payload", e)
+            return None

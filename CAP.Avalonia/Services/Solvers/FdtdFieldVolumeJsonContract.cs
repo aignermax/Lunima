@@ -17,7 +17,9 @@ public static class FdtdFieldVolumeJsonContract
     /// </summary>
     public static FdtdFieldVolume? TryRead(JsonElement field, out string? error)
     {
-        error = null;
+        error = field.TryGetProperty("volume_error", out var ve) && ve.ValueKind == JsonValueKind.String
+            ? ve.GetString()
+            : null;
         if (!field.TryGetProperty("volume", out var v) || v.ValueKind != JsonValueKind.Object)
             return null;
         try

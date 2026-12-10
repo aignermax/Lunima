@@ -49,6 +49,7 @@ public static class FdtdJsonContract
                 cladding_index = req.Stack3D.CladdingIndex,
                 vertical_padding = req.Stack3D.VerticalPaddingUm,
                 pml = req.Stack3D.PmlUm,
+                z_symmetric = req.Stack3D.IsZSymmetric,
             },
         };
         return JsonSerializer.Serialize(obj);

@@ -13,6 +13,7 @@ namespace CAP.Avalonia.ViewModels.ComponentSettings;
 public partial class ComponentSettingsDialogViewModel
 {
     private FdtdRunEstimate? _activeEstimate;
+    private readonly FdtdMemoryBudget? _memoryBudget;
 
     /// <summary>True when the next local run simulates in 3D; false for the fast 2D approximation.</summary>
     [ObservableProperty]
@@ -21,6 +22,10 @@ public partial class ComponentSettingsDialogViewModel
     /// <summary>Predicted run time and memory of the next run, shown before it starts.</summary>
     [ObservableProperty]
     private string _runEstimateText = string.Empty;
+
+    /// <summary>Mesh resolution of the next run and the accuracy it is expected to reach.</summary>
+    [ObservableProperty]
+    private string _runAccuracyText = string.Empty;
 
     /// <summary>Memory warning for the next run, empty when it comfortably fits.</summary>
     [ObservableProperty]
@@ -46,10 +51,10 @@ public partial class ComponentSettingsDialogViewModel
     }
 
     /// <summary>
-    /// Memory the run may use in bytes; defaults to what the runtime reports for this machine.
-    /// Replaceable so tests can simulate a small machine.
+    /// Memory the run may use in bytes: Docker's memory limit once known (Windows, macOS),
+    /// otherwise this machine's RAM. Replaceable so tests can simulate a small machine.
     /// </summary>
-    public Func<long> AvailableMemoryBytes { get; set; } = () => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+    public Func<long> AvailableMemoryBytes { get; set; } = FdtdMemoryBudget.HostMemoryBytes;
 
     /// <summary>The mode selector applies to the local Meep backend; the cloud backend always runs 3D.</summary>
     public bool ShowModeSelector => CanRecalculate && ActiveFdtdService is not IFdtdCostEstimator;
@@ -92,8 +97,21 @@ public partial class ComponentSettingsDialogViewModel
             HeightUm = _liveComponent.HeightMicrometers,
             PortCount = Math.Max(1, _liveComponent.PhysicalPins.Count),
             Dimensionality = SelectedDimensionality,
+            Resolution = FdtdResolutionPolicy.For(SelectedDimensionality),
             CapturesFieldVolume = Is3DMode,
         }));
+    }
+
+    /// <summary>
+    /// Asks the container engine for its memory limit once, off the UI thread, and
+    /// re-estimates with it; until it answers the estimate uses the host's RAM.
+    /// </summary>
+    private async Task RefreshMemoryBudgetAsync()
+    {
+        if (_memoryBudget == null || _memoryBudget.IsEngineLimit)
+            return;
+        await _memoryBudget.ResolveAsync().ConfigureAwait(true);
+        RefreshRunEstimate();
     }
 
     /// <summary>
@@ -124,6 +142,7 @@ public partial class ComponentSettingsDialogViewModel
         var available = AvailableMemoryBytes();
         var verdict = FdtdMemoryGuard.Judge(estimate, available);
         RunEstimateText = FdtdRunEstimateText.Describe(estimate);
+        RunAccuracyText = FdtdRunEstimateText.Accuracy(estimate);
         RunEstimateWarning = FdtdRunEstimateText.Warning(estimate, verdict, available);
         IsRunEstimateBlocking = verdict == FdtdMemoryVerdict.Exceeds;
     }
@@ -131,6 +150,7 @@ public partial class ComponentSettingsDialogViewModel
     private void ClearRunEstimate()
     {
         RunEstimateText = string.Empty;
+        RunAccuracyText = string.Empty;
         RunEstimateWarning = string.Empty;
         IsRunEstimateBlocking = false;
     }

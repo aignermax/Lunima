@@ -66,7 +66,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     private readonly TimeSpan _timeout;
 
     /// <summary>Initializes the service.</summary>
-    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:4".</param>
+    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:5".</param>
     /// <param name="dockerfilePath">Path to the Dockerfile used to build the image.</param>
     /// <param name="buildContext">Docker build context (repo root, so the script can be COPYed).</param>
     /// <param name="dockerExecutable">Docker CLI override (default "docker").</param>

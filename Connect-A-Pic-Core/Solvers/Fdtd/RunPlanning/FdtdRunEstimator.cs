@@ -5,7 +5,8 @@ namespace CAP_Core.Solvers.Fdtd.RunPlanning;
 /// one of the 3D bend-loss reference benchmark (<c>scripts/bend_reference_3d/plan.py</c>,
 /// <c>estimated_seconds</c>): voxels × time steps over a measured throughput, with memory
 /// fitted to the peak RSS of its convergence runs (e.g. R = 2 µm at 40 px/µm: 9.3 M voxels,
-/// about 2250 s and 1.85 GB on 4 MPI ranks).
+/// about 2250 s and 1.85 GB on 4 MPI ranks). Like the benchmark, a z-symmetric 3D stack is
+/// simulated as its upper half, so the voxels counted are the ones actually stepped.
 /// </summary>
 public static class FdtdRunEstimator
 {
@@ -33,8 +34,17 @@ public static class FdtdRunEstimator
     /// <summary>Memory of one MPI rank before any field is allocated (Python, Meep, MPI).</summary>
     public const double BaselineBytesPerRank = 110.0 * 1024 * 1024;
 
-    /// <summary>Six complex double DFT components per voxel kept for the 3D field viewer.</summary>
+    /// <summary>Six complex double DFT components per stepped voxel kept for the 3D field viewer.</summary>
     public const double FieldVolumeBytesPerVoxel = 6 * 16.0;
+
+    /// <summary>
+    /// One complex double component of the whole volume, which every rank receives while the
+    /// volume is read out (Meep's get_dft_array is collective).
+    /// </summary>
+    public const double GatheredComponentBytesPerVoxel = 16.0;
+
+    /// <summary>The master's working copies while it box-averages one gathered component.</summary>
+    public const double VolumeReductionBytesPerVoxel = 32.0;
 
     /// <summary>PML thickness the 2D path keeps (gplugins' default).</summary>
     public const double PmlUm2D = 1.5;
@@ -50,18 +60,20 @@ public static class FdtdRunEstimator
         var interiorY = Math.Max(0, footprint.HeightUm) + 2 * footprint.YMarginUm;
         var n = Math.Max(1, footprint.Resolution);
 
-        var voxels = Cells(interiorX + 2 * pml, n) * Cells(interiorY + 2 * pml, n)
-                     * (is3D ? Cells(footprint.Stack.CellHeightUm, n) : 1);
+        var zCells = is3D ? Cells(footprint.Stack.CellHeightUm, n) : 1;
+        if (footprint.UsesZMirror)
+            zCells = (zCells + 1) / 2;
+        var voxels = Cells(interiorX + 2 * pml, n) * Cells(interiorY + 2 * pml, n) * zCells;
         var simulatedTime = ReferenceSimulatedTime + SimulatedTimePerUm * (interiorX + interiorY - ReferencePathUm);
         var stepsPerSimulation = (long)Math.Ceiling(Math.Max(ReferenceSimulatedTime, simulatedTime)
                                                     * StepsPerTimeUnitPerResolution * n);
         var simulations = Math.Max(1, footprint.PortCount);
         var seconds = voxels * (double)stepsPerSimulation * simulations / Throughput(ranks);
 
-        var perVoxel = BytesPerVoxel + (footprint.CapturesFieldVolume ? FieldVolumeBytesPerVoxel : 0);
-        var memory = (long)(ranks * BaselineBytesPerRank + voxels * perVoxel);
+        var memory = (long)(ranks * BaselineBytesPerRank + voxels * BytesPerVoxel
+                            + (footprint.CapturesFieldVolume ? VolumeReadoutBytes(voxels, footprint.UsesZMirror, ranks) : 0));
         return new FdtdRunEstimate(footprint.Dimensionality, voxels, stepsPerSimulation, simulations,
-            ranks, TimeSpan.FromSeconds(seconds), memory);
+            ranks, TimeSpan.FromSeconds(seconds), memory, n);
     }
 
     /// <summary>
@@ -74,6 +86,18 @@ public static class FdtdRunEstimator
         return ranks <= ReferenceRanks
             ? perRank * ranks
             : VoxelStepsPerSecondAtReferenceRanks * Math.Sqrt((double)ranks / ReferenceRanks);
+    }
+
+    /// <summary>
+    /// Extra peak memory of a recorded field volume: its DFT on the stepped voxels, plus during
+    /// read-out one gathered component of the whole (mirror-expanded) volume on every rank and
+    /// the master's reduction copies.
+    /// </summary>
+    private static double VolumeReadoutBytes(long steppedVoxels, bool zMirror, int ranks)
+    {
+        var wholeVolume = steppedVoxels * (zMirror ? 2.0 : 1.0);
+        return steppedVoxels * FieldVolumeBytesPerVoxel
+               + wholeVolume * (GatheredComponentBytesPerVoxel * ranks + VolumeReductionBytesPerVoxel);
     }
 
     private static long Cells(double extentUm, int resolution) =>

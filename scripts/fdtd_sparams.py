@@ -102,9 +102,10 @@ def build_component(spec):
 def stack_3d_settings(spec):
     """Extra write_sparameters_meep settings of a 3D run; empty in 2D so 2D stays unchanged.
 
-    The stack is the recipe of the 3D bend-loss reference (scripts/bend_reference_3d,
+    The stack values come from the 3D bend-loss reference (scripts/bend_reference_3d,
     experiment.json): a 220 nm Si core (n = 3.476) in SiO2 (n = 1.444) with 1 um of
-    cladding and 1 um of PML above and below. gplugins extrudes every polygon into one
+    cladding and 1 um of PML above and below. A z-symmetric stack runs as its upper half
+    (fdtd_z_mirror). gplugins extrudes every polygon into one
     mp.Prism, so a bend drawn as one outline is a single seamless prism. Without these
     settings gplugins' write_sparameters_meep defaults to zero vertical margin, which
     puts the PML right on the core.
@@ -146,6 +147,11 @@ def run(spec):
         _fail(f"FDTD backend missing ({e}). Install with: pip install gplugins", missing)
 
     component = build_component(spec)
+
+    import fdtd_z_mirror
+    if fdtd_z_mirror.wanted(spec):
+        import meep
+        fdtd_z_mirror.install(meep)
 
     capture = None
     if spec.get("is_3d"):

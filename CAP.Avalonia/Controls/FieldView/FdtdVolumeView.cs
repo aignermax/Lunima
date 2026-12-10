@@ -120,6 +120,21 @@ public class FdtdVolumeView : Control
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Capture can end without a release (window deactivated, popup opened, another control
+    /// capturing); without resetting here the next plain mouse move would keep rotating.
+    /// </remarks>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _dragStart = null;
+        _panning = false;
+    }
+
+    /// <summary>True while a drag (rotate or pan) is in progress.</summary>
+    internal bool IsDragging => _dragStart.HasValue;
+
+    /// <inheritdoc/>
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);

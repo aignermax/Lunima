@@ -27,7 +27,7 @@ internal static class FdtdFeatureExtensions
             var buildContext = Directory.GetParent(Path.GetDirectoryName(dockerfile)!)?.FullName
                                ?? AppDomain.CurrentDomain.BaseDirectory;
             return new DockerFdtdSMatrixService(
-                "lunima-meep:4", dockerfile, buildContext,
+                "lunima-meep:5", dockerfile, buildContext,
                 launchFactory: sp.GetRequiredService<ProcessLaunchFactory>());
         });
         // The NewComponent editor goes through the registry picker too; the bare
@@ -57,6 +57,12 @@ internal static class FdtdFeatureExtensions
         // Light fields of FDTD runs live per user next to (never inside) the design.
         services.AddSingleton(_ => new CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore(
             Path.Combine(CAP_Core.Helpers.AppDataFolders.LocalApplicationData, "Lunima", "fdtd-fields")));
+        // Docker Desktop (Windows, macOS) runs Meep in a VM with its own memory limit;
+        // on Linux the containers share the host's RAM.
+        services.AddSingleton(sp => new CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget(
+            OperatingSystem.IsLinux()
+                ? null
+                : new DockerMemoryProbe(sp.GetRequiredService<ProcessLaunchFactory>()).QueryAsync));
         // Guided "Set up FDTD" dialog (issue #649): shown when Docker is missing
         // or its engine is stopped, with platform-specific install/start guidance.
         services.AddSingleton<IDockerSetupDialogService, DockerSetupDialogService>();

@@ -210,6 +210,7 @@ class FieldCapture:
             "frame_times": [self.buffer.times[i] for i in keep],
             "port_power": self._port_power(flux, profiles, s_by_key, port_names, wavelengths),
             "volume": self.volume_capture.payload() if self.volume_capture is not None else None,
+            "volume_error": self.volume_capture.error if self.volume_capture is not None else None,
         }
 
     def _port_power(self, flux, profiles, s_by_key, port_names, wavelengths):

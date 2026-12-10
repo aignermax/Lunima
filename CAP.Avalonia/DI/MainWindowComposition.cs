@@ -38,7 +38,8 @@ public static class MainWindowComposition
             services.GetService<GdsFactoryComponentPreviewService>(), services.GetService<IDockerSetupDialogService>(),
             services.GetService<INotificationService>(), services.GetService<FdtdBackendRegistry>(), services.GetService<IUrlLauncher>(),
             services.GetService<Services.Lifetime.ApplicationWorkCoordinator>(),
-            services.GetService<CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore>()),
+            services.GetService<CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore>(),
+            services.GetService<CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget>()),
             services.GetService<IUserPdkLibrary>(), services.GetService<ITemplateSMatrixStore>(),
             services.GetService<ProcessEditorFactory>());
         var tools = new ShellToolWindowFactory(

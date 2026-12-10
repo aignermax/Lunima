@@ -54,8 +54,8 @@ internal sealed class FdtdFieldVolumeHeader
 /// <summary>Halves a field volume's grid so a stored field fits its size budget.</summary>
 public static class FdtdFieldVolumeResampler
 {
-    /// <summary>Smallest side the budget halves a volume to.</summary>
-    public const int MinSide = 8;
+    /// <summary>Smallest side the budget halves a volume axis to; coarser, the waveguide core blurs away.</summary>
+    public const int MinSide = 24;
 
     /// <summary>True when the volume can still be halved.</summary>
     public static bool CanHalve(FdtdFieldVolume volume) =>
@@ -64,6 +64,8 @@ public static class FdtdFieldVolumeResampler
     /// <summary>
     /// Averages 2×2×2 voxel blocks along every axis longer than <see cref="MinSide"/> and
     /// renormalises each component to its new maximum, so the fixed colour scale still spans it.
+    /// An odd axis ends in a partial block; its extent grows to whole blocks so voxel centres
+    /// stay where the averaged samples are.
     /// </summary>
     public static FdtdFieldVolume Halve(FdtdFieldVolume volume)
     {
@@ -74,8 +76,17 @@ public static class FdtdFieldVolumeResampler
         var (nx, ny, nz) = ((volume.Nx + fx - 1) / fx, (volume.Ny + fy - 1) / fy, (volume.Nz + fz - 1) / fz);
         var components = volume.Components.ToDictionary(pair => pair.Key,
             pair => Normalise(Average(volume, pair.Value, fx, fy, fz, nx, ny, nz)));
-        return volume with { Nx = nx, Ny = ny, Nz = nz, Components = components };
+        return volume with
+        {
+            Nx = nx, Ny = ny, Nz = nz, Components = components,
+            MaxX = WholeBlocksMax(volume.MinX, volume.MaxX, volume.Nx, fx, nx),
+            MaxY = WholeBlocksMax(volume.MinY, volume.MaxY, volume.Ny, fy, ny),
+            MaxZ = WholeBlocksMax(volume.MinZ, volume.MaxZ, volume.Nz, fz, nz),
+        };
     }
+
+    private static double WholeBlocksMax(double min, double max, int count, int factor, int blocks) =>
+        min + blocks * factor * (max - min) / count;
 
     private static float[] Average(FdtdFieldVolume v, float[] data, int fx, int fy, int fz, int nx, int ny, int nz)
     {

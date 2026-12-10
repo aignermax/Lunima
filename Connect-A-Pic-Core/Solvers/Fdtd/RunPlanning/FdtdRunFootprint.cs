@@ -27,8 +27,14 @@ public sealed record FdtdRunFootprint
     /// <summary>2D or 3D.</summary>
     public FdtdDimensionality Dimensionality { get; init; }
 
-    /// <summary>Whether the run also records the 3D field volume for the field viewer.</summary>
+    /// <summary>
+    /// Whether the run also records a 3D field volume: a 3D run that captures its field
+    /// records the volume for the 3D field view. The estimate charges a volume only then.
+    /// </summary>
     public bool CapturesFieldVolume { get; init; }
+
+    /// <summary>True when the solver simulates only the upper half of a z-symmetric 3D stack.</summary>
+    public bool UsesZMirror => Dimensionality == FdtdDimensionality.ThreeD && Stack.IsZSymmetric;
 
     /// <summary>Vertical stack of a 3D run.</summary>
     public Fdtd3DStack Stack { get; init; } = Fdtd3DStack.Default;
@@ -52,8 +58,8 @@ public sealed record FdtdRunFootprint
             XMarginUm = request.XMargin,
             YMarginUm = request.YMargin,
             Dimensionality = request.Is3D ? FdtdDimensionality.ThreeD : FdtdDimensionality.TwoD,
-            CapturesFieldVolume = request.Is3D && request.CaptureField,
             Stack = request.Stack3D,
+            CapturesFieldVolume = request.Is3D && request.CaptureField,
         };
     }
 }

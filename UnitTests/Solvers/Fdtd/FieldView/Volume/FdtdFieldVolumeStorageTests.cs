@@ -33,29 +33,56 @@ public class FdtdFieldVolumeStorageTests
     }
 
     [Fact]
-    public void Budget_HalvesTheVolumeBeforeTouchingTheMaps()
+    public void Budget_ThinsTheAnimationBeforeTheVolume()
     {
         var field = SyntheticFieldVolumeFactory.FieldWithVolume() with { Volume = SyntheticFieldVolumeFactory.Bend(64, 64, 32) };
+        field.Frames.Count.ShouldBeGreaterThan(FdtdFieldBudget.MinFrames);
         var full = FdtdFieldCodec.Encode(field).Length;
 
-        var (fitted, bytes) = FdtdFieldBudget.Fit(field, full - 1);
+        var (fitted, _) = FdtdFieldBudget.Fit(field, full - 1);
+
+        fitted.Frames.Count.ShouldBeLessThan(field.Frames.Count);
+        (fitted.Volume!.Nx, fitted.Volume.Ny, fitted.Volume.Nz).ShouldBe((64, 64, 32), "frames go first");
+    }
+
+    [Fact]
+    public void Budget_HalvesTheVolumeOnlyDownToItsMinimumSide()
+    {
+        var field = SyntheticFieldVolumeFactory.FieldWithVolume() with { Volume = SyntheticFieldVolumeFactory.Bend(64, 64, 32) };
+        var thinned = field with { Frames = field.Frames.Take(FdtdFieldBudget.MinFrames).ToList(),
+                                   FrameTimes = field.FrameTimes.Take(FdtdFieldBudget.MinFrames).ToList() };
+        var full = FdtdFieldCodec.Encode(thinned).Length;
+
+        var (fitted, bytes) = FdtdFieldBudget.Fit(thinned, full - 1);
 
         bytes.Length.ShouldBeLessThan(full);
-        fitted.Volume!.Nx.ShouldBe(32);
-        fitted.Volume.Nz.ShouldBe(16);
-        (fitted.Width, fitted.Frames.Count).ShouldBe((field.Width, field.Frames.Count));
+        (fitted.Volume!.Nx, fitted.Volume.Ny, fitted.Volume.Nz).ShouldBe((32, 32, 32), "z stays: 16 would be below the minimum side");
+        (fitted.Width, fitted.Frames.Count).ShouldBe((thinned.Width, thinned.Frames.Count));
         fitted.Volume.Components[FdtdFieldVolume.ElectricIntensity].Max().ShouldBe(1f, 1e-6f, "renormalised after averaging");
     }
 
     [Fact]
     public void Halve_StopsAtTheMinimumSide()
     {
-        var small = SyntheticFieldVolumeFactory.Bend(16, 12, 8);
+        var volume = SyntheticFieldVolumeFactory.Bend(48, 49, 24);
 
-        FdtdFieldVolumeResampler.CanHalve(small).ShouldBeTrue();
-        var halved = FdtdFieldVolumeResampler.Halve(small);
-        (halved.Nx, halved.Ny, halved.Nz).ShouldBe((8, 12, 8));
+        FdtdFieldVolumeResampler.CanHalve(volume).ShouldBeTrue();
+        var halved = FdtdFieldVolumeResampler.Halve(volume);
+        (halved.Nx, halved.Ny, halved.Nz).ShouldBe((24, 25, 24), "y: 49 halves to 25 blocks, the last one partial");
         FdtdFieldVolumeResampler.CanHalve(halved).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Halve_AnOddAxis_KeepsTheVoxelCentresOnTheAveragedSamples()
+    {
+        var volume = SyntheticFieldVolumeFactory.Bend(48, 49, 24);
+        var pitch = (volume.MaxY - volume.MinY) / volume.Ny;
+
+        var halved = FdtdFieldVolumeResampler.Halve(volume);
+
+        halved.MaxY.ShouldBe(volume.MinY + 50 * pitch, 1e-9, "the partial last block spans a whole block");
+        halved.Coordinate(FdtdVolumeAxis.Y, 0).ShouldBe(volume.MinY + pitch, 1e-9, "centre of samples 0 and 1");
+        halved.MaxX.ShouldBe(volume.MaxX, 1e-9);
     }
 
     [Fact]

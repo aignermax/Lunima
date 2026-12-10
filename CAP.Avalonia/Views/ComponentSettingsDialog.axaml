@@ -212,6 +212,7 @@
                         </ComboBox>
                     </StackPanel>
                     <TextBlock Classes="caption" Text="{Binding RunEstimateText}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="caption" Text="{Binding RunAccuracyText}" TextWrapping="Wrap"/>
                     <TextBlock Classes="caption warning" Text="{Binding RunEstimateWarning}" TextWrapping="Wrap"
                                IsVisible="{Binding HasRunEstimateWarning}"/>
                 </StackPanel>

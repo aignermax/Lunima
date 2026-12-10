@@ -8,13 +8,19 @@ namespace CAP_Core.Solvers.Fdtd.FieldView.Volume;
 /// <summary>
 /// Writes a field volume as a NumPy <c>.npz</c> archive for the user's own analysis
 /// (<c>numpy.load(path)</c>): one float32 array of shape (nz, ny, nx) per component, the
-/// voxel-centre coordinates x, y, z in µm, the wavelength and the core's z range.
+/// axis order (<c>axes</c> = ['z', 'y', 'x']), voxel spacing and first voxel centre in that
+/// order, the voxel-centre coordinates x, y, z in µm, the wavelength, the core's z range and
+/// a JSON <c>metadata</c> string saying what the values are (units, normalisation, float16
+/// origin, real part only).
 /// </summary>
 public static class FdtdFieldNpzWriter
 {
     private static readonly byte[] NpyMagic = { 0x93, (byte)'N', (byte)'U', (byte)'M', (byte)'P', (byte)'Y', 1, 0 };
     private const int NpyAlignment = 64;
     private const int NpyPreambleBytes = 10;
+
+    /// <summary>Axis order of every component array.</summary>
+    public static readonly IReadOnlyList<string> Axes = new[] { "z", "y", "x" };
 
     /// <summary>Array name of a component inside the archive ("|E|²" becomes "E_intensity").</summary>
     public static string ArrayName(string component) => component switch
@@ -39,7 +45,22 @@ public static class FdtdFieldNpzWriter
         Add(zip, "z_um", "<f8", $"({volume.Nz},)", Doubles(Axis(volume, FdtdVolumeAxis.Z)));
         Add(zip, "wavelength_um", "<f8", "()", Doubles(new[] { volume.WavelengthUm }));
         Add(zip, "core_z_um", "<f8", "(2,)", Doubles(new[] { volume.CoreMinZ, volume.CoreMaxZ }));
+        var zyx = new[] { FdtdVolumeAxis.Z, FdtdVolumeAxis.Y, FdtdVolumeAxis.X };
+        Add(zip, "axes", "<U1", "(3,)", Utf32(string.Concat(Axes)));
+        Add(zip, "spacing_um", "<f8", "(3,)", Doubles(zyx.Select(a => Spacing(volume, a)).ToArray()));
+        Add(zip, "origin_um", "<f8", "(3,)", Doubles(zyx.Select(a => volume.Coordinate(a, 0)).ToArray()));
+        var metadata = FdtdFieldNpzMetadata.Json(volume, Axes);
+        Add(zip, "metadata", $"<U{metadata.Length}", "()", Utf32(metadata));
     }
+
+    private static double Spacing(FdtdFieldVolume volume, FdtdVolumeAxis axis)
+    {
+        var (min, max, count) = volume.Extent(axis);
+        return (max - min) / count;
+    }
+
+    /// <summary>NumPy unicode ('&lt;U') data: UTF-32 little-endian code points.</summary>
+    private static byte[] Utf32(string text) => new UTF32Encoding(bigEndian: false, byteOrderMark: false).GetBytes(text);
 
     /// <summary>The NPY v1.0 header of an array, padded so the data starts 64-byte aligned.</summary>
     internal static byte[] NpyHeader(string descr, string shape)
