@@ -499,7 +499,10 @@
     <!-- Home screen overlay: compact centered card over the dimmed editor, shown until a
          project is opened/created; reopenable via the Home button. -->
     <Border IsVisible="{Binding Home.IsHomeVisible}" Background="{DynamicResource Brush.Scrim}">
-        <views:HomeView DataContext="{Binding Home}"/>
+        <!-- Scrolls only when the card does not fit (a phone in landscape); centred otherwise. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <views:HomeView DataContext="{Binding Home}"/>
+        </ScrollViewer>
     </Border>
 
     <!-- Dialogs and tool windows on hosts without windows (the browser); empty on the desktop. -->

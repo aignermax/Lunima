@@ -40,6 +40,11 @@ public class WebMobileLayoutScreenshotTests
         Canvas(win).Bounds.Width.ShouldBeGreaterThan(win.Bounds.Width * 0.9, "the canvas gets the phone's width");
         AssertTouchSizedToolbar(win);
         AssertOnScreen(win, StatusBar(win), "status bar");
+        var run = Named(win, "CompactRunButton");
+        run.IsEffectivelyVisible.ShouldBeTrue("Run (the demo's key action) is pinned on a phone");
+        AssertOnScreen(win, run, "pinned Run button");
+        Named(win, "OpenInDesktopButton").IsVisible.ShouldBeFalse("there is no desktop app on a phone");
+        ((Button)run).Command.ShouldBeSameAs(((Button)Named(win, "RunSimulationButton")).Command);
         Capture(win, "01-phone-844x390.png");
 
         UiTouch.Tap(win, UiInput.PointIn(win, Named(win, "CompactLibraryButton")));
@@ -84,6 +89,25 @@ public class WebMobileLayoutScreenshotTests
         AssertTouchSizedToolbar(win);
         AssertOnScreen(win, StatusBar(win), "status bar");
         Capture(win, "04-tablet-1180x820.png");
+    }
+
+    [AvaloniaFact]
+    public void PhoneLandscape_HomeCardScrolls_SoEveryActionIsReachable()
+    {
+        using var host = new UiFlowTestHost();
+        var win = host.Window;
+        win.Width = 844;
+        win.Height = 390;
+        host.Vm.Home.IsHomeVisible = true;
+        UiInput.RunJobs();
+        var card = UiInput.Named<Border>(win, "HomeCard")!;
+        var scroller = card.GetVisualAncestors().OfType<ScrollViewer>().First();
+
+        scroller.Extent.Height.ShouldBeGreaterThan(scroller.Viewport.Height, "the card is taller than a phone");
+        UiTouch.Drag(win, new Point(420, 330), new Point(420, 60), steps: 10);
+
+        scroller.Offset.Y.ShouldBeGreaterThan(100, "a vertical swipe reaches the lower half of the card");
+        Capture(win, "06-phone-home-scrolled.png");
     }
 
     [AvaloniaFact]

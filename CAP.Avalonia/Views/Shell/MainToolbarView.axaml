@@ -17,7 +17,7 @@
         x:DataType="vm:MainViewModel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
 
     <Border Classes="toolbar" Height="44" Padding="8,0">
-        <Grid ColumnDefinitions="*,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <ScrollViewer Grid.Column="0"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled">
@@ -461,11 +461,33 @@
             </ScrollViewer>
 
             <!-- Web app only: like "Open in app" in Notion, always in the same place, one click. -->
-            <Button x:Name="OpenInDesktopButton" Grid.Column="1" Classes="toolbar openInApp"
+            <!-- Compact (phone) layout: the strip's Run sits past the edge, so the one primary
+                 action is pinned here as well. -->
+            <Button x:Name="CompactRunButton" Grid.Column="1" Classes="toolbar primary wsRun"
                     Margin="8,0,0,0" VerticalAlignment="Center"
-                    IsVisible="{Binding OpenInDesktop.IsAvailable}"
+                    IsVisible="{Binding CompactLayout.IsCompact}"
+                    Classes.active="{Binding WorkspaceSwitch.IsRunActive}"
+                    Command="{Binding RunWorkspaceCommand}"
+                    ToolTip.Tip="{Binding WorkspaceSwitch.RunTip}">
+                <Panel>
+                    <controls:Icon Data="{StaticResource Icon.Play}" Size="14"
+                                   IsVisible="{Binding !WorkspaceSwitch.IsRunActive}"/>
+                    <controls:Icon Data="{StaticResource Icon.Square}" Size="14"
+                                   IsVisible="{Binding WorkspaceSwitch.IsRunActive}"/>
+                </Panel>
+            </Button>
+
+            <Button x:Name="OpenInDesktopButton" Grid.Column="2" Classes="toolbar openInApp"
+                    Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenInDesktop.OpenCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.OpenInDesktopTip}">
+                <!-- Not on a phone: there is no desktop app to hand the design to. -->
+                <Button.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="OpenInDesktop.IsAvailable"/>
+                        <Binding Path="!CompactLayout.IsCompact"/>
+                    </MultiBinding>
+                </Button.IsVisible>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <controls:Icon Data="{StaticResource Icon.MonitorUp}"/>
                     <TextBlock Text="{loc:Localize Toolbar.OpenInDesktop}" VerticalAlignment="Center"/>
@@ -477,7 +499,7 @@
                 </Button.Flyout>
             </Button>
 
-            <Button Grid.Column="2" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
+            <Button Grid.Column="3" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenSettingsWindowCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.SettingsTip}">
                 <controls:Icon Data="{StaticResource Icon.Settings}"/>
