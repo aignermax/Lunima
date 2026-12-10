@@ -35,7 +35,7 @@ public class LaunchRequestParserTests : IDisposable
     [Fact]
     public void ExistingDesignFile_IsOpenedByFullPath()
     {
-        LaunchRequestParser.Parse([_design], "/").ShouldBe(new LaunchRequest.DesignFile(Path.GetFullPath(_design)));
+        LaunchRequestParser.Parse([_design], Path.GetPathRoot(_folder)!).ShouldBe(new LaunchRequest.DesignFile(Path.GetFullPath(_design)));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class LaunchRequestParserTests : IDisposable
         var spaced = Path.Combine(_folder, "my chip.lun");
         File.WriteAllText(spaced, "{}");
 
-        LaunchRequestParser.Parse([new Uri(spaced).AbsoluteUri], "/").ShouldBe(new LaunchRequest.DesignFile(spaced));
+        LaunchRequestParser.Parse([new Uri(spaced).AbsoluteUri], Path.GetPathRoot(_folder)!).ShouldBe(new LaunchRequest.DesignFile(spaced));
     }
 
     [Fact]
