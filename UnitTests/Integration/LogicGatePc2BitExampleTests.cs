@@ -163,7 +163,7 @@ public class LogicGatePc2BitExampleTests
             ignoreOrder: true,
             customMessage: "five named taps replace the raw gate-pin names; " +
                 "the combinational gates and copy gates stay readable as raw taps");
-        _fixture.Network.RegisterState.Keys.ShouldBe(
+        _fixture.Network.ByLabel(_fixture.Network.RegisterState.Keys).ShouldBe(
             new[] { new LogicPinRef("REG0", "Y"), new LogicPinRef("REG1", "Y") }, ignoreOrder: true,
             customMessage: "both bits power up as state elements, committed outputs cleared");
     }

@@ -23,7 +23,7 @@ public sealed partial class LogicNetworkEvaluator
     /// <summary>Runs the fan-out detection over the validated wiring; called once from the constructor.</summary>
     private void DetectFanOut()
     {
-        var levels = new FanOutLevelCalculator(Gates);
+        var levels = new FanOutLevelCalculator(Gates, FormatPin);
         var warnings = new List<LogicFanOutWarning>();
         warnings.AddRange(DetectGateOutputFanOut(levels));
         warnings.AddRange(DetectNetworkInputSignalFanOut(levels));
@@ -107,7 +107,4 @@ public sealed partial class LogicNetworkEvaluator
                     Levels: levels.ForNetworkInput(loads));
             });
     }
-
-    /// <summary>Renders a gate pin the way network inputs and taps are named: <c>gate.pin</c>.</summary>
-    private static string FormatPin(LogicPinRef pin) => $"{pin.GateId}.{pin.PinName}";
 }

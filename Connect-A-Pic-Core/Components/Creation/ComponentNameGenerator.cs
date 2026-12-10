@@ -104,4 +104,29 @@ public class ComponentNameGenerator
 
         return $"{baseName}_{nextNumber}";
     }
+
+    /// <summary>First number a repeated display name gets ("NAND Gate 2").</summary>
+    private const int FirstDisplayNumber = 2;
+
+    /// <summary>
+    /// Generates a unique, human-readable display name for a pasted group: the name itself
+    /// while no other group carries it, else the base name (a trailing " &lt;n&gt;" stripped)
+    /// with the first free number from 2 on — "NAND Gate" → "NAND Gate 2" → "NAND Gate 3".
+    /// </summary>
+    /// <param name="name">The copied group's display name.</param>
+    /// <param name="takenNames">The display names other groups already carry.</param>
+    /// <returns>A display name none of <paramref name="takenNames"/> carries.</returns>
+    public static string GenerateDisplayName(string name, IEnumerable<string> takenNames)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var taken = new HashSet<string>(takenNames, StringComparer.Ordinal);
+        if (!taken.Contains(name))
+            return name;
+        var match = Regex.Match(name, @"^(?<base>.*\S) (?<n>\d+)$");
+        var baseName = match.Success ? match.Groups["base"].Value : name;
+        var number = FirstDisplayNumber;
+        while (taken.Contains($"{baseName} {number}"))
+            number++;
+        return $"{baseName} {number}";
+    }
 }

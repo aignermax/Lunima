@@ -70,7 +70,7 @@ public sealed class LogicNetworkSnapshotTests
             replacement.Segments.Add(new StraightSegment(0, 0, 10000, 0, 0));
             wire.RestoreCachedPath(replacement);
         });
-        network.GateDelaysPicoseconds["first"].ShouldBe(gateDelay, 1e-9);
+        network.GateDelaysPicoseconds[network.GateIdOf("first")].ShouldBe(gateDelay, 1e-9);
         network.WireDelaysPicoseconds.Single().Value.ShouldBe(wireDelay, 1e-9);
     }
 
@@ -98,7 +98,7 @@ public sealed class LogicNetworkSnapshotTests
             cell.InternalPaths.Clear();
             first.TruthTablePinAssignment = null;
         });
-        network.Gates.Keys.ShouldBe(["cell/first", "cell/second"]);
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(["cell/first", "cell/second"]);
         network.InputPinNames.ShouldBe(["cell/first.a", "cell/first.b", "cell/second.b"]);
     }
 }

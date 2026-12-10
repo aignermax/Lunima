@@ -50,7 +50,8 @@ public sealed class LogicGateStateOverlay
         Badges.Clear();
         foreach (var state in states)
         {
-            Badges.Add(new LogicGateBadgeViewModel(state.GroupName, state.PinName, state.IsOne, state.SignalName));
+            Badges.Add(new LogicGateBadgeViewModel(
+                state.GateId, state.PinName, state.IsOne, state.SignalName, state.Label));
         }
         StatesChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -67,14 +68,16 @@ public sealed class LogicGateStateOverlay
 }
 
 /// <summary>One evaluated gate pin bit destined for a canvas badge.</summary>
-/// <param name="GroupName">Name of the gate group on the canvas.</param>
+/// <param name="GateId">The network gate id — the gate group's identity, never its name.</param>
 /// <param name="PinName">The gate pin the bit belongs to.</param>
 /// <param name="IsOne">The evaluated bit.</param>
 /// <param name="SignalName">
 /// The pin's persisted signal name — a gate input pin's network signal (issue #1051)
 /// or a gate output tap's signal name (issue #1067) — or null for anonymous badges.
 /// </param>
-public readonly record struct LogicGateBadgeState(string GroupName, string PinName, bool IsOne, string? SignalName = null);
+/// <param name="Label">The gate's display name path, or null to show the gate id.</param>
+public readonly record struct LogicGateBadgeState(
+    string GateId, string PinName, bool IsOne, string? SignalName = null, string? Label = null);
 
 /// <summary>
 /// One logic-state badge on a gate group: the evaluated bit of one of the gate's
@@ -88,15 +91,20 @@ public readonly record struct LogicGateBadgeState(string GroupName, string PinNa
 public sealed class LogicGateBadgeViewModel
 {
     /// <summary>Initializes the badge with its first evaluated bit.</summary>
-    public LogicGateBadgeViewModel(string groupName, string pinName, bool isOne, string? signalName = null)
+    public LogicGateBadgeViewModel(
+        string gateId, string pinName, bool isOne, string? signalName = null, string? label = null)
     {
-        GroupName = groupName;
+        GateId = gateId;
+        GroupName = label ?? gateId;
         PinName = pinName;
         IsOne = isOne;
         SignalName = signalName;
     }
 
-    /// <summary>Name of the gate group the badge sits on — the network's gate id.</summary>
+    /// <summary>The network gate id of the gate group the badge sits on; locates the group.</summary>
+    public string GateId { get; }
+
+    /// <summary>The display name path of the gate group the badge sits on (<c>CELL0/REG00</c>).</summary>
     public string GroupName { get; }
 
     /// <summary>The gate pin the bit was read from.</summary>

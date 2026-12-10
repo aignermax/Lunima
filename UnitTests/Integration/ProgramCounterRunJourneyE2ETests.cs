@@ -123,7 +123,7 @@ public class ProgramCounterRunJourneyE2ETests
         var lastBlock = vm.TimelineEvents
             .Skip(vm.TimelineEvents.IndexOf(vm.TimelineEvents.Last(e => e.HasClockBoundary)))
             .ToList();
-        lastBlock[0].Event.GateId.ShouldBe(LowRegister,
+        lastBlock[0].GateLabel.ShouldBe(LowRegister,
             "step 5: the resume tick's block opens with REG0's commit (C0 rose 0 → 1; REG1 held)");
         lastBlock[0].Event.NewValue.ShouldBeTrue(
             "step 5: the timeline's last register commit agrees with the committed state");

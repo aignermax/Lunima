@@ -18,8 +18,8 @@ public class LogicNetworkTimingTests
     {
         var network = Chain(new Dictionary<string, double> { ["nand"] = 10, ["inv"] = 20 });
 
-        network.GateDelaysPicoseconds["nand"].ShouldBe(10);
-        network.GateDelaysPicoseconds["inv"].ShouldBe(20);
+        network.GateDelaysPicoseconds[network.GateIdOf("nand")].ShouldBe(10);
+        network.GateDelaysPicoseconds[network.GateIdOf("inv")].ShouldBe(20);
         network.CriticalPathDelayPicoseconds.ShouldBe(30);
         network.CriticalPathGateIds.ShouldBe(new[] { "nand", "inv" });
     }

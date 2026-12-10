@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Analysis.LogicAnalysis;
 using CAP_Core.Analysis.LogicAnalysis.GateView;
 using CAP_Core.Components.ComponentHelpers;
@@ -42,10 +43,10 @@ public class GateViewGraphExtractorTests
 
         graph.Nodes.Count.ShouldBe(7);
         graph.Nodes.Count(n => n.Kind == GateSymbolKind.Nand).ShouldBe(6);
-        graph.NodesById["NOT1"].Kind.ShouldBe(GateSymbolKind.Not);
+        graph.NodesByLabel["NOT1"].Kind.ShouldBe(GateSymbolKind.Not);
         InputNet(graph, "A").Loads.Count.ShouldBe(4, "the four addend-A pins merge into one input net");
         InputNet(graph, "B").Loads.Count.ShouldBe(4);
-        DrivenNet(graph, "NAND5", "Y").Loads.ShouldBe([new LogicPinRef("NOT1", "A")]);
+        DrivenNet(graph, "NAND5", "Y").Loads.ShouldBe([graph.PinOf("NOT1", "A")]);
         DrivenNet(graph, "NAND4", "Y").Loads.ShouldBeEmpty("the sum is a primary output");
         DrivenNet(graph, "NOT1", "Y").Loads.ShouldBeEmpty("the carry is a primary output");
     }
@@ -60,10 +61,10 @@ public class GateViewGraphExtractorTests
         graph.Nodes.Count(n => n.Kind == GateSymbolKind.Nand).ShouldBe(3);
         var c0 = graph.Nets.Single(net => net.Name == "C0");
         c0.IsNamed.ShouldBeTrue();
-        c0.Loads.ShouldBe([new LogicPinRef("COPY0", "A")]);
-        DrivenNet(graph, "COPY0", "Y1").Loads.ShouldBe([new LogicPinRef("Q0", "A")],
+        c0.Loads.ShouldBe([graph.PinOf("COPY0", "A")]);
+        DrivenNet(graph, "COPY0", "Y1").Loads.ShouldBe([graph.PinOf("Q0", "A")],
             "the register's own output feeds back into it through the copy");
-        InputNet(graph, "S̄").Loads.ShouldBe([new LogicPinRef("Q0", "B")]);
+        InputNet(graph, "S̄").Loads.ShouldBe([graph.PinOf("Q0", "B")]);
     }
 
     [Theory]
@@ -134,7 +135,7 @@ public class GateViewGraphExtractorTests
         graph.Nets.Single(net => net.Driver == null && net.Name == name);
 
     private static GateViewNet DrivenNet(GateViewGraph graph, string gate, string pin) =>
-        graph.Nets.Single(net => net.Driver == new LogicPinRef(gate, pin));
+        graph.Nets.Single(net => net.Driver == graph.PinOf(gate, pin));
 
     private static async Task<GateViewGraph> ExtractAsync(string file)
     {

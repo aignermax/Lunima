@@ -55,8 +55,8 @@ public sealed class GateViewClassificationSnapshotTests
         }
         finally { await GateViewSnapshotFixture.FinishAsync(extractor, running); }
 
-        graph.NodesById["first"].Kind.ShouldBe(GateSymbolKind.Or);
-        graph.NodesById["later"].Kind.ShouldBe(GateSymbolKind.And,
+        graph.NodesByLabel["first"].Kind.ShouldBe(GateSymbolKind.Or);
+        graph.NodesByLabel["later"].Kind.ShouldBe(GateSymbolKind.And,
             "every gate input belongs to the same caller capture, before the first solve awaits");
     }
 
@@ -127,8 +127,8 @@ public sealed class GateViewClassificationSnapshotTests
         LogicSnapshotFixture.RemovePhysics(incomplete);
         var graph = GateViewSnapshotFixture.Graph(register, incomplete);
         await new GateFunctionClassifier().ClassifyAsync(graph, 1550);
-        graph.NodesById["register"].Kind.ShouldBe(GateSymbolKind.Register);
-        graph.NodesById["incomplete"].Kind.ShouldBe(GateSymbolKind.Unknown);
+        graph.NodesByLabel["register"].Kind.ShouldBe(GateSymbolKind.Register);
+        graph.NodesByLabel["incomplete"].Kind.ShouldBe(GateSymbolKind.Unknown);
     }
 
     [Fact]

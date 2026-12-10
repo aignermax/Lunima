@@ -168,8 +168,8 @@ public class GateViewViewModelTests
         vm.WorkspaceSwitch.Current = Workspace.Logic;
         await vm.GateView.RebuildNowAsync();
         var graph = vm.GateView.Graph;
-        var sum = graph.Nets.Single(n => n.Driver == new LogicPinRef("NAND4", "Y"));
-        var carry = graph.Nets.Single(n => n.Driver == new LogicPinRef("NOT1", "Y"));
+        var sum = graph.Nets.Single(n => n.Driver == graph.PinOf("NAND4", "Y"));
+        var carry = graph.Nets.Single(n => n.Driver == graph.PinOf("NOT1", "Y"));
         var inputA = graph.Nets.Single(n => n.Driver == null && n.Name == "A");
         vm.GateView.Levels.LevelOf(sum).ShouldBe(GateNetLevel.Unknown, "nothing is evaluated before Run");
 

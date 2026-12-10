@@ -143,6 +143,11 @@ public class ComponentClipboard
             if (comp.Component is ComponentGroup grp)
                 CollectAllChildIdentifiers(grp, existingNames);
         }
+        var takenGroupNames = canvas.Components
+            .Select(c => c.Component)
+            .OfType<ComponentGroup>()
+            .Select(g => g.GroupName)
+            .ToList();
 
         // Calculate offset: either from cursor position or fixed offset
         double offsetX, offsetY;
@@ -175,6 +180,11 @@ public class ComponentClipboard
 
                 // Also set HumanReadableName for UI display
                 group.HumanReadableName = newGroupIdentifier;
+
+                // A copy must read differently from its original ("NAND Gate 2"); nested
+                // groups keep their names, the distinct top-level name separates their paths.
+                group.GroupName = ComponentNameGenerator.GenerateDisplayName(group.GroupName, takenGroupNames);
+                takenGroupNames.Add(group.GroupName);
 
                 // Recursively rename child components to have readable names
                 // This creates a mapping of old -> new identifiers

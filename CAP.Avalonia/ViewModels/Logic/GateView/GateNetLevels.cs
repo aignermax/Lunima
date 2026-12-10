@@ -77,7 +77,7 @@ public sealed class GateNetLevels : IDisposable
     private void Refresh()
     {
         _bits = _overlay.Badges
-            .GroupBy(badge => new LogicPinRef(badge.GroupName, badge.PinName))
+            .GroupBy(badge => new LogicPinRef(badge.GateId, badge.PinName))
             .ToDictionary(group => group.Key, group => group.First().IsOne);
         _inputBits = _bits.Count > 0 && _networkInputBits != null
             ? _networkInputBits()

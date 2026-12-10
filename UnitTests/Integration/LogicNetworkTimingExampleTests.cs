@@ -73,7 +73,7 @@ public class LogicNetworkTimingExampleTests : IClassFixture<LogicPanelViewModelT
             var expected = GateDelayCalculator.InternalPathLengthMicrometers(group)
                 * GateDelayCalculator.DefaultGroupIndex
                 / GateDelayCalculator.SpeedOfLightMicrometersPerPicosecond;
-            network.GateDelaysPicoseconds[group.GroupName].ShouldBe(expected, 1e-9,
+            network.GateDelaysPicoseconds[network.GateIdOf(group.GroupName)].ShouldBe(expected, 1e-9,
                 $"gate '{group.GroupName}': delay = internal path length × n_g / c");
         }
     }

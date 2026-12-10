@@ -20,18 +20,6 @@ public sealed partial class LogicNetworkBuilder
     /// <summary>One resolved connection endpoint: a gate pin together with its role.</summary>
     private readonly record struct Endpoint(LogicPinRef Pin, PinRole Role);
 
-    /// <summary>Rejects duplicated gate ids — network inputs and taps are named by gate id.</summary>
-    private static void ThrowOnDuplicateGateIds(IReadOnlyList<GateContext> contexts)
-    {
-        var duplicate = contexts.GroupBy(c => c.GateId).FirstOrDefault(g => g.Count() > 1)?.Key;
-        if (duplicate != null)
-            throw new ArgumentException(
-                $"Two gates have the same id '{duplicate}'. Gate ids come from the group name " +
-                "(a gate nested inside wrapper groups carries the path of enclosing group names) " +
-                "and must be unique — rename one of the groups.",
-                nameof(contexts));
-    }
-
     /// <summary>
     /// Rejects a network input name that equals an output tap name: input names merge
     /// pins, output names rename taps, and a name shared across the two roles reads as
@@ -54,11 +42,12 @@ public sealed partial class LogicNetworkBuilder
     /// <summary>One gate group with its prevalidated logic interface.</summary>
     private sealed class GateContext
     {
-        private GateContext(ComponentGroup group, GateRoleAssignment roles, string gateId)
+        private GateContext(ComponentGroup group, GateRoleAssignment roles, string gateId, string label)
         {
             Group = group;
             Roles = roles;
             GateId = gateId;
+            Label = label;
             InputPinNames = roles.InputPinNames;
             OutputPinNames = roles.OutputPinNames;
         }
@@ -67,18 +56,18 @@ public sealed partial class LogicNetworkBuilder
         public IReadOnlyList<string> InputPinNames { get; private set; }
         public IReadOnlyList<string> OutputPinNames { get; private set; }
 
-        /// <summary>
-        /// The network-local gate id: the explicit hierarchical path for a gate nested
-        /// inside wrapper groups, else the plain group name.
-        /// </summary>
+        /// <summary>The network-local gate id — the identity every wire and tap refers to.</summary>
         public string GateId { get; }
+
+        /// <summary>The gate's display label: tap names, input names and messages use it.</summary>
+        public string Label { get; }
 
         /// <summary>The placed gate group.</summary>
         public ComponentGroup Group { get; }
 
         /// <summary>Validates one gate instance and wraps it as a context.</summary>
         /// <exception cref="ArgumentException">The instance is incomplete or inconsistent.</exception>
-        public static GateContext Create(LogicGateInstance? instance)
+        public static GateContext Create(LogicGateInstance? instance, string gateId, string label)
         {
             if (instance == null)
                 throw new ArgumentException("A gate instance is null.", nameof(instance));
@@ -89,7 +78,7 @@ public sealed partial class LogicNetworkBuilder
             if (instance.Roles == null)
                 throw new ArgumentException($"Gate '{instance.Group.GroupName}' has no role assignment.", nameof(instance));
 
-            var context = new GateContext(instance.Group, instance.Roles, instance.GateId ?? instance.Group.GroupName);
+            var context = new GateContext(instance.Group, instance.Roles, gateId, label);
             // A caller-supplied model may order the same role set differently.
             context.InputPinNames = instance.Model.InputPinNames;
             context.OutputPinNames = instance.Model.OutputPinNames;
@@ -106,7 +95,7 @@ public sealed partial class LogicNetworkBuilder
 
         internal static GateContext Create(LogicGateTopologyInput gate)
         {
-            var context = new GateContext(gate.Group, gate.Roles, gate.GateId);
+            var context = new GateContext(gate.Group, gate.Roles, gate.GateId, gate.Label);
             context.ThrowOnDuplicateRolePins();
             context.ThrowOnOverlappingRoles();
             context.ThrowOnUnknownRolePins();
@@ -154,7 +143,7 @@ public sealed partial class LogicNetworkBuilder
                 .GroupBy(name => name).FirstOrDefault(g => g.Count() > 1)?.Key;
             if (duplicate != null)
                 throw new ArgumentException(
-                    $"Gate '{GateId}' lists pin '{duplicate}' more than once in its role assignment.",
+                    $"Gate '{Label}' lists pin '{duplicate}' more than once in its role assignment.",
                     "Instance");
         }
 
@@ -168,7 +157,7 @@ public sealed partial class LogicNetworkBuilder
                 .FirstOrDefault();
             if (overlap != null)
                 throw new ArgumentException(
-                    $"Gate '{GateId}' assigns pin '{overlap}' two roles — a pin is exactly one of input, output, or bias.",
+                    $"Gate '{Label}' assigns pin '{overlap}' two roles — a pin is exactly one of input, output, or bias.",
                     "Instance");
         }
 
@@ -185,7 +174,7 @@ public sealed partial class LogicNetworkBuilder
             if (rolePins.ToHashSet().SetEquals(modelPins))
                 return;
             throw new ArgumentException(
-                $"Gate '{GateId}' assigns {role} pins [{string.Join(", ", rolePins)}] but its logic model " +
+                $"Gate '{Label}' assigns {role} pins [{string.Join(", ", rolePins)}] but its logic model " +
                 $"declares [{string.Join(", ", modelPins)}] — the roles must match the extraction the model came from.",
                 "Instance");
         }
@@ -204,7 +193,7 @@ public sealed partial class LogicNetworkBuilder
                 .FirstOrDefault(name => !externalNames.Contains(name));
             if (unknown != null)
                 throw new ArgumentException(
-                    $"Gate '{GateId}' assigns a role to pin '{unknown}', which the group does not expose. " +
+                    $"Gate '{Label}' assigns a role to pin '{unknown}', which the group does not expose. " +
                     $"Available pins: {string.Join(", ", externalNames)}.",
                     "Instance");
         }
@@ -225,12 +214,12 @@ public sealed partial class LogicNetworkBuilder
             {
                 if (string.IsNullOrWhiteSpace(signalName))
                     throw new ArgumentException(
-                        $"Gate '{GateId}' assigns pin '{pinName}' an empty signal name — " +
+                        $"Gate '{Label}' assigns pin '{pinName}' an empty signal name — " +
                         "a signal name must be a non-empty string.",
                         "Instance");
                 if (!rolePins.Contains(pinName))
                     throw new ArgumentException(
-                        $"Gate '{GateId}' assigns pin '{pinName}' the signal name '{signalName}', " +
+                        $"Gate '{Label}' assigns pin '{pinName}' the signal name '{signalName}', " +
                         $"but '{pinName}' is not one of its {role} pins ({string.Join(", ", rolePins)}). " +
                         $"Only an {role} pin can carry a signal name.",
                         "Instance");

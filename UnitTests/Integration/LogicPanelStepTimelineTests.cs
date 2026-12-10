@@ -46,11 +46,11 @@ public class LogicPanelStepTimelineTests : IClassFixture<LogicGateSrLatchExample
         var qCommit = vm.TimelineEvents[0];
         qCommit.HasClockBoundary.ShouldBeTrue("a clock divider opens the step's block");
         qCommit.ClockBoundaryText.ShouldNotBeNullOrEmpty();
-        qCommit.Event.GateId.ShouldBe("NANDQ");
+        qCommit.GateLabel.ShouldBe("NANDQ");
         qCommit.Event.OutputPin.ShouldBe("Y");
         qCommit.Event.NewValue.ShouldBeTrue("Q commits to 1 — the latch is set");
         vm.TimelineEvents[1].HasClockBoundary.ShouldBeFalse("only the block's first row carries the divider");
-        vm.TimelineEvents[1].Event.GateId.ShouldBe("NANDQB");
+        vm.TimelineEvents[1].GateLabel.ShouldBe("NANDQB");
         vm.TimelineEvents[1].Event.NewValue.ShouldBeTrue("Q̄ commits to 1 as well — the first edge's transient");
 
         vm.StepClockCommand.Execute(null);
@@ -59,7 +59,7 @@ public class LogicPanelStepTimelineTests : IClassFixture<LogicGateSrLatchExample
         var settle = vm.TimelineEvents[2];
         settle.HasClockBoundary.ShouldBeTrue("the second step opens its own divider");
         settle.ClockBoundaryText.ShouldNotBe(qCommit.ClockBoundaryText, "the divider counts the clocks");
-        settle.Event.GateId.ShouldBe("NANDQB");
+        settle.GateLabel.ShouldBe("NANDQB");
         settle.Event.NewValue.ShouldBeFalse();
         var times = vm.TimelineEvents.Select(e => e.Event.TimePicoseconds).ToList();
         times.ShouldBe(times.OrderBy(t => t).ToList(),
@@ -204,12 +204,12 @@ public class LogicPanelStepTimelineTests : IClassFixture<LogicGateSrLatchExample
     private Dictionary<string, bool> BadgeStates() =>
         _fixture.Canvas.LogicGateStates.Badges
             .Where(IsOutputChip)
-            .ToDictionary(b => $"{b.GroupName}.{b.PinName}", b => b.IsOne);
+            .ToDictionary(b => $"{b.GateId}.{b.PinName}", b => b.IsOne);
 
     /// <summary>True for a chip on a gate's output tap — anonymous or named (issue #1067).</summary>
     private bool IsOutputChip(LogicGateBadgeViewModel badge) =>
         _fixture.Network.OutputTaps.Values.Any(
-            p => p.GateId == badge.GroupName && p.PinName == badge.PinName);
+            p => p.GateId == badge.GateId && p.PinName == badge.PinName);
 
     /// <summary>Asserts the canvas badges show exactly the expected pin states.</summary>
     private void BadgesShouldShow(IReadOnlyDictionary<string, bool> expected, string because)

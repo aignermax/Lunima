@@ -176,15 +176,16 @@ public partial class LogicPanelViewModel
             yield break;
         foreach (var tap in _network.OutputTaps)
         {
-            var rawTapName = $"{tap.Value.GateId}.{tap.Value.PinName}";
+            var rawTapName = _network.FormatPin(tap.Value);
             var outputSignalName = tap.Key == rawTapName ? null : tap.Key;
             yield return new LogicGateBadgeState(
-                tap.Value.GateId, tap.Value.PinName, result[tap.Key], outputSignalName);
+                tap.Value.GateId, tap.Value.PinName, result[tap.Key], outputSignalName,
+                _network.GateLabelOf(tap.Value.GateId));
         }
         var signalNamesByGate = PersistedInputSignalNamesByGate();
         foreach (var gateId in _network.Gates.Keys)
         {
-            foreach (var badge in NamedInputBadges(gateId, signalNamesByGate, inputBits))
+            foreach (var badge in NamedInputBadges(_network, gateId, signalNamesByGate, inputBits))
                 yield return badge;
         }
     }

@@ -130,14 +130,14 @@ public class FourBitAdderStudentJourneyTests
         try
         {
             vm.Inputs.Single(i => i.PinName == "A0").IsOn = true;
-            var before = OutputBadges().ToDictionary(b => (b.GroupName, b.PinName), b => b.IsOne);
+            var before = OutputBadges().ToDictionary(b => (b.GateId, b.PinName), b => b.IsOne);
             vm.Inputs.Single(i => i.PinName == "B0").IsOn = true;
 
             // The S0/S1 chips carry signal names since #1067; the timeline still matches
             // the flipped output chips — named or anonymous — exactly.
             var changed = _fixture.Canvas.LogicGateStates.Badges
-                .Where(b => before.TryGetValue((b.GroupName, b.PinName), out var was) && was != b.IsOne)
-                .Select(b => (b.GroupName, b.PinName))
+                .Where(b => before.TryGetValue((b.GateId, b.PinName), out var was) && was != b.IsOne)
+                .Select(b => (b.GateId, b.PinName))
                 .ToHashSet();
             var timelinePairs = vm.TimelineEvents.Select(e => (e.Event.GateId, e.Event.OutputPin));
             changed.ShouldBe(timelinePairs.ToHashSet(), ignoreOrder: true,
@@ -194,7 +194,7 @@ public class FourBitAdderStudentJourneyTests
     private List<LogicGateBadgeViewModel> OutputBadges() =>
         _fixture.Canvas.LogicGateStates.Badges
             .Where(b => _fixture.Network.OutputTaps.Values.Any(
-                p => p.GateId == b.GroupName && p.PinName == b.PinName))
+                p => p.GateId == b.GateId && p.PinName == b.PinName))
             .ToList();
 
     /// <summary>

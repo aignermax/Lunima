@@ -15,16 +15,18 @@ public sealed record GateViewPin(string Name, string? SignalName);
 /// </summary>
 public sealed class GateViewNode
 {
-    /// <summary>Creates a gate node.</summary>
+    /// <summary>Creates a gate node; without a <paramref name="label"/> the id is shown.</summary>
     public GateViewNode(
         string gateId,
         ComponentGroup group,
         ComponentGroup topLevelGroup,
         IReadOnlyList<GateViewPin> inputs,
         IReadOnlyList<GateViewPin> outputs,
-        bool isRegister)
+        bool isRegister,
+        string? label = null)
     {
         GateId = gateId;
+        Label = label ?? gateId;
         Group = group;
         TopLevelGroup = topLevelGroup;
         Inputs = inputs;
@@ -34,10 +36,16 @@ public sealed class GateViewNode
     }
 
     /// <summary>
-    /// The network gate id: the group name, or its hierarchical path for nested gates;
-    /// a further gate of an already used name gets a <c>#n</c> suffix, so the id is unique.
+    /// The network gate id: the group identifier path, the same id the logic network keys
+    /// the gate by, so live levels match. Never shown to the user.
     /// </summary>
     public string GateId { get; }
+
+    /// <summary>
+    /// The display label: the group-name path; a further gate of an already used name
+    /// reads <c>NAND#2</c>, so pasted copies stay distinguishable.
+    /// </summary>
+    public string Label { get; }
 
     /// <summary>The physical gate group (position and size of the symbol).</summary>
     public ComponentGroup Group { get; }
@@ -57,8 +65,8 @@ public sealed class GateViewNode
     /// <summary>The schematic symbol; refined by <see cref="GateFunctionClassifier"/>.</summary>
     public GateSymbolKind Kind { get; set; }
 
-    /// <summary>The short display name: the last segment of the gate id.</summary>
-    public string DisplayName => GateId[(GateId.LastIndexOf('/') + 1)..];
+    /// <summary>The short display name: the last segment of the label.</summary>
+    public string DisplayName => Label[(Label.LastIndexOf('/') + 1)..];
 }
 
 /// <summary>
@@ -66,7 +74,7 @@ public sealed class GateViewNode
 /// is null — a network input fed from outside (an unconnected gate input), named by
 /// its signal name so all pins sharing that signal form one net.
 /// </summary>
-/// <param name="Name">Net label: the signal name, else <c>gate.pin</c>.</param>
+/// <param name="Name">Net label: the signal name, else <c>gateLabel.pin</c>.</param>
 /// <param name="Driver">The driving gate output pin, or null for a network input.</param>
 /// <param name="Loads">The gate input pins the net feeds.</param>
 /// <param name="IsNamed">True when the name is a persisted signal name, not a raw pin id.</param>
@@ -85,6 +93,7 @@ public sealed class GateViewGraph
         Nodes = nodes;
         Nets = nets;
         NodesById = nodes.ToDictionary(node => node.GateId);
+        NodesByLabel = nodes.ToDictionary(node => node.Label);
     }
 
     /// <summary>A graph without gates.</summary>
@@ -98,4 +107,7 @@ public sealed class GateViewGraph
 
     /// <summary>Gates keyed by gate id.</summary>
     public IReadOnlyDictionary<string, GateViewNode> NodesById { get; }
+
+    /// <summary>Gates keyed by display label (unique: a repeated name reads <c>NAND#2</c>).</summary>
+    public IReadOnlyDictionary<string, GateViewNode> NodesByLabel { get; }
 }

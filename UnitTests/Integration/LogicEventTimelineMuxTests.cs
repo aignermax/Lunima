@@ -73,7 +73,7 @@ public class LogicEventTimelineMuxTests
 
         foreach (var e in events)
         {
-            afterTaps[$"{e.GateId}.{e.OutputPin}"].ShouldBe(e.NewValue,
+            afterTaps[network.FormatPin(new LogicPinRef(e.GateId, e.OutputPin))].ShouldBe(e.NewValue,
                 $"the event's new value must equal the network's evaluated after-state at {e.GateId}.{e.OutputPin}");
         }
     }

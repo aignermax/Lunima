@@ -6,9 +6,9 @@ using Shouldly;
 namespace UnitTests.Analysis.LogicAnalysis.GateView;
 
 /// <summary>
-/// Gates that share a name — a copy/pasted gate keeps the original's group name, and two
+/// Gates that share a name — a legacy paste kept the original's group name, and two
 /// library gates are both called NAND — are still separate gates in the gate view: each
-/// one gets its own node, pins and nets.
+/// one is identified by its group identifier and gets its own node, pins and nets.
 /// </summary>
 public class GateViewDuplicateGateNameTests
 {
@@ -27,8 +27,10 @@ public class GateViewDuplicateGateNameTests
         graph.Nodes.Count.ShouldBe(2);
         graph.Nodes.Select(n => n.Group).ShouldBe([original, pasted]);
         graph.Nodes.Select(n => n.GateId).Distinct().Count().ShouldBe(2, "every gate has its own id");
-        graph.NodesById[original.GroupName].Group.ShouldBeSameAs(original,
-            "the original keeps its plain name, so it still matches the logic network's gate id");
+        graph.NodesById[original.Identifier].Group.ShouldBeSameAs(original, "a gate is identified by its group identifier");
+        graph.NodesById[pasted.Identifier].Group.ShouldBeSameAs(pasted);
+        graph.Nodes.Select(n => n.Label).ShouldBe([original.GroupName, $"{original.GroupName}#2"],
+            "the shared name stays readable; only the repeat gets a #n display suffix");
     }
 
     [Fact]
@@ -74,7 +76,7 @@ public class GateViewDuplicateGateNameTests
     }
 
     [Fact]
-    public async Task DuplicateId_DoesNotShadowAGateAlreadyCarryingTheSuffixedName()
+    public async Task DuplicateLabel_DoesNotShadowAGateAlreadyCarryingTheSuffixedName()
     {
         var (components, connections) = await GateViewGraphExtractorTests.LoadAsync(Example);
         var original = components.OfType<ComponentGroup>().Single(g => g.TruthTablePinAssignment != null);
@@ -85,7 +87,7 @@ public class GateViewDuplicateGateNameTests
         var graph = new GateViewGraphExtractor().Extract([.. components, pasted, renamed], connections);
 
         graph.Nodes.Count.ShouldBe(3);
-        graph.NodesById[renamed.GroupName].Group.ShouldBeSameAs(renamed);
-        graph.Nodes.Select(n => n.GateId).Distinct().Count().ShouldBe(3);
+        graph.NodesByLabel[renamed.GroupName].Group.ShouldBeSameAs(renamed);
+        graph.Nodes.Select(n => n.Label).Distinct().Count().ShouldBe(3);
     }
 }

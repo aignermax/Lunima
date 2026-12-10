@@ -107,7 +107,7 @@ public class LogicGateBitExampleTests
             new[] { QTap, "NOT1.Y", "NANDA.Y", "NANDB.Y" }, ignoreOrder: true,
             customMessage: "the named tap Q replaces the register's raw gate-pin name; " +
                 "the combinational gates stay readable as raw taps");
-        _fixture.Network.RegisterState.Keys.ShouldBe(
+        _fixture.Network.ByLabel(_fixture.Network.RegisterState.Keys).ShouldBe(
             new[] { new LogicPinRef(RegisterName, "Y") }, ignoreOrder: true,
             customMessage: "the bit powers up as one state element, committed output cleared");
     }

@@ -300,4 +300,16 @@ public class ComponentNameGeneratorTests
         // Assert
         result.ShouldBe("MMI_2x4_1");
     }
+
+    [Theory]
+    [InlineData("NAND Gate", new string[0], "NAND Gate")]
+    [InlineData("NAND Gate", new[] { "NAND Gate" }, "NAND Gate 2")]
+    [InlineData("NAND Gate", new[] { "NAND Gate", "NAND Gate 2" }, "NAND Gate 3")]
+    [InlineData("NAND Gate 2", new[] { "NAND Gate", "NAND Gate 2" }, "NAND Gate 3")]
+    [InlineData("NAND Gate", new[] { "NAND Gate", "NAND Gate 3" }, "NAND Gate 2")]
+    [InlineData("CELL0", new[] { "CELL0" }, "CELL0 2")]
+    public void GenerateDisplayName_ReturnsTheFirstFreeNumberedName(string name, string[] taken, string expected)
+    {
+        ComponentNameGenerator.GenerateDisplayName(name, taken).ShouldBe(expected);
+    }
 }
