@@ -45,11 +45,12 @@ runs:
           scripts/ci/test-shards.json
 
     # The Ubuntu mirror sometimes trickles the ~55 MB of KLayout packages at
-    # ~0.5 MB/s (2+ min). The .deb files are cached per runner image version:
-    # the set apt downloads is exactly what that image lacks. Only a fresh
-    # download is saved, under a new key, and the restore picks the newest
-    # entry of the prefix, so a cache that fails to install is replaced by the
-    # next run's download instead of staying stuck until the image changes.
+    # ~0.5 MB/s (2+ min). The downloaded .deb files are cached per runner image
+    # version and copied into apt's archive directory before the normal
+    # update/download/install below. apt checks every archive against the fresh
+    # package lists and downloads only what is missing or does not match, so a
+    # stale or corrupt cache costs a download, never a broken install. A changed
+    # set is saved under a new key and the restore takes the newest entry.
     - name: 🏷️ Runner image version
       id: image
       shell: bash
@@ -75,27 +76,15 @@ runs:
         packages=(klayout)
         if [ "${{ inputs.simulation-tools }}" = "true" ]; then packages+=(ngspice); fi
         cached_debs=~/apt-debs
-        # apt resolves the local .debs as one transaction and refuses before
-        # touching dpkg when a dependency is missing, unlike `dpkg -i`.
-        if compgen -G "$cached_debs/*.deb" > /dev/null &&
-           sudo env DEBIAN_FRONTEND=noninteractive apt-get install --no-download -y \
-             --no-install-recommends "$cached_debs"/*.deb; then
-          echo "Installed ${packages[*]} from the cached packages of this runner image."
-          klayout -v
-          if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
-          exit 0
+        if compgen -G "$cached_debs/*.deb" > /dev/null; then
+          sudo cp "$cached_debs"/*.deb /var/cache/apt/archives/
+          echo "Seeded apt with $(ls "$cached_debs"/*.deb | wc -l) cached packages."
         fi
-        echo 'No usable package cache for this runner image; downloading.'
-        rm -rf "$cached_debs"
         # Inactivity timeouts do not bound a mirror that keeps trickling bytes.
         # Download separately so the wall-clock bound never interrupts dpkg.
         apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
         download_packages() {
           sudo timeout --kill-after=15s 120s apt-get "${apt_options[@]}" update &&
-          # Finishes or removes anything a failed cached install left half-installed;
-          # otherwise the download below aborts with "Unmet dependencies".
-          sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 180s \
-            apt-get "${apt_options[@]}" -f install -y &&
           sudo timeout --kill-after=15s 180s apt-get "${apt_options[@]}" install \
             --download-only -y --no-install-recommends "${packages[@]}"
         }
@@ -121,16 +110,21 @@ runs:
         fi
         sudo env DEBIAN_FRONTEND=noninteractive apt-get "${apt_options[@]}" install --no-download \
           -y --no-install-recommends "${packages[@]}"
-        mkdir -p "$cached_debs"
-        cp /var/cache/apt/archives/*.deb "$cached_debs"/
-        echo "fresh=true" >> "$GITHUB_OUTPUT"
+        # Save only when the archive set differs from what the cache held.
+        digest() { (cd "$1" 2>/dev/null && sha256sum ./*.deb 2>/dev/null | sort) | sha256sum; }
+        if [ "$(digest /var/cache/apt/archives)" != "$(digest "$cached_debs")" ]; then
+          rm -rf "$cached_debs" && mkdir -p "$cached_debs"
+          cp /var/cache/apt/archives/*.deb "$cached_debs"/
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        fi
         klayout -v
         if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
 
-    # Saved only after a download that installed successfully. The shards of one
-    # run share the key: the first saves it, the others skip with a warning.
+    # Saved only after a successful install whose archive set differs from the
+    # restored cache. The shards of one run share the key: the first saves it,
+    # the others skip with a warning.
     - name: 🗃️ Save Ubuntu packages
-      if: steps.apt.outputs.fresh == 'true'
+      if: steps.apt.outputs.changed == 'true'
       uses: actions/cache/save@v4
       with:
         path: ~/apt-debs
