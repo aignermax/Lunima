@@ -6,9 +6,10 @@ tests in the release build costs ~20 min and proves nothing new, so Build_Exe.ya
 this script first and skips its test job only when such a run exists. Anything else
 (no run, a red or partial run, a different tree, an API error) means: run the tests.
 
-Only push runs are looked up (and only push/workflow_dispatch runs accepted): they run
-every shard including Heavy, and their head_sha is the commit they tested. Pull-request
-runs skip Heavy; scheduled runs report the default branch's sha while testing dev.
+Only push runs count: they run every shard including Heavy (scripts/ci/select_test_shards.py),
+and their head_sha is the commit they tested. Pull-request runs skip Heavy; scheduled runs
+report the default branch's sha while testing dev. The run must also show every shard of
+scripts/ci/test-shards.json as a successful job, so a reduced shard set never counts.
 """
 import argparse
 import json
@@ -17,28 +18,36 @@ from pathlib import Path
 import sys
 import urllib.request
 
-FULL_SUITE_EVENTS = ("push", "workflow_dispatch")
-SHARD_PREFIX = "🧪"
+FULL_SUITE_EVENTS = ("push",)
+SHARD_PREFIX = "🧪 "
+SHARDS_FILE = Path(__file__).resolve().parents[1] / "ci" / "test-shards.json"
 
 
-def shards_complete(jobs):
-    """True when the run executed at least one shard and every shard succeeded."""
-    shards = [job for job in jobs if job.get("name", "").startswith(SHARD_PREFIX)]
-    return bool(shards) and all(job.get("conclusion") == "success" for job in shards)
+def expected_shards(path=SHARDS_FILE):
+    """Job names of every shard the suite is split into (same tree, so same file)."""
+    shards = json.loads(Path(path).read_text(encoding="utf-8"))["shards"]
+    return {SHARD_PREFIX + shard["name"] for shard in shards}
 
 
-def find_tested_run(target_tree, runs, tree_of, jobs_of):
+def shards_complete(jobs, expected):
+    """True when every expected shard ran as a job and every shard job succeeded."""
+    shards = [job for job in jobs if job.get("name", "").startswith(SHARD_PREFIX.strip())]
+    succeeded = {job["name"] for job in shards if job.get("conclusion") == "success"}
+    return bool(expected) and expected <= succeeded and all(job.get("conclusion") == "success" for job in shards)
+
+
+def find_tested_run(target_tree, runs, tree_of, jobs_of, expected):
     """The first run that tested ``target_tree`` with the full suite, or None.
 
     ``runs`` are workflow runs (newest first); ``tree_of(sha)`` resolves a commit's tree;
-    ``jobs_of(run_id)`` lists a run's jobs.
+    ``jobs_of(run_id)`` lists a run's jobs; ``expected`` are the shard job names.
     """
     for run in runs:
         if run.get("conclusion") != "success" or run.get("event") not in FULL_SUITE_EVENTS:
             continue
         if tree_of(run["head_sha"]) != target_tree:
             continue
-        if shards_complete(jobs_of(run["id"])):
+        if shards_complete(jobs_of(run["id"]), expected):
             return run
     return None
 
@@ -100,7 +109,7 @@ def main(argv=None):
     try:
         github = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
         run = find_tested_run(github.tree_of(args.sha), github.runs(args.workflow, args.limit),
-                              github.tree_of, github.jobs_of)
+                              github.tree_of, github.jobs_of, expected_shards())
     except Exception as error:  # Any doubt means testing again, never skipping.
         write_outputs({"skip": "false", "run_url": ""})
         write_summary(f"Could not look up earlier test runs ({error}); the release build runs the test suite.")

@@ -43,12 +43,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUILD_SHA: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
           FORCE: ${{ inputs.full-tests && '--force' || '' }}
+        timeout-minutes: 3
         run: python3 -m scripts.release.tested_tree --sha "$BUILD_SHA" $FORCE
 
   test:
     name: Run Tests
     needs: tested
-    if: needs.tested.outputs.skip != 'true'
+    # Runs unless the lookup positively found a full green run, also when the lookup job
+    # itself failed (checkout, runner loss, timeout): any doubt means testing.
+    if: ${{ !cancelled() && needs.tested.outputs.skip != 'true' }}
     # Pinned like xUnitTests.yaml: ubuntu-latest is moving to 26.04, which has no `klayout`
     # apt package. Revisit when 26.04 ships it.
     runs-on: ubuntu-24.04
@@ -129,7 +132,7 @@ jobs:
   build:
     name: Build ${{ matrix.rid }}
     needs: [tested, test]
-    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.skip == 'true')) }}
+    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
     strategy:
       matrix:
         include:
@@ -179,7 +182,7 @@ jobs:
   build-msi:
     name: Build MSI Installer
     needs: [tested, test]
-    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.skip == 'true')) }}
+    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -257,7 +260,7 @@ jobs:
   build-macos:
     name: Build macOS .dmg (${{ matrix.rid }})
     needs: [tested, test]
-    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.skip == 'true')) }}
+    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
     strategy:
       matrix:
         include:
