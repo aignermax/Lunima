@@ -32,7 +32,7 @@ public class GateViewDuplicateGateNameTests
     }
 
     [Fact]
-    public async Task PastedGate_HasItsOwnOutputAndInputNets()
+    public async Task PastedGate_HasItsOwnOutputNet()
     {
         var (components, connections) = await GateViewGraphExtractorTests.LoadAsync(Example);
         var original = components.OfType<ComponentGroup>().Single(g => g.TruthTablePinAssignment != null);
@@ -40,12 +40,37 @@ public class GateViewDuplicateGateNameTests
 
         var graph = new GateViewGraphExtractor().Extract([.. components, pasted], connections);
 
+        var originalNode = graph.Nodes.Single(n => ReferenceEquals(n.Group, original));
         var pastedNode = graph.Nodes.Single(n => ReferenceEquals(n.Group, pasted));
         graph.Nets.Count(net => net.Driver != null).ShouldBe(2, "each gate's output is its own net");
-        graph.Nets.ShouldContain(net => net.Driver != null && net.Driver.GateId == pastedNode.GateId);
-        foreach (var input in pastedNode.Inputs)
-            graph.Nets.ShouldContain(net => net.Loads.Contains(new LogicPinRef(pastedNode.GateId, input.Name)),
-                $"the pasted gate's input {input.Name} is on a net");
+        var originalOutputs = graph.Nets.Where(net => net.Driver?.GateId == originalNode.GateId).ToList();
+        var pastedOutputs = graph.Nets.Where(net => net.Driver?.GateId == pastedNode.GateId).ToList();
+        pastedOutputs.Count.ShouldBe(pastedNode.Outputs.Count, "every output of the pasted gate drives a net");
+        pastedOutputs.ShouldNotBeEmpty();
+        foreach (var net in pastedOutputs)
+            originalOutputs.ShouldNotContain(net, "the pasted gate's output net is not the original's");
+    }
+
+    [Fact]
+    public async Task PastedGate_SameNamedUnconnectedInputs_ShareThePrimaryInputNet()
+    {
+        var (components, connections) = await GateViewGraphExtractorTests.LoadAsync(Example);
+        var original = components.OfType<ComponentGroup>().Single(g => g.TruthTablePinAssignment != null);
+        var pasted = original.DeepCopy();
+
+        var graph = new GateViewGraphExtractor().Extract([.. components, pasted], connections);
+
+        var originalNode = graph.Nodes.Single(n => ReferenceEquals(n.Group, original));
+        var pastedNode = graph.Nodes.Single(n => ReferenceEquals(n.Group, pasted));
+        var namedInputs = pastedNode.Inputs.Where(input => input.SignalName != null).ToList();
+        namedInputs.ShouldNotBeEmpty("the example gate has named primary inputs");
+        foreach (var input in namedInputs)
+        {
+            var net = graph.Nets.Single(n => n.Driver == null && n.Name == input.SignalName);
+            net.Loads.ShouldContain(new LogicPinRef(originalNode.GateId, input.Name));
+            net.Loads.ShouldContain(new LogicPinRef(pastedNode.GateId, input.Name),
+                "same-named primary inputs are one signal, as in the logic network");
+        }
     }
 
     [Fact]

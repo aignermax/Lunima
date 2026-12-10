@@ -201,6 +201,7 @@ public sealed class GateViewGraphExtractor
                 if (drivers.ContainsKey(load))
                     continue;
                 var name = input.SignalName ?? Format(load);
+                // Same-named primary inputs are one signal, as in the logic network, so they share a net.
                 if (!inputNets.TryGetValue(name, out var entry))
                     inputNets[name] = entry = (new List<LogicPinRef>(), input.SignalName != null);
                 entry.Loads.Add(load);
