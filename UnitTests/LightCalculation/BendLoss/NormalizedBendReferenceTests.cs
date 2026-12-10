@@ -32,7 +32,20 @@ public class NormalizedBendReferenceTests
             loss.BendLossDb.ShouldBe(Value("radiation_db"), 1e-12);
             loss.JunctionLossDb.ShouldBe(Value("junction_db"), 1e-12);
             loss.TotalLossDb.ShouldBe(Value("compact_db"), 1e-12);
+
+            var eim = ConnectionLossCalculator.Compute(routed, BendLossPresets.SoiStrip2dEimReference, 0);
+            eim.BendLossDb.ShouldBe(Value("eim2d_radiation_db"), 1e-12);
+            eim.JunctionLossDb.ShouldBe(Value("eim2d_junction_db"), 1e-12);
+            eim.TotalLossDb.ShouldBe(Value("eim2d_compact_db"), 1e-12);
         }
+    }
+
+    /// <summary>The 2D fit is opt-in: a family lookup never returns it.</summary>
+    [Fact]
+    public void TwoDimensionalFit_IsNotTheFamilyDefault()
+    {
+        BendLossPresets.ForFamily(WaveguideFamily.SoiStrip).ShouldBeSameAs(BendLossPresets.SoiStrip);
+        BendLossPresets.SoiStrip2dEimReference.ShouldNotBe(BendLossPresets.SoiStrip);
     }
 
     /// <summary>Equal length straight normalization removes propagation, retaining both junctions.</summary>

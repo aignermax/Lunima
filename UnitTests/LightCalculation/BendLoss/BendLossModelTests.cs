@@ -88,7 +88,7 @@ public class BendLossModelTests
     }
 
     [Theory]
-    [InlineData(WaveguideFamily.SoiStrip, 10.0, 0.01)]
+    [InlineData(WaveguideFamily.SoiStrip, 5.0, 0.005)]
     [InlineData(WaveguideFamily.SiliconNitride, 100.0, 0.005)]
     [InlineData(WaveguideFamily.InpShallowRib, 500.0, 0.005)]
     public void FamilyDefaults_AreNegligibleAtComfortableRadii(WaveguideFamily family, double radius, double maxDb)

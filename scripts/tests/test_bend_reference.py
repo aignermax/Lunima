@@ -58,7 +58,7 @@ class BendReferenceTests(unittest.TestCase):
         self.assertEqual(len(rows), len(committed))
         for actual, expected in zip(rows, committed):
             for key, value in actual.items():
-                if key == "status":
+                if key.endswith("status"):
                     self.assertEqual(value, expected[key])
                 else:
                     self.assertAlmostEqual(value, float(expected[key]), places=12)
@@ -110,16 +110,16 @@ class BendCalibrationTests(unittest.TestCase):
         self.assertEqual(self.result["published"], self.committed["published"])
 
     def test_benchmark_constants_mirror_the_published_fit(self):
-        published = self.result["published"]
-        self.assertEqual(published["radiation_db_per_90_at_reference"], benchmark.SOI_RADIATION_DB_PER_90_AT_REFERENCE)
-        self.assertEqual(published["decay_length_um"], benchmark.SOI_RADIATION_DECAY_LENGTH_UM)
-        self.assertEqual(published["junction_db_at_reference"], benchmark.SOI_JUNCTION_DB_AT_REFERENCE)
-        self.assertEqual(self.result["calibrated_min_radius_um"], benchmark.SOI_CALIBRATED_MIN_RADIUS_UM)
+        published, preset = self.result["published"], benchmark.SOI_STRIP_2D_EIM
+        self.assertEqual(published["radiation_db_per_90_at_reference"], preset["radiation"])
+        self.assertEqual(published["decay_length_um"], preset["decay"])
+        self.assertEqual(published["junction_db_at_reference"], preset["junction"])
+        self.assertEqual(self.result["calibrated_min_radius_um"], preset["minimum"])
 
     def test_published_coefficients_agree_at_every_sampled_point(self):
         self.assertEqual(21, self.result["published_fit"]["agree"])
         rows = benchmark.compare(benchmark.load_runs(DATA / "raw", CONFIG), CONFIG)
-        self.assertTrue(all(row["status"] == "agree" for row in rows))
+        self.assertTrue(all(row["eim2d_status"] == "agree" for row in rows))
 
     def test_held_out_wavelength_is_predicted_within_tolerance(self):
         for fold in self.result["leave_one_wavelength_out"]:

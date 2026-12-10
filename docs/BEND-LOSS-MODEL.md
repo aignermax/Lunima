@@ -5,7 +5,8 @@ default coefficients come from.
 
 A reproducible [normalized 2D FDTD characterization](benchmarks/bend-reference/README.md)
 compares the SOI preset with Meep across bend radius and wavelength, including grid
-uncertainty and the 500 nm versus 445 nm width difference; the SOI preset is calibrated to it.
+uncertainty and the 500 nm versus 445 nm width difference. That 2D effective-index reference is not
+ground truth for 3D devices; a fit to it exists only as the opt-in `SoiStrip2dEimReference`.
 
 ## Before (≤ v0.16)
 
@@ -69,7 +70,7 @@ published curves — not foundry data. A PDK can override every field (see below
 | Family | L_ref (dB/90°) @ R_ref | D (µm) | R_cal (µm) | J_ref (dB) @ R_jref | 90° corner loss | Source |
 |---|---|---|---|---|---|---|
 | Generic (no process) | 0.04 @ 10 µm | 2.17 | 5 | 0.005 @ 10 µm | 0.44 dB @ 5 µm · **0.050 @ 10 µm** · 0.003 @ 20 µm · 0.0002 @ 71 µm | calibrated to the former constant |
-| SOI 220 nm strip | 0.21 @ 1 µm | 0.18 | 0.75 | 0.32 @ 1 µm | 0.85 @ 1 µm · 0.16 @ 2 µm · 0.026 @ 5 µm · 0.0064 @ 10 µm | calibrated to the 2D Meep reference [9] |
+| SOI 220 nm strip | 0.056 @ 1 µm | 0.43 | 1 | 0.02 @ 1 µm | 0.096 @ 1 µm · 0.015 @ 2 µm · 0.0016 @ 5 µm · 0.0004 @ 10 µm | radiation [5], junction toward [10] |
 | SiN strip (~300 nm) | 0.05 @ 30 µm | 8.7 | 20 | 0.01 @ 30 µm | 0.07 @ 30 µm · 0.012 @ 50 µm · 0.002 @ 100 µm | [6], [7] |
 | InP deep etch | 0.05 @ 10 µm | 4.3 | 10 | 0.02 @ 10 µm | 0.09 @ 10 µm · 0.015 @ 20 µm | [8] |
 | InP shallow rib | 0.05 @ 150 µm | 21.7 | 100 | 0.02 @ 150 µm | 0.09 @ 150 µm · 0.015 @ 250 µm | [8] |
@@ -78,13 +79,21 @@ published curves — not foundry data. A PDK can override every field (see below
 radiation + 2 × 0.005 dB junctions), so designs without a process keep comparable numbers
 while tighter bends now cost much more and gentle bends almost nothing.
 
-*SOI* is calibrated (`scripts/bend_reference/calibrate.py`) to the normalized 2D Meep
-reference of a 500 nm wire [9]: it agrees with all 21 sampled points (R = 0.75–10 µm,
-1500–1600 nm) within max(0.02 dB, 25 %). Radiation dominates below ~1.5 µm; above, the
-straight↔bend mode mismatch (≈ 0.64 dB·µm²/R² per corner) dominates. The 2D reference is
-about ten times lossier than the measured 3D 445 nm wires of Vlasov & McNab [5]
-(0.086 dB/90° at 1 µm), which the preset used before; it therefore errs on the lossy
-side, and a PDK with measured bend data should override it.
+*SOI* is anchored to 3D data: the radiation term is fitted to the measured 0.086 dB/90° at
+R = 1 µm and 0.013 dB/90° at R = 2 µm of Vlasov & McNab [5]; the junction is 0.02 dB per
+straight↔bend transition at 1 µm, raised from 0.015 dB toward the ≈ 0.05 dB full-vector
+FEM estimate of Kakihara et al. [10] while keeping the 1 µm corner total near 0.1 dB.
+Above ~3 µm the radiation is negligible and the remaining loss is the transition mismatch.
+Known residual: [10] reports ≈ 0.0026 dB/90° at 10 µm for a 500 × 220 nm wire, while the
+1/R² junction law gives 0.0004 dB; reaching both anchors would need a different junction
+scaling, left to the planned 3D FDTD reference.
+
+*SOI 2D-EIM fit* (`BendLossPresets.SoiStrip2dEimReference`, opt-in, never returned for a
+family): 0.21 dB/90° @ 1 µm, D = 0.18 µm, R_cal = 0.75 µm, J = 0.32 dB @ 1 µm, fitted by
+`scripts/bend_reference/calibrate.py` to the normalized 2D Meep reference [9] (all 21
+points within max(0.02 dB, 25 %)). The 2D effective-index reduction is about 10× (1 µm) to
+20× (≥ 5 µm) lossier than real 3D strips, so use it only to reproduce that reference;
+a PDK opts in by copying the coefficients into its `bendLoss` block.
 
 *SiN*, *InP* sets follow the qualitative behaviour reported for these platforms (moderate
 contrast SiN: significant below ~50 µm, negligible at ≥ 100 µm; deep-etched InP usable down to
@@ -147,4 +156,5 @@ ignored (the radius model replaces it — honouring it would double-count).
 6. C. G. H. Roeloffzen et al., "Low-loss Si₃N₄ TriPleX optical waveguides: technology and applications overview," *IEEE J. Sel. Top. Quantum Electron.* 24(4), 4400321 (2018).
 7. W. Bogaerts et al., "Silicon microring resonators," *Laser Photonics Rev.* 6, 47–73 (2012).
 8. M. Smit et al., "An introduction to InP-based generic integration technology," *Semicond. Sci. Technol.* 29, 083001 (2014).
-9. Normalized 2D Meep 1.25.0 bend reference and calibration, [docs/benchmarks/bend-reference](benchmarks/bend-reference/README.md).
+9. Normalized 2D effective-index Meep 1.25.0 bend reference and calibration, [docs/benchmarks/bend-reference](benchmarks/bend-reference/README.md).
+10. K. Kakihara, N. Kono, K. Saitoh, M. Koshiba, "Full-vectorial finite element method in a cylindrical coordinate system for loss analysis of photonic wire bends," *Opt. Express* 14(23), 11128–11141 (2006).

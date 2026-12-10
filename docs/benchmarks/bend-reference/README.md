@@ -4,20 +4,31 @@ This is a numerical characterization, not fabrication validation. Physics owner:
 [@aignermax](https://github.com/aignermax/Lunima/issues/1668#issuecomment-7561097399).
 The radius/wavelength matrix, tolerance, geometry and grid pair were approved on
 2026-12-09 **before** collecting these results. The raw reference data were collected
-without any fit; the SOI preset was calibrated to them afterwards in a separate step
+without any fit; an opt-in preset was fitted to them afterwards in a separate step
 (issue #1713, see [Calibration](#calibration)).
 
-**Result (calibrated preset):** **21 agree, 0 diverge, 0 inconclusive**. The
-recalibrated `BendLossPresets.SoiStrip` agrees with the fine-grid reference at every
-sampled radius (0.75–10 µm) and wavelength (1500–1600 nm); the largest residual is
-0.64 of the tolerance (R=1 µm, 1600 nm).
+> **This 2D effective-index reference is not ground truth for 3D devices.** The
+> effective-index reduction overestimates real 3D SOI strip bend loss about 10× at
+> R=1 µm and about 20× at R ≥ 5 µm (compare the measured 0.086 dB per 90° at 1 µm of
+> Vlasov & McNab with ≈0.85–1.01 dB here). A 3D FDTD reference is planned (planned 3D
+> reference); until then the production default stays anchored to 3D data.
 
-**Original result (pre-calibration preset, PR #1700):** the former Vlasov & McNab
-coefficients **underestimated** the excess loss everywhere: 3 agree, 18 diverge. The
-six radii from 0.75 to 5 µm diverged; R=10 µm passed only under the absolute 0.02 dB
-floor (0.0003 dB against 0.0020–0.0058 dB). The R=10 µm grid indicator is itself
-sizeable (0.0013 dB, about 31 % of the 1500 nm reference), so agreement there means a
-small absolute single-bend error, not relative accuracy.
+Two presets are compared with the same reference:
+
+| Preset | Role | Agree / diverge / inconclusive |
+|---|---|---|
+| `BendLossPresets.SoiStrip` | production default, 3D-anchored (Vlasov & McNab radiation, junction toward Kakihara et al.) | 3 / 18 / 0 |
+| `BendLossPresets.SoiStrip2dEimReference` | opt-in fit to this 2D reference, never a family default | 21 / 0 / 0 |
+
+The default **underestimates this 2D reference** everywhere, as expected from the
+2D-versus-3D gap above: the six radii 0.75–5 µm diverge; R=10 µm passes only under the
+absolute 0.02 dB floor (0.0004 dB against 0.0020–0.0058 dB). The R=10 µm grid
+indicator is itself sizeable (0.0013 dB, about 31 % of the 1500 nm reference). The
+divergence is a property of the 2D model, not evidence against the 3D default.
+
+The 2D fit agrees at every sampled radius (0.75–10 µm) and wavelength (1500–1600 nm);
+its largest residual is 0.64 of the tolerance (R=1 µm, 1600 nm). It reproduces the 2D
+model, not a fabricated device.
 
 ## Frozen experiment
 
@@ -82,15 +93,21 @@ loss: only their combined fundamental-mode excess is compared with the compact s
 [`ConnectionLossCalculator`](../../../Connect-A-Pic-Core/LightCalculation/BendLoss/ConnectionLossCalculator.cs)
 at revision `64a603b027a4acdfd31f3fb72347b693745fa5f9` is exercised by
 `NormalizedBendReferenceTests` on a straight–arc–straight `RoutedPath` between the
-same reference planes, using `BendLossPresets.SoiStrip`.
+same reference planes, using `BendLossPresets.SoiStrip` and
+`BendLossPresets.SoiStrip2dEimReference`.
 
 `L_compact = L_radiation(R,90°) + 2 J(1/R)` with propagation and optional flat
-excess set to **zero**. The calibrated SOI coefficients are 0.21 dB at 1 µm, decay
-length 0.18 µm, minimum calibrated radius 0.75 µm, and junction loss 0.32 dB at 1 µm
-(formerly 0.056 dB, 0.43 µm, 1 µm and 0.015 dB). The steeper extrapolation applies
-only below 0.75 µm. Python reproduces this frozen formula; the C# test checks every
-CSV prediction against the production calculator and verifies propagation
-cancellation with an equal-length straight.
+excess set to **zero**. Coefficients (radiation at 1 µm, decay length, minimum
+calibrated radius, junction at 1 µm):
+
+- `SoiStrip` (default): 0.056 dB, 0.43 µm, 1 µm, 0.02 dB. The steeper extrapolation
+  applies at R=0.75 µm. (PR #1700 benchmarked J = 0.015 dB; the junction was raised
+  toward the 3D FEM estimate of Kakihara et al.)
+- `SoiStrip2dEimReference` (opt-in): 0.21 dB, 0.18 µm, 0.75 µm, 0.32 dB.
+
+Python reproduces both frozen formulas (`compact_db` and `eim2d_compact_db` columns);
+the C# test checks every CSV prediction against the production calculator and
+verifies propagation cancellation with an equal-length straight.
 
 For nonzero propagation `α` in dB/cm, both paths would contain `α D / 10000` dB.
 Subtracting the straight's dB loss removes that term exactly. It does **not** remove
@@ -104,8 +121,8 @@ First, mark **inconclusive** wherever `u_grid` exceeds half that tolerance.
 Equality at either limit passes. Negative reference loss is retained, flagged
 inconclusive as a passivity diagnostic, and never clipped to zero. This conservative
 invalid-reference guard does not change the approved positive-loss comparison.
-Disagreement is a benchmark result. Since the calibration (#1713) the Python tests
-additionally pin that the published coefficients agree at every point.
+Disagreement is a benchmark result, not a failing CI test. The Python tests pin only
+that the opt-in 2D fit agrees at every point.
 
 ## Engineering interpretation
 
@@ -114,18 +131,18 @@ All losses and grid differences below are in dB. Reference values use 80 px/µm;
 The [CSV](comparison.csv) retains each wavelength's individual tolerance, uncertainty,
 straight/bend transmission, compact contributions and classification.
 
-`max |Δ|/tol` is the largest tolerance-normalised residual of the three wavelengths
-(≤ 1 agrees). "Former" is the pre-calibration preset of PR #1700.
+"2D fit |Δ|/tol" is the largest tolerance-normalised residual of the opt-in 2D fit
+over the three wavelengths (≤ 1 agrees).
 
-| Radius (µm) | Compact | Former | Reference 1500 nm | Reference 1550 nm | Reference 1600 nm | max u_grid | max \|Δ\|/tol | All three points |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 0.75 | 1.979960 | 0.232469 | 1.931049 | 1.976086 | 2.030102 | 0.011734 | 0.10 | agree |
-| 1 | 0.850000 | 0.086000 | 0.854867 | 0.927848 | 1.010841 | 0.002152 | 0.64 | agree |
-| 1.5 | 0.297502 | 0.030840 | 0.274293 | 0.260409 | 0.261355 | 0.002770 | 0.57 | agree |
-| 2 | 0.160812 | 0.012973 | 0.164334 | 0.168194 | 0.173404 | 0.008244 | 0.29 | agree |
-| 3 | 0.071114 | 0.003868 | 0.077466 | 0.075880 | 0.073425 | 0.004529 | 0.32 | agree |
-| 5 | 0.025600 | 0.001205 | 0.036080 | 0.029726 | 0.022936 | 0.001805 | 0.52 | agree |
-| 10 | 0.006400 | 0.000300 | 0.004156 | 0.002030 | 0.005773 | 0.001305 | 0.22 | agree |
+| Radius (µm) | Default `SoiStrip` | Opt-in 2D fit | Reference 1500 nm | Reference 1550 nm | Reference 1600 nm | max u_grid | Default (3 λ) | 2D fit \|Δ\|/tol |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| 0.75 | 0.250247 | 1.979960 | 1.931049 | 1.976086 | 2.030102 | 0.011734 | diverge | 0.10 |
+| 1 | 0.096000 | 0.850000 | 0.854867 | 0.927848 | 1.010841 | 0.002152 | diverge | 0.64 |
+| 1.5 | 0.035284 | 0.297502 | 0.274293 | 0.260409 | 0.261355 | 0.002770 | diverge | 0.57 |
+| 2 | 0.015473 | 0.160812 | 0.164334 | 0.168194 | 0.173404 | 0.008244 | diverge | 0.29 |
+| 3 | 0.004979 | 0.071114 | 0.077466 | 0.075880 | 0.073425 | 0.004529 | diverge | 0.32 |
+| 5 | 0.001605 | 0.025600 | 0.036080 | 0.029726 | 0.022936 | 0.001805 | diverge | 0.52 |
+| 10 | 0.000400 | 0.006400 | 0.004156 | 0.002030 | 0.005773 | 0.001305 | agree | 0.22 |
 
 ![Normalized excess loss at the three sampled wavelengths](excess-loss.png)
 
@@ -138,8 +155,9 @@ all lengths, wavelengths and both grids. Their slight numerical gain/loss is ret
 in the normalization. Every grid difference is below half its point's tolerance;
 this explains the zero inconclusive count, without implying complete numerical convergence.
 
-With the calibrated preset all sampled points agree. Remaining residuals, documented
-rather than fitted away:
+The default's divergence is the 2D-versus-3D gap described at the top. The opt-in 2D
+fit agrees at all sampled points; its remaining residuals, documented rather than
+fitted away:
 
 - **Wavelength.** The compact model has no wavelength argument. At R ≤ 1 µm the
   reference rises with λ (R=1 µm: 0.85 → 1.01 dB, ±8 %); one coefficient set sits near
@@ -159,7 +177,8 @@ single-bend comparison establish the cumulative accuracy of a circuit with many 
 
 [`calibrate.py`](../../../scripts/bend_reference/calibrate.py) (standard library,
 deterministic) fits the existing `BendLossModel` form, unchanged, to the 21 fine-grid
-points:
+points. The result is the opt-in `SoiStrip2dEimReference`; the default is not fitted
+to this reference.
 
 ```text
 L(R) = L_ref · exp(−(R − 1 µm) / D) + 2 · J_ref · (1 µm / R)²       dB per 90° corner
@@ -171,11 +190,11 @@ follow from exact non-negative weighted least squares. Results are written to
 [`calibration.json`](calibration.json); the published preset rounds them to two
 significant digits.
 
-| Coefficient | Former | Fitted | Published |
+| Coefficient | Default `SoiStrip` | Fitted | Published 2D fit |
 |---|---:|---:|---:|
 | `L_ref` radiation at 1 µm (dB/90°) | 0.056 | 0.2132 | 0.21 |
 | `D` decay length (µm) | 0.43 | 0.176 | 0.18 |
-| `J_ref` one junction at 1 µm (dB) | 0.015 | 0.3215 | 0.32 |
+| `J_ref` one junction at 1 µm (dB) | 0.02 | 0.3215 | 0.32 |
 | `R_cal` calibrated minimum radius (µm) | 1 | 0.75 | 0.75 |
 
 The form already captures the radius dependence: radiation dominates below ~1.5 µm,
@@ -193,11 +212,13 @@ has no wavelength input; adding one would add parameters without changing a verd
   radiation parameters rest on the two smallest radii only. Hence the steeper
   extrapolation below `R_cal` = 0.75 µm stays in place.
 
-**Physical caveat.** The reference is an effective-index 2D model of a 500 nm wire.
-The former coefficients came from measured 3D 445 nm wires (Vlasov & McNab), which
-lose about 0.09 dB per 90° at 1 µm, ten times less. The calibrated preset therefore
-errs on the lossy side for real 3D strips; a PDK with measured bend data should
-override it (`bendLoss` block, [BEND-LOSS-MODEL.md](../../BEND-LOSS-MODEL.md)).
+**Why the fit is opt-in.** The reference is an effective-index 2D model of a 500 nm
+wire. Measured 3D 445 nm wires (Vlasov & McNab) lose about 0.09 dB per 90° at 1 µm, and
+full-vector 3D FEM (Kakihara et al.) gives ≤ 0.025 dB/90° pure radiation for R ≥ 1 µm,
+so the 2D fit is roughly 10× (1 µm) to 20× (≥ 5 µm) too lossy for real strips. As a
+default it would also make the post-routing bend upsizer, which reshapes a corner for
+any gain ≥ 1·10⁻⁴ dB, balloon SOI bends to tens of µm. A PDK opts in by copying the
+published coefficients into its `bendLoss` block ([BEND-LOSS-MODEL.md](../../BEND-LOSS-MODEL.md)).
 
 At R=2 µm and 1550 nm, the fine-grid reference is about 0.1682 dB versus the
 playground diagnostic's 0.1592 dB. The roughly 0.009 dB difference is not a formal
@@ -269,10 +290,10 @@ and [Lunima coefficient provenance](../../BEND-LOSS-MODEL.md).
 
 ## Limits
 
-The reference is a **500 nm** wire; the former compact coefficients derived from
-measured **445 nm** SOI wires, the calibrated ones from this 2D device. The
-effective-index reduction cannot model vertical radiation or reconstruct a full-vector
-220 nm stack, so the calibration transfers these 2D limits into the preset. Dispersion,
+The reference is a **500 nm** wire; the default's radiation term derives from measured
+**445 nm** SOI wires, the opt-in 2D fit from this 2D device. The effective-index
+reduction cannot model vertical radiation or reconstruct a full-vector 220 nm stack,
+so the opt-in fit inherits these 2D limits. Dispersion,
 roughness, absorption, fabrication variation and process-specific calibrations are
 absent. The experiment measures only the combined corner loss, so the split between
 the fitted radiation and junction terms is a model assumption, not a measurement.
@@ -300,6 +321,6 @@ bends, foundries or fabrication readiness.
 - Native Linux/macOS .NET runs and the full suite were not run locally. Existing CI
   discovers both the Python fixture tests and xUnit tests; it does not rerun Meep.
 - Calibration (#1713): `py -m unittest scripts.tests.test_bend_reference` **14 passed**
-  (adds calibration reproduction, constant mirroring, all-points agreement, held-out
-  wavelengths, passivity/monotonicity). Raw data, `experiment.json` and `collect.py`
+  (adds calibration reproduction, constant mirroring, 2D-fit agreement at all points,
+  held-out wavelengths, passivity/monotonicity). Raw data, `experiment.json` and `collect.py`
   are unchanged, so every raw provenance hash still validates.

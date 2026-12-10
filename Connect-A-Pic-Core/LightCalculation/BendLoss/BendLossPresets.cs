@@ -26,15 +26,39 @@ public static class BendLossPresets
     };
 
     /// <summary>
-    /// SOI 220 nm strip (500 nm wide, TE): calibrated to the normalized 2D Meep reference in
-    /// <c>docs/benchmarks/bend-reference/</c> (0.75–10 µm, 1500–1600 nm). The rounded fit of
-    /// <c>scripts/bend_reference/calibrate.py</c> agrees with all 21 reference points within the
-    /// approved tolerance max(0.02 dB, 25 %). Radiation dominates below ~1.5 µm, the
-    /// straight↔bend mode mismatch (≈ 0.64 dB / R² per corner) above. The reference is an
-    /// effective-index 2D model, so it is more pessimistic than measured 3D wires such as
-    /// Vlasov &amp; McNab (0.086 dB at 1 µm); this preset errs on the lossy side.
+    /// SOI 220 nm strip (TE, 1550 nm), anchored to 3D data. The radiation term is fitted to
+    /// the measured 445 × 220 nm wires of Vlasov &amp; McNab, Opt. Express 12, 1622 (2004):
+    /// 0.086 dB per 90° at R = 1 µm and 0.013 dB at 2 µm. The junction loss is 0.02 dB per
+    /// straight↔bend transition at 1 µm, below the ≈ 0.05 dB full-vector 3D FEM estimate of
+    /// Kakihara et al., Opt. Express 14, 11128 (2006), so the corner total stays at
+    /// ≈ 0.1 dB at 1 µm. Corner totals: 0.096 dB at 1 µm, 0.015 at 2, 0.0016 at 5, 0.0004 at 10
+    /// (Kakihara et al. give ≈ 0.0026 dB at 10 µm for 500 nm wires; the 1/R² junction law cannot
+    /// meet that and the 1 µm anchor together).
+    /// This is the production default; the 2D effective-index FDTD fit is
+    /// <see cref="SoiStrip2dEimReference"/>, which is opt-in only.
     /// </summary>
     public static BendLossModel SoiStrip { get; } = new()
+    {
+        Family = WaveguideFamily.SoiStrip,
+        RadiationLossDbPer90AtReference = 0.056,
+        RadiationReferenceRadiusMicrometers = 1.0,
+        RadiationDecayLengthMicrometers = 0.43,
+        CalibratedMinRadiusMicrometers = 1.0,
+        JunctionLossDbAtReference = 0.02,
+        JunctionReferenceRadiusMicrometers = 1.0,
+        Source = "SOI 220 nm strip — 3D-anchored: Vlasov & McNab (2004) radiation, Kakihara et al. (2006) junctions",
+    };
+
+    /// <summary>
+    /// Opt-in, not a default: SOI 500 nm strip fitted to the normalized 2D effective-index Meep
+    /// reference in <c>docs/benchmarks/bend-reference/</c> (<c>scripts/bend_reference/calibrate.py</c>;
+    /// all 21 points at 0.75–10 µm and 1500–1600 nm within max(0.02 dB, 25 %)). The 2D reduction
+    /// overestimates real 3D strip bend loss about 10× at 1 µm and about 20× at R ≥ 5 µm, so this
+    /// preset reproduces that 2D model, not a fabricated device. It is never returned by
+    /// <see cref="ForFamily"/>; a PDK opts in by copying the coefficients into its
+    /// <c>bendLoss</c> block.
+    /// </summary>
+    public static BendLossModel SoiStrip2dEimReference { get; } = new()
     {
         Family = WaveguideFamily.SoiStrip,
         RadiationLossDbPer90AtReference = 0.21,
@@ -43,7 +67,7 @@ public static class BendLossPresets
         CalibratedMinRadiusMicrometers = 0.75,
         JunctionLossDbAtReference = 0.32,
         JunctionReferenceRadiusMicrometers = 1.0,
-        Source = "SOI 220 nm strip — calibrated to the normalized 2D Meep bend reference (docs/benchmarks/bend-reference)",
+        Source = "SOI strip — fit to the 2D effective-index Meep bend reference (not a 3D or measured model)",
     };
 
     /// <summary>Silicon nitride strip (~300 nm core): radiation significant below ~50 µm.</summary>
