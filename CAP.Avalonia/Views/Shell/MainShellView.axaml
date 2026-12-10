@@ -191,7 +191,8 @@
         <!-- ══ Left: icon rail + one full-height pane ═════════════════════════════ -->
         <panels:LearningPathPanel DockPanel.Dock="Left" DataContext="{Binding LearningPath}"
                                   IsVisible="{Binding IsVisible}"/>
-        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid">
+        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid"
+              IsVisible="{Binding CompactLayout.ShowLibraryPanel}">
             <Border Grid.Column="0" Name="LeftPanelBorder" Classes="sidePanel left"
                     MinWidth="248" MaxWidth="800">
                 <shell:WorkspaceLibraryPane x:Name="LibraryPane"
@@ -211,7 +212,8 @@
         </Grid>
 
         <!-- ══ Right: properties of the current selection only ════════════════════ -->
-        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid">
+        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid"
+              IsVisible="{Binding CompactLayout.ShowPropertiesPanel}">
             <GridSplitter Grid.Column="0" Classes="shellSplitter"
                           ResizeDirection="Columns"
                           HorizontalAlignment="Stretch"

@@ -140,6 +140,9 @@ public partial class DesignCanvas : Control
         // Select the component under the cursor when the context menu opens, so the menu acts on the
         // right-clicked element. Tunnel phase runs before the menu evaluates its command CanExecute.
         AddHandler(ContextRequestedEvent, OnContextRequested, RoutingStrategies.Tunnel);
+        // Touch long-press opens the menu through TouchGestureController, which knows whether
+        // the finger is still undecided; Avalonia's own holding gesture would open it mid-pinch.
+        global::Avalonia.Input.Gestures.SetIsHoldingEnabled(this, false);
     }
 
     /// <inheritdoc/>
@@ -253,6 +256,17 @@ public partial class DesignCanvas : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            OnTouchPressed(e);
+            return;
+        }
+        DispatchPress(e);
+    }
+
+    /// <summary>Offers a press to the gesture recognizers in priority order; the first taker becomes active.</summary>
+    private void DispatchPress(PointerPressedEventArgs e)
+    {
         var point = e.GetPosition(this);
         _interactionState.LastPointerPosition = point;
         var vm = ViewModel;
@@ -279,6 +293,15 @@ public partial class DesignCanvas : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        if (e.Pointer.Type == PointerType.Touch)
+            OnTouchMoved(e);
+        else
+            DispatchMove(e);
+    }
+
+    /// <summary>Updates passive hover state and forwards the move to the active gesture.</summary>
+    private void DispatchMove(PointerEventArgs e)
+    {
         var point = e.GetPosition(this);
         var delta = point - _interactionState.LastPointerPosition;
         var vm = ViewModel;
@@ -318,6 +341,15 @@ public partial class DesignCanvas : Control
             return;
         }
         base.OnPointerReleased(e);
+        if (e.Pointer.Type == PointerType.Touch)
+            OnTouchReleased(e);
+        else
+            DispatchRelease(e);
+    }
+
+    /// <summary>Hands the release to the active gesture and ends it.</summary>
+    private void DispatchRelease(PointerReleasedEventArgs e)
+    {
         if (ViewModel != null)
             _activeGesture?.OnPointerReleased(e, ViewModel, MainViewModel);
         if (_activeGesture == _gateConnectionGesture) e.Pointer.Capture(null);

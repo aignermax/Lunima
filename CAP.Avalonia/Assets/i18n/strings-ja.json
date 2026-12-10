@@ -2496,6 +2496,8 @@
   "DesktopIntegration.Problem": "一部のみ完了: {0}",
   "Toolbar.OpenInDesktop": "アプリで開く",
   "Toolbar.OpenInDesktopTip": "このデザインを Lunima Desktop で開く、またはアプリを入手",
+  "Toolbar.CompactLibraryTip": "ライブラリ — コンポーネントライブラリの表示／非表示",
+  "Toolbar.CompactPropertiesTip": "プロパティ — 選択項目のプロパティの表示／非表示",
   "DesktopOnly.OpenInDesktop": "Lunima Desktop で開く",
   "DesktopOnly.MessageOpenInDesktop": "{0}はお使いのコンピューターでツール (Python、Nazca、Docker …) を実行するか独自のウィンドウを開くため、Lunima Desktop でのみ利用できます。このデザインをそちらで開いてください。Lunima が未インストールの場合は、次の手順で入手できます。",
   "OpenInDesktop.Opening.Title": "Lunima Desktop を開いています…",

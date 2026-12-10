@@ -27,6 +27,21 @@
                             ToolTip.Tip="{loc:Localize Home.ToolbarTip}">
                         <controls:Icon Data="{StaticResource Icon.House}"/>
                     </Button>
+                    <!-- Compact (phone) layout only: the side panes are collapsed, these bring one back. -->
+                    <Button x:Name="CompactLibraryButton" Classes="toolbar"
+                            Classes.active="{Binding CompactLayout.IsLibraryOpen}"
+                            IsVisible="{Binding CompactLayout.IsCompact}"
+                            Command="{Binding CompactLayout.ToggleLibraryCommand}"
+                            ToolTip.Tip="{loc:Localize Toolbar.CompactLibraryTip}">
+                        <controls:Icon Data="{StaticResource Icon.PanelLeft}"/>
+                    </Button>
+                    <Button x:Name="CompactPropertiesButton" Classes="toolbar"
+                            Classes.active="{Binding CompactLayout.IsPropertiesOpen}"
+                            IsVisible="{Binding CompactLayout.IsCompact}"
+                            Command="{Binding CompactLayout.TogglePropertiesCommand}"
+                            ToolTip.Tip="{loc:Localize Toolbar.CompactPropertiesTip}">
+                        <controls:Icon Data="{StaticResource Icon.PanelRight}"/>
+                    </Button>
                     <Button x:Name="ResumeVisualGuideButton" Classes="toolbar"
                             Command="{Binding LearningPath.RevealCommand}"
                             AutomationProperties.Name="{loc:Localize Home.LearnTutorial}"

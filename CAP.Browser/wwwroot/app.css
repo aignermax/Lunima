@@ -1,5 +1,10 @@
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #14161a; }
-#out { height: 100vh; width: 100vw; }
+/* dvh: on phones 100vh reaches under the browser bars and would push the status bar off-screen. */
+#out { height: 100vh; height: 100dvh; width: 100vw; }
+/* The editor handles touch itself (pan, pinch zoom, long press): the browser must not scroll, zoom,
+   refresh or show callouts over it. Mouse and trackpad input are not affected by these properties. */
+html, body { overscroll-behavior: none; }
+#out, #out * { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .avalonia-splash { position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 6px; color: #e6e8eb; font-family: system-ui, sans-serif;
     background: radial-gradient(ellipse at center, #161920 0%, #0b0d11 70%); }

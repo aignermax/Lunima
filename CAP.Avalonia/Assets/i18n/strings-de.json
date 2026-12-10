@@ -2496,6 +2496,8 @@
   "DesktopIntegration.Problem": "Teilweise erledigt: {0}",
   "Toolbar.OpenInDesktop": "In App öffnen",
   "Toolbar.OpenInDesktopTip": "Dieses Design in Lunima Desktop öffnen oder die App holen",
+  "Toolbar.CompactLibraryTip": "Bibliothek — Komponentenbibliothek ein- oder ausblenden",
+  "Toolbar.CompactPropertiesTip": "Eigenschaften — Eigenschaften der Auswahl ein- oder ausblenden",
   "DesktopOnly.OpenInDesktop": "In Lunima Desktop öffnen",
   "DesktopOnly.MessageOpenInDesktop": "{0} startet Werkzeuge auf deinem Rechner (Python, Nazca, Docker …) oder öffnet eigene Fenster und ist deshalb nur in Lunima Desktop verfügbar. Öffne dieses Design dort – ist Lunima noch nicht installiert, bekommst du es im nächsten Schritt.",
   "OpenInDesktop.Opening.Title": "Lunima Desktop wird geöffnet …",
