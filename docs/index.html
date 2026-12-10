@@ -6,18 +6,19 @@
 <title>Lunima — draw the chip, watch the light</title>
 <meta name="description" content="Lunima is a free, open-source design tool for photonic integrated circuits: workspaces for layout, optics, logic and chiplet systems, live on-canvas simulation, your own PDKs, and open formats end to end.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://aignermax.github.io/Lunima/">
+<meta property="og:url" content="https://lunima.org/">
 <meta property="og:title" content="Lunima — draw the chip, watch the light">
 <meta property="og:description" content="Free, open-source photonic IC design: Figma-style waveguide editing, live on-canvas simulation, your own PDKs — and a fab-ready GDS at the end.">
-<meta property="og:image" content="https://aignermax.github.io/Lunima/media/v0.17/social-card.png">
+<meta property="og:image" content="https://lunima.org/media/v0.17/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Lunima — Draw the chip. Watch the light. A photonic chip with simulated power flow and golden DC metal traces on the design canvas.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Lunima — draw the chip, watch the light">
 <meta name="twitter:description" content="Free, open-source photonic IC design: Figma-style waveguide editing, live on-canvas simulation, your own PDKs — and a fab-ready GDS at the end.">
-<meta name="twitter:image" content="https://aignermax.github.io/Lunima/media/v0.17/social-card.png">
+<meta name="twitter:image" content="https://lunima.org/media/v0.17/social-card.png">
 <link rel="icon" type="image/svg+xml" href="media/brand/lunima-icon.svg">
+<link rel="stylesheet" href="site/web-app.css">
 <style>
   :root {
     /* Tokens mirrored from CAP.Avalonia/Styles/Tokens.axaml (dark theme) */
@@ -352,6 +353,7 @@
   <div class="wrap nav">
     <a class="brand" href="#top"><img src="media/brand/lunima-wordmark-dark.svg" width="101" height="26" alt="Lunima"><span class="v" data-release-version>v0.24.0</span></a>
     <nav class="nav-links" aria-label="Main">
+      <a class="gh-txt" data-web-app href="app/" hidden>Open in browser</a>
       <a class="gh-txt" href="https://github.com/aignermax/Lunima">GitHub</a>
       <a class="gh-txt" data-release-notes href="https://github.com/aignermax/Lunima/releases/tag/v0.24.0">Release notes</a>
       <a class="btn-sm" href="#download">Download</a>
@@ -374,11 +376,13 @@
         take everything with you as a fab-ready GDS and open formats.
       </p>
       <div class="cta-row">
+        <a class="btn btn-primary" data-web-app data-web-app-cta href="app/" hidden>Open Lunima in your browser</a>
         <a class="btn btn-primary" data-release-cta href="https://github.com/aignermax/Lunima/releases/tag/v0.24.0">Download v0.24.0</a>
-        <a class="btn btn-ghost" data-web-app href="app/" hidden>Try it in your browser</a>
         <a class="btn btn-ghost" href="https://github.com/aignermax/Lunima">View on GitHub</a>
       </div>
-      <p class="platforms">Windows · Linux · macOS — MIT licensed</p>
+      <p class="web-note" data-web-app hidden><span>●</span> No install · free · your designs never leave your device</p>
+      <p class="web-mobile-note" data-web-mobile hidden>The editor needs a mouse and a bigger screen. Send yourself the link and open it on your computer — or watch the intro below.</p>
+      <p class="platforms">Browser · Windows · Linux · macOS — MIT licensed</p>
 
       <figure class="frame trailer" id="intro">
         <div class="frame-bar"><span>Meet Lunima</span><span class="hud">The short introduction</span></div>
@@ -407,6 +411,41 @@
         <img src="media/v0.17/hero-loop.gif" width="1280" height="628" decoding="async"
              alt="A Mach-Zehnder chip builds itself in the Lunima main window: components are placed one by one, the router wires connection after connection, golden DC metal traces reach the probe and bond pads — then the Optics workspace's Run button lights up the simulated power flow on every waveguide.">
       </figure>
+    </div>
+  </section>
+
+  <!-- ================= SHARE (browser version) ================= -->
+  <section class="wrap share" id="share" data-web-app hidden>
+    <p class="eyebrow">Play with it, then pass it on</p>
+    <h2>Share a chip like you share a link</h2>
+    <p class="solo-lede">
+      Build something in the browser, press the link button and send it to a friend, a colleague
+      or your whole class. They open it and keep building — no account, no install, nothing
+      uploaded: the design travels inside the link itself.
+    </p>
+    <ol class="share-steps">
+      <li><strong>Build</strong> Place parts, let the router wire them, press Run and watch the light.</li>
+      <li><strong>Copy the link</strong> The toolbar's link button puts the whole design into one URL.</li>
+      <li><strong>They keep building</strong> Whoever opens it gets their own editable copy, right in their browser.</li>
+    </ol>
+    <div class="share-grid">
+      <div class="share-card">
+        <h3>Teaching photonics?</h3>
+        <p>Send your class one link: everyone gets the same circuit to explore and change, with
+          nothing to install on lab machines. Short to type on a slide: <strong>lunima.org/play</strong></p>
+      </div>
+      <div class="share-card">
+        <h3>An “Open in Lunima” badge</h3>
+        <p>Put a live circuit next to your paper, README or course notes — replace the link with your design's share link.</p>
+        <div class="badge-row">
+          <img src="media/badge/open-in-lunima.svg" width="132" height="20" alt="Open in Lunima" loading="lazy">
+          <button class="copy-btn" type="button" data-copy-from="badge-markdown">Copy Markdown</button>
+        </div>
+        <pre><code id="badge-markdown">[![Open in Lunima](https://lunima.org/media/badge/open-in-lunima.svg)](https://lunima.org/app/)</code></pre>
+      </div>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" data-web-app-cta href="app/">Start building in your browser</a>
     </div>
   </section>
 
@@ -776,18 +815,8 @@
 })();
 </script>
 
-<!-- The browser version is served from app/ once the site is deployed with it. The button
-     stays hidden until that page answers, so a site without the app shows no dead link.
-     Same-origin request only — nothing leaves lunima.org. -->
-<script>
-(function () {
-  "use strict";
-  fetch("app/index.html", { method: "HEAD", cache: "no-store" }).then(function (response) {
-    if (!response.ok) return;
-    document.querySelectorAll("[data-web-app]").forEach(function (el) { el.hidden = false; });
-  }).catch(function () {});
-})();
-</script>
+<!-- The browser version: shown once app/ answers (site/web-app.js). -->
+<script src="site/web-app.js" defer></script>
 
 <!-- ================= DYNAMIC RELEASE INFO ================= -->
 <!-- Keeps the static v0.24.0 fallback above in sync with the latest GitHub
