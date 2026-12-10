@@ -26,14 +26,13 @@ public static class BendLossPresets
     };
 
     /// <summary>
-    /// SOI 220 nm strip (TE, 1550 nm), anchored to 3D data. The radiation term is fitted to
-    /// the measured 445 × 220 nm wires of Vlasov &amp; McNab, Opt. Express 12, 1622 (2004):
-    /// 0.086 dB per 90° at R = 1 µm and 0.013 dB at 2 µm. The junction loss is 0.02 dB per
-    /// straight↔bend transition at 1 µm, below the ≈ 0.05 dB full-vector 3D FEM estimate of
-    /// Kakihara et al., Opt. Express 14, 11128 (2006), so the corner total stays at
-    /// ≈ 0.1 dB at 1 µm. Corner totals: 0.096 dB at 1 µm, 0.015 at 2, 0.0016 at 5, 0.0004 at 10
-    /// (Kakihara et al. give ≈ 0.0026 dB at 10 µm for 500 nm wires; the 1/R² junction law cannot
-    /// meet that and the 1 µm anchor together).
+    /// SOI 220 nm strip (TE, 1550 nm), anchored to 3D data: fitted to the measured 445 × 220 nm
+    /// wires of Vlasov &amp; McNab, Opt. Express 12, 1622 (2004), whose 0.086 dB per 90° at
+    /// R = 1 µm is the measured corner TOTAL, split here into 0.056 dB radiation + 2 × 0.015 dB
+    /// straight↔bend junctions (0.013 dB total at 2 µm). Corner totals: 0.086 dB at 1 µm,
+    /// 0.013 at 2, 0.0012 at 5, 0.0003 at 10. Full-vector 3D FEM (Kakihara et al., Opt.
+    /// Express 14, 11128 (2006)) suggests ≈ 0.0026 dB at 10 µm for 500 nm wires, so large
+    /// radii are likely underestimated; that is left to the planned 3D FDTD reference.
     /// This is the production default; the 2D effective-index FDTD fit is
     /// <see cref="SoiStrip2dEimReference"/>, which is opt-in only.
     /// </summary>
@@ -44,9 +43,9 @@ public static class BendLossPresets
         RadiationReferenceRadiusMicrometers = 1.0,
         RadiationDecayLengthMicrometers = 0.43,
         CalibratedMinRadiusMicrometers = 1.0,
-        JunctionLossDbAtReference = 0.02,
+        JunctionLossDbAtReference = 0.015,
         JunctionReferenceRadiusMicrometers = 1.0,
-        Source = "SOI 220 nm strip — 3D-anchored: Vlasov & McNab (2004) radiation, Kakihara et al. (2006) junctions",
+        Source = "SOI 220 nm strip — fit to Vlasov & McNab, Opt. Express 12, 1622 (2004)",
     };
 
     /// <summary>

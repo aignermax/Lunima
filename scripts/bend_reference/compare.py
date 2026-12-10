@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 # checks every CSV prediction against those production models, so a drift fails there.
 # Keys: radiation dB/90° at the reference radius, decay length, calibrated minimum radius,
 # junction dB at the reference radius (all radii in µm, reference radius 1 µm).
-SOI_STRIP = dict(radiation=0.056, decay=0.43, minimum=1.0, junction=0.02)
+SOI_STRIP = dict(radiation=0.056, decay=0.43, minimum=1.0, junction=0.015)
 SOI_STRIP_2D_EIM = dict(radiation=0.21, decay=0.18, minimum=0.75, junction=0.32)
 REFERENCE_RADIUS_UM = 1
 EXTRAPOLATION_STEEPENING = 2

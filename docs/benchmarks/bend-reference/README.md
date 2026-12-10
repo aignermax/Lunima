@@ -10,19 +10,19 @@ without any fit; an opt-in preset was fitted to them afterwards in a separate st
 > **This 2D effective-index reference is not ground truth for 3D devices.** The
 > effective-index reduction overestimates real 3D SOI strip bend loss about 10× at
 > R=1 µm and about 20× at R ≥ 5 µm (compare the measured 0.086 dB per 90° at 1 µm of
-> Vlasov & McNab with ≈0.85–1.01 dB here). A 3D FDTD reference is planned (planned 3D
-> reference); until then the production default stays anchored to 3D data.
+> Vlasov & McNab with ≈0.85–1.01 dB here). A planned 3D FDTD reference will replace it as the
+> benchmark for 3D devices; until then the production default stays anchored to 3D data.
 
 Two presets are compared with the same reference:
 
 | Preset | Role | Agree / diverge / inconclusive |
 |---|---|---|
-| `BendLossPresets.SoiStrip` | production default, 3D-anchored (Vlasov & McNab radiation, junction toward Kakihara et al.) | 3 / 18 / 0 |
+| `BendLossPresets.SoiStrip` | production default, fitted to measured 3D wires (Vlasov & McNab) | 3 / 18 / 0 |
 | `BendLossPresets.SoiStrip2dEimReference` | opt-in fit to this 2D reference, never a family default | 21 / 0 / 0 |
 
 The default **underestimates this 2D reference** everywhere, as expected from the
 2D-versus-3D gap above: the six radii 0.75–5 µm diverge; R=10 µm passes only under the
-absolute 0.02 dB floor (0.0004 dB against 0.0020–0.0058 dB). The R=10 µm grid
+absolute 0.02 dB floor (0.0003 dB against 0.0020–0.0058 dB). The R=10 µm grid
 indicator is itself sizeable (0.0013 dB, about 31 % of the 1500 nm reference). The
 divergence is a property of the 2D model, not evidence against the 3D default.
 
@@ -100,9 +100,9 @@ same reference planes, using `BendLossPresets.SoiStrip` and
 excess set to **zero**. Coefficients (radiation at 1 µm, decay length, minimum
 calibrated radius, junction at 1 µm):
 
-- `SoiStrip` (default): 0.056 dB, 0.43 µm, 1 µm, 0.02 dB. The steeper extrapolation
-  applies at R=0.75 µm. (PR #1700 benchmarked J = 0.015 dB; the junction was raised
-  toward the 3D FEM estimate of Kakihara et al.)
+- `SoiStrip` (default, unchanged since PR #1700): 0.056 dB, 0.43 µm, 1 µm, 0.015 dB;
+  its 1 µm total of 0.086 dB is the measured Vlasov & McNab corner total. The steeper
+  extrapolation applies at R=0.75 µm.
 - `SoiStrip2dEimReference` (opt-in): 0.21 dB, 0.18 µm, 0.75 µm, 0.32 dB.
 
 Python reproduces both frozen formulas (`compact_db` and `eim2d_compact_db` columns);
@@ -136,13 +136,13 @@ over the three wavelengths (≤ 1 agrees).
 
 | Radius (µm) | Default `SoiStrip` | Opt-in 2D fit | Reference 1500 nm | Reference 1550 nm | Reference 1600 nm | max u_grid | Default (3 λ) | 2D fit \|Δ\|/tol |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| 0.75 | 0.250247 | 1.979960 | 1.931049 | 1.976086 | 2.030102 | 0.011734 | diverge | 0.10 |
-| 1 | 0.096000 | 0.850000 | 0.854867 | 0.927848 | 1.010841 | 0.002152 | diverge | 0.64 |
-| 1.5 | 0.035284 | 0.297502 | 0.274293 | 0.260409 | 0.261355 | 0.002770 | diverge | 0.57 |
-| 2 | 0.015473 | 0.160812 | 0.164334 | 0.168194 | 0.173404 | 0.008244 | diverge | 0.29 |
-| 3 | 0.004979 | 0.071114 | 0.077466 | 0.075880 | 0.073425 | 0.004529 | diverge | 0.32 |
-| 5 | 0.001605 | 0.025600 | 0.036080 | 0.029726 | 0.022936 | 0.001805 | diverge | 0.52 |
-| 10 | 0.000400 | 0.006400 | 0.004156 | 0.002030 | 0.005773 | 0.001305 | agree | 0.22 |
+| 0.75 | 0.232469 | 1.979960 | 1.931049 | 1.976086 | 2.030102 | 0.011734 | diverge | 0.10 |
+| 1 | 0.086000 | 0.850000 | 0.854867 | 0.927848 | 1.010841 | 0.002152 | diverge | 0.64 |
+| 1.5 | 0.030840 | 0.297502 | 0.274293 | 0.260409 | 0.261355 | 0.002770 | diverge | 0.57 |
+| 2 | 0.012973 | 0.160812 | 0.164334 | 0.168194 | 0.173404 | 0.008244 | diverge | 0.29 |
+| 3 | 0.003868 | 0.071114 | 0.077466 | 0.075880 | 0.073425 | 0.004529 | diverge | 0.32 |
+| 5 | 0.001205 | 0.025600 | 0.036080 | 0.029726 | 0.022936 | 0.001805 | diverge | 0.52 |
+| 10 | 0.000300 | 0.006400 | 0.004156 | 0.002030 | 0.005773 | 0.001305 | agree | 0.22 |
 
 ![Normalized excess loss at the three sampled wavelengths](excess-loss.png)
 
@@ -194,7 +194,7 @@ significant digits.
 |---|---:|---:|---:|
 | `L_ref` radiation at 1 µm (dB/90°) | 0.056 | 0.2132 | 0.21 |
 | `D` decay length (µm) | 0.43 | 0.176 | 0.18 |
-| `J_ref` one junction at 1 µm (dB) | 0.02 | 0.3215 | 0.32 |
+| `J_ref` one junction at 1 µm (dB) | 0.015 | 0.3215 | 0.32 |
 | `R_cal` calibrated minimum radius (µm) | 1 | 0.75 | 0.75 |
 
 The form already captures the radius dependence: radiation dominates below ~1.5 µm,

@@ -70,7 +70,7 @@ published curves — not foundry data. A PDK can override every field (see below
 | Family | L_ref (dB/90°) @ R_ref | D (µm) | R_cal (µm) | J_ref (dB) @ R_jref | 90° corner loss | Source |
 |---|---|---|---|---|---|---|
 | Generic (no process) | 0.04 @ 10 µm | 2.17 | 5 | 0.005 @ 10 µm | 0.44 dB @ 5 µm · **0.050 @ 10 µm** · 0.003 @ 20 µm · 0.0002 @ 71 µm | calibrated to the former constant |
-| SOI 220 nm strip | 0.056 @ 1 µm | 0.43 | 1 | 0.02 @ 1 µm | 0.096 @ 1 µm · 0.015 @ 2 µm · 0.0016 @ 5 µm · 0.0004 @ 10 µm | radiation [5], junction toward [10] |
+| SOI 220 nm strip | 0.056 @ 1 µm | 0.43 | 1 | 0.015 @ 1 µm | 0.086 @ 1 µm · 0.013 @ 2 µm · 0.0012 @ 5 µm · 0.0003 @ 10 µm | fit to [5] |
 | SiN strip (~300 nm) | 0.05 @ 30 µm | 8.7 | 20 | 0.01 @ 30 µm | 0.07 @ 30 µm · 0.012 @ 50 µm · 0.002 @ 100 µm | [6], [7] |
 | InP deep etch | 0.05 @ 10 µm | 4.3 | 10 | 0.02 @ 10 µm | 0.09 @ 10 µm · 0.015 @ 20 µm | [8] |
 | InP shallow rib | 0.05 @ 150 µm | 21.7 | 100 | 0.02 @ 150 µm | 0.09 @ 150 µm · 0.015 @ 250 µm | [8] |
@@ -79,14 +79,13 @@ published curves — not foundry data. A PDK can override every field (see below
 radiation + 2 × 0.005 dB junctions), so designs without a process keep comparable numbers
 while tighter bends now cost much more and gentle bends almost nothing.
 
-*SOI* is anchored to 3D data: the radiation term is fitted to the measured 0.086 dB/90° at
-R = 1 µm and 0.013 dB/90° at R = 2 µm of Vlasov & McNab [5]; the junction is 0.02 dB per
-straight↔bend transition at 1 µm, raised from 0.015 dB toward the ≈ 0.05 dB full-vector
-FEM estimate of Kakihara et al. [10] while keeping the 1 µm corner total near 0.1 dB.
-Above ~3 µm the radiation is negligible and the remaining loss is the transition mismatch.
-Known residual: [10] reports ≈ 0.0026 dB/90° at 10 µm for a 500 × 220 nm wire, while the
-1/R² junction law gives 0.0004 dB; reaching both anchors would need a different junction
-scaling, left to the planned 3D FDTD reference.
+*SOI* is anchored to measured 3D data: the 0.086 dB per 90° at R = 1 µm and 0.013 dB at
+R = 2 µm of Vlasov & McNab [5] are measured corner **totals**; the preset splits the 1 µm
+total into 0.056 dB radiation + 2 × 0.015 dB straight↔bend junctions. Above ~3 µm the
+radiation is negligible and the remaining loss is the transition mismatch. Known
+residual: full-vector 3D FEM [10] gives ≈ 0.0026 dB/90° at 10 µm for a 500 × 220 nm wire,
+versus 0.0003 dB here, so large radii are likely underestimated; this is left to the
+planned 3D FDTD reference.
 
 *SOI 2D-EIM fit* (`BendLossPresets.SoiStrip2dEimReference`, opt-in, never returned for a
 family): 0.21 dB/90° @ 1 µm, D = 0.18 µm, R_cal = 0.75 µm, J = 0.32 dB @ 1 µm, fitted by
