@@ -68,42 +68,43 @@ elements generically and does not commit to a single platform. Status as of 2026
 
 | Option | Provides | Maturity | Main trade-offs |
 |---|---|---|---|
-| Monolithic InP (generic active/passive integration) | Lasers, SOAs, saturable absorbers, modulators, detectors on one chip | Foundry MPW with generic PDKs since the 2010s [1][2] | Higher waveguide loss and larger footprint than SiN/SOI; smaller wafers; NDA PDKs |
-| Heterogeneous III-V on Si/SiN (wafer or die bonding) | Gain (lasers, SOAs) on a low-loss passive platform | Commercial in silicon-photonics transceivers, alongside hybrid (flip-chip or external) lasers [3][4] | III-V process step on the host wafer; thermal limits; access mostly through specialised fabs |
-| Micro-transfer printing of III-V coupons | Gain only where coupons are printed; the rest of the wafer stays passive | Research to early pilot lines; SOAs and lasers shown on SOI and SiN [5][6] | Transfer yield, alignment and scale still being solved [7] |
-| Quantum-dot lasers/SOAs grown on Si | Gain; defect-tolerant, low reflection sensitivity | Research to early commercial [8] | Epitaxy on Si still maturing; fewer open PDKs |
-| Rare-earth (erbium) gain in SiN or thin-film LN | Low-noise gain (>30 dB on SiN) [9][10] | Research | Needs a pump laser; slow gain dynamics, so gain but no fast thresholding |
-| Thin-film lithium niobate | Fast, low-loss modulators (χ(2)); gain only with Er doping or bonded III-V [10] | Early commercial access for passives and modulators; gain is research [10] | No native gain; nonlinearity still needs an extra element |
-| O-E-O: Ge photodetector + modulator (+ electronics) | Full regeneration and thresholding; gain comes from the electrical stage | Ge detectors and modulators are standard in silicon-photonics PDKs; monolithic PD→modulator neurons demonstrated [11][12] | Speed and energy set by the electrical node; needs bias/driver circuitry |
-| Saturable absorbers (semiconductor, graphene/2D) | Passive thresholding ("0" suppression) | Semiconductor SAs are InP building blocks (e.g. in mode-locked lasers) [1]; 2D-material SAs are research [13] | No gain; "1" level needs a separate element for full 2R |
+| Monolithic InP (generic active/passive integration) | Lasers, SOAs, saturable absorbers, modulators, detectors on one chip | Foundry MPW runs with generic building blocks; >250 designs fabricated by 2015 [1][2] | Higher waveguide loss and larger footprint than SiN/SOI; smaller wafers; NDA PDKs |
+| Heterogeneous III-V on Si/SiN (wafer or die bonding) | Gain (lasers, SOAs) on a low-loss passive platform | Commercial products for the data-centre market shipped in volume [4]; silicon-photonics transceivers are mainstream [3] | III-V process step on the host wafer; thermal limits; access mostly through specialised fabs |
+| Micro-transfer printing of III-V coupons | Gain only where coupons are printed; the rest of the wafer stays passive | R&D maturity; pilot lines being set up [5]; SOAs and lasers shown on SOI and SiN [5][6] | Transfer yield, alignment and scale still being solved [7] |
+| Quantum-dot lasers/SOAs grown on Si | Gain; defect-tolerant, low reflection sensitivity | Research; commercialization described as within reach [8] | Epitaxy on Si still maturing; fewer open PDKs |
+| Rare-earth (erbium) gain in SiN or thin-film LN | Gain: >30 dB small-signal, 145 mW output on SiN [9]; net gain on thin-film LN [10] | Research | Needs a pump laser; slow gain dynamics, so gain but no fast thresholding |
+| Thin-film lithium niobate | Fast, low-loss modulators (χ(2)); gain only with Er doping or bonded III-V [10] | Commercial thin-film LN wafers [17]; on-chip gain is research [10] | No native gain; nonlinearity still needs an extra element |
+| O-E-O: Ge photodetector + modulator (+ electronics) | Full regeneration and thresholding; gain comes from the electrical stage | Ge detectors and modulators are transceiver building blocks [3]; monolithic Ge-PD + ring-modulator O-E-O converters demonstrated [12] (preprint); modulator neurons in a standard SiPh process [11] | Speed and energy set by the electrical node; needs bias/driver circuitry |
+| Saturable absorbers (semiconductor, graphene/2D) | Passive thresholding ("0" suppression) | Reverse-biased SOA sections serve as SAs on InP platforms [2]; graphene SAs on Si waveguides are research [13] | No gain; "1" level needs a separate element for full 2R |
 | Kerr / χ(3) (SiN, chalcogenide, silicon) | All-optical 2R regeneration, wavelength conversion | Research [14] | High pump power or resonators; two-photon absorption in Si; small n2 in SiN |
-| Phase-change materials (GST and similar) | Threshold/activation, non-volatile weights | Research [15][16] | Absorption loss; slow or limited switching endurance |
+| Phase-change materials (GST and similar) | Threshold/activation, non-volatile weights | Research [15][16] | High optical loss of classic PCMs and limited endurance [18] |
 
-**Current industry default.** For gain on a chip, the established routes are monolithic InP
-and heterogeneous III-V on Si [1][3][4]. InP is the only one of the common platforms that
-integrates gain, absorbers, modulators and detectors monolithically, and it is offered
-through MPW runs [1][2]. For level restoration in computing circuits, O-E-O with Ge
-detectors and modulators uses components that are already in standard silicon-photonics
-PDKs [11][12]; all-optical alternatives (saturable absorbers, Kerr, phase-change) remain
+**Most established routes.** For gain on a chip, the established routes are monolithic InP
+and heterogeneous III-V on Si [1][2][4]. InP is described as the only material platform
+that supports full monolithic integration of gain, absorbers, modulators and detectors,
+and it is offered through MPW runs [2]. For level restoration in computing circuits, O-E-O with Ge
+detectors and modulators uses common silicon-photonics building blocks [3][11][12]; all-optical alternatives (saturable absorbers, Kerr, phase-change) remain
 mostly at research level. Consequence for rung 8: the generic active PDK models gain,
 saturation, noise and a level-restoring element by parameters, and each one carries its
 source label (`foundry` / `literature` / `generic`), so different platforms can be
 plugged in.
 
 Sources:
-1. Smit et al., "An introduction to InP-based generic integration technology", Semicond. Sci. Technol. 29 (2014) — https://re.public.polimi.it/retrieve/handle/11311/863354/52711/An%20introduction%20to%20InP-based%20generic.pdf
-2. "Open access to technology platforms for InP-based photonic integrated circuits", Adv. Opt. Technol. 4 (2015) — https://www.degruyterbrill.com/document/doi/10.1515/aot-2015-0012/pdf
+1. Smit et al., "An introduction to InP-based generic integration technology", Semicond. Sci. Technol. 29, 083001 (2014) — https://doi.org/10.1088/0268-1242/29/8/083001
+2. Ławniczuk et al., "Open access to technology platforms for InP-based photonic integrated circuits", Adv. Opt. Technol. 4(2) (2015) — https://doi.org/10.1515/aot-2015-0012
 3. Shekhar et al., "Roadmapping the next generation of silicon photonics", Nat. Commun. 15, 751 (2024) — https://arxiv.org/abs/2305.15820
-4. Tang et al., review of III-V lasers on silicon (UCL) — https://discovery.ucl.ac.uk/10081090/3/Tang%20Review%20Paper%20of%20III%20V%20Lasers%20on%20Silicon%20New%20V6%20%28002%29.pdf
-5. Roelkens et al., "Present and future of micro-transfer printing for heterogeneous photonic integrated circuits", APL Photonics 9, 010901 (2024)
+4. Komljenovic et al., "Photonic integrated circuits using heterogeneous integration on silicon", Proc. IEEE 106(12), 2246 (2018) — https://doi.org/10.1109/JPROC.2018.2864668
+5. Roelkens et al., "Present and future of micro-transfer printing for heterogeneous photonic integrated circuits", APL Photonics 9, 010901 (2024) — https://doi.org/10.1063/5.0181099
 6. "Heterogeneous III-V on silicon nitride amplifiers and lasers via microtransfer printing", Optica (2020) — https://cora.ucc.ie/handle/10468/12215
 7. Review of silicon/III-V semiconductor optical amplifiers, Photonics 10(2), 161 (2023) — https://mdpi.com/2304-6732/10/2/161
-8. "Quantum dot lasers and amplifiers on silicon" (UCSB) — https://optoelectronics.ece.ucsb.edu/sites/default/files/2021-05/Quantum-dot%20lasers%20and%20amplifiers%20on%20Si%20%281%29.pdf
-9. Liu et al., "A photonic integrated circuit-based erbium-doped amplifier", Science 376 (2022) — https://arxiv.org/pdf/2204.02202
+8. "Quantum dot lasers and amplifiers on silicon: recent advances and future developments", IEEE Nanotechnol. Mag. 15(2), 8 (2021) — https://doi.org/10.1109/MNANO.2020.3048094
+9. Liu et al., "A photonic integrated circuit-based erbium-doped amplifier", Science 376, 1309 (2022) — https://doi.org/10.1126/science.abo2631
 10. Luo et al., "Advances in lithium niobate thin-film lasers and amplifiers", Adv. Photonics 5, 034002 (2023) — https://www.researching.cn/articles/OJ3b4774dd8af924d9
-11. Tait et al., "Silicon photonic modulator neuron", Phys. Rev. Applied 11, 064043 (2019) — https://arxiv.org/pdf/1812.11898
-12. "Silicon photonic optical–electrical–optical converters based on load-resistor and current-injection operation" (2026 preprint) — https://arxiv.org/html/2601.04472v1
-13. Review of all-optical logic gates and their limitations, Opt. Eng. 61(6), 060902 (2022) — https://www.doi.org/10.1117/1.OE.61.6.060902
-14. Moss et al., "New CMOS-compatible platforms based on silicon nitride and Hydex for nonlinear optics", Nat. Photonics 7 (2013) — https://www.doi.org/10.1038/NPHOTON.2013.183
+11. Tait et al., "Silicon photonic modulator neuron", Phys. Rev. Applied 11, 064043 (2019) — https://doi.org/10.1103/PhysRevApplied.11.064043
+12. Arahata et al., "Silicon photonic optical-electrical-optical converters based on load-resistor and current-injection operation", arXiv:2601.04472 (2026 preprint) — https://doi.org/10.48550/arXiv.2601.04472
+13. Wang et al., "CMOS-compatible all-optical modulator based on the saturable absorption of graphene", Photonics Res. 8, 468 (2020) — https://doi.org/10.1364/PRJ.380170
+14. Moss et al., "New CMOS-compatible platforms based on silicon nitride and Hydex for nonlinear optics", Nat. Photonics 7, 597 (2013) — https://doi.org/10.1038/nphoton.2013.183
 15. Feldmann et al., "All-optical spiking neurosynaptic networks with self-learning capabilities", Nature 569 (2019) — https://pmc.ncbi.nlm.nih.gov/articles/PMC6522354
 16. "All-chalcogenide programmable all-optical deep neural networks" (2021 preprint) — https://arxiv.org/pdf/2102.10398
+17. Hou et al., "High-speed electro-optic modulators based on thin-film lithium niobate", Nanomaterials 14(10), 867 (2024) — https://doi.org/10.3390/nano14100867
+18. Chen et al., "Opportunities and challenges for large-scale phase-change material integrated electro-photonics", ACS Photonics 9(10), 3181 (2022) — https://doi.org/10.1021/acsphotonics.2c00976
