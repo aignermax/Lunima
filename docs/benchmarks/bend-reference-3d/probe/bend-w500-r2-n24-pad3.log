@@ -1,0 +1,201 @@
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+Using MPI version 4.0, 4 processes
+-----------
+Initializing structure...
+Padding z to even number of grid points.
+Halving computational cell along direction z
+Splitting into 4 chunks by voxels
+time for choose_chunkdivision = 0.000361919 s
+Working in 3D dimensions.
+Computational cell is 9.25 x 9.25 x 4.20833 with resolution 24
+     cylinder, center = (-1.625,1.625,0)
+          radius 2.25, height 0.22, axis (0, 0, 1)
+          dielectric constant epsilon diagonal = (12.0826,12.0826,12.0826)
+     cylinder, center = (-1.625,1.625,0)
+          radius 1.75, height 0.22, axis (0, 0, 1)
+          dielectric constant epsilon diagonal = (2.08514,2.08514,2.08514)
+     block, center = (-2.875,1.625,0)
+          size (2.5,5,0.22)
+          axes (1,0,0), (0,1,0), (0,0,1)
+          dielectric constant epsilon diagonal = (2.08514,2.08514,2.08514)
+     block, center = (-0.375,2.875,0)
+          size (2.5,2.5,0.22)
+          axes (1,0,0), (0,1,0), (0,0,1)
+          dielectric constant epsilon diagonal = (2.08514,2.08514,2.08514)
+     block, center = (-3.125,-0.375,0)
+          size (3,0.5,0.22)
+          axes (1,0,0), (0,1,0), (0,0,1)
+          dielectric constant epsilon diagonal = (12.0826,12.0826,12.0826)
+     block, center = (0.375,3.125,0)
+          size (0.5,3,0.22)
+          axes (1,0,0), (0,1,0), (0,0,1)
+          dielectric constant epsilon diagonal = (12.0826,12.0826,12.0826)
+time for set_epsilon = 1.5693 s
+-----------
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(2.24414,0,0) = 0.827005 after 16 iters
+MPB solved for frequency_1(1.54137,0,0) = 0.648584 after 9 iters
+MPB solved for frequency_1(1.52945,0,0) = 0.64561 after 5 iters
+MPB solved for frequency_1(1.52945,0,0) = 0.645609 after 1 iters
+MPB solved for frequency_1(1.52945,0,0) = 0.645609 after 1 iters
+on time step 10 (time=0.208333), 0.403395 s/step
+on time step 49 (time=1.02083), 0.102783 s/step
+on time step 90 (time=1.875), 0.0995988 s/step
+on time step 130 (time=2.70833), 0.10133 s/step
+on time step 170 (time=3.54167), 0.100679 s/step
+on time step 209 (time=4.35417), 0.104346 s/step
+on time step 248 (time=5.16667), 0.10474 s/step
+on time step 287 (time=5.97917), 0.103398 s/step
+on time step 328 (time=6.83333), 0.0991793 s/step
+on time step 370 (time=7.70833), 0.097334 s/step
+on time step 411 (time=8.5625), 0.0988635 s/step
+on time step 451 (time=9.39583), 0.102148 s/step
+on time step 491 (time=10.2292), 0.101302 s/step
+on time step 531 (time=11.0625), 0.101302 s/step
+on time step 571 (time=11.8958), 0.100016 s/step
+on time step 611 (time=12.7292), 0.102106 s/step
+on time step 649 (time=13.5208), 0.105512 s/step
+on time step 687 (time=14.3125), 0.105352 s/step
+on time step 726 (time=15.125), 0.104411 s/step
+on time step 765 (time=15.9375), 0.104806 s/step
+on time step 805 (time=16.7708), 0.101208 s/step
+on time step 845 (time=17.6042), 0.101619 s/step
+on time step 885 (time=18.4375), 0.101832 s/step
+on time step 924 (time=19.25), 0.102783 s/step
+on time step 965 (time=20.1042), 0.0985534 s/step
+on time step 1005 (time=20.9375), 0.101168 s/step
+on time step 1043 (time=21.7292), 0.107175 s/step
+on time step 1083 (time=22.5625), 0.102355 s/step
+on time step 1124 (time=23.4167), 0.0992106 s/step
+on time step 1163 (time=24.2292), 0.104679 s/step
+field decay(t = 25.020833333333332): 0.000270020394791044 / 0.000270020394791044 = 1.0
+on time step 1203 (time=25.0625), 0.10197 s/step
+on time step 1244 (time=25.9167), 0.0976976 s/step
+on time step 1283 (time=26.7292), 0.102965 s/step
+on time step 1324 (time=27.5833), 0.0987714 s/step
+on time step 1365 (time=28.4375), 0.0982695 s/step
+on time step 1418 (time=29.5417), 0.076082 s/step
+on time step 1469 (time=30.6042), 0.0793163 s/step
+on time step 1509 (time=31.4375), 0.102346 s/step
+on time step 1548 (time=32.25), 0.103002 s/step
+on time step 1587 (time=33.0625), 0.104276 s/step
+on time step 1626 (time=33.875), 0.102908 s/step
+on time step 1666 (time=34.7083), 0.101334 s/step
+on time step 1707 (time=35.5625), 0.0998037 s/step
+on time step 1746 (time=36.375), 0.102868 s/step
+on time step 1786 (time=37.2083), 0.101171 s/step
+on time step 1825 (time=38.0208), 0.102935 s/step
+on time step 1865 (time=38.8542), 0.100855 s/step
+on time step 1904 (time=39.6667), 0.104287 s/step
+on time step 1944 (time=40.5), 0.102425 s/step
+on time step 1984 (time=41.3333), 0.100006 s/step
+on time step 2025 (time=42.1875), 0.0989537 s/step
+on time step 2067 (time=43.0625), 0.096833 s/step
+on time step 2108 (time=43.9167), 0.0981773 s/step
+on time step 2148 (time=44.75), 0.101074 s/step
+on time step 2190 (time=45.625), 0.0966494 s/step
+on time step 2231 (time=46.4792), 0.0999847 s/step
+on time step 2272 (time=47.3333), 0.0995444 s/step
+on time step 2313 (time=48.1875), 0.0979225 s/step
+on time step 2353 (time=49.0208), 0.101419 s/step
+on time step 2395 (time=49.8958), 0.0974749 s/step
+field decay(t = 50.041666666666664): 219.22320209050474 / 219.22320209050474 = 1.0
+on time step 2437 (time=50.7708), 0.0965718 s/step
+on time step 2477 (time=51.6042), 0.100691 s/step
+on time step 2516 (time=52.4167), 0.102735 s/step
+on time step 2555 (time=53.2292), 0.103569 s/step
+on time step 2595 (time=54.0625), 0.101562 s/step
+on time step 2635 (time=54.8958), 0.101975 s/step
+on time step 2674 (time=55.7083), 0.105077 s/step
+on time step 2713 (time=56.5208), 0.10258 s/step
+on time step 2753 (time=57.3542), 0.101727 s/step
+on time step 2788 (time=58.0833), 0.114613 s/step
+on time step 2826 (time=58.875), 0.107612 s/step
+on time step 2865 (time=59.6875), 0.104929 s/step
+on time step 2905 (time=60.5208), 0.100932 s/step
+on time step 2944 (time=61.3333), 0.103904 s/step
+on time step 2982 (time=62.125), 0.105945 s/step
+on time step 3021 (time=62.9375), 0.103936 s/step
+on time step 3059 (time=63.7292), 0.105451 s/step
+on time step 3099 (time=64.5625), 0.101499 s/step
+on time step 3138 (time=65.375), 0.103058 s/step
+on time step 3175 (time=66.1458), 0.10814 s/step
+on time step 3216 (time=67), 0.099371 s/step
+on time step 3257 (time=67.8542), 0.0988019 s/step
+on time step 3297 (time=68.6875), 0.100751 s/step
+on time step 3337 (time=69.5208), 0.101815 s/step
+on time step 3376 (time=70.3333), 0.104209 s/step
+on time step 3415 (time=71.1458), 0.104939 s/step
+on time step 3456 (time=72), 0.0979326 s/step
+on time step 3495 (time=72.8125), 0.104172 s/step
+on time step 3538 (time=73.7083), 0.095134 s/step
+on time step 3579 (time=74.5625), 0.0991655 s/step
+field decay(t = 75.0625): 13.099722510302238 / 219.22320209050474 = 0.05975518277893829
+on time step 3619 (time=75.3958), 0.102073 s/step
+on time step 3658 (time=76.2083), 0.104751 s/step
+on time step 3697 (time=77.0208), 0.102577 s/step
+on time step 3737 (time=77.8542), 0.101179 s/step
+on time step 3778 (time=78.7083), 0.0999658 s/step
+on time step 3818 (time=79.5417), 0.100826 s/step
+on time step 3859 (time=80.3958), 0.0992494 s/step
+on time step 3898 (time=81.2083), 0.103154 s/step
+on time step 3938 (time=82.0417), 0.100142 s/step
+on time step 3979 (time=82.8958), 0.098589 s/step
+on time step 4019 (time=83.7292), 0.102527 s/step
+on time step 4060 (time=84.5833), 0.0987631 s/step
+on time step 4101 (time=85.4375), 0.0989765 s/step
+on time step 4143 (time=86.3125), 0.0962935 s/step
+on time step 4184 (time=87.1667), 0.0978231 s/step
+on time step 4225 (time=88.0208), 0.0985103 s/step
+on time step 4267 (time=88.8958), 0.0973236 s/step
+on time step 4308 (time=89.75), 0.0986567 s/step
+on time step 4350 (time=90.625), 0.0955872 s/step
+on time step 4391 (time=91.4792), 0.0977874 s/step
+on time step 4430 (time=92.2917), 0.102668 s/step
+on time step 4469 (time=93.1042), 0.102903 s/step
+on time step 4510 (time=93.9583), 0.0977304 s/step
+on time step 4552 (time=94.8333), 0.0972209 s/step
+on time step 4594 (time=95.7083), 0.0957025 s/step
+on time step 4636 (time=96.5833), 0.0970578 s/step
+on time step 4675 (time=97.3958), 0.10323 s/step
+on time step 4716 (time=98.25), 0.0998194 s/step
+on time step 4757 (time=99.1042), 0.0983149 s/step
+on time step 4798 (time=99.9583), 0.0988685 s/step
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+field decay(t = 100.08333333333333): 8.191508807696289e-09 / 219.22320209050474 = 3.736606677387407e-11
+run 0 finished at t = 100.08333333333333 (4804 timesteps)
+MPB solved for frequency_1(2.31733,0,0) = 0.845927 after 16 iters
+MPB solved for frequency_1(1.62494,0,0) = 0.669475 after 9 iters
+MPB solved for frequency_1(1.61372,0,0) = 0.666667 after 5 iters
+MPB solved for frequency_1(1.61372,0,0) = 0.666667 after 1 iters
+MPB solved for frequency_1(1.61372,0,0) = 0.666667 after 1 iters
+Dominant planewave for band 1: (1.613720,-0.000000,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(1.52782,0,0) = 0.645205 after 22 iters
+MPB solved for frequency_1(1.52765,0,0) = 0.645161 after 7 iters
+MPB solved for frequency_1(1.52765,0,0) = 0.645161 after 1 iters
+Dominant planewave for band 1: (1.527649,-0.000000,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(1.4468,0,0) = 0.625034 after 21 iters
+MPB solved for frequency_1(1.44666,0,0) = 0.625 after 6 iters
+MPB solved for frequency_1(1.44666,0,0) = 0.625 after 1 iters
+Dominant planewave for band 1: (1.446664,-0.000000,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(0,2.31733,0) = 0.845927 after 16 iters
+MPB solved for frequency_1(0,1.62494,0) = 0.669475 after 9 iters
+MPB solved for frequency_1(0,1.61372,0) = 0.666667 after 5 iters
+MPB solved for frequency_1(0,1.61372,0) = 0.666667 after 1 iters
+MPB solved for frequency_1(0,1.61372,0) = 0.666667 after 1 iters
+Dominant planewave for band 1: (0.000000,1.613720,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(0,1.52782,0) = 0.645205 after 13 iters
+MPB solved for frequency_1(0,1.52765,0) = 0.645161 after 2 iters
+MPB solved for frequency_1(0,1.52765,0) = 0.645161 after 1 iters
+Dominant planewave for band 1: (0.000000,1.527649,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(0,1.4468,0) = 0.625033 after 12 iters
+MPB solved for frequency_1(0,1.44666,0) = 0.625 after 7 iters
+MPB solved for frequency_1(0,1.44666,0) = 0.625 after 1 iters
+Dominant planewave for band 1: (0.000000,1.446664,0.000000)
+
+Elapsed run time = 489.8536 s

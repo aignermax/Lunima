@@ -184,6 +184,23 @@ class NormalizationTests(unittest.TestCase):
                 analyze.load_runs(path, CONFIG, self.hashes)
 
 
+class CommittedProbeTests(unittest.TestCase):
+    PROBE = ROOT / "docs" / "benchmarks" / "bend-reference-3d" / "probe"
+
+    def test_probe_artifacts_match_their_manifest(self):
+        manifest = json.loads((self.PROBE / "manifest.json").read_text())
+        self.assertEqual(2 * len(plan.probe_points(CONFIG)), len(manifest["sha256"]))
+        for name, expected in manifest["sha256"].items():
+            self.assertEqual(expected, hashlib.sha256((self.PROBE / name).read_bytes()).hexdigest(),
+                             name)
+
+    def test_probe_was_produced_by_the_checked_in_recipe(self):
+        runs = analyze.load_runs(self.PROBE, CONFIG)
+        self.assertEqual(len(plan.probe_points(CONFIG)), len(runs))
+        losses = analyze.excess_losses(runs)
+        self.assertEqual(3 * len(plan.probe_points(CONFIG)) // 2, len(losses))
+
+
 class ResumeAndManifestTests(unittest.TestCase):
     def test_only_current_results_are_skipped(self):
         hashes = analyze.source_hashes()
