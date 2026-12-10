@@ -23,7 +23,7 @@ public sealed class GdsExportContractFlowTests
         discovery.Token.CanBeCanceled.ShouldBeTrue();
         session.ProbeToken.ShouldBe(discovery.Token, "nested discovery and probing share one owned operation");
         model.AvailablePythons.ShouldHaveSingleItem().ShouldBeSameAs(discovery.Installation);
-        savedPath.ShouldBe("fixture-python");
+        savedPath.ShouldBeNull("a found interpreter is used for the session but is no user choice to persist");
         model.IsEnvironmentReady.ShouldBeTrue();
         session.ExportedWith.ShouldBe("fixture-python");
         result.GdsPath.ShouldBe("design.gds");

@@ -56,21 +56,39 @@ public sealed class ManagedPythonProvisioner(UvBootstrapper bootstrapper, NazcaP
                 if (!EnvironmentNaming.IsInsideDirectory(UvBootstrapper.EnvironmentsBaseDir, environment.VenvPath))
                     throw new InvalidOperationException("Only Lunima-managed environments can be provisioned automatically.");
                 environment.Status = PythonEnvironmentStatus.Creating;
+                ReportPercent(progress, 0);
                 var uv = await bootstrapper.EnsureUvAsync(progress, cancellationToken).ConfigureAwait(false);
+                ReportPercent(progress, UvReadyPercent);
                 if (!await HasUsableRuntimeAsync(environment.PythonExecutable, launchFactory, cancellationToken).ConfigureAwait(false))
                 {
                     var runtimeVersion = EnvironmentNaming.IsValidPythonVersion(environment.PythonVersion)
                         ? environment.PythonVersion! : version;
                     await bootstrapper.CreateVenvAsync(uv, environment.VenvPath, runtimeVersion, progress, cancellationToken).ConfigureAwait(false);
                 }
+                ReportPercent(progress, RuntimeReadyPercent);
                 environment.Status = PythonEnvironmentStatus.Installing;
                 await installer.InstallAsync(uv, environment.VenvPath, progress, cancellationToken).ConfigureAwait(false);
+                ReportPercent(progress, NazcaReadyPercent);
                 await installer.InstallGdsFactoryAsync(uv, environment.VenvPath, progress, cancellationToken).ConfigureAwait(false);
+                ReportPercent(progress, PackagesReadyPercent);
                 if (!await IsReadyAsync(environment, cancellationToken).ConfigureAwait(false))
                     throw new InvalidOperationException(environment.LastError ?? "Python package verification failed.");
+                ReportPercent(progress, 100);
             }, cancellationToken).ConfigureAwait(false);
         }
         finally { _installGate.Release(); }
+    }
+
+    // Milestones weighted by typical duration: the gdsfactory/PDK packages dominate a first setup.
+    private const int UvReadyPercent = 5;
+    private const int RuntimeReadyPercent = 20;
+    private const int NazcaReadyPercent = 45;
+    private const int PackagesReadyPercent = 95;
+
+    internal static void ReportPercent(IProgress<string> progress, int percent)
+    {
+        if (progress is IProgress<PythonSetupProgress> percentSink)
+            percentSink.Report(new PythonSetupProgress(percent));
     }
 
     internal static bool ApplyHealthResult(PythonEnvironment environment, int exitCode, string output, string error)

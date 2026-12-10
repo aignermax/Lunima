@@ -102,6 +102,50 @@
                         <TextBlock Text="{loc:Localize Routing.Status.Stop}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <!-- First-start Python setup: visible wherever the library pane is scrolled or collapsed. -->
+                <StackPanel DockPanel.Dock="Right" x:Name="PythonSetupProgressField" Orientation="Horizontal"
+                            Spacing="6" Margin="4,0"
+                            IsVisible="{Binding PythonStartup.IsRunning, FallbackValue=False}"
+                            ToolTip.Tip="{Binding PythonStartup.ProgressText}">
+                    <ProgressBar Width="64" Height="4" MinWidth="0" Minimum="0" Maximum="100"
+                                 VerticalAlignment="Center" Value="{Binding PythonStartup.ProgressPercent}"/>
+                    <TextBlock Classes="statusText" VerticalAlignment="Center">
+                        <Run Text="{loc:Localize PythonStartup.StatusRunning}"/>
+                        <Run Text="{Binding PythonStartup.ProgressPercent, StringFormat={}{0}%}"/>
+                    </TextBlock>
+                    <Button x:Name="PythonSetupCancelButton" Classes="statusChip"
+                            Command="{Binding PythonStartup.CancelSetupCommand}"
+                            ToolTip.Tip="{loc:Localize PythonStartup.CancelTip}">
+                        <controls:Icon Data="{StaticResource Icon.X}"/>
+                    </Button>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" x:Name="PythonSetupFailedChip" Classes="statusChip danger" Margin="4,0"
+                        IsVisible="{Binding PythonStartup.HasError, FallbackValue=False}"
+                        Command="{Binding OpenPreviewPythonSettingsCommand}"
+                        ToolTip.Tip="{Binding PythonStartup.ErrorText}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.TriangleAlert}"/>
+                        <TextBlock Text="{loc:Localize PythonStartup.StatusFailed}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Right" x:Name="PythonSetupResumeChip" Classes="statusChip" Margin="4,0"
+                        IsVisible="{Binding PythonStartup.WasCancelled, FallbackValue=False}"
+                        Command="{Binding PythonStartup.RetryCommand}"
+                        ToolTip.Tip="{loc:Localize PythonStartup.ResumeTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.RotateCcw}"/>
+                        <TextBlock Text="{loc:Localize PythonStartup.StatusCancelled}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Right" x:Name="PythonSetupAlternativeChip" Classes="statusChip" Margin="4,0"
+                        IsVisible="{Binding PythonStartup.HasManagedAlternative, FallbackValue=False}"
+                        Command="{Binding PythonStartup.UseManagedEnvironmentCommand}"
+                        ToolTip.Tip="{loc:Localize PythonStartup.AlternativeTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.Package}"/>
+                        <TextBlock Text="{loc:Localize PythonStartup.StatusAlternative}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
                 <!-- Active workspace chip, in the workspace's hue. -->
                 <Border DockPanel.Dock="Left" x:Name="WorkspaceChip" Classes="wsChip"
