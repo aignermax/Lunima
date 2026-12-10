@@ -110,6 +110,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     {
         _fieldStore = fieldStore;
         _fileDialogService = fileDialogService;
+        FieldView.VolumeView.FileDialogService = fileDialogService;
         _errorConsole = errorConsole;
         _portMappingDialog = portMappingDialog;
         _notificationService = notificationService;

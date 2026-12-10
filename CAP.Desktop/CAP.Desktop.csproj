@@ -88,6 +88,10 @@
              Link="scripts\fdtd_field_helpers.py"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\scripts\fdtd_field_volume.py"
+             Link="scripts\fdtd_field_volume.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\scripts\fdtd\Dockerfile"
              Link="scripts\fdtd\Dockerfile"
              CopyToOutputDirectory="PreserveNewest"

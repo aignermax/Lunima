@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CAP.Avalonia.Services.Localization;
+using CAP.Avalonia.ViewModels.ComponentSettings.FieldView.Volume;
 using CAP_Core.Solvers.Fdtd.FieldView;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -66,6 +67,9 @@ public partial class FdtdFieldViewModel : ObservableObject
     [ObservableProperty]
     private string _frameText = string.Empty;
 
+    /// <summary>Slice and 3D view of a 3D run's volume (empty for 2D fields).</summary>
+    public FdtdVolumeViewModel VolumeView { get; } = new();
+
     /// <summary>Wavelengths of the heat maps, e.g. "1550 nm".</summary>
     public ObservableCollection<string> WavelengthLabels { get; } = new();
 
@@ -101,6 +105,7 @@ public partial class FdtdFieldViewModel : ObservableObject
         if (field == null)
         {
             Clear();
+            await VolumeView.ShowAsync(null, Array.Empty<CAP_Core.Solvers.Fdtd.FdtdPolygon>());
             return;
         }
 
@@ -118,6 +123,7 @@ public partial class FdtdFieldViewModel : ObservableObject
         FrameIndex = 0;
         SelectedWavelengthIndex = field.Wavelengths.Count / 2;
         UpdateImage();
+        await VolumeView.ShowAsync(field.Volume, field.Outline);
     }
 
     /// <summary>Advances the animation by one frame while playing; called by the view's timer.</summary>

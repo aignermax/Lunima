@@ -19,6 +19,9 @@ those runs (the excitation of the first port) and records, in that same run:
     shows how much light reaches the port outside the fundamental mode
     (higher-order modes, radiation), which |S21|^2 does not count.
 
+In 3D, fdtd_field_volume.VolumeCapture also records the whole volume at the centre
+wavelength for the slice and 3D views (issue #1719).
+
 The field plane is a 2D slice whatever the dimensionality: the simulation plane
 in 2D, the core mid-plane (z = slice_z) in 3D. Snapshots are downsampled to at most
 MAX_GRID_SIDE pixels per side when taken and kept in a bounded FrameBuffer on the
@@ -61,6 +64,11 @@ class FieldCapture:
         self.buffer = FrameBuffer(2 * MAX_FRAMES)
         self.result = None
         self.error = None
+        self.volume_capture = None
+        if self.is_3d and spec.get("capture_volume", True):
+            from fdtd_field_volume import VolumeCapture
+            core = float((spec.get("stack_3d") or {}).get("core_height", 0.22))
+            self.volume_capture = VolumeCapture(self.fcheck, core)
 
     def install(self):
         """Patches meep.Simulation.run so the first run records the field."""
@@ -121,6 +129,8 @@ class FieldCapture:
             self.fluxes[p["name"]] = sim.add_flux(self.fcheck, 0, 1, mp.FluxRegion(center=centre, size=size))
             self.port_fields[p["name"]] = sim.add_dft_fields(
                 [self.snapshot_component], [self.fcheck], where=mp.Volume(center=centre, size=size))
+        if self.volume_capture is not None:
+            self.volume_capture.attach(sim, _pml_thickness(sim))
 
     def _snapshot(self, sim):
         import meep as mp
@@ -152,6 +162,8 @@ class FieldCapture:
         flux = {name: float(mp.get_fluxes(f)[0]) for name, f in self.fluxes.items()}
         profiles = {p["name"]: self._port_profile(sim, p) for p in self.ports}
         self.result = (intensity, flux, profiles)
+        if self.volume_capture is not None:
+            self.volume_capture.collect(sim)
 
     def _port_profile(self, sim, port):
         """Field across the port plane at the check wavelength in the common transverse
@@ -197,6 +209,7 @@ class FieldCapture:
             "frames_f16": [encode_f16(f) for f in frames],
             "frame_times": [self.buffer.times[i] for i in keep],
             "port_power": self._port_power(flux, profiles, s_by_key, port_names, wavelengths),
+            "volume": self.volume_capture.payload() if self.volume_capture is not None else None,
         }
 
     def _port_power(self, flux, profiles, s_by_key, port_names, wavelengths):

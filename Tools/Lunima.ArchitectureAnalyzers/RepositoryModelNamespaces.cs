@@ -94,6 +94,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Routing.WaveguideCompanions", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.Fdtd", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.Fdtd.FieldView", RepositoryModules.Domain);
+        yield return new("CAP_Core.Solvers.Fdtd.FieldView.Volume", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.Fdtd.RunPlanning", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.ModeProbe", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.ModeSolver", RepositoryModules.Domain);
