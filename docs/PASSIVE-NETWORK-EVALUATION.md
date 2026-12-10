@@ -47,6 +47,16 @@ No thresholds or restored bits are used.
   loop exactly on resonance has no steady state and fails with
   `NonConvergentCircuitException`. Transfers from a launch port to a primary output
   above unit magnitude are rejected as fabricated energy.
+- Large systems use a sparse coefficient matrix and exact block substitution in
+  strongly connected component order, with pivoted LU inside each feedback block.
+  Within large blocks, equations `x_i + a_ij x_j = b_i` are substituted exactly
+  into their consumers before LU; every eliminated field is reconstructed afterward.
+  Only exact unit diagonals with one dependency qualify, avoiding small-pivot division.
+  The partition uses exact nonzero coefficients, without a magnitude cutoff.
+  All feedback terms remain in the solve; the original global residual, singularity,
+  passivity and energy checks still apply. Permuted complex block systems are
+  regression-tested against a full dense LU solve, including reconvergence,
+  self-feedback and isolated nodes; resonant and energy-fabricating loops still fail.
 - Logical order and cycle checks are separate from the optical solve. Gate B depends on
   gate A when light leaving an output of A reaches an input or bias of B through wires
   and supported signal paths of intermediate components. Every nonzero splitter or
@@ -226,6 +236,8 @@ py scripts/run_tests.py PassiveLogicReport --timeout 300 --lock-timeout 30
 
 `UnchangedFourBitAdderReportsMeasuredSampleBaseline` loads the shipped
 `Logic Gate 4-Bit Adder.lun` and its actual connections without modification.
+The file's SHA-256 is
+`a6be7d39bc3c077385bc1c9093e8310f93a08d5ef8c9a8c272285297467e6a43`.
 It evaluates all-low and all-high vectors for A0–A3, B0–B3 and Cin: **2 of 512**
 combinations, not exhaustive coverage. The generic experiment uses 1550 nm,
 independent coherent primary fields of zero/one sqrt(mW), unit bias fields,
@@ -240,22 +252,53 @@ and representative failing gates. Its assertions require a completed report with
 py scripts/run_tests.py UnchangedFourBitAdderReportsMeasuredSampleBaseline --include-expensive --timeout 1800 --lock-timeout 30
 ```
 
-**Measurement status, 2026-12-10: acceptance blocked.** On the Windows worker,
-the isolated test did not complete within 1800 seconds, even with one exact
-closure reused across vectors. No failure depth or weakest-margin measurement
-was produced. The baseline is therefore **not yet measured**, not a passing
-result and not a prescribed depth. The shipped-adder completion criterion remains
-unmet; the analytic tests do not substitute for it.
+**Measured baseline, 2026-12-10: completed and passed.** The unchanged journey
+produced all **344 output reports**, with two samples per output, in **42.1307317 s**
+on the Windows worker (20:53:26–20:54:08 CET). These are measurements, not targets:
 
-The run used `DOTNET_PROCESSOR_COUNT=2`, the repository test lock/timeout helper,
-and the exact filter above with detailed console and TRX loggers. It ran from
-17:39 to 18:09 CET; local evidence is
-`TestResults/local/tests-20261210-173927-18952.log`. Earlier pre-reuse runs timed
-out at 300 and 900 seconds (`tests-20261210-171322-23368.log` and
-`tests-20261210-172123-63432.log` in the same directory). These are timeouts,
-not assertion failures or proof of host overload. No coefficients, shipped design,
-or solver approximation were changed to manufacture a baseline. Completing this
-measurement remains follow-up verification; no further unchanged retry was made.
+| Quantity | Measured result |
+|---|---|
+| First failure depth | **1** |
+| Weakest output | **`T0H1N313.Y`** |
+| Weakest margin | **−21.20793522976733 dB** |
+| Evaluated coverage | **2 / 512**, all-low and all-high; not exhaustive |
+| Representative depth-one failure | `T0H1N1A1.Y`, all-high margin **−3.13420598175582 dB** |
+| Cause at that representative output | **unknown/mixed**; no unsupported loss attribution |
+
+Every reported number retains its generic source label and assumption. The depth
+applies to the stated launches, reference and stored thresholds, not calibrated
+hardware or unevaluated input combinations. The test asserts completion and the
+existence of failure, without fixing the measured depth or margin as a target.
+
+Evidence: `TestResults/local/tests-20261210-205316-37776.log` and
+`UnitTests/TestResults/adder-final-review.trx` (outcome `Passed`). The TRX records
+the measured output above. It was captured through the unchanged repository
+helper, retaining its lock, processor cap and timeout, with an additional logger:
+
+```powershell
+py -c "from scripts import run_tests as r; original = r.run; r.run = lambda command, environment, timeout: original(command + ['--logger', 'trx;LogFileName=adder-final-review.trx'], environment, timeout); raise SystemExit(r.main(['UnchangedFourBitAdderReportsMeasuredSampleBaseline', '--include-expensive', '--timeout', '1800', '--lock-timeout', '30']))"
+```
+
+Earlier 300-, 900- and 1800-second runs did not complete and remain non-passing
+evidence. Profiling located the dense global LU factorization and incremental
+sparse closure construction as bottlenecks. Exact feedback-block substitution,
+unit-diagonal equation reduction and MathNet bulk sparse construction now allow
+completion. The transfer graph has 14,440 nodes, including a 5,784-node feedback
+component; no feedback coefficients, shipped design or physical models were
+changed. Regression tests compare the algebra with full dense LU, reconstruct
+internal fields and retain resonant-loop and energy-fabrication rejection.
+
+Review-correction verification on Windows:
+
+- `dotnet build -m:1 --nologo -v q`: succeeded, zero errors (621 warnings);
+  log `TestResults/local/review-final-build.log`.
+- `py scripts/run_tests.py --filter 'FullyQualifiedName~PassiveLogicReport|FullyQualifiedName~PassiveNetwork|FullyQualifiedName~PassiveGate|FullyQualifiedName~GateViewClassificationSnapshotSlicing|FullyQualifiedName~LightCalculation|FullyQualifiedName~VerticalSliceConvention' --timeout 600 --lock-timeout 30`:
+  **590 passed**, zero failed/skipped; log `TestResults/local/tests-20261210-205249-8552.log`.
+- `py scripts/run_tests.py LogicAnalysis --timeout 600 --lock-timeout 30`:
+  **490 passed**, zero failed/skipped, including normalized logic-model and
+  truth-table tests; log `TestResults/local/tests-20261210-205417-34076.log`.
+- The separate Heavy journey above passed. Source-size and diff checks passed.
+  The full default suite and Linux/macOS were not rerun for this correction.
 
 ### QA timeout investigation (2026-12-10)
 
@@ -275,7 +318,8 @@ Automated QA now explicitly allows 1800 seconds for the same selection, plus a
 600-second shared-lock wait and cleanup headroom in the outer 2700-second limit.
 The helper's local default stays at 900 seconds. Runner regression tests verify
 the unchanged filter, processor cap, local default and nested QA budgets. This
-does not include or resolve the separate Heavy adder measurement above.
+did not include the separate Heavy adder measurement; its subsequent completed
+measurement is recorded above.
 
 Verification on Windows after the budget correction:
 

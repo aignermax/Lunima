@@ -117,7 +117,7 @@ public sealed class TruthTableSnapshot
     }
 
     /// <summary>Complete captured classification input, independent of instance GUIDs and display names.</summary>
-    internal string ClassificationIdentity()
+    internal string ClassificationIdentity(bool includePinNames = false)
     {
         using var identity = new SnapshotPhysicsIdentity();
         identity.Write(_wavelength);
@@ -126,7 +126,12 @@ public sealed class TruthTableSnapshot
         foreach (var pins in new[] { _inputs, _outputs, _biases })
         {
             identity.Write(pins.Length);
-            foreach (var pin in pins) { identity.Id(pin.In); identity.Id(pin.Out); }
+            foreach (var pin in pins)
+            {
+                if (includePinNames) identity.Write(pin.Name);
+                identity.Id(pin.In);
+                identity.Id(pin.Out);
+            }
         }
         return identity.Finish();
     }

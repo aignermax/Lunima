@@ -87,7 +87,6 @@ public sealed class PassiveLogicReportTests
         lossy.Outputs.Single(o => o.Pin.GateId == "B").One!.MinimumMilliwatts.Value
             .ShouldBe(0.25 * Math.Pow(10, -0.4), 1e-12);
         lossy.WeakestMarginDb.Value.ShouldBe(baseline.WeakestMarginDb.Value - 4, 1e-10);
-        // A lossy input link to a unity stage advances the first failed gate by one.
         var first = Gate("First", 1); var second = Gate("Second", 0.5); var third = Gate("Third", 0.5);
         var loss = Wire(first, second); AddLoss(loss, 4);
         var wires = new[] { loss, Wire(second, third) };

@@ -103,7 +103,7 @@ public static class TransitiveSMatrixCalculator
         }
 
         var result = new SMatrix(pinIds, new());
-        result.SetValues(transfers);
+        result.SetValues(transfers, reset: true);
         return result;
     }
 
@@ -117,13 +117,13 @@ public static class TransitiveSMatrixCalculator
     {
         int n = singleHopMatrix.PinReference.Count;
         var m = singleHopMatrix.SMat;
-        var a = Matrix<Complex>.Build.DenseIdentity(n).Subtract(m);
+        var a = Matrix<Complex>.Build.SparseIdentity(n).Subtract(m);
 
         var b = Matrix<Complex>.Build.Dense(n, sourceIndices.Count);
         for (int c = 0; c < sourceIndices.Count; c++)
             b[sourceIndices[c], c] = Complex.One;
 
-        var x = a.LU().Solve(b);
+        var x = FeedbackBlockLinearSolver.Solve(a, b);
 
         ThrowIfSingular(a, b, x, singleHopMatrix, context);
 

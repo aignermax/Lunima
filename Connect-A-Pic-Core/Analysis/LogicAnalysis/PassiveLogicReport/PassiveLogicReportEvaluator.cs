@@ -25,7 +25,7 @@ internal sealed class PassiveLogicReportEvaluator(PassiveLogicReportSnapshot sna
         foreach (var (id, gate) in snapshot.Gates)
         {
             token.ThrowIfCancellationRequested();
-            var identity = gate.Table.ClassificationIdentity();
+            var identity = gate.Table.ClassificationIdentity(includePinNames: true);
             if (!cache.TryGetValue(identity, out var model))
                 cache[identity] = model = LogicGateModel.FromTruthTable(await gate.Table.SolveAsync(token).ConfigureAwait(false));
             models.Add(id, model);
