@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "experiment_sha256": "9aae3793470cea996e0b6019d5e0e8d95e37067eb121f6916afd27b27a03fdb2",
+  "sha256": {
+    "bend-w500-r2-n32-pml1.5.json": "4e045f55e10955950a52f74345a377d529350d3de21e94be9f83c68d839f579f",
+    "bend-w500-r2-n32-pml1.5.log": "c2cf80b61bd58c97034f5ec5bf433a38758565101eccbf799c392759da65e519",
+    "straight-w500-r2-n32-pml1.5.json": "58f73ca3a35ff5b7f1068d2b5b8d8d538dd2b53a020bd0ca934f00094b936faa",
+    "straight-w500-r2-n32-pml1.5.log": "a1c2d0da23d74cded9054f95584d364635a70d8905496b0b962147606dda6963"
+  }
+}

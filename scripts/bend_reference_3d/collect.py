@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import platform
 import resource
 import sys
@@ -16,6 +17,8 @@ sys.path.insert(0, str(HERE))
 import plan  # noqa: E402
 
 AXES = {"x": mp.X, "y": mp.Y}
+# Set by the documented `docker run -e` to the image id, so each run names its exact solver build.
+IMAGE_VARIABLE = "BEND_REFERENCE_IMAGE"
 
 
 def _vector(local, center, z=0.0):
@@ -30,7 +33,12 @@ def _objects(layout, config):
     for item in layout["primitives"]:
         material = materials[item["material"]]
         position = _vector(item["center"], center)
-        if item["shape"] == "cylinder":
+        if item["shape"] == "prism":
+            # Without an explicit centre a Meep prism starts at the vertices' z and extends
+            # `height` along +z, so the base sits at -height/2 to centre the core on z = 0.
+            vertices = [_vector(v, center, -item["height"] / 2) for v in item["vertices"]]
+            objects.append(mp.Prism(vertices, height=item["height"], material=material))
+        elif item["shape"] == "cylinder":
             objects.append(mp.Cylinder(radius=item["radius"], height=item["height"],
                                        center=position, material=material))
         else:
@@ -107,13 +115,15 @@ def main():
         raise RuntimeError(f"Expected Meep {config['meep_module_version']}, got {mp.__version__}")
     point = dict(width_um=args.width, radius_um=args.radius, resolution=args.resolution,
                  kind=args.kind, padding_um=args.padding)
-    if point not in plan.sweep_points(config) + plan.probe_points(config):
-        parser.error("Point is outside the declared sweep and probe matrix")
+    if not any(point in points for points in plan.point_sets(config).values()):
+        parser.error("Point is outside the declared sweep and convergence matrix")
     mp.verbosity(1)
     result = simulate(config, point)
     result["provenance"] = {
         "solver": "Meep", "version": mp.__version__, "python": platform.python_version(),
         "platform": platform.platform(), "utc": datetime.now(timezone.utc).isoformat(),
+        "image_id": os.environ.get(IMAGE_VARIABLE, "unrecorded"),
+        "recipe_sha256": plan.recipe_sha256(config, point),
         "experiment_sha256": hashlib.sha256(config_bytes).hexdigest(),
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "plan_sha256": hashlib.sha256((HERE / "plan.py").read_bytes()).hexdigest()}

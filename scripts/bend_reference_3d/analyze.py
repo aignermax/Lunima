@@ -23,37 +23,61 @@ _SPEC.loader.exec_module(reference_2d)
 loss_db = reference_2d.loss_db
 transmission = reference_2d.transmission
 
-SOURCE_FILES = ("experiment.json", "collect.py", "plan.py")
+FROZEN_PROVENANCE = "provenance.json"
 
 
-def source_hashes():
-    """Hashes a raw run must carry to be accepted for the current recipe."""
-    return {name: hashlib.sha256((HERE / name).read_bytes()).hexdigest() for name in SOURCE_FILES}
+def collector_sha256():
+    return hashlib.sha256((HERE / "collect.py").read_bytes()).hexdigest()
 
 
-def is_current(run, hashes):
-    """True when a run was produced by exactly the checked-in experiment, collector and plan."""
+def run_point(run):
+    return {key: run[key] for key in plan.POINT_KEYS}
+
+
+def is_current(run, config, collector=None):
+    """True when the run's recipe and collector match what the checked-in code would run.
+
+    Only the per-point recipe is compared, so editing anchors or the radius list does not
+    invalidate finished points; any change to physics, geometry or collector does.
+    """
     provenance = run.get("provenance", {})
-    return (provenance.get("experiment_sha256") == hashes["experiment.json"]
-            and provenance.get("script_sha256") == hashes["collect.py"]
-            and provenance.get("plan_sha256") == hashes["plan.py"])
+    try:
+        recipe = plan.recipe_sha256(config, run_point(run))
+    except KeyError:
+        return False
+    return (provenance.get("recipe_sha256") == recipe
+            and provenance.get("script_sha256") == (collector or collector_sha256()))
 
 
-def point_key(run):
-    return (run["width_um"], run["radius_um"], run["resolution"], run["padding_um"])
+def _frozen(directory):
+    """Hashes a legacy data set was produced with (its own provenance.json), if present."""
+    path = Path(directory) / FROZEN_PROVENANCE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def load_runs(directory, config, hashes=None):
-    """Index valid runs by (width, radius, resolution, padding, kind); reject anything unproven."""
-    hashes = hashes or source_hashes()
+def _accepted(run, config, frozen):
+    if frozen is None:
+        return (run["provenance"]["version"] == config["meep_module_version"]
+                and is_current(run, config))
+    return all(run["provenance"].get(key) == frozen[key]
+               for key in ("version", "experiment_sha256", "script_sha256", "plan_sha256"))
+
+
+def load_runs(directory, config):
+    """Index valid runs by (width, radius, resolution, padding, kind); reject anything unproven.
+
+    A directory with a provenance.json is a frozen data set from an earlier recipe: its runs
+    must all carry exactly the hashes recorded there instead of the current ones.
+    """
+    frozen = _frozen(directory)
     runs = {}
     for path in sorted(Path(directory).rglob("*.json")):
-        if path.name == "manifest.json":
+        if path.name in ("manifest.json", FROZEN_PROVENANCE):
             continue
         run = json.loads(path.read_text(encoding="utf-8"))
-        if run["provenance"]["version"] != config["meep_module_version"] or not is_current(run, hashes):
+        if not _accepted(run, config, frozen):
             raise ValueError(f"Provenance mismatch: {path}")
-        key = point_key(run) + (run["kind"],)
+        key = tuple(run[k] for k in plan.POINT_KEYS if k != "kind") + (run["kind"],)
         if key in runs:
             raise ValueError(f"Duplicate point: {key}")
         if abs(run["reference_length_um"] - plan.reference_length(config, run["radius_um"])) > 1e-12:
@@ -65,14 +89,14 @@ def load_runs(directory, config, hashes=None):
 
 
 def excess_losses(runs):
-    """Excess loss per (width, radius, resolution, padding, wavelength) where both kinds exist."""
+    """Loss per (width, radius, resolution, padding, bend kind, wavelength) with a straight."""
     losses = {}
     for key, bend in runs.items():
-        if key[-1] != "bend" or key[:-1] + ("straight",) not in runs:
+        straight = runs.get(key[:-1] + ("straight",))
+        if key[-1] == "straight" or straight is None:
             continue
-        straight = runs[key[:-1] + ("straight",)]
         for bent, flat in zip(bend["powers"], straight["powers"]):
-            losses[key[:-1] + (bent["wavelength_nm"],)] = \
+            losses[key + (bent["wavelength_nm"],)] = \
                 loss_db(transmission(bent) / transmission(flat))
     return losses
 
@@ -81,6 +105,8 @@ def anchor_status(simulated, uncertainty, anchor, config):
     """agree / diverge / inconclusive against a measured anchor, grid spread first."""
     tolerance = max(config["anchor_absolute_tolerance_db"],
                     config["anchor_relative_tolerance"] * anchor["loss_db_per_90"])
+    if anchor.get("cladding") != config["cladding"]:
+        return tolerance, f"not comparable (anchor cladding: {anchor.get('cladding')})"
     if uncertainty > tolerance / 2:
         return tolerance, "inconclusive"
     return tolerance, "agree" if abs(simulated - anchor["loss_db_per_90"]) <= tolerance else "diverge"
@@ -94,37 +120,36 @@ def sweep_rows(losses, config):
     for width in config["widths_um"]:
         for radius in config["radii_um"]:
             for wavelength in config["wavelengths_nm"]:
-                low = losses.get((width, radius, coarse, padding, wavelength))
-                high = losses.get((width, radius, fine, padding, wavelength))
+                low = losses.get((width, radius, coarse, padding, "bend", wavelength))
+                high = losses.get((width, radius, fine, padding, "bend", wavelength))
                 if low is None or high is None:
                     continue
                 rows.append(dict(width_um=width, radius_um=radius, wavelength_nm=wavelength,
                                  **{f"loss_db_n{coarse}": low, f"loss_db_n{fine}": high},
-                                 uncertainty_db=abs(high - low)))
+                                 uncertainty_db=abs(high - low),
+                                 marginal=radius in config["marginal_radii_um"]))
     return rows
 
 
-def anchor_rows(losses, config):
+def anchor_rows(losses, config, padding=None):
     """Compare each anchor with the nearest simulated width at its two finest resolutions."""
+    padding = config["lateral_padding_um"] if padding is None else padding
     rows = []
     for anchor in config["anchors"]:
         matches = {k: v for k, v in losses.items()
-                   if k[1] == anchor["radius_um"] and k[3] == config["lateral_padding_um"]
-                   and k[4] == anchor["wavelength_nm"]}
+                   if k[1] == anchor["radius_um"] and k[3] == padding and k[4] == "bend"
+                   and k[5] == anchor["wavelength_nm"]}
         if not matches:
             continue
         width = min({k[0] for k in matches}, key=lambda w: abs(w - anchor["width_um"]))
-        resolutions = sorted(k[2] for k in matches if k[0] == width)
-        if len(resolutions) < 2:
+        values = sorted((k[2], v) for k, v in matches.items() if k[0] == width)
+        if len(values) < 2:
             continue
-        fine = matches[(width, anchor["radius_um"], resolutions[-1], config["lateral_padding_um"],
-                        anchor["wavelength_nm"])]
-        coarse = matches[(width, anchor["radius_um"], resolutions[-2], config["lateral_padding_um"],
-                          anchor["wavelength_nm"])]
+        (_, coarse), (resolution, fine) = values[-2], values[-1]
         tolerance, status = anchor_status(fine, abs(fine - coarse), anchor, config)
         rows.append(dict(anchor=anchor["loss_db_per_90"], anchor_width_um=anchor["width_um"],
                          simulated_width_um=width, radius_um=anchor["radius_um"],
-                         resolution=resolutions[-1], simulated=fine,
+                         resolution=resolution, simulated=fine,
                          uncertainty=abs(fine - coarse), tolerance=tolerance, status=status))
     return rows
 
@@ -138,14 +163,16 @@ def main():
     runs = load_runs(args.raw, config)
     losses = excess_losses(runs)
     for key in sorted(losses):
-        width, radius, resolution, padding, wavelength = key
-        print(f"w={width:g} R={radius:g} n={resolution} pad={padding:g} "
+        width, radius, resolution, padding, kind, wavelength = key
+        print(f"{kind} w={width:g} R={radius:g} n={resolution} pad={padding:g} "
               f"lambda={wavelength}: {losses[key]:.4f} dB/90")
-    for row in anchor_rows(losses, config):
-        print(f"anchor {row['anchor']} dB (w={row['anchor_width_um']:g}) vs "
-              f"{row['simulated']:.4f} dB (w={row['simulated_width_um']:g}, "
-              f"n={row['resolution']}, spread {row['uncertainty']:.4f}): {row['status']}")
-    for key in sorted(k for k in runs if k[-1] == "bend"):
+    paddings = {key[3] for key in losses}
+    for padding in sorted(paddings):
+        for row in anchor_rows(losses, config, padding):
+            print(f"anchor {row['anchor']} dB (w={row['anchor_width_um']:g}) vs "
+                  f"{row['simulated']:.4f} dB (w={row['simulated_width_um']:g}, "
+                  f"n={row['resolution']}, spread {row['uncertainty']:.4f}): {row['status']}")
+    for key in sorted(runs):
         run = runs[key]
         print(f"runtime {key}: {run['wall_seconds']:.0f} s on {run['mpi_ranks']} ranks, "
               f"{run['peak_rss_mb_all_ranks']:.0f} MB")

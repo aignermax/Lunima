@@ -2,25 +2,30 @@
 
 Tracking issue: [#1723](https://github.com/aignermax/Lunima/issues/1723).
 
-**Status: convergence probe only.** The full sweep has not been run yet; nothing here
-may be used to calibrate `BendLossPresets.SoiStrip` until the sweep is complete, hashed,
-and agrees with the measured anchors (see [Acceptance](#acceptance)).
+**Status: first probe done; extended convergence probe prepared, not yet run.** The full
+sweep must not run until the extended probe shows asymptotic convergence. Nothing here may
+be used to calibrate `BendLossPresets.SoiStrip` yet (see [Acceptance](#acceptance)).
 
-**Probe finding:** at R = 2 µm, 500 nm, 1550 nm the 3D excess loss is **0.066-0.071 dB/90°**
-(three grids, two PML distances), about **5x the Vlasov anchor** of 0.013 dB/90° for a
-narrower 445 nm guide (which should lose *more*, not less). The anchor check therefore
-reads *diverge*. Before the sweep is trusted, the anchor's cladding must be confirmed: this
-model is fully SiO2-clad, and an air top cladding (exposed sidewalls) would cut bend loss
-strongly. Until that is settled, neither the anchors nor this probe may drive calibration.
+**First-probe finding** ([`probe/`](probe/), frozen recipe of commit `a0768bc3`, seamed
+cylinder/block bend): R = 2 µm, 500 nm, 1550 nm gives **0.066-0.071 dB/90°**. That loss
+includes both junctions, so it is plausible for a fully oxide-clad 500 nm wire. The grid
+increments *grow* from 24 to 32 to 40 px/µm, and 1500 nm is not monotone. This is not
+asymptotic convergence yet. A 16 px/µm smoke test also shows the overlap seams of the
+old construction move the result by about 0.02 dB. The bend is therefore now one seamless
+prism (below), and the extended probe quantifies both effects.
+
+**Anchors:** Vlasov & McNab (2004) report 0.086 / 0.013 dB/90° at R = 1 / 2 µm for
+445 x 220 nm wires. Their wires were most likely air-clad, and this is not yet verified
+from the full text. An air-clad wire is not comparable with this SiO2-clad model.
+`experiment.json` records each anchor's cladding. `analyze.py` reports an anchor whose
+cladding differs as *not comparable*, never as agree or diverge.
 
 ## Why a 3D reference
 
 The 2D effective-index reference in [`../bend-reference/`](../bend-reference/README.md)
 (#1668, #1700) reduces the 220 nm stack to a slab index of 2.848. That reduction cannot
-represent vertical confinement, and a physics review found it overestimates real SOI
-strip bend loss by about 10-20x at small radii. Published anchors for 445 x 220 nm strips:
-Vlasov & McNab, Opt. Express 12, 1622 (2004): 0.086 dB/90° at R = 1 µm and 0.013 dB/90°
-at R = 2 µm (1550 nm); Kakihara et al., Opt. Express 14(23) (2006).
+represent vertical confinement. A physics review found that it overestimates real SOI strip
+bend loss by about 10-20x at small radii.
 
 ## Method
 
@@ -28,13 +33,13 @@ at R = 2 µm (1550 nm); Kakihara et al., Opt. Express 14(23) (2006).
 |---|---|
 | Stack | 220 nm Si core (n = 3.476) in SiO2 (n = 1.444) above and below; constant indices, no dispersion |
 | Widths | 500 nm and 450 nm |
-| Radii | 1, 1.5, 2, 3, 5, 10 µm (centreline) |
+| Radii | 1, 1.5, 2, 3, 5 µm (centreline); R = 5 µm flagged *marginal* (near the ~0.003 dB numerical floor); R = 10 µm dropped (below the floor, >50 % of the cost) |
 | Wavelengths | 1500, 1550, 1600 nm from one broadband pulse per run (`fwidth` 0.25) |
-| Geometry | Exact circular annulus (two cylinders, quadrant masks) with tangent straight arms running into the PML |
+| Geometry | `bend`: one `mp.Prism`. The input arm, the quarter annulus (128 sections, vertices on the circles) and the output arm form one outline, with no overlapping objects. `bend-csg`: the earlier cylinders + masks + blocks, kept only for the seam comparison |
 | Mode | TE0 (`EVEN_Z`, band 1); `Mirror(Z)` symmetry halves the volume (exact for the symmetric cladding) |
-| Planes | Mode monitors 1 µm before the arc and 1 µm after it; window 2 µm laterally x full non-PML height |
-| Clearance | 2 µm cladding from the guide edge laterally (outer side of the bend), 1 µm vertically, then a 1 µm PML |
-| Grids | Sweep pair 32 / 40 px/µm (220 nm core = 7 / 9 cells); probe ladder 24 / 32 / 40 |
+| Planes | Input monitor 1 µm before the arc; output monitor `output_offset_um` after it (default 1 µm; can be moved further so radiation leaves the guide first); window 2 µm laterally x full non-PML height |
+| Clearance | 1 µm cladding from the guide edge laterally, 1 µm vertically, then a 1 µm PML |
+| Grids | Sweep pair 32 / 40 px/µm (220 nm core = 7 / 9 cells); extended probe 32 / 40 / 48 / 56 |
 | Stop | Fields at the output plane decayed by 1e-8 (checked every 25 time units) after the source |
 | Solver | Meep 1.25.0 (conda-forge `pymeep` MPI/MPICH build; module reports `1.25.0-beta`), MPB 1.11.1 |
 
@@ -44,18 +49,22 @@ The normalization is identical to the 2D reference and reuses its code
     T = |a_out,+|^2 / |a_in,+|^2      (eigenmode coefficients, forward TE0)
     excess loss per 90° = -10 log10(T_bend / T_straight)
 
-with a straight guide whose monitor separation equals the bend's centreline length
-(2 x 1 µm + πR/2), so propagation, source and monitor discretization errors cancel. The
-result therefore includes both radiation and the straight-to-bend mode mismatch at the two
-junctions, which is what a cascaded-bend measurement such as Vlasov's also sees.
+The reference is a straight guide whose monitor separation equals the bend's centreline
+length (input offset + πR/2 + output offset). Propagation, source and monitor
+discretization errors therefore cancel. The result includes radiation and the
+straight-to-bend mode mismatch at both junctions.
 
-Debian's MPI Meep package is built without MPB (no eigenmode sources), hence the conda image.
+Debian's MPI Meep package is built without MPB, so it has no eigenmode sources; that is
+why the image uses conda.
 
-## Convergence probe (R = 2 µm, w = 500 nm)
+**Provenance.** Every run records the SHA-256 of its *recipe*: all physical and
+numerical inputs of that point plus `plan.GEOMETRY_REVISION`. It also records the hash of
+`collect.py` and the Docker image id. A finished point is reused when its recipe and
+collector hash still match. Editing anchors or the radius list therefore does not force a
+recompute; any change to physics, numerics or geometry does. The frozen first probe keeps
+its original hashes in [`probe/provenance.json`](probe/provenance.json).
 
-Raw JSON, logs and [`probe/manifest.json`](probe/manifest.json) are committed;
-`scripts/tests/test_bend_reference_3d.py` re-checks the hashes and that every run carries
-the SHA-256 of the checked-in `experiment.json`, `collect.py` and `plan.py`.
+## First probe (frozen, R = 2 µm, w = 500 nm, seamed CSG bend)
 
 Excess loss per 90° (dB):
 
@@ -66,25 +75,42 @@ Excess loss per 90° (dB):
 | 32 | 2 µm | 0.0548 | 0.0677 | 0.0855 |
 | 40 | 2 µm | 0.0581 | 0.0705 | 0.0892 |
 
-- **PML distance:** 2 µm and 3 µm agree to five digits. A first probe with 1 µm clearance
-  (not committed; superseded recipe) gave the same values, so the absorber does not touch
-  the radiating tail.
-- **Resolution:** the spread between the two finest grids (32 -> 40) is 0.003 dB at
-  1500/1550 nm and 0.004 dB at 1600 nm, about 5 % of the value; the ladder is not yet
-  monotone (24 -> 32 -> 40 at 1550 nm: 0.066, 0.068, 0.071), so a 48 px/µm point is
-  advisable before final sign-off of the small-radius values.
-- **Straight reference:** T_straight = 1.0005-0.9999 at 40 px/µm (0.9999-1.0011 at 24),
-  i.e. source and monitor discretization errors are below 0.1 % and cancel in the ratio.
-- **Anchor (Vlasov, R = 2 µm, 1550 nm):** 0.013 dB/90° (445 nm) vs 0.0705 dB/90° (500 nm,
-  40 px/µm, spread 0.0028 dB) -> *diverge*, see the status note above.
+- **PML distance:** 2 µm and 3 µm agree to five digits. The earlier 1 µm-clearance runs in
+  [`padding-evidence/`](padding-evidence/) cover 32 px/µm with a 1.5 µm PML. They give the
+  same 0.0548 / 0.0677 / 0.0855 dB, and the straight transmission agrees to 1e-6. The
+  default clearance is therefore 1 µm, which cuts cell cost.
+- **Resolution:** the increments grow (1550 nm: 0.066 -> 0.068 -> 0.071), so this is not
+  asymptotic. See the extended probe.
+- **Straight reference:** T_straight = 0.9999-1.0011, so discretization errors cancel in
+  the ratio to better than 0.1 %.
 
-## Runtime and memory
+## Extended convergence probe (prepared)
 
-Measured on the Windows dev machine (Docker Desktop / WSL2, 24 logical CPUs, 23 GB),
-four points running concurrently with four MPI ranks each, while another Meep container
-was also active. Simulated time is about 100 Meep units for R = 2 µm (pulse + decay).
+Prism bend at 32 / 40 / 48 / 56 px/µm, its straights, and the CSG bend at 32 px/µm. The
+CSG bend at the same grid and cell isolates the seam effect. All points are R = 2 µm,
+500 nm, all three wavelengths, written to `probe-convergence/`. From the repository root
+in PowerShell:
 
-| Point (R = 2 µm, 500 nm) | Grid | Simulated voxels (after z mirror) | Wall time | Peak RSS (all ranks) |
+```powershell
+docker build --platform=linux/amd64 -t lunima-bend-reference-3d scripts/bend_reference_3d
+$image = docker image inspect --format '{{.Id}}' lunima-bend-reference-3d
+docker run --rm --platform=linux/amd64 -e BEND_REFERENCE_IMAGE=$image -v "${PWD}:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/run_sweep.py docs/benchmarks/bend-reference-3d/probe-convergence --set convergence --jobs 4
+docker run --rm --platform=linux/amd64 -v "${PWD}:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/analyze.py docs/benchmarks/bend-reference-3d/probe-convergence
+```
+
+Estimated duration: about 8.6 point-hours. With `--jobs 4` that is about **2.5 h** of
+wall time, set by the 56 px/µm bend (about 20 M voxels, about 2.4 h, 4 GB); peak memory
+is about 12 GB. The estimate comes from the cost model in
+`plan.estimated_seconds`, which overestimated the first probe by about 25 %. The run can
+be resumed with the same command.
+
+## Runtime and memory (first probe)
+
+Measured on the Windows dev machine (Docker Desktop / WSL2, 24 logical CPUs, 23 GB). Four
+points ran concurrently with four MPI ranks each, while another Meep container was also
+active.
+
+| Point (R = 2 µm, 500 nm, 2 µm clearance) | Grid | Simulated voxels (after z mirror) | Wall time | Peak RSS (all ranks) |
 |---|---|---|---|---|
 | bend | 24 | 2.0 M | 405 s | 0.75 GB |
 | straight | 24 | 1.8 M | 337 s | 0.71 GB |
@@ -94,59 +120,48 @@ was also active. Simulated time is about 100 Meep units for R = 2 µm (pulse + d
 | straight | 40 | 8.1 M | 2161 s | 1.69 GB |
 
 Throughput is 25-33 M voxel-steps/s per four-rank point under that load. Eight ranks per
-point were slower than four for the same cell (WSL2 scaling), so parallelism comes from
-running points concurrently. Memory is about 0.2 kB per simulated voxel.
+point were slower than four (WSL2 scaling), so parallelism comes from running points
+concurrently. Memory is about 0.2 kB per simulated voxel. The per-point timeout is five
+times the modelled cost, and at least one hour.
 
-## How to run the full sweep
+## How to run the sweep (after the extended probe converges)
 
-From the repository root (Docker with Linux containers; Windows, macOS or Linux). The run
-is resumable: points whose JSON carries the hashes of the current `experiment.json`,
-`collect.py` and `plan.py` are skipped; everything else is recomputed. `manifest.json`
-(SHA-256 of every raw JSON and log) is rewritten after each finished point.
-
-PowerShell:
+Same image and variables as above, with `--set sweep` and the output directory `raw`:
 
 ```powershell
-docker build -t lunima-bend-reference-3d scripts/bend_reference_3d
-docker run --rm -v "${PWD}:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/run_sweep.py docs/benchmarks/bend-reference-3d/raw --set sweep --jobs 3
-docker run --rm -v "${PWD}:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/analyze.py docs/benchmarks/bend-reference-3d/raw --csv docs/benchmarks/bend-reference-3d/comparison.csv
+docker run --rm --platform=linux/amd64 -e BEND_REFERENCE_IMAGE=$image -v "${PWD}:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/run_sweep.py docs/benchmarks/bend-reference-3d/raw --set sweep --jobs 4
+docker run --rm --platform=linux/amd64 -v "${PWD}:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/analyze.py docs/benchmarks/bend-reference-3d/raw --csv docs/benchmarks/bend-reference-3d/comparison.csv
 ```
-
-bash:
 
 ```bash
-docker build -t lunima-bend-reference-3d scripts/bend_reference_3d
-docker run --rm -v "$PWD:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/run_sweep.py docs/benchmarks/bend-reference-3d/raw --set sweep --jobs 3
-docker run --rm -v "$PWD:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/analyze.py docs/benchmarks/bend-reference-3d/raw --csv docs/benchmarks/bend-reference-3d/comparison.csv
+docker build --platform=linux/amd64 -t lunima-bend-reference-3d scripts/bend_reference_3d
+image=$(docker image inspect --format '{{.Id}}' lunima-bend-reference-3d)
+docker run --rm --platform=linux/amd64 -e BEND_REFERENCE_IMAGE="$image" -v "$PWD:/repo" lunima-bend-reference-3d python3 scripts/bend_reference_3d/run_sweep.py docs/benchmarks/bend-reference-3d/raw --set sweep --jobs 4
 ```
 
-(Git Bash on Windows: prefix `MSYS_NO_PATHCONV=1` and use `"$(pwd -W):/repo"`.)
-`--jobs` points run concurrently with `mpi_ranks` (4) MPI ranks each; on this machine
-four ranks per point scaled better than eight. Source files must keep LF line endings
-(`.gitattributes`): run provenance hashes their bytes. Re-running the probe:
-`... run_sweep.py docs/benchmarks/bend-reference-3d/probe --set probe --jobs 4`.
+`--platform=linux/amd64` keeps the pinned x86-64 conda builds on arm64 Macs, which run
+them under emulation and are much slower. In Git Bash on Windows, prefix
+`MSYS_NO_PATHCONV=1` and use `"$(pwd -W):/repo"`. Each finished point rewrites
+`manifest.json`, which lists the SHA-256 of every finished point's JSON and log; a log of
+a running or failed point is not listed. Source files must keep LF line endings
+(`.gitattributes`) because the collector hash covers their bytes.
 
-**Estimated full-sweep duration:** 48 points (2 widths x 6 radii x 2 grids x 2 kinds).
-With the measured throughput, simulated time scaled with the reference path length, and
-cell volume from `plan.voxel_estimate`: about 46 point-hours in total. The largest point
-(R = 10 µm, 40 px/µm bend, 36 M voxels, ~7 GB) takes about 4.8 h. With `--jobs 3`
-(recommended: the two R = 10 µm bends at 40 px/µm start together and need ~14 GB) the
-sweep runs about **15-16 h**; `--jobs 4` is ~12 h if 23 GB is free. It can be stopped and
-resumed at any time; only unfinished points are recomputed.
+**Estimated sweep duration:** 40 points (2 widths x 5 radii x 2 grids x 2 kinds), about
+19 point-hours by the cost model, or about **5 h** with `--jobs 4`. The longest point is
+the R = 5 µm bend at 40 px/µm, about 1.5 h. A shared straight reference with several
+monitors could save the straight half of the cost. It is not implemented, because each
+straight currently matches its bend's exact path length and cell discretization.
 
 ## Acceptance
 
 From #1723, in order:
 
-1. Convergence in resolution (three levels) and PML distance documented — probe above.
-2. Runtime budget documented — above.
+1. Convergence in resolution (asymptotic over at least three grids) and in PML distance.
+   PML distance: shown above. Resolution: extended probe pending.
+2. Runtime budget documented: above.
 3. Full sweep run; raw JSON, logs and `manifest.json` committed.
-4. Agreement with the Vlasov / Kakihara anchors: `analyze.py` compares each anchor with
-   the nearest simulated width (450 nm for the 445 nm anchors) at the finest resolution.
-   The grid spread (finest minus next finest) must be at most half the tolerance
-   `max(0.01 dB, 30 %)`, otherwise the point is *inconclusive*, never *agree*.
+4. Anchors: only anchors with the same cladding count. The grid spread (finest minus next
+   finest) must be at most half of the tolerance `max(0.01 dB, 30 %)`; otherwise the result
+   is *inconclusive*, never *agree*. A SiO2-clad 3D anchor is still needed. Kakihara et
+   al. (Opt. Express 14(23), 2006) is a candidate, and its cladding has to be checked.
 5. Only then calibrate the `SoiStrip` default from the 3D data, in a separate PR.
-
-Known differences to the anchors: 445 nm vs 450 nm width; the anchor top cladding and
-exact sidewall geometry should be confirmed against the paper before sign-off; constant
-indices (Si dispersion over 1500-1600 nm is about 0.01 in index).
