@@ -62,7 +62,9 @@ jobs:
     name: 🧪 ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is moving to 26.04, which has no `klayout` apt package
+    # (the foundry-deck DRC tests need the executable). Revisit when 26.04 ships it.
+    runs-on: ubuntu-24.04
     # A shard takes ~5–10 min of tests plus ~4 min setup; beyond 30 min it hangs.
     timeout-minutes: 30
     strategy:
