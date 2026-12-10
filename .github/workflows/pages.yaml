@@ -14,6 +14,8 @@ on:
       - .github/workflows/pages.yaml
       - docs/index.html
       - CAP.Browser/wwwroot/**
+      - docs/site/**
+      - docs/play/**
   workflow_dispatch:
 
 permissions:
@@ -50,9 +52,14 @@ jobs:
           # Pages cannot serve precompressed copies; the examples' .gz files are the app's own data.
           sudo find _site/app -name '*.br' -delete
           sudo find _site/app -name '*.gz' -not -path '_site/app/examples/*' -delete
+          # The landing page warms the browser cache with these when a visitor points at a
+          # browser button (docs/site/web-app.js); the service worker and debug maps are left out.
+          (cd _site/app && find _framework -type f \( -name '*.wasm' -o -name '*.js' \) ! -name 'sw.js' | sort) | sudo tee _site/app/prefetch.txt > /dev/null
           test -f _site/index.html
+          test -f _site/play/index.html
           test -f _site/app/index.html
           test -f _site/app/examples/index.txt
+          test -s _site/app/prefetch.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

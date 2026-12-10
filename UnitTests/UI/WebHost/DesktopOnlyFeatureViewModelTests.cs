@@ -49,4 +49,17 @@ public class DesktopOnlyFeatureViewModelTests
 
         model.Message.ShouldContain("The GDS import");
     }
+
+    [Fact]
+    public void WhenTheDesignCanBeHandedOver_OpeningItInDesktopIsTheOffer()
+    {
+        var opened = 0;
+        var model = new DesktopOnlyFeatureViewModel("The PDK import", Mock.Of<IUrlLauncher>(), () => Task.CompletedTask, () => opened++);
+
+        model.CanOpenInDesktop.ShouldBeTrue();
+        model.CanDownloadDesign.ShouldBeFalse("the handoff offers the file itself when the app is missing");
+        model.Message.ShouldContain("Open this design there");
+        model.OpenInDesktopCommand.Execute(null);
+        opened.ShouldBe(1);
+    }
 }

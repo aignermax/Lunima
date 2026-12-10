@@ -23,6 +23,12 @@ public static class DesignShareLink
     /// </summary>
     public const int MaxDesignBytes = MaxLinkLength * MaxCompressionRatio;
 
+    /// <summary>
+    /// The largest design a clipboard handoff carries (32 MiB, far above the largest example). Its
+    /// hash already ties it to the click that made it, so it is not held to link limits.
+    /// </summary>
+    public const int MaxHandedOverDesignBytes = 32 * 1024 * 1024;
+
     /// <summary>Design JSON rarely compresses better than this, so larger designs cannot fit a link.</summary>
     private const int MaxCompressionRatio = 16;
     private const string FragmentPrefix = "#design=";
@@ -31,10 +37,15 @@ public static class DesignShareLink
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>A link to <paramref name="appUrl"/> (any fragment removed) carrying the design.</summary>
-    public static string Create(string appUrl, string designJson)
+    /// <param name="appUrl">The web app address the link opens.</param>
+    /// <param name="designJson">The design.</param>
+    /// <param name="fast">Compress quickly rather than small: for a clipboard handoff, where the length
+    /// matters less than the click (a large design must not freeze the single-threaded web app).</param>
+    public static string Create(string appUrl, string designJson, bool fast = false)
     {
         var baseUrl = appUrl.Split('#')[0];
-        return baseUrl + FragmentPrefix + ToBase64Url(Compress(Encoding.UTF8.GetBytes(designJson)));
+        var level = fast ? CompressionLevel.Fastest : CompressionLevel.SmallestSize;
+        return baseUrl + FragmentPrefix + ToBase64Url(Compress(Encoding.UTF8.GetBytes(designJson), level));
     }
 
     /// <summary>
@@ -56,17 +67,26 @@ public static class DesignShareLink
     /// The design JSON in <paramref name="url"/>; <c>null</c> without one or when it is damaged. A link
     /// cut short by a chat tool can still inflate to bytes, so only well-formed JSON counts.
     /// </summary>
-    public static string? ReadDesign(string url)
+    public static string? ReadDesign(string url) => ReadDesign(url, MaxLinkLength, MaxDesignBytes);
+
+    /// <summary>
+    /// The design of a share link handed over on the clipboard, after its hash matched: like
+    /// <see cref="ReadDesign(string)"/>, up to <see cref="MaxHandedOverDesignBytes"/>.
+    /// </summary>
+    public static string? ReadHandedOverDesign(string url) =>
+        ReadDesign(url, MaxHandedOverDesignBytes, MaxHandedOverDesignBytes);
+
+    private static string? ReadDesign(string url, int maxPayloadLength, int maxDesignBytes)
     {
         var start = url.IndexOf(FragmentPrefix, StringComparison.Ordinal);
         if (start < 0)
             return null;
         var payload = url[(start + FragmentPrefix.Length)..].Trim();
-        if (payload.Length == 0 || payload.Length > MaxLinkLength)
+        if (payload.Length == 0 || payload.Length > maxPayloadLength)
             return null;
         try
         {
-            var json = StrictUtf8.GetString(Decompress(FromBase64Url(payload)));
+            var json = StrictUtf8.GetString(Decompress(FromBase64Url(payload), maxDesignBytes));
             using var _ = JsonDocument.Parse(json);
             return json;
         }
@@ -76,16 +96,16 @@ public static class DesignShareLink
         }
     }
 
-    private static byte[] Compress(byte[] data)
+    private static byte[] Compress(byte[] data, CompressionLevel level)
     {
         using var output = new MemoryStream();
-        using (var gzip = new GZipStream(output, CompressionLevel.SmallestSize))
+        using (var gzip = new GZipStream(output, level))
             gzip.Write(data);
         return output.ToArray();
     }
 
-    /// <summary>Stops at <see cref="MaxDesignBytes"/>, so a crafted link cannot exhaust memory.</summary>
-    private static byte[] Decompress(byte[] data)
+    /// <summary>Stops at <paramref name="maxDesignBytes"/>, so a crafted link cannot exhaust memory.</summary>
+    private static byte[] Decompress(byte[] data, int maxDesignBytes)
     {
         using var gzip = new GZipStream(new MemoryStream(data), CompressionMode.Decompress);
         using var output = new MemoryStream();
@@ -93,7 +113,7 @@ public static class DesignShareLink
         int read;
         while ((read = gzip.Read(buffer)) > 0)
         {
-            if (output.Length + read > MaxDesignBytes)
+            if (output.Length + read > maxDesignBytes)
                 throw new InvalidDataException("The shared design is larger than any link carries.");
             output.Write(buffer, 0, read);
         }

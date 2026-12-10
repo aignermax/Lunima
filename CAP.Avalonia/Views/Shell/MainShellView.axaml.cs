@@ -110,7 +110,7 @@ public partial class MainShellView : UserControl
         vm.Home.IsStartupLoadInProgress = true;
         try
         {
-            await vm.Home.OpenStartupProjectAsync(vm.StartupDesignFile, vm.StartupDesignIsCopy);
+            await vm.Launches.OpenStartupAsync();
         }
         finally
         {
@@ -190,7 +190,8 @@ public partial class MainShellView : UserControl
     private void WireWindowlessFeatures(MainViewModel vm)
     {
         var dialogs = _dialogs!;
-        _desktopOnly = new DesktopOnlyGate(dialogs, _host.Urls, () => vm.FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
+        _desktopOnly = new DesktopOnlyGate(dialogs, _host.Urls, () => vm.FileOperations.SaveDesignAsCommand.ExecuteAsync(null),
+            vm.OpenInDesktop);
         WindowlessShellWiring.Wire(vm, _bindings, _desktopOnly, _host.Input, dialogs, _toolWindows.CreateSettingsModel);
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
@@ -221,6 +222,7 @@ public partial class MainShellView : UserControl
         _bindings.Bind(() => vm.RightPanel.DimensionValidator.CopyToClipboard, value => vm.RightPanel.DimensionValidator.CopyToClipboard = value, CopyIfAvailableAsync);
         _bindings.Bind(() => vm.BottomPanel.ErrorConsole.CopyToClipboard, value => vm.BottomPanel.ErrorConsole.CopyToClipboard = value, CopyIfAvailableAsync);
         _bindings.Bind(() => vm.ShareLink.CopyToClipboard, value => vm.ShareLink.CopyToClipboard = value, CopyIfAvailableAsync);
+        _bindings.Bind(() => vm.Launches.ReadClipboard, value => vm.Launches.ReadClipboard = value, ReadClipboardAsync);
         _bindings.Bind(() => vm.RightPanel.Netlist.CopyToClipboard, value => vm.RightPanel.Netlist.CopyToClipboard = value, async text =>
         {
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard ?? throw new InvalidOperationException(
@@ -270,6 +272,11 @@ public partial class MainShellView : UserControl
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
             await clipboard.SetTextAsync(text);
     }
+
+    private async Task<string?> ReadClipboardAsync() =>
+        TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard
+            ? await global::Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(clipboard)
+            : null;
 
     private void PdkEditProcess_Click(object? sender, RoutedEventArgs e)
     {

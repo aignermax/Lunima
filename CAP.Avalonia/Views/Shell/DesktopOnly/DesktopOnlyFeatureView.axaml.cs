@@ -9,5 +9,13 @@ public partial class DesktopOnlyFeatureView : UserControl
     public DesktopOnlyFeatureView() => InitializeComponent();
 
     /// <summary>The primary button, focused when the prompt opens.</summary>
-    internal Button DefaultButton => DownloadAppButton;
+    internal Button DefaultButton => OpenInDesktopButton.IsVisible ? OpenInDesktopButton : DownloadAppButton;
+
+    /// <summary>Replaces the prompt with the handoff states shown by <paramref name="card"/>.</summary>
+    internal void ShowHandoff(Control card)
+    {
+        PromptPanel.IsVisible = false;
+        HandoffHost.Content = card;
+        HandoffHost.IsVisible = true;
+    }
 }

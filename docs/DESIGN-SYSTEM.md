@@ -57,7 +57,7 @@ migrate a file, lower or remove its entry.
 `OnAccent` · `Link`.
 
 **Accent & state**: `Brush.Accent` (+ `.Hover`, `.Pressed`, `.Subtle`, `.SubtleHover`),
-`Brush.Success|Warning|Danger|Info` (+ `.Subtle` for chip / banner backgrounds).
+`Brush.Success|Warning|Danger|Info` (+ `.Subtle` for chip / banner backgrounds; `banner accent` uses `Brush.Accent.Subtle` for offers such as "Open in Lunima Desktop").
 
 **Type**: `FontSize.Caption` 11 · `Body` 12 · `BodyLarge` 13 · `Subtitle` 14 · `Title` 16 ·
 `Headline` 20 · `Display` 26. UI font Inter (`Font.Ui`), numbers and code `Font.Mono`.

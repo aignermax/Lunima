@@ -7,6 +7,7 @@
              xmlns:vmAi="using:CAP.Avalonia.ViewModels.AI"
              xmlns:vmSolvers="using:CAP.Avalonia.ViewModels.Solvers"
              xmlns:vmAgent="using:CAP.Avalonia.ViewModels.Settings.AgentBridge"
+             xmlns:vmDesktop="using:CAP.Avalonia.ViewModels.Settings.DesktopIntegration"
              xmlns:vmPyEnv="using:CAP.Avalonia.ViewModels.Export.PythonEnvironmentManager"
              xmlns:panels="using:CAP.Avalonia.Views.Panels"
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
@@ -502,6 +503,34 @@
 
                             <TextBlock Classes="caption" Text="{loc:Localize Settings.Language.RestartNote}"
                                        TextWrapping="Wrap" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+
+                    <!-- Links and files — which Lunima opens lunima:// links and .lun files -->
+                    <DataTemplate DataType="{x:Type vmDesktop:DesktopIntegrationSettingsViewModel}">
+                        <StackPanel>
+                            <TextBlock Classes="headline" Text="{loc:Localize Settings.Section.DesktopIntegration}"/>
+                            <TextBlock Classes="caption" Text="{loc:Localize DesktopIntegration.Description}"
+                                       TextWrapping="Wrap" Margin="0,4,0,8"/>
+
+                            <Border Classes="setting">
+                                <Grid ColumnDefinitions="Auto,12,*,12,Auto">
+                                    <controls:Icon Data="{StaticResource Icon.CircleCheck}" Foreground="{DynamicResource Brush.Success}"
+                                                   IsVisible="{Binding IsThisCopy}" VerticalAlignment="Center"/>
+                                    <controls:Icon Data="{StaticResource Icon.Info}" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                   IsVisible="{Binding !IsThisCopy}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="caption mono secondary" Text="{Binding OtherHandler}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding OtherHandler, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="4" Classes="primary" Content="{loc:Localize DesktopIntegration.Register}"
+                                            Command="{Binding RegisterCommand}" IsVisible="{Binding CanRegister}"/>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Classes="caption warning" Text="{Binding ProblemText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       IsVisible="{Binding ProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         </StackPanel>
                     </DataTemplate>
 

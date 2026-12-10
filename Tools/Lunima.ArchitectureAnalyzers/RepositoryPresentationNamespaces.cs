@@ -65,6 +65,10 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Services.AiTools", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AiTools.GridTools", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.ComponentRegistry", RepositoryModules.Infrastructure);
+        yield return new("CAP.Avalonia.Services.DesktopHandoff", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.DesktopIntegration", RepositoryModules.Infrastructure);
+        yield return new("CAP.Avalonia.Services.DesktopIntegration.Hosting", RepositoryModules.Composition);
+        yield return new("CAP.Avalonia.Services.DesktopIntegration.Registration", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.Diagnostics", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.DialogSizing", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.GdsFactoryExport", RepositoryModules.Presentation);
@@ -144,6 +148,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Properties.Editors", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Settings", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Settings.AgentBridge", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Settings.DesktopIntegration", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Shell", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Shell.DesktopOnly", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Sharing", RepositoryModules.Presentation);
@@ -167,6 +172,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Views.Shell", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell.Hosting", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell.DesktopOnly", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Views.Sharing", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Visualization", RepositoryModules.Presentation);
         // CAP.Desktop
         yield return new("CAP.Desktop", RepositoryModules.Composition);

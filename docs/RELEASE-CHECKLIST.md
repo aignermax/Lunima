@@ -343,6 +343,19 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] The toolbar's link button ("Copy share link") copies a link; opening it in a fresh browser profile shows the same design as an unsaved copy, without the Home card. A cut-off link reports a damaged link and leaves the app usable; the 4-bit adder is refused with a hint to send the `.lun`. On the desktop the link points at `https://lunima.org/app/`. `(auto: DesignShareLinkTests, ShareLinkViewModelTests, ShareLinkRoundTripTests, ShareLinkResponsivenessTests; manual: share the Mach-Zehnder example from desktop and web, open it in another browser)`
 - [ ] The desktop editor is unchanged by the shared shell: windows, dialogs, shortcuts (also with focus inside a docked panel) and splitter widths behave as before. `(auto: ShellControlAnchorContractTests, UiFlowPanelSplitterTests, MainShellView screenshot tests; manual: one pass per OS)`
 
+## 18b. Links and files open in the desktop app
+
+See `docs/DESKTOP-HANDOFF.md`.
+
+- [ ] `lunima://` links, start arguments and clipboard handoffs: small designs ride in the link, large ones go through the clipboard (hash checked), `.lun` paths and `file://` URIs open as before. `(auto: DesktopLaunchLinkTests, LaunchRequestParserTests, LaunchRequestOpenerTests)`
+- [ ] A second start with a link or file hands it to the running window and exits; a plain start still opens a new window; the waiting instance takes over when the first one exits. `(auto: SingleInstanceChannelTests, DesktopLaunchHostTests)`
+- [ ] Windows MSI: after installing, `start lunima://open` in a terminal starts Lunima, and double-clicking a `.lun` in Explorer opens it with the Lunima icon. Uninstalling removes both. `(manual)`
+- [ ] Windows portable zip on a machine without the MSI: the first start registers the copy for the current user (Settings → Links and files shows "This copy"); with the MSI installed, the portable copy leaves the MSI registration alone and offers "Use this copy". `(manual)`
+- [ ] macOS: after copying Lunima.app to Applications and starting it once, `open lunima://open` and double-clicking a `.lun` in Finder open it — also while Lunima is already running (the design arrives in the open window). `(auto: Packaged app smoke checks Info.plist; manual)`
+- [ ] Linux tarball: the first start writes `~/.local/share/applications/lunima.desktop`; `xdg-open lunima://open` and double-clicking a `.lun` in the file manager open Lunima; a second copy shows "Another Lunima" in Settings → Links and files. `(auto: LinuxShellRegistrationTests; manual: one desktop, GNOME or KDE)`
+- [ ] Web app: "Open in app" (toolbar, right) and the shared-design banner hand the design over; with Lunima Desktop installed the browser asks "Open Lunima?", the card says "Continue in Lunima Desktop" and the design opens there as an unsaved copy — also a large example (4-Bit Adder, clipboard handoff). Without it, the card offers the installer for this OS after about 2.5 s; "Try again" and "Download design" work. Phones show neither entry point. `(auto: OpenInDesktopViewModelTests, DesktopDownloadsTests, WebToDesktopHandoffTests, OpenInDesktopScreenshotTests; manual: Chrome or Edge, Firefox and Safari on one OS each)`
+- [ ] Web app, "only in the desktop app" prompt (e.g. PDK import): "Open in Lunima Desktop" is the primary action and shows the handoff states in place. `(manual)`
+
 ## 19. Performance & stability
 
 - [ ] Import a hierarchical GDS without expanding its cells. Place and route through empty space inside an outlined cell; actual polygon bodies and their clearance remain blocked, including after rotation/mirroring. Check single/multiple drag and library placement previews.
