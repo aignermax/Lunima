@@ -8,14 +8,47 @@ on:
     types:
       - release-from-auto-tag
   workflow_dispatch:
+    inputs:
+      full-tests:
+        description: Run the test suite even if the same source tree already passed it
+        type: boolean
+        default: false
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_NOLOGO: true
 
 jobs:
+  # The dev -> main release merge has the same tree as the dev commit whose push run just
+  # passed the full suite (Heavy included). Reuse that result instead of re-running ~20 min
+  # of identical tests; any doubt (no run, red or partial run, API error) runs them.
+  tested:
+    name: Find an earlier full test run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      skip: ${{ steps.lookup.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+      - id: lookup
+        # A lookup that cannot even start (e.g. re-dispatching an old tag without this
+        # script) must not block the release: no output means the tests run.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SHA: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
+          FORCE: ${{ inputs.full-tests && '--force' || '' }}
+        run: python3 -m scripts.release.tested_tree --sha "$BUILD_SHA" $FORCE
+
   test:
     name: Run Tests
+    needs: tested
+    if: needs.tested.outputs.skip != 'true'
     # Pinned like xUnitTests.yaml: ubuntu-latest is moving to 26.04, which has no `klayout`
     # apt package. Revisit when 26.04 ships it.
     runs-on: ubuntu-24.04
@@ -95,7 +128,8 @@ jobs:
 
   build:
     name: Build ${{ matrix.rid }}
-    needs: test
+    needs: [tested, test]
+    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.skip == 'true')) }}
     strategy:
       matrix:
         include:
@@ -144,7 +178,8 @@ jobs:
 
   build-msi:
     name: Build MSI Installer
-    needs: test
+    needs: [tested, test]
+    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.skip == 'true')) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -221,7 +256,8 @@ jobs:
 
   build-macos:
     name: Build macOS .dmg (${{ matrix.rid }})
-    needs: test
+    needs: [tested, test]
+    if: ${{ !cancelled() && needs.tested.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.outputs.skip == 'true')) }}
     strategy:
       matrix:
         include:
@@ -309,6 +345,8 @@ jobs:
   release:
     name: Create Release
     needs: [build, build-msi, build-macos]
+    # Explicit: a skipped test job upstream must not skip the release by default.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build-msi.result == 'success' && needs.build-macos.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Configure required reviewers and protected release refs before provisioning the key.
