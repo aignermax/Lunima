@@ -76,6 +76,7 @@ public static class PdkTemplateConverter
             SourceDraft = pdkComp,
             Photodetector = CAP_Core.LightCalculation.Photodetection.PhotodetectorResolver.Resolve(
                 process?.Photodetector, pdkComp.CompactModelParameters),
+            Amplifier = pdkComp.Amplifier,
             WaveguideDispersion = (pdkComp.MaterialDispersion ?? pdkMaterialDispersion).ToDispersionModel(),
             WaveguideBendLoss = BendLossModelResolver.Resolve(process),
             ModeFieldDiameterMicrometers = pdkComp.ModeFieldDiameterMicrometers,

@@ -53,6 +53,7 @@ public sealed class NativeComponentMapper
             LaserLinewidthFwhmNm = c.LaserConfig?.LinewidthFwhmNm,
             LaserRinDbPerHz = c.LaserConfig?.RinDbPerHz,
             Photodetector = c.Component.Photodetector,
+            Amplifier = c.Component.Amplifier,
             IsLocked = c.Component.IsLocked ? true : null,
             IsInsertedCrossing = c.Component.IsInsertedCrossing ? true : null,
             HumanReadableName = c.Component.HumanReadableName
@@ -80,6 +81,8 @@ public sealed class NativeComponentMapper
 
         if (compData.Photodetector != null)
             component.Photodetector = compData.Photodetector;
+        if (compData.Amplifier != null)
+            component.Amplifier = compData.Amplifier;
 
         // Restore identifier to preserve references
         component.Identifier = compData.Identifier;

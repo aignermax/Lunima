@@ -13,6 +13,7 @@
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
              xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
              xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
+             xmlns:sharing="using:CAP.Avalonia.Views.Sharing"
              x:Class="CAP.Avalonia.Views.Shell.MainShellView"
              x:DataType="vm:MainViewModel">
 
@@ -279,6 +280,9 @@
                 </Grid>
             </Border>
 
+            <!-- Web app, design opened from a share link: offer Lunima Desktop -->
+            <sharing:OpenInDesktopBanner DockPanel.Dock="Top" DataContext="{Binding OpenInDesktop}"/>
+
             <!-- "Connect Claude Code" offer: Claude Code installed, Lunima not registered yet -->
             <Border DockPanel.Dock="Top" Classes="banner"
                     IsVisible="{Binding ClaudeConnectPrompt.IsVisible, FallbackValue=False}">
@@ -495,5 +499,8 @@
     <Border IsVisible="{Binding Home.IsHomeVisible}" Background="{DynamicResource Brush.Scrim}">
         <views:HomeView DataContext="{Binding Home}"/>
     </Border>
+
+    <!-- Dialogs and tool windows on hosts without windows (the browser); empty on the desktop. -->
+    <Panel x:Name="InPageWindowLayer"/>
     </Grid>
 </UserControl>

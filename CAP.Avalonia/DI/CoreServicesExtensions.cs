@@ -77,7 +77,9 @@ internal static class CoreServicesExtensions
         services.AddSingleton<CAP_DataAccess.Persistence.PIR.ITemplateSMatrixStore>(sp =>
             sp.GetRequiredService<UserSMatrixOverrideStore>());
         services.AddSingleton<Services.GroupPreviewGenerator>();
-        services.AddSingleton<IInputDialogService, InputDialogService>();
+        services.AddSingleton<Views.Shell.Hosting.ShellDialogHost>();
+        services.AddSingleton<IInputDialogService>(sp =>
+            new InputDialogService(sp.GetRequiredService<Views.Shell.Hosting.ShellDialogHost>()));
         services.AddSingleton<IPortMappingDialogService, PortMappingDialogService>();
 
         return services;

@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.Shell.DesktopOnly"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Shell.DesktopOnly.DesktopOnlyFeatureView"
+             x:DataType="vm:DesktopOnlyFeatureViewModel">
+    <Panel Margin="20">
+        <StackPanel x:Name="PromptPanel" Spacing="16">
+            <DockPanel>
+                <Panel DockPanel.Dock="Left" Margin="0,2,12,0" VerticalAlignment="Top">
+                    <controls:Icon Data="{StaticResource Icon.Download}" Size="20"
+                                   Foreground="{DynamicResource Brush.Accent}" IsVisible="{Binding !CanOpenInDesktop}"/>
+                    <controls:Icon Data="{StaticResource Icon.MonitorUp}" Size="20"
+                                   Foreground="{DynamicResource Brush.Accent}" IsVisible="{Binding CanOpenInDesktop}"/>
+                </Panel>
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap"/>
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="ghost" Content="{loc:Localize Common.Close}" Command="{Binding CloseCommand}"/>
+                <Button Content="{loc:Localize DesktopOnly.DownloadDesign}" Command="{Binding DownloadDesignCommand}"
+                        IsVisible="{Binding CanDownloadDesign}"/>
+                <Button x:Name="DownloadAppButton" Classes.primary="{Binding !CanOpenInDesktop}"
+                        Content="{loc:Localize DesktopOnly.DownloadApp}"
+                        Command="{Binding DownloadAppCommand}"/>
+                <Button x:Name="OpenInDesktopButton" Classes="primary" IsVisible="{Binding CanOpenInDesktop}"
+                        Command="{Binding OpenInDesktopCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:Icon Data="{StaticResource Icon.MonitorUp}"/>
+                        <TextBlock Text="{loc:Localize DesktopOnly.OpenInDesktop}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+        <!-- After "Open in Lunima Desktop": the handoff states, in place of the prompt. -->
+        <ContentControl x:Name="HandoffHost" IsVisible="False" HorizontalAlignment="Center"/>
+    </Panel>
+</UserControl>

@@ -29,7 +29,8 @@ public sealed class NativeGroupCapture
         Func<ComponentGroup, ActiveProcessData?> resolveBinding)
     {
         var result = new List<DesignGroupData>();
-        foreach (var group in groups) SerializeGroupRecursively(group, result, resolveBinding);
+        var templates = _templates.Snapshot();
+        foreach (var group in groups) SerializeGroupRecursively(group, result, resolveBinding, templates);
         return result;
     }
 
@@ -37,7 +38,8 @@ public sealed class NativeGroupCapture
     /// Recursively serializes a ComponentGroup and all its nested child groups.
     /// Adds each group (including nested ones) to the groups list.
     /// </summary>
-    private void SerializeGroupRecursively(ComponentViewModel groupVm, List<DesignGroupData> groupsList, Func<ComponentGroup, ActiveProcessData?> resolveBinding)
+    private void SerializeGroupRecursively(ComponentViewModel groupVm, List<DesignGroupData> groupsList,
+        Func<ComponentGroup, ActiveProcessData?> resolveBinding, ComponentTemplateLookup templates)
     {
         var group = (ComponentGroup)groupVm.Component;
 
@@ -52,12 +54,12 @@ public sealed class NativeGroupCapture
                 var childVm = _canvas.Components.FirstOrDefault(c => c.Component == child);
                 if (childVm != null)
                 {
-                    SerializeGroupRecursively(childVm, groupsList, resolveBinding);
+                    SerializeGroupRecursively(childVm, groupsList, resolveBinding, templates);
                 }
                 else
                 {
                     // Nested group - serialize it with its physical position
-                    SerializeNestedGroup(childGroup, groupsList, resolveBinding);
+                    SerializeNestedGroup(childGroup, groupsList, resolveBinding, templates);
                 }
             }
         }
@@ -65,7 +67,7 @@ public sealed class NativeGroupCapture
         // Then serialize this group itself
         var groupDto = ComponentGroupSerializer.ToDto(group);
         var childDataList = new List<ChildComponentData>();
-        CollectChildComponentData(group, childDataList);
+        CollectChildComponentData(group, childDataList, templates);
 
         groupsList.Add(new DesignGroupData
         {
@@ -87,21 +89,22 @@ public sealed class NativeGroupCapture
     /// <summary>
     /// Serializes a nested ComponentGroup that doesn't have its own canvas VM.
     /// </summary>
-    private void SerializeNestedGroup(ComponentGroup group, List<DesignGroupData> groupsList, Func<ComponentGroup, ActiveProcessData?> resolveBinding)
+    private void SerializeNestedGroup(ComponentGroup group, List<DesignGroupData> groupsList,
+        Func<ComponentGroup, ActiveProcessData?> resolveBinding, ComponentTemplateLookup templates)
     {
         // First, recursively serialize any nested child groups
         foreach (var child in group.ChildComponents)
         {
             if (child is ComponentGroup childGroup)
             {
-                SerializeNestedGroup(childGroup, groupsList, resolveBinding);
+                SerializeNestedGroup(childGroup, groupsList, resolveBinding, templates);
             }
         }
 
         // Then serialize this group
         var groupDto = ComponentGroupSerializer.ToDto(group);
         var childDataList = new List<ChildComponentData>();
-        CollectChildComponentData(group, childDataList);
+        CollectChildComponentData(group, childDataList, templates);
 
         groupsList.Add(new DesignGroupData
         {
@@ -118,8 +121,8 @@ public sealed class NativeGroupCapture
     /// Collects child component data (with template names) from a group.
     /// Only collects direct children that are NOT ComponentGroups (nested groups are serialized separately).
     /// </summary>
-    private void CollectChildComponentData(
-        ComponentGroup group, List<ChildComponentData> childDataList)
+    private static void CollectChildComponentData(
+        ComponentGroup group, List<ChildComponentData> childDataList, ComponentTemplateLookup templates)
     {
         foreach (var child in group.ChildComponents)
         {
@@ -129,8 +132,8 @@ public sealed class NativeGroupCapture
                 continue;
             }
 
-            var templateName = _templates.Name(child);
-            var pdkSource = _templates.PdkSource(child);
+            var templateName = templates.Name(child);
+            var pdkSource = templates.PdkSource(child);
 
             childDataList.Add(new ChildComponentData
             {
@@ -150,6 +153,7 @@ public sealed class NativeGroupCapture
                 LaserOutputPowerMw = child.LaserOutputPowerMw == OpticalPower.DefaultLaserMilliwatts
                     ? null : child.LaserOutputPowerMw,
                 Photodetector = child.Photodetector,
+                Amplifier = child.Amplifier,
                 IsLocked = child.IsLocked ? true : null,
                 HumanReadableName = child.HumanReadableName
             });

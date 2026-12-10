@@ -26,6 +26,9 @@ internal sealed class ShellToolWindowFactory(
     public SettingsWindowHost CreateSettings(Window owner, Action<string> status) => new(owner,
         settings ?? (() => throw new InvalidOperationException("Settings are unavailable in this host.")), status);
 
+    /// <summary>A fresh settings model, or <c>null</c> when this host has no settings.</summary>
+    public SettingsWindowViewModel? CreateSettingsModel() => settings?.Invoke();
+
     public Task ShowModeSolverAsync(Window owner) => modes?.Invoke(owner) ?? Task.CompletedTask;
 
     public async Task ShowOnaAsync(Window owner, Component analyzer, DesignCanvasViewModel canvas,

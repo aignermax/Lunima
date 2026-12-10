@@ -354,6 +354,9 @@ public partial class FileOperationsViewModel : ObservableObject, IDisposable
             UpdateStatus?.Invoke($"Save failed: {error.Message}");
         }, permission);
 
+    /// <summary>The open design as Save would write it, without saving or changing the current file.</summary>
+    public DesignFileData CaptureDesign() => CaptureDesignForSave().Data;
+
     private NativeDesignSaveData CaptureDesignForSave()
     {
         var (designData, unresolvedConnectionPins) = _designCapture.Capture(_processBindings.CaptureGroup);

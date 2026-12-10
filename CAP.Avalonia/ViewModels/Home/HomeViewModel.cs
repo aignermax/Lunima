@@ -185,8 +185,11 @@ public partial class HomeViewModel : ObservableObject
             "LearningPath.ManufacturingDescription", ManufacturingTourCommand));
     }
 
-    /// <summary>Rebuilds the shipped-examples list from disk.</summary>
-    private void RefreshExamples()
+    /// <summary>
+    /// Rebuilds the shipped-examples list from disk; the web app calls it once the example
+    /// designs have arrived.
+    /// </summary>
+    public void RefreshExamples()
     {
         Examples.Clear();
         foreach (var example in _exampleDesigns.GetExamples())
@@ -223,6 +226,20 @@ public partial class HomeViewModel : ObservableObject
             return false;
 
         return await OpenProjectFromPathRequested(lastProject.FilePath);
+    }
+
+    /// <summary>
+    /// Opens the startup project. A design handed to the app wins: a command-line file opens as the
+    /// current file, a shared link's design (<paramref name="asCopy"/>) as an unsaved copy. Without
+    /// one, the reopen-last preference decides.
+    /// </summary>
+    /// <returns>True when a design was opened.</returns>
+    public Task<bool> OpenStartupProjectAsync(string? designFile, bool asCopy)
+    {
+        if (designFile == null)
+            return TryReopenLastProjectAsync();
+        var open = asCopy ? OpenExampleRequested : OpenProjectFromPathRequested;
+        return open?.Invoke(designFile) ?? Task.FromResult(false);
     }
 
     /// <summary>

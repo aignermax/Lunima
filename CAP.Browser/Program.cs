@@ -6,7 +6,10 @@ using Avalonia.Threading;
 using CAP.Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using CAP_Contracts.Logger;
+using CAP.Avalonia.Services;
+using CAP.Avalonia.ViewModels;
 using CAP_Core;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +19,12 @@ namespace CAP.Browser;
 
 internal sealed partial class Program
 {
+    /// <summary>The folder the shared example catalog looks for, next to the app.</summary>
+    private const string ExamplesFolder = "examples";
+
+    /// <summary>Japanese and Chinese glyphs: the browser has no system fonts to fall back to.</summary>
+    private const string CjkFallbackFont = "avares://CAP.Browser/Assets/Fonts#Noto Sans CJK JP";
+
     private static async Task Main(string[] args)
     {
         // Same invariant number formatting as the desktop host: serialized designs must round-trip.
@@ -24,7 +33,14 @@ internal sealed partial class Program
         try
         {
             var bundledPdks = BundledPdkInstaller.Install(AppContext.BaseDirectory);
+            await BrowserInterop.LoadAsync();
+            var preferences = new BrowserPreferences(UserPreferencesService.DefaultFilePath);
+            preferences.Restore();
+            App.ConfigureHostServices = services => services.AddBrowserHost();
+            App.ConfigureHostMainViewModel = vm =>
+                BrowserShareLink.Apply(vm, BrowserInterop.PageUrl(), App.Services.GetRequiredService<CAP_Core.Update.IReleaseCatalog>());
             await BuildAvaloniaApp().StartBrowserAppAsync("out");
+            preferences.KeepSaved();
             MirrorErrorConsole(App.Services.GetRequiredService<ErrorConsoleService>());
             AnnounceWhenShellRendered(bundledPdks);
         }
@@ -71,14 +87,41 @@ internal sealed partial class Program
         void Announce() => TopLevel.GetTopLevel(shell)?.RequestAnimationFrame(_ =>
             TopLevel.GetTopLevel(shell)?.RequestAnimationFrame(_ =>
                 Console.WriteLine($"[Lunima] Ready: editor shell rendered with {bundledPdks} bundled PDKs.")));
-        if (shell.IsLoaded)
+        void Start()
+        {
             Announce();
+            _ = LoadExamplesAsync(shell);
+        }
+        if (shell.IsLoaded)
+            Start();
         else
-            shell.Loaded += (_, _) => Announce();
+            shell.Loaded += (_, _) => Start();
+    }
+
+    /// <summary>
+    /// Fetches the example designs after the editor is up, then refreshes the Home card's example
+    /// list. The smoke test waits for the "Examples ready" line.
+    /// </summary>
+    private static async Task LoadExamplesAsync(Control shell)
+    {
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri(BrowserInterop.BaseUrl()) };
+            var examples = new BrowserExamples(http, Path.Combine(AppContext.BaseDirectory, ExamplesFolder));
+            var count = await examples.FetchAllAsync();
+            Dispatcher.UIThread.Post(() => (shell.DataContext as MainViewModel)?.Home.RefreshExamples());
+            Console.WriteLine($"[Lunima] Examples ready: {count} example files.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UriFormatException
+                                       or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"[Lunima] Error: the example designs could not be loaded: {ex.Message}");
+        }
     }
 
     /// <summary>The shared application on Avalonia's browser backend.</summary>
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+        .With(new FontManagerOptions { FontFallbacks = [new FontFallback { FontFamily = new FontFamily(CjkFallbackFont) }] })
         .AfterSetup(_ =>
         {
             BrowserSynchronizationContextGuard.Install();
