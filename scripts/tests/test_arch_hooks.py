@@ -8,25 +8,9 @@ import sys
 import tempfile
 import unittest
 
-SCRIPTS = pathlib.Path(__file__).resolve().parents[1]
-ROOT = SCRIPTS.parent
-sys.path.append(str(SCRIPTS))
+sys.path.append(str(pathlib.Path(__file__).resolve().parent))
 
-from arch_guards import run_guards  # noqa: E402
-
-# Files a copied repository needs so the runner reads the same rule sources as the real one.
-RULE_SOURCES = (
-    "Tools/Lunima.ArchitectureAnalyzers",
-    "UnitTests/Architecture/CrossPlatformProcessLaunchTests.cs",
-    "UnitTests/Architecture/VerticalSliceConventionTests.cs",
-    "UnitTests/Architecture/DesignTokenBaseline.json",
-    "scripts/check_source_size.py",
-    "scripts/source_size_policy.json",
-    "scripts/arch_guards",
-    ".githooks/pre-commit",
-    ".claude/settings.json",
-    ".codex/hooks.json",
-)
+from arch_test_support import CLEAN, VIOLATION, CopiedRepoCase, clean_environment, run_guards  # noqa: E402
 
 
 def make_directory_link(link, target):
@@ -70,35 +54,11 @@ class HookPayloadTests(unittest.TestCase):
         self.assertTrue(run_guards.wanted("README.md", set()))
 
 
-class EndToEndTests(unittest.TestCase):
+class EndToEndTests(CopiedRepoCase):
     """Runs the real runner and hook launcher in a copied repository."""
 
-    VIOLATION = "using Avalonia.Media;\nnamespace CAP_Core.Analysis;\npublic class Widget { }\n"
-    CLEAN = "using System.Linq;\nnamespace CAP_Core.Analysis;\npublic class Widget { }\n"
-
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix="lunima-arch-")
-        self.addCleanup(temp.cleanup)
-        self.repo = pathlib.Path(temp.name)
-        for relative in RULE_SOURCES:
-            source_path, target = ROOT / relative, self.repo / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if source_path.is_dir():
-                shutil.copytree(str(source_path), str(target),
-                                ignore=shutil.ignore_patterns("__pycache__", "bin", "obj"))
-            else:
-                shutil.copy2(str(source_path), str(target))  # Keeps the hook's exec bit.
-        self.runner = self.repo / "scripts/arch_guards/run_guards.py"
-        self.widget = self.repo / "Connect-A-Pic-Core/Analysis/Widget.cs"
-        self.widget.parent.mkdir(parents=True)
-
-    def run_runner(self, args, event=None, env=None):
-        environment = dict(os.environ)
-        environment.pop("LUNIMA_ARCH_HOOKS", None)
-        environment.update(env or {})
-        data = event if isinstance(event, str) else json.dumps(event) if event is not None else ""
-        return subprocess.run([sys.executable, str(self.runner)] + args, input=data.encode("utf-8"),
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(self.repo), env=environment)
+    VIOLATION = VIOLATION
+    CLEAN = CLEAN
 
     def claude_event(self):
         return {"tool_name": "Write", "tool_input": {"file_path": str(self.widget)}}
@@ -170,16 +130,10 @@ class EndToEndTests(unittest.TestCase):
         result = self.run_runner(["--hook"], self.claude_event(), env={"LUNIMA_ARCH_HOOKS": "0"})
         self.assertEqual(0, result.returncode)
 
-    def configured_command(self, config, key):
-        data = json.loads((ROOT / config).read_text(encoding="utf-8"))
-        return data["hooks"]["PostToolUse"][0]["hooks"][0][key]
-
     def run_configured(self, argv, env=None):
         self.git("init", "--quiet")  # The commands locate the checkout with git rev-parse.
         self.widget.write_text(self.VIOLATION, encoding="utf-8")
-        environment = dict(os.environ)
-        environment.pop("LUNIMA_ARCH_HOOKS", None)
-        environment.update(env or {})
+        environment = clean_environment(env)
         patch = "*** Begin Patch\n*** Add File: Connect-A-Pic-Core/Analysis/Widget.cs\n+x\n*** End Patch\n"
         event = {"tool_name": "apply_patch", "cwd": str(self.repo), "tool_input": {"command": patch}}
         return subprocess.run(argv, input=json.dumps(event).encode("utf-8"), stdout=subprocess.PIPE,
@@ -219,17 +173,9 @@ class EndToEndTests(unittest.TestCase):
                 result = self.run_configured([shell, "-NoProfile", "-Command", command + epilogue])
                 self.assertEqual(2, result.returncode, (shell, result.stderr))
 
-    def git(self, *args):
-        return subprocess.run(["git"] + list(args), cwd=str(self.repo), stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE)
-
     def test_pre_commit_blocks_staged_violations(self):
-        self.git("init", "--quiet")
-        self.git("config", "user.email", "test@example.invalid")
-        self.git("config", "user.name", "Arch Guard Test")
+        self.commit_all()
         self.git("config", "core.hooksPath", ".githooks")
-        self.git("add", ".")
-        self.assertEqual(0, self.git("commit", "--quiet", "-m", "rules").returncode)
         self.widget.write_text(self.VIOLATION, encoding="utf-8")
         self.git("add", "Connect-A-Pic-Core")
         blocked = self.git("commit", "--quiet", "-m", "must not commit")

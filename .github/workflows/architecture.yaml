@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test that each edit-time guard blocks its violation and fails open
-        run: python -m unittest scripts.tests.test_arch_guards scripts.tests.test_arch_hooks -v
+        run: python -m unittest scripts.tests.test_arch_guards scripts.tests.test_arch_guard_rules scripts.tests.test_arch_hooks scripts.tests.test_arch_checkouts -v
   resolved-dependencies:
     name: Resolved architecture dependencies
     runs-on: ubuntu-latest

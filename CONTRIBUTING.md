@@ -95,6 +95,11 @@ Windows.
   sets `core.hooksPath=.githooks`; the pre-commit hook then runs the guards over staged
   files after the size check.
 
+A file is always judged by the checkout it lives in: an edit in another worktree (nested
+under `.claude/worktrees/` or a sibling) runs that worktree's own runner and rules, and a
+worktree without guards is skipped with a note. `--staged` reads the rules from the index,
+like the code it checks.
+
 Run them by hand with `python3 scripts/arch_guards/run_guards.py <files>`, `--staged`
 or `--all`. Emergency bypass: set `LUNIMA_ARCH_HOOKS=0` for the session, or
 `git commit --no-verify`. A bypass only defers the failure to the build and CI, which
