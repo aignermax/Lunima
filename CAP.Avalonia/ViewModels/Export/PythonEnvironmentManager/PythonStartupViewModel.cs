@@ -27,6 +27,7 @@ public partial class PythonStartupViewModel : ObservableObject, IAsyncDisposable
     private bool _retired;
     private int _generation;
     private string? _alternativeName;
+    private string? _alternativeFor;
 
     /// <param name="registry">Managed environments and the active selection.</param>
     /// <param name="preferences">The persisted interpreter preference.</param>
@@ -45,6 +46,7 @@ public partial class PythonStartupViewModel : ObservableObject, IAsyncDisposable
         _root = options.EnvironmentsRoot;
         _defaultVersion = options.DefaultPythonVersion;
         _defaultName = options.DefaultEnvironmentName;
+        _preferences.PythonInterpreterActivated += WithdrawStaleAlternative;
     }
 
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(RetryCommand), nameof(CancelSetupCommand))]
@@ -91,7 +93,11 @@ public partial class PythonStartupViewModel : ObservableObject, IAsyncDisposable
     {
         Cancel();
         try { await Task.WhenAll(_cancellation!, _attempt ?? Task.CompletedTask); }
-        finally { _shutdown.Dispose(); }
+        finally
+        {
+            _preferences.PythonInterpreterActivated -= WithdrawStaleAlternative;
+            _shutdown.Dispose();
+        }
     }
 
     private async Task RunAsync()
@@ -102,6 +108,7 @@ public partial class PythonStartupViewModel : ObservableObject, IAsyncDisposable
         IsRunning = true;
         var generation = ++_generation;
         (ProgressText, ProgressPercent, HasError, ErrorText, WasCancelled) = ("", 0, false, "", false);
+        ClearAlternative();
         using var attempt = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
         _attemptCancellation = attempt;
         var token = attempt.Token;
@@ -183,7 +190,22 @@ public partial class PythonStartupViewModel : ObservableObject, IAsyncDisposable
     private void OfferAlternative(PythonEnvironment target)
     {
         _alternativeName = target.Name;
+        _alternativeFor = _preferences.GetCustomPythonPath();
         HasManagedAlternative = true;
+    }
+
+    private void ClearAlternative()
+    {
+        _alternativeName = null;
+        _alternativeFor = null;
+        HasManagedAlternative = false;
+    }
+
+    // The offer replaces one specific interpreter; once the user picked another, it must not overwrite that.
+    private void WithdrawStaleAlternative()
+    {
+        if (HasManagedAlternative && !SamePath(_preferences.GetCustomPythonPath(), _alternativeFor))
+            ClearAlternative();
     }
 
     private void Fail(PythonEnvironment? target, Exception ex)

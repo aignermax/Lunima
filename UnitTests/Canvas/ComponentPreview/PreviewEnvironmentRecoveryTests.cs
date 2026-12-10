@@ -100,6 +100,12 @@ public sealed class PreviewEnvironmentRecoveryTests
             var services = new ServiceCollection();
             services.AddSingleton(prefs);
             services.AddSingleton(ProcessLaunchFactory.CreateDefault());
+            // Saved interpreters are probed for Nazca now; existing fixture files count as Nazca-capable.
+            var discovery = new Mock<CAP_Core.Export.Contracts.IPythonDiscovery>();
+            discovery.Setup(d => d.CheckPythonInstallation(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((string path, string _, bool _, CancellationToken _) => File.Exists(path)
+                    ? new CAP_Core.Export.Contracts.PythonInstallation { Path = path, NazcaVersion = "0.6.1" } : null);
+            services.AddSingleton(discovery.Object);
             services.AddPdkOffsetFeature();
             using var provider = services.BuildServiceProvider();
             var backends = new NazcaComponentPreviewService[] { provider.GetRequiredService<NazcaComponentPreviewService>(),

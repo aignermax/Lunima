@@ -87,6 +87,25 @@ public sealed class PythonStartupRecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task ManagedAlternative_IsWithdrawnWhenUserPicksAnotherInterpreter()
+    {
+        var external = ExternalInterpreter();
+        _preferences.SetCustomPythonPath(external);
+        DiscoveryReports(new PythonInstallation { Path = external, NazcaVersion = "0.6.1" });
+        var startup = Create();
+        var attempt = startup.StartOnceAsync();
+        _installer.Finish();
+        await attempt;
+        startup.HasManagedAlternative.ShouldBeTrue();
+
+        _preferences.SetCustomPythonPath("/opt/other/bin/python3");
+        startup.HasManagedAlternative.ShouldBeFalse();
+        startup.UseManagedEnvironmentCommand.CanExecute(null).ShouldBeFalse();
+        startup.UseManagedEnvironmentCommand.Execute(null);
+        _preferences.GetCustomPythonPath().ShouldBe("/opt/other/bin/python3");
+    }
+
+    [Fact]
     public async Task ExternalInterpreterThatNoLongerStarts_IsReplacedByManagedEnvironment()
     {
         _preferences.SetCustomPythonPath(ExternalInterpreter());
