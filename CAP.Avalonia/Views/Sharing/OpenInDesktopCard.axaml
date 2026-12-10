@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.Sharing"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Sharing.OpenInDesktopCard"
+             x:DataType="vm:OpenInDesktopViewModel"
+             Width="340">
+    <!-- One state at a time, each with a single primary action (docs/DESKTOP-HANDOFF.md §3). -->
+    <UserControl.Styles>
+        <Style Selector="controls|Icon.stateIcon">
+            <Setter Property="Size" Value="20"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Margin" Value="0,1,12,0"/>
+        </Style>
+        <Style Selector="Button.wide">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel Margin="4">
+        <!-- Opening -->
+        <StackPanel Spacing="14" IsVisible="{Binding IsOpening}">
+            <Grid ColumnDefinitions="Auto,*">
+                <controls:Icon Classes="stateIcon" Data="{StaticResource Icon.MonitorUp}"
+                               Foreground="{DynamicResource Brush.Accent}"/>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="strong" Text="{loc:Localize OpenInDesktop.Opening.Title}"/>
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize OpenInDesktop.Opening.Body}"/>
+                </StackPanel>
+            </Grid>
+            <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3"
+                         Foreground="{DynamicResource Brush.Accent}"/>
+        </StackPanel>
+
+        <!-- Opened -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsOpened}">
+            <Grid ColumnDefinitions="Auto,*">
+                <controls:Icon Classes="stateIcon" Data="{StaticResource Icon.CircleCheck}"
+                               Foreground="{DynamicResource Brush.Success}"/>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="strong" Text="{loc:Localize OpenInDesktop.Opened.Title}"/>
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize OpenInDesktop.Opened.Body}"/>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+                <Button Classes="link" VerticalAlignment="Center"
+                        Content="{loc:Localize OpenInDesktop.NothingOpened}" Command="{Binding ShowInstallCommand}"/>
+                <Button x:Name="DoneButton" Grid.Column="1" Classes="primary"
+                        Content="{loc:Localize OpenInDesktop.Done}" Command="{Binding DoneCommand}"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- Not detected: get the app -->
+        <StackPanel Spacing="14" IsVisible="{Binding IsNotDetected}">
+            <Grid ColumnDefinitions="Auto,*">
+                <controls:Icon Classes="stateIcon" Data="{StaticResource Icon.Download}"
+                               Foreground="{DynamicResource Brush.Accent}"/>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="strong" Text="{loc:Localize OpenInDesktop.Install.Title}"/>
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize OpenInDesktop.Install.Body}"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="6">
+                <Button Classes="primary wide" Command="{Binding DownloadAppCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:Icon Data="{StaticResource Icon.Download}"/>
+                        <TextBlock Text="{Binding DownloadLabel}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Classes="caption" HorizontalAlignment="Center"
+                           Text="{Binding DownloadDetail}" IsVisible="{Binding HasDownloadDetail}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Button Classes="link" Content="{loc:Localize OpenInDesktop.TryAgain}" Command="{Binding OpenCommand}"/>
+                <TextBlock Classes="caption" Text="·" VerticalAlignment="Center"/>
+                <Button Classes="link" Content="{loc:Localize OpenInDesktop.OtherPlatforms}" Command="{Binding OtherPlatformsCommand}"/>
+            </StackPanel>
+            <Border Classes="divider" Height="1"/>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                           Text="{loc:Localize OpenInDesktop.Install.AsFile}"/>
+                <Button Grid.Column="1" Classes="ghost" Command="{Binding DownloadDesignCommand}"
+                        ToolTip.Tip="{loc:Localize OpenInDesktop.DownloadDesignTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:Icon Data="{StaticResource Icon.FileDown}"/>
+                        <TextBlock Text="{loc:Localize OpenInDesktop.DownloadDesign}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <!-- Failed: hand the design over as a file -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsFailed}">
+            <Grid ColumnDefinitions="Auto,*">
+                <controls:Icon Classes="stateIcon" Data="{StaticResource Icon.TriangleAlert}"
+                               Foreground="{DynamicResource Brush.Warning}"/>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="strong" Text="{loc:Localize OpenInDesktop.Failed.Title}"/>
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding FailureText}"/>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+                <Button Classes="link" VerticalAlignment="Center"
+                        Content="{loc:Localize OpenInDesktop.TryAgain}" Command="{Binding OpenCommand}"/>
+                <Button Grid.Column="1" Classes="primary" Command="{Binding DownloadDesignCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:Icon Data="{StaticResource Icon.FileDown}"/>
+                        <TextBlock Text="{loc:Localize OpenInDesktop.DownloadDesign}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Panel>
+</UserControl>

@@ -14,7 +14,7 @@ namespace UnitTests.UI;
 /// Headless render tests for the issue-#1150 busy states: when a [RelayCommand] is
 /// backgrounded to stay under the 100 ms UI-responsiveness budget, the status bar must
 /// show a localized "in flight" message so the user knows work is happening. These
-/// tests render the MainView in each shipped language with the busy flag set and
+/// tests render the editor shell in each shipped language with the busy flag set and
 /// assert the busy text is the translated one (falling back to English would mean a
 /// missing translation key).
 /// </summary>
@@ -60,7 +60,7 @@ public class Issue1150BusyStateScreenshotTests
     }
 
     /// <summary>
-    /// Renders the MainView with the design-checks busy state active: the status bar
+    /// Renders the editor shell with the design-checks busy state active: the status bar
     /// shows the translated "Running design checks..." line. The render must succeed
     /// (non-null frame, plausible pixel diversity) — the busy state is a real bind,
     /// not a test-only stub.
@@ -77,13 +77,13 @@ public class Issue1150BusyStateScreenshotTests
             vm.IsRunningDesignChecks = true;
             vm.StatusText = LocalizationService.Instance.Translate("Status.RunningDesignChecks");
 
-            var view = new MainView { DataContext = vm };
+            var view = new CAP.Avalonia.Views.Shell.MainShellView { DataContext = vm };
             window = new Window { Width = 1280, Height = 900, Content = view };
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
             using var bitmap = window.CaptureRenderedFrame();
-            bitmap.ShouldNotBeNull("MainView must render while the busy state is active");
+            bitmap.ShouldNotBeNull("The editor shell must render while the busy state is active");
             vm.StatusText.ShouldBe("Running design checks...");
         }
         finally
@@ -113,7 +113,7 @@ public class Issue1150BusyStateScreenshotTests
     }
 
     /// <summary>
-    /// Opt-in artifact capture for the PR: renders the MainView with each #1150 busy
+    /// Opt-in artifact capture for the PR: renders the editor shell with each #1150 busy
     /// state active (design checks, then simulation) and writes PNGs + manifest.json
     /// to <c>artifacts/ui-screenshots/issue-1150/</c>. No-op unless <c>UI_SHOT_DIR</c>
     /// is set, so CI runs it as an instant pass.
@@ -133,7 +133,7 @@ public class Issue1150BusyStateScreenshotTests
         try
         {
             var vm = MainViewModelTestHelper.CreateMainViewModel();
-            var view = new MainView { DataContext = vm };
+            var view = new CAP.Avalonia.Views.Shell.MainShellView { DataContext = vm };
             window = new Window { Width = 1280, Height = 900, Content = view };
             window.Show();
             Dispatcher.UIThread.RunJobs();

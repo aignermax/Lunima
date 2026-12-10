@@ -1,196 +1,109 @@
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.ApplicationLifetimes;
 using global::Avalonia.Layout;
 using global::Avalonia.Media;
 using CAP.Avalonia.Services.Localization;
+using CAP.Avalonia.Views.Shell.Hosting;
 
 namespace CAP.Avalonia.Services;
 
 /// <summary>
-/// Implementation of IMessageBoxService using Avalonia Window dialogs.
+/// Message boxes shown through the editor shell's dialog presenter: a window on the desktop, an
+/// in-page frame in the browser.
 /// </summary>
 public class MessageBoxService : IMessageBoxService
 {
+    private const double SavePromptWidth = 450;
+    private const double ChoicePromptWidth = 480;
+    private const double ButtonMinWidth = 90;
+    private const double ButtonMinHeight = 32;
+    private const double MessageFontSize = 14;
+    private const int NoChoice = -1;
+    private static readonly Thickness ContentMargin = new(20);
+    private static readonly Thickness MessageMargin = new(0, 10, 0, 20);
+    private static readonly Thickness ButtonPadding = new(12, 6);
+    private readonly IShellDialogPresenter? _presenter;
+
+    /// <summary>
+    /// Creates the service. Without a <paramref name="presenter"/> it shows its dialogs over the
+    /// desktop main window, which is what callers outside the shell (tool windows) rely on.
+    /// </summary>
+    public MessageBoxService(IShellDialogPresenter? presenter = null) => _presenter = presenter;
+
     /// <summary>
     /// Shows a confirmation dialog with Save/Don't Save/Cancel options.
     /// </summary>
     public async Task<SavePromptResult> ShowSavePromptAsync(string message, string title)
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
-            return SavePromptResult.Cancel;
-
-        var mainWindow = desktop.MainWindow;
-        if (mainWindow == null)
-            return SavePromptResult.Cancel;
-
-        // Create dialog window
-        var dialog = new Window
+        var labels = new[] { Translate("Common.Save"), Translate("Dialog.DontSave"), Translate("Common.Cancel") };
+        var choice = await ShowAsync(message, title, labels, SavePromptWidth, HorizontalAlignment.Center);
+        return choice switch
         {
-            Title = title,
-            Width = 450,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false,
-            Background = new SolidColorBrush(Color.Parse("#2d2d2d"))
+            0 => SavePromptResult.Save,
+            1 => SavePromptResult.DontSave,
+            _ => SavePromptResult.Cancel,
         };
-
-        var stackPanel = new StackPanel
-        {
-            Margin = new Thickness(20)
-        };
-
-        // Message text
-        stackPanel.Children.Add(new TextBlock
-        {
-            Text = message,
-            Margin = new Thickness(0, 10, 0, 20),
-            Foreground = Brushes.White,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            FontSize = 14
-        });
-
-        // Button panel
-        var buttonPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Spacing = 10
-        };
-
-        var saveButton = new Button
-        {
-            Content = LocalizationService.Instance.Translate("Common.Save"),
-            MinWidth = 90,
-            MinHeight = 28,
-            Padding = new Thickness(12, 4),
-            Background = new SolidColorBrush(Color.Parse("#0d6efd")),
-            Foreground = Brushes.White
-        };
-
-        var dontSaveButton = new Button
-        {
-            Content = LocalizationService.Instance.Translate("Dialog.DontSave"),
-            MinWidth = 90,
-            MinHeight = 28,
-            Padding = new Thickness(12, 4),
-            Background = new SolidColorBrush(Color.Parse("#6c757d")),
-            Foreground = Brushes.White
-        };
-
-        var cancelButton = new Button
-        {
-            Content = LocalizationService.Instance.Translate("Common.Cancel"),
-            MinWidth = 90,
-            MinHeight = 28,
-            Padding = new Thickness(12, 4),
-            Background = new SolidColorBrush(Color.Parse("#3d3d3d")),
-            Foreground = Brushes.White
-        };
-
-        SavePromptResult? result = null;
-
-        saveButton.Click += (s, e) =>
-        {
-            result = SavePromptResult.Save;
-            dialog.Close();
-        };
-
-        dontSaveButton.Click += (s, e) =>
-        {
-            result = SavePromptResult.DontSave;
-            dialog.Close();
-        };
-
-        cancelButton.Click += (s, e) =>
-        {
-            result = SavePromptResult.Cancel;
-            dialog.Close();
-        };
-
-        buttonPanel.Children.Add(saveButton);
-        buttonPanel.Children.Add(dontSaveButton);
-        buttonPanel.Children.Add(cancelButton);
-        stackPanel.Children.Add(buttonPanel);
-
-        dialog.Content = stackPanel;
-
-        // Focus Save button by default
-        dialog.Opened += (s, e) => saveButton.Focus();
-
-        // Show dialog
-        await dialog.ShowDialog(mainWindow);
-
-        return result ?? SavePromptResult.Cancel;
     }
 
     /// <inheritdoc/>
-    public async Task<int> ShowChoicePromptAsync(string message, string title, IReadOnlyList<string> buttonLabels)
-    {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop
-            || desktop.MainWindow == null)
-            return -1;
+    public Task<int> ShowChoicePromptAsync(string message, string title, IReadOnlyList<string> buttonLabels) =>
+        ShowAsync(message, title, buttonLabels, ChoicePromptWidth, HorizontalAlignment.Right);
 
-        var result = -1;
-        var dialog = BuildChoiceDialog(message, title, buttonLabels, index => result = index);
-        await dialog.ShowDialog(desktop.MainWindow);
+    private async Task<int> ShowAsync(string message, string title, IReadOnlyList<string> labels, double width,
+        HorizontalAlignment buttonAlignment)
+    {
+        var presenter = _presenter ?? WindowDialogPresenter.ForMainWindow();
+        if (presenter == null)
+            return NoChoice;
+        var result = NoChoice;
+        var (content, defaultButton) = BuildChoiceContent(message, labels, index => result = index, buttonAlignment);
+        await presenter.ShowModalAsync(new ShellDialogRequest(title, content) { Width = width, InitialFocus = defaultButton });
         return result;
     }
 
     /// <summary>
-    /// Builds the choice dialog <see cref="ShowChoicePromptAsync"/> shows; a click reports the
-    /// button index to <paramref name="onChoice"/> and closes the window. Separate so headless
-    /// screenshot tests render the real dialog.
+    /// Builds the message and one button per label; a click reports the button index to
+    /// <paramref name="onChoice"/> and closes the hosting dialog. The first button is the default.
+    /// Separate so headless screenshot tests render the real content.
     /// </summary>
-    internal static Window BuildChoiceDialog(string message, string title, IReadOnlyList<string> buttonLabels,
-        Action<int> onChoice)
+    internal static (Control Content, Button? DefaultButton) BuildChoiceContent(string message,
+        IReadOnlyList<string> buttonLabels, Action<int> onChoice, HorizontalAlignment buttonAlignment)
     {
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 480,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false,
-            Background = new SolidColorBrush(Color.Parse("#2d2d2d"))
-        };
-
-        var stackPanel = new StackPanel { Margin = new Thickness(20) };
-        stackPanel.Children.Add(new TextBlock
+        var panel = new StackPanel { Margin = ContentMargin };
+        panel.Children.Add(new TextBlock
         {
             Text = message,
-            Margin = new Thickness(0, 10, 0, 20),
-            Foreground = Brushes.White,
-            TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
-            FontSize = 14
+            Margin = MessageMargin,
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = MessageFontSize,
         });
-
-        var buttonPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Spacing = 10
-        };
-
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = buttonAlignment, Spacing = 10 };
         for (var i = 0; i < buttonLabels.Count; i++)
-        {
-            var index = i;
-            var button = new Button
-            {
-                Content = buttonLabels[i],
-                MinHeight = 32,
-                Padding = new Thickness(12, 6),
-                VerticalContentAlignment = VerticalAlignment.Center,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                Background = new SolidColorBrush(Color.Parse(i == 0 ? "#0d6efd" : "#3d3d3d")),
-                Foreground = Brushes.White
-            };
-            button.Click += (_, _) => { onChoice(index); dialog.Close(); };
-            buttonPanel.Children.Add(button);
-        }
-
-        stackPanel.Children.Add(buttonPanel);
-        dialog.Content = stackPanel;
-        return dialog;
+            buttons.Children.Add(CreateButton(buttonLabels[i], i, onChoice));
+        panel.Children.Add(buttons);
+        return (panel, buttons.Children.OfType<Button>().FirstOrDefault());
     }
+
+    private static Button CreateButton(string label, int index, Action<int> onChoice)
+    {
+        var button = new Button
+        {
+            Content = label,
+            MinWidth = ButtonMinWidth,
+            MinHeight = ButtonMinHeight,
+            Padding = ButtonPadding,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+        };
+        if (index == 0)
+            button.Classes.Add("primary");
+        button.Click += (_, _) =>
+        {
+            onChoice(index);
+            ShellDialogs.Close(button);
+        };
+        return button;
+    }
+
+    private static string Translate(string key) => LocalizationService.Instance.Translate(key);
 }

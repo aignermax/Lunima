@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="20" role="img" aria-label="Open in Lunima">
+  <title>Open in Lunima</title>
+  <clipPath id="r"><rect width="132" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="56" height="20" fill="#1C2028"/>
+    <rect x="56" width="76" height="20" fill="#3F69D6"/>
+  </g>
+  <g fill="#fff" font-family="Verdana,DejaVu Sans,Geneva,sans-serif" font-size="11" text-rendering="geometricPrecision">
+    <text x="7" y="14">Open in</text>
+    <circle cx="66" cy="10" r="3.2" fill="#3DBE84"/>
+    <text x="74" y="14" font-weight="bold">Lunima</text>
+  </g>
+</svg>

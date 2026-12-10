@@ -24,7 +24,12 @@ namespace CAP.Avalonia.DI;
 /// <summary>Resolves window feature factories at the composition root, before the view is shown.</summary>
 public static class MainWindowComposition
 {
-    public static MainWindow Create(IServiceProvider services, MainViewModel model, Func<Task>? retire = null)
+    /// <summary>The desktop window around the editor shell.</summary>
+    public static MainWindow Create(IServiceProvider services, MainViewModel model, Func<Task>? retire = null) =>
+        new(CreateShell(services, model)) { DataContext = model, RetireApplicationAsync = retire };
+
+    /// <summary>The editor shell with its window factories resolved; the browser host shows it directly.</summary>
+    public static MainShellView CreateShell(IServiceProvider services, MainViewModel model)
     {
         var editors = new ComponentEditorHostFactory((owner, _) => new ComponentSettingsDialogFactory(
             services.GetRequiredService<CAP_DataAccess.Import.ISParameterImportCatalog>(), owner,
@@ -43,6 +48,15 @@ public static class MainWindowComposition
             () => services.GetRequiredService<ViewModels.Analysis.OnaAnalysis.OnaSweepViewModel>());
         var panels = new ShellPanelDialogBindings(services.GetService<IPdkImportWorkflow>(),
             services.GetService<OnaAnalyzerEditorProvider>(), services.GetService<NotificationService>());
-        return new MainWindow(editors, tools, panels) { DataContext = model, RetireApplicationAsync = retire };
+        return new MainShellView(editors, tools, panels, ResolveHostContext(services)) { DataContext = model };
+    }
+
+    /// <summary>The app's host services; desktop defaults for containers without them (UI tests).</summary>
+    private static Views.Shell.Hosting.ShellHostContext ResolveHostContext(IServiceProvider services)
+    {
+        if (services.GetService<Views.Shell.Hosting.ShellDialogHost>() is not { } dialogs)
+            return DefaultMainWindowComposition.CreateHostContext();
+        return new Views.Shell.Hosting.ShellHostContext(dialogs, services.GetRequiredService<IUrlLauncher>(),
+            services.GetRequiredService<IInputDialogService>(), services.GetService<IFileDialogService>());
     }
 }

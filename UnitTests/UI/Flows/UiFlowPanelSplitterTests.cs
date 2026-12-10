@@ -25,7 +25,7 @@ public class UiFlowPanelSplitterTests
     public void DragLeftSplitterToTheRight_WidensTheLeftPanel()
     {
         using var host = new UiFlowTestHost();
-        var grid = host.Window.FindControl<global::Avalonia.Controls.Grid>("LeftPanelGrid")!;
+        var grid = host.Window.Shell.FindControl<global::Avalonia.Controls.Grid>("LeftPanelGrid")!;
         var before = grid.ColumnDefinitions[0].Width.Value;
 
         DragSplitter(host.Window, grid, DragDistance);
@@ -40,7 +40,7 @@ public class UiFlowPanelSplitterTests
     public void DragRightSplitterToTheLeft_WidensTheRightPanel()
     {
         using var host = new UiFlowTestHost();
-        var grid = host.Window.FindControl<global::Avalonia.Controls.Grid>("RightPanelGrid")!;
+        var grid = host.Window.Shell.FindControl<global::Avalonia.Controls.Grid>("RightPanelGrid")!;
         var before = grid.ColumnDefinitions[1].Width.Value;
 
         DragSplitter(host.Window, grid, -DragDistance);

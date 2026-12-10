@@ -88,7 +88,7 @@ public class Issue860DirectRouteWalkthroughTests
         {
             Width = CanvasWindowWidth,
             Height = CanvasWindowHeight,
-            Content = new MainView { DataContext = vm },
+            Content = new CanvasHostView { DataContext = vm },
         };
         window.Show();
         Dispatcher.UIThread.RunJobs();

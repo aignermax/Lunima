@@ -102,7 +102,7 @@ public class RoutingStyleCanvasDiagnosticTests
         {
             Width = CanvasWidth,
             Height = CanvasHeight,
-            Content = new MainView { DataContext = vm },
+            Content = new CanvasHostView { DataContext = vm },
         };
         window.Show();
         Dispatcher.UIThread.RunJobs();

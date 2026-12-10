@@ -161,6 +161,7 @@
         - All application files (harvested from publish directory)
         - Desktop shortcut
         - Start Menu shortcut
+        - lunima:// link and .lun file associations
     -->
     <Feature Id="MainFeature" Title="Lunima" Level="1" AllowAbsent="no"
              ConfigurableDirectory="INSTALLDIR" Display="expand">
@@ -170,6 +171,7 @@
       <ComponentRef Id="DesktopShortcutComp" />
       <ComponentRef Id="StartMenuShortcutComp" />
       <ComponentRef Id="InstallRootMarker" />
+      <ComponentRef Id="ShellAssociationsComp" />
 
       <!--
         Optional, checked by default: turns on the agent bridge and registers
@@ -191,6 +193,30 @@
     <Component Id="InstallRootMarker" Directory="INSTALLDIR" Guid="A7B68FC3-5B37-4CB4-871C-E83096B846F4" Bitness="always64">
       <RegistryValue Root="HKLM" Key="Software\Lunima\Installer" Name="InstallRoot"
                      Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+    </Component>
+
+    <!--
+      lunima:// links ("Open in Lunima Desktop" in the web app) and .lun files open in this
+      install. Machine-wide, removed on uninstall; portable copies register per user at start
+      and never replace these (docs/DESKTOP-HANDOFF.md).
+    -->
+    <Component Id="ShellAssociationsComp" Directory="INSTALLDIR" Guid="99C7AF6F-E704-479D-B04B-EA641DB9BD7D" Bitness="always64">
+      <RegistryKey Root="HKLM" Key="Software\Classes\lunima">
+        <RegistryValue Type="string" Value="URL:Lunima link" KeyPath="yes" />
+        <RegistryValue Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLDIR]CAP.Desktop.exe&quot;,0" />
+        <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLDIR]CAP.Desktop.exe&quot; &quot;%1&quot;" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\.lun">
+        <RegistryValue Type="string" Value="Lunima.Design" />
+        <RegistryValue Name="Content Type" Type="string" Value="application/x-lunima-design" />
+        <RegistryValue Key="OpenWithProgids" Name="Lunima.Design" Type="string" Value="" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\Lunima.Design">
+        <RegistryValue Type="string" Value="Lunima design" />
+        <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLDIR]CAP.Desktop.exe&quot;,0" />
+        <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLDIR]CAP.Desktop.exe&quot; &quot;%1&quot;" />
+      </RegistryKey>
     </Component>
 
     <!-- Marker so the optional feature installs something; its state drives the actions below. -->

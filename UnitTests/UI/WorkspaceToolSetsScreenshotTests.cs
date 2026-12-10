@@ -58,11 +58,11 @@ public class WorkspaceToolSetsScreenshotTests
         }
     }
 
-    private static void CaptureLeftPanel(Window window, string path)
+    private static void CaptureLeftPanel(CAP.Avalonia.Views.MainWindow window, string path)
     {
         ScreenshotArtifacts.SettleAnimations();
         Dispatcher.UIThread.RunJobs();
-        var panel = window.FindControl<Border>("LeftPanelBorder").ShouldNotBeNull();
+        var panel = window.Shell.FindControl<Border>("LeftPanelBorder").ShouldNotBeNull();
         var size = new PixelSize((int)(panel.Bounds.Width * Scale), (int)(panel.Bounds.Height * Scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(BaseDpi * Scale, BaseDpi * Scale));
         bitmap.Render(panel);

@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using CAP.Avalonia;
 using CAP.Avalonia.Services.AgentBridge.Headless;
 using CAP.Avalonia.Services.AgentBridge.Registration;
+using CAP.Avalonia.Services.DesktopIntegration.Hosting;
 
 namespace CAP.Desktop;
 
@@ -32,9 +33,21 @@ class Program
             return HeadlessAgentProgram.Run(args, BuildHeadlessAvaloniaApp);
         }
 
+        // A link or file for the instance that is already open goes there; this start ends.
+        if (DesktopLaunchHost.ForwardToRunningInstance(args))
+            return 0;
+        App.AcceptDesktopLaunches = true;
+        App.RegisterLinkHandlerAtStart = IsReleaseBuild;
+
         return BuildAvaloniaApp()
             .StartWithClassicDesktopLifetime(args);
     }
+
+#if DEBUG
+    private const bool IsReleaseBuild = false;
+#else
+    private const bool IsReleaseBuild = true;
+#endif
 
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()

@@ -146,4 +146,35 @@ public class HomeReopenLastProjectTests : IDisposable
 
         (await home.TryReopenLastProjectAsync()).ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData(false, "project")]
+    [InlineData(true, "copy")]
+    public async Task OpenStartupProject_WithADesign_OpensItAsProjectOrCopy_AndSkipsReopenLast(bool asCopy, string expected)
+    {
+        var home = CreateHomeViewModel();
+        home.ReopenLastProjectOnStartup = true;
+        _recentProjects.RecordProject(_existingDesignPath);
+        var opened = new List<string>();
+        home.OpenProjectFromPathRequested = path => { opened.Add("project:" + path); return Task.FromResult(true); };
+        home.OpenExampleRequested = path => { opened.Add("copy:" + path); return Task.FromResult(true); };
+
+        (await home.OpenStartupProjectAsync("/shared/design.lun", asCopy)).ShouldBeTrue();
+
+        opened.ShouldBe(new[] { expected + ":/shared/design.lun" });
+    }
+
+    [Fact]
+    public async Task OpenStartupProject_WithoutADesign_FallsBackToReopenLast()
+    {
+        var home = CreateHomeViewModel();
+        home.ReopenLastProjectOnStartup = true;
+        _recentProjects.RecordProject(_existingDesignPath);
+        string? opened = null;
+        home.OpenProjectFromPathRequested = path => { opened = path; return Task.FromResult(true); };
+
+        (await home.OpenStartupProjectAsync(null, asCopy: true)).ShouldBeTrue();
+
+        opened.ShouldBe(_existingDesignPath);
+    }
 }

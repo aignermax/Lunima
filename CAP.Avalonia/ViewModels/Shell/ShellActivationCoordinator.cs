@@ -1,3 +1,4 @@
+using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.Export;
 using CAP.Avalonia.Services.Lifetime;
 using CAP.Avalonia.ViewModels.Export.PythonEnvironmentManager;
@@ -7,7 +8,10 @@ using CAP_Core;
 
 namespace CAP.Avalonia.ViewModels.Shell;
 
-/// <summary>Explicit, once-only shell activation. Retirement cancels and drains its startup jobs.</summary>
+/// <summary>
+/// Explicit, once-only shell activation. Retirement cancels and drains its startup jobs. Startup
+/// checks that need external tools or self-update run only where the host offers them.
+/// </summary>
 internal sealed class ShellActivationCoordinator : IAsyncDisposable
 {
     private readonly UpdateViewModel _updates;
@@ -16,6 +20,7 @@ internal sealed class ShellActivationCoordinator : IAsyncDisposable
     private readonly PythonStartupViewModel? _python;
     private readonly ErrorConsoleService _errors;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+    private readonly HostCapabilities _host;
     private readonly CancellationTokenSource _stop = new();
     private Task? _activation;
     private Task? _retirement;
@@ -23,10 +28,11 @@ internal sealed class ShellActivationCoordinator : IAsyncDisposable
 
     public ShellActivationCoordinator(UpdateViewModel updates, GdsExportViewModel gds,
         ClaudeCodeConnectPromptViewModel? prompt, PythonStartupViewModel? python, ErrorConsoleService errors,
-        Func<TimeSpan, CancellationToken, Task>? delay = null)
+        Func<TimeSpan, CancellationToken, Task>? delay = null, HostCapabilities? host = null)
     {
         (_updates, _gds, _prompt, _python, _errors) = (updates, gds, prompt, python, errors);
         _delay = delay ?? Task.Delay;
+        _host = host ?? HostCapabilities.Current;
     }
 
     // Like the view models it activates, this owner is called on the shell's UI context.
@@ -55,21 +61,32 @@ internal sealed class ShellActivationCoordinator : IAsyncDisposable
         await using var pythonCancellation = linked.Token.Register(() => _python?.Cancel());
         try
         {
-            var environment = string.IsNullOrEmpty(_gds.CustomPythonPath)
-                ? _gds.SearchForPythonAsync(linked.Token) : _gds.CheckEnvironmentAsync(linked.Token);
-            await Task.WhenAll(environment, DelayedChecksAsync(linked.Token), _python?.StartOnceAsync() ?? Task.CompletedTask);
+            await Task.WhenAll(StartEnvironmentChecks(linked.Token), DelayedChecksAsync(linked.Token));
         }
         catch (OperationCanceledException) when (linked.Token.IsCancellationRequested) { }
         catch (Exception error) { _errors.LogError("Startup checks failed.", error); }
     }
 
+    /// <summary>The GDS export's Python search and the managed-environment bootstrap; both launch processes.</summary>
+    private Task StartEnvironmentChecks(CancellationToken cancellationToken)
+    {
+        if (!_host.CanLaunchProcesses)
+            return Task.CompletedTask;
+        var environment = string.IsNullOrEmpty(_gds.CustomPythonPath)
+            ? _gds.SearchForPythonAsync(cancellationToken) : _gds.CheckEnvironmentAsync(cancellationToken);
+        return Task.WhenAll(environment, _python?.StartOnceAsync() ?? Task.CompletedTask);
+    }
+
     private async Task DelayedChecksAsync(CancellationToken cancellationToken)
     {
+        if (!_host.CanSelfUpdate && !_host.CanLaunchProcesses)
+            return;
         await _delay(TimeSpan.FromSeconds(2), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await _updates.CheckForUpdatesOnStartupAsync(cancellationToken);
+        if (_host.CanSelfUpdate)
+            await _updates.CheckForUpdatesOnStartupAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (_prompt != null) await _prompt.CheckOnStartupAsync(cancellationToken);
+        if (_prompt != null && _host.CanLaunchProcesses) await _prompt.CheckOnStartupAsync(cancellationToken);
     }
 
     public Task StopAsync()

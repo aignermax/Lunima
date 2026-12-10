@@ -11,6 +11,7 @@ namespace UnitTests.Architecture;
 public sealed class ArchitectureMemberOwnershipTests
 {
     private const string ConstructorId = "M:CAP.Avalonia.Views.MainWindow.#ctor";
+    private const string RepositoryConstructorId = "M:CAP.Avalonia.Views.Shell.MainShellView.#ctor";
     private const string Providers = """
         namespace Fixture.Composition
         {
@@ -87,9 +88,9 @@ public sealed class ArchitectureMemberOwnershipTests
     public void RepositoryException_NamesOnlyTheReviewedConstructor()
     {
         ArchitecturePolicy.Repository.MemberModules.ShouldHaveSingleItem()
-            .ShouldBe(new KeyValuePair<string, string>(ConstructorId, "composition"));
-        ArchitecturePolicy.Repository.NamespaceModules["CAP.Avalonia.Views"].ShouldBe("presentation");
-        ArchitecturePolicy.Repository.TypeModules.ContainsKey("CAP.Avalonia.Views.MainWindow").ShouldBeFalse();
+            .ShouldBe(new KeyValuePair<string, string>(RepositoryConstructorId, "composition"));
+        ArchitecturePolicy.Repository.NamespaceModules["CAP.Avalonia.Views.Shell"].ShouldBe("presentation");
+        ArchitecturePolicy.Repository.TypeModules.ContainsKey("CAP.Avalonia.Views.Shell.MainShellView").ShouldBeFalse();
     }
 
     private static async Task<(ImmutableArray<Diagnostic> Diagnostics, CSharpCompilation Compilation)> AnalyzeAsync(

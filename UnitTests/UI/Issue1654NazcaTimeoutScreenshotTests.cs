@@ -7,6 +7,7 @@ using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Export;
 using CAP.Avalonia.ViewModels.Settings;
 using CAP.Avalonia.Views;
+using CAP.Avalonia.Views.Shell.Hosting;
 using CAP_Core.Export;
 using CAP_Core.Export.Contracts;
 using Shouldly;
@@ -61,7 +62,9 @@ public class Issue1654NazcaTimeoutScreenshotTests
 
                 var box = new CapturingMessageBox();
                 await gds.PreflightGdsAsync(box);
-                var dialog = MessageBoxService.BuildChoiceDialog(box.Message!, box.Title!, box.Buttons!, _ => { });
+                var (content, _) = MessageBoxService.BuildChoiceContent(box.Message!, box.Buttons!, _ => { },
+                    Avalonia.Layout.HorizontalAlignment.Right);
+                var dialog = WindowDialogPresenter.CreateWindow(new ShellDialogRequest(box.Title!, content) { Width = 480 });
                 Capture(dialog, dir, $"{shot++:00}-export-preflight-{language.Code}.png",
                     $"Export preflight dialog ({language.EnglishName}) after the same timeout: localized title, text and buttons; the Python and Nazca lines carry the actual check result.",
                     manifest);

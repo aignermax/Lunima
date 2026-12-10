@@ -66,7 +66,10 @@ internal static class CanvasAndPanelExtensions
                 sp.GetRequiredService<NazcaComponentPreviewService>(),
                 sp.GetRequiredService<IGdsPreviewCache>(),
                 sp.GetRequiredService<GdsFactoryComponentPreviewService>(),
-                sp.GetService<Services.Lifetime.ApplicationWorkCoordinator>());
+                sp.GetService<Services.Lifetime.ApplicationWorkCoordinator>())
+            {
+                RendererAvailable = Services.HostCapabilities.Current.CanLaunchProcesses,
+            };
             previews.OwnEnvironmentBindings(new PreviewEnvironmentBindings(previews,
                 sp.GetRequiredService<UserPreferencesService>(), sp.GetRequiredService<PdkManagerViewModel>()));
             previews.ReportPreviewFailure = message => sp.GetService<CAP_Core.ErrorConsoleService>()?
