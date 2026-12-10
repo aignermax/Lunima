@@ -1507,6 +1507,8 @@
   "Settings.Updates.Check": "Check for Updates",
   "Settings.Updates.CurrentVersion": "Current: v{0}",
   "Settings.Updates.DownloadInstall": "Download & Install",
+  "Settings.Updates.Prerelease": "Receive pre-release versions",
+  "Settings.Updates.PrereleaseDescription": "Preview builds from the development branch: the newest features, less tested. Turning this off keeps the installed version until a newer stable release is out.",
   "Settings.Updates.RemindLater": "Remind Later",
   "Settings.Updates.SkipVersion": "Skip Version",
   "Settings.Updates.Title": "Software Updates",

@@ -1507,6 +1507,8 @@
   "Settings.Updates.Check": "更新を確認",
   "Settings.Updates.CurrentVersion": "現在: v{0}",
   "Settings.Updates.DownloadInstall": "ダウンロードしてインストール",
+  "Settings.Updates.Prerelease": "プレリリース版を受け取る",
+  "Settings.Updates.PrereleaseDescription": "開発ブランチのプレビュービルド：最新機能を含みますが、テストは十分ではありません。オフにすると、より新しい安定版が出るまでインストール済みのバージョンを使い続けます。",
   "Settings.Updates.RemindLater": "後で通知",
   "Settings.Updates.SkipVersion": "このバージョンをスキップ",
   "Settings.Updates.Title": "ソフトウェア更新",
