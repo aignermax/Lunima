@@ -13,7 +13,7 @@
     <BuiltInComInteropSupport Condition="'$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('win'))">true</BuiltInComInteropSupport>
     <!-- Add macOS ARM64 and x64 support alongside Windows and Linux -->
     <RuntimeIdentifiers>win-x64;linux-x64;osx-arm64;osx-x64</RuntimeIdentifiers>
-    <Version>0.23.0</Version>
+    <Version>0.24.0</Version>
     <!-- Windows icon (embedded in the .exe; macOS uses the .icns inside the bundle) -->
     <ApplicationIcon Condition="'$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('win'))">LunimaIcon.ico</ApplicationIcon>
   </PropertyGroup>
@@ -117,6 +117,22 @@
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\scripts\openebl\openebl_verification.py"
              Link="scripts\openebl\openebl_verification.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Every script the app resolves under scripts/ must be listed here;
+       UnitTests/Architecture/Packaging/ShippedHelperScriptsTests enforces it. -->
+  <ItemGroup>
+    <!-- Mode Solver (toolbar) and the canvas mode probe's FDE backend:
+         ModeSolverFeatureExtensions resolves PythonResolution.FindScript("mode_solve.py"). -->
+    <Content Include="..\scripts\mode_solve.py"
+             Link="scripts\mode_solve.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <!-- PDK Import Wizard: PdkImportService.FindParserScript() looks for scripts/parse_pdk.py. -->
+    <Content Include="..\scripts\parse_pdk.py"
+             Link="scripts\parse_pdk.py"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

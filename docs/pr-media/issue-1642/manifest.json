@@ -1,0 +1,8 @@
+[
+  {"file":"02-receiver-assumptions.png","caption":"English receiver assumptions at 1040 × 720 show received power in W."},
+  {"file":"03-increased-received-power.png","caption":"Increasing received power preserves the readable receiver assumptions."},
+  {"file":"04-empfaengerannahmen.png","caption":"German receiver assumptions at 1040 × 720 show provenance and power in W."},
+  {"file":"05-erhoehte-empfangsleistung.png","caption":"The German result shows increased received power and its BER assumptions."},
+  {"file":"06-constrained-de.png","caption":"The German result remains readable in a constrained 760 × 640 dock."},
+  {"file":"07-constrained-en.png","caption":"The English result remains readable in a constrained 760 × 640 dock."}
+]

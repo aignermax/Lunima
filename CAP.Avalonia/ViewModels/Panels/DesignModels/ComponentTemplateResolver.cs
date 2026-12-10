@@ -34,12 +34,17 @@ public sealed class ComponentTemplateResolver(
         var nazcaFunc = component.NazcaFunctionName;
         if (!string.IsNullOrEmpty(nazcaFunc))
         {
-            var match = library.FirstOrDefault(t =>
-                (t.NazcaFunctionName ?? $"nazca_{t.Name.ToLower().Replace(" ", "_")}") == nazcaFunc);
+            var match = library.FirstOrDefault(t => ComponentPdkSourceResolver.NazcaFunctionOf(t) == nazcaFunc);
             if (match != null) return match.Name;
         }
         return component.Identifier;
     }
+
+    /// <summary>
+    /// The same answers over a frozen copy of the instances and the library, for resolving a whole
+    /// design in one synchronous pass.
+    /// </summary>
+    public ComponentTemplateLookup Snapshot() => new(components(), library);
 
     /// <summary>Resolves the originating PDK using the shared component identity policy.</summary>
     public string? PdkSource(Component component) => ComponentPdkSourceResolver.Resolve(component, library);

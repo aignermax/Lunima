@@ -473,6 +473,7 @@ public partial class WaveguideConnectionManager
                 timings.ContentionRepair = MeasurePass(() => RepairContentionBlockedWires(cancellationToken));
                 timings.ContentionRepairAttempts = LastContentionRepairAttemptCount;
                 timings.ContentionRepairAccepts = LastContentionRepairAcceptCount;
+                timings.ContentionRepairNodesExpanded = LastContentionRepairNodesExpanded;
             }
         }
         RememberPersistentCascadeFailures(cancellationToken);
@@ -652,7 +653,7 @@ public partial class WaveguideConnectionManager
             RefreshStyledObstacleCollision(connection, router);
             progressCallback?.Invoke();
             bool provenUnroutable = retriedBlocked.Contains(connection) && IsBlockedAtUnchangedPins(connection)
-                && !HitRouteTimeBudget(connection);
+                && !HitRouteWorkBudget(connection);
             if (provenUnroutable)
                 UnroutableWires.Remember(connection);
             // Neither a wire that failed again with unchanged pins (an earlier pass already

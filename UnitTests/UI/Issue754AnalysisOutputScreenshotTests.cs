@@ -58,7 +58,7 @@ public class Issue754AnalysisOutputScreenshotTests
         vm.BottomPanel.Analysis.IsVisible = true;
 
         // Compose the REAL canvas control (mode-aware overlays need MainViewModel, which
-        // MainView does not wire) above the REAL analysis dock with its output header.
+        // the canvas host does not wire) above the REAL analysis dock with its output header.
         var designCanvas = new DesignCanvas { ViewModel = canvas, MainViewModel = vm, Zoom = CanvasZoom };
         var dock = new AnalysisDockPanel { DataContext = vm };
         var root = new DockPanel();

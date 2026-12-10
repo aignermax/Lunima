@@ -35,7 +35,7 @@ public class EyeDiagramPlotBuilderTests
 
         model.Series.Count.ShouldBe(0);
         model.Axes.Any(a => a.Title.Contains("Time")).ShouldBeTrue();
-        model.Axes.Any(a => a.Title.Contains("Power")).ShouldBeTrue();
+        model.Axes.Single(a => a.Position == OxyPlot.Axes.AxisPosition.Left).Title.ShouldBe("Received power (W)");
     }
 
     [Fact]

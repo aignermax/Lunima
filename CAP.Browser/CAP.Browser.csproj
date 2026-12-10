@@ -1,16 +1,21 @@
-<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Skia and HarfBuzz are static native libraries; a runnable app links them into
+         dotnet.native.wasm, which needs the wasm-tools workload. Only publish does that, so a plain
+         build (the solution, the architecture check) compiles without the workload. -->
+    <WasmBuildNative Condition="'$(WasmBuildNative)' == '' And '$(_IsPublishing)' == 'true'">true</WasmBuildNative>
+    <!-- The shared app relies on reflection (System.Text.Json DTOs, DI, MVVM): trim only
+         framework assemblies that declare themselves trimmable. -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Keep real exception messages: they reach the in-app error console. -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
   </PropertyGroup>
-
-  <ItemGroup>
-    <!-- The BlazorWebAssembly SDK injects this implicit using, but no referenced
-         package provides the Microsoft.Extensions.Configuration assembly. -->
-    <Using Remove="Microsoft.Extensions.Configuration" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" Version="$(AvaloniaVersion)" />
@@ -19,4 +24,54 @@
   <ItemGroup>
     <ProjectReference Include="..\CAP.Avalonia\CAP.Avalonia.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unpacked to AppContext.BaseDirectory/PDKs at startup (BundledPdkInstaller), where the shared
+         loader finds them exactly as on the desktop. -->
+    <EmbeddedResource Include="..\CAP-DataAccess\PDKs\*.json" LogicalName="PDKs/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- CJK fallback for the ja and zh-Hans UI: the browser has no system fonts. A subset of
+         Noto Sans CJK (SIL OFL 1.1), rebuilt by scripts/web/build_cjk_font.py. -->
+    <AvaloniaResource Include="Assets\Fonts\*.otf" />
+    <FontLicense Include="Assets\Fonts\*-LICENSE.txt" />
+  </ItemGroup>
+
+  <!-- The example designs are 36 MB of JSON but 2.6 MB gzipped. Publish writes them compressed to
+       wwwroot/examples with an index (smallest first); BrowserExamples fetches them after startup. -->
+  <ItemGroup>
+    <WebExampleFile Include="..\examples\*.lun;..\examples\examples.json" />
+  </ItemGroup>
+
+  <UsingTask TaskName="CompressWebExamples" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(OutputDirectory);
+        var ordered = Files.Select(item => new FileInfo(item.ItemSpec)).OrderBy(file => file.Length).ToList();
+        foreach (var file in ordered)
+        {
+            using (var source = file.OpenRead())
+            using (var target = File.Create(Path.Combine(OutputDirectory, file.Name + ".gz")))
+            using (var gzip = new GZipStream(target, CompressionLevel.Optimal))
+                source.CopyTo(gzip);
+        }
+        File.WriteAllLines(Path.Combine(OutputDirectory, "index.txt"), ordered.Select(file => file.Name));
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="PublishWebExamples" AfterTargets="Publish">
+    <CompressWebExamples Files="@(WebExampleFile)" OutputDirectory="$(PublishDir)wwwroot/examples" />
+    <!-- The OFL requires the license to travel with the embedded font. -->
+    <Copy SourceFiles="@(FontLicense)" DestinationFolder="$(PublishDir)wwwroot/licenses" />
+  </Target>
 </Project>

@@ -7,7 +7,9 @@
       label   11 semibold, tertiary, wide tracking — small section and field labels
       muted / secondary / tertiary — text color steps; mono — numbers and code
   -->
-  <Style Selector=":is(TopLevel)">
+  <!-- In the web app popups (flyouts, menus, tooltips) live in an OverlayPopupHost, which is no
+       TopLevel and inherits nothing from the page, so it gets the UI font itself. -->
+  <Style Selector=":is(TopLevel), OverlayPopupHost">
     <Setter Property="FontFamily" Value="{DynamicResource Font.Ui}"/>
     <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}"/>
   </Style>

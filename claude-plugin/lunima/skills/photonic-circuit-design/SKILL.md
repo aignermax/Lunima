@@ -23,9 +23,9 @@ are degrees counter-clockwise, powers are linear relative to a unit laser (dB = 
 5. **Wire**: `create_connection {from_component, from_pin, to_component, to_pin}`.
    - Every call waits for the router and returns `length_um`, `loss` and `blocked`.
    - Without pin names, the closest free facing pins are used.
-6. **Light**: `set_light_source {id, enabled, wavelength_nm, power}`. A source with `enabled=false` is an **output**. Mark the input coupler on and each output coupler off.
+6. **Light**: `set_light_source {id, enabled, wavelength_nm, power, power_mw}` (`power` is normalized 0..1, `power_mw` the laser's absolute output, default 1 mW). A source with `enabled=false` is an **output**. Mark the input coupler on and each output coupler off.
 7. **Simulate**:
-   - `simulate` returns per-output `power_db` and `transmission_db`. `open_ends` shows light escaping through unwired pins, which usually means a missing wire.
+   - `simulate` returns per-output `power_db` and `transmission_db`, plus absolute `powerMw` / `powerDbm`. `open_ends` shows light escaping through unwired pins, which usually means a missing wire.
    - Then `sweep_parameter {id, parameter}` for phase/coupling transfer curves, and `sweep_spectrum {start_nm, end_nm}` for spectra (extinction ratio, FSR).
 8. **Check**: `validate_design {min_severity: "problem"}` runs DRC-lite (width, spacing, bend radius per PDK process), overlaps and process checks. Fix every problem. Hints such as open fiber pins are often intended.
 9. **Look**: `screenshot` (whole design or a µm region) shows the routed layout with the power overlay.

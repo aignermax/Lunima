@@ -34,6 +34,19 @@ prints its location; inspect that log when a run fails. Test collections run
 serially as configured by `UnitTests/xunit.runner.json` because Avalonia headless
 state is process-wide. Do not start competing test hosts in the same worktree.
 Use `--timeout <seconds>` to change the overall timeout for a selected run.
+If another worktree holds the lock, the helper waits up to 600 seconds before
+reporting a lock timeout. Use `--lock-timeout <seconds>` to change that wait;
+the test execution timeout starts after the lock is acquired. The default
+combined budget is 1500 seconds, within agent QA's 1800-second command timeout.
+
+Agent QA uses the same helper through `.agent.toml`. Keep that entry point so QA
+shares the worktree lock and CPU settings. Check this wiring with
+`python -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`.
+The architecture workflow runs these checks on Windows, Linux and macOS,
+including lock contention, timeout reporting and release after process termination.
+A host-memory guard abort is
+an incomplete run, not a failed assertion or a passing test result; retry after
+host memory is available without lowering the guard's threshold.
 
 Use `--filter` when you need a VSTest expression rather than a name substring.
 The helper still appends the Slow/Heavy exclusions:
@@ -65,6 +78,15 @@ Some integration tests need Python packages, GDS tools or solver runtimes. CI se
 is defined in `.github/actions/setup-test-tools/`; use the relevant fixture's
 requirements locally. `LUNIMA_TEST_PYTHON3` selects the interpreter used by tests.
 Headless UI coverage does not replace native Windows/macOS/Linux desktop checks.
+
+`McpProcessJourneyTests` starts the built `CAP.Desktop.dll` as `lunima mcp` and drives a
+design journey over stdio. `UnitTests` includes a build-only project reference to
+`CAP.Desktop`, so `python3 scripts/run_tests.py McpProcessJourney` builds the host in
+the matching test configuration automatically. When using `dotnet test --no-build`,
+build `UnitTests/UnitTests.csproj` first. The test is skipped when that build output
+is missing and fails when it carries a different `CAP.Avalonia` build than the tests (stale).
+`.github/workflows/NativeProcessTests.yaml` builds it and requires the class to execute on
+Linux, both macOS runners and Windows.
 
 ## CI test pipeline
 
@@ -108,3 +130,19 @@ commit) decide what runs:
 
 When in doubt the selection runs everything. Each push to `dev` runs the full suite
 including Heavy, so anything a PR run skipped is caught right after merge.
+
+## Packaged-app smoke
+
+`scripts/smoke_published_app.py <app-binary>` starts the binary a user downloads from a
+sandboxed copy of its bundle, with a sandboxed HOME/XDG/APPDATA. It checks `agent tools`,
+that the bundle holds every design in `examples/examples.json` plus the ISA samples, the openEBL
+scripts and the Python helper scripts (`mode_solve.py`, `parse_pdk.py`), `get_design_summary` on
+a shipped design and one `simulate` run. Every stdout must be
+pure JSON. `Build_Exe.yaml` runs it on each artifact before upload; osx-x64 runs through
+Rosetta 2 and is skipped with a warning when Rosetta is missing.
+`PackagedAppSmoke.yaml` runs the same publish scripts (`scripts/publish_desktop.sh`,
+`scripts/build_macos_bundle.sh`) and the smoke on PRs that touch packaging. Locally on
+Linux: `bash scripts/publish_desktop.sh portable linux-x64 /tmp/lunima` then
+`python3 -I scripts/smoke_published_app.py /tmp/lunima/Lunima`.
+`UnitTests/Architecture/Packaging/ShippedHelperScriptsTests` fails when production code resolves a
+`scripts/…` path that `CAP.Desktop.csproj` does not publish (dev-only tools are allow-listed there).

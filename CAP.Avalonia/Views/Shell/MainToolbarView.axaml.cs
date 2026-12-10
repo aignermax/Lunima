@@ -6,9 +6,27 @@ namespace CAP.Avalonia.Views.Shell;
 /// <summary>Owns toolbar layout, shortcut popups, and flyouts; emits shell actions.</summary>
 public partial class MainToolbarView : UserControl
 {
-    public MainToolbarView() => InitializeComponent();
+    private ViewModels.Sharing.OpenInDesktopViewModel? _openInDesktop;
+
+    public MainToolbarView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => TrackOpenInDesktop((DataContext as ViewModels.MainViewModel)?.OpenInDesktop);
+    }
 
     public void HideExportFlyout() => ExportMenuButton.Flyout?.Hide();
+
+    /// <summary>"Done" in the handoff card closes the flyout it sits in.</summary>
+    private void TrackOpenInDesktop(ViewModels.Sharing.OpenInDesktopViewModel? model)
+    {
+        if (_openInDesktop != null)
+            _openInDesktop.CloseRequested -= HideOpenInDesktopFlyout;
+        _openInDesktop = model;
+        if (_openInDesktop != null)
+            _openInDesktop.CloseRequested += HideOpenInDesktopFlyout;
+    }
+
+    private void HideOpenInDesktopFlyout() => OpenInDesktopButton.Flyout?.Hide();
 
     public event EventHandler<RoutedEventArgs>? ZoomToFitRequested;
     private void ZoomToFitButton_Click(object? sender, RoutedEventArgs e) => ZoomToFitRequested?.Invoke(sender, e);

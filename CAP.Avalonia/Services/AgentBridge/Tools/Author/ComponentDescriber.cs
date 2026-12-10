@@ -129,7 +129,7 @@ public static class ComponentDescriber
 
     private static object? DescribeLightSource(ComponentViewModel vm) =>
         vm.LaserConfig is { } laser
-            ? new { Enabled = laser.IsEnabled, laser.WavelengthNm, Power = laser.InputPower }
+            ? new { Enabled = laser.IsEnabled, laser.WavelengthNm, Power = laser.InputPower, PowerMw = laser.OutputPowerMw }
             : null;
 
     private static double Round(double value) => Math.Round(value, CoordinateDecimals);

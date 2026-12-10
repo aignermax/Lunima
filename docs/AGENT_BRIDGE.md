@@ -128,7 +128,7 @@ Authoring — build a design from nothing (all undoable):
 | `get_component` | One component: type, PDK, pose, every pin's absolute position / facing / wired-to pin, parameters, light-source settings. For a cell, each pin also names the inner gate pin and the logic `signal` it carries; `pins=signals|connected|free` filters large cells |
 | `rotate_component` | Rotate by 90/180/270° counter-clockwise; refused when locked or the rotated footprint collides |
 | `set_parameter` | Set a tunable parameter by name (e.g. `splitting_ratio`) or slider number, clamped to its range |
-| `set_light_source` | Laser on (input) / off (output), `wavelength_nm`, `power`; `mark_as_source` turns any optical part into a source |
+| `set_light_source` | Laser on (input) / off (output), `wavelength_nm`, `power` (normalized 0..1), `power_mw` (absolute laser output power in mW, default 1 mW = 0 dBm; the source emits `power` × `power_mw`); `mark_as_source` turns any optical part into a source |
 | `place_component` + `attach_to` | Port-relative placement: `attach_to="<component>.<pin>"`, `pin=<own pin>`, `gap_um` — rotation and position are solved so the pins face each other, and the wire is created (`connect=false` to skip) |
 | `connect_bundle` | Many wires (`[{from, to}]`) as one undo step, routed in one joint pass; reports each wire plus min/max length and skew |
 | `match_lengths` | Equalise the lengths of two or more wires with meanders (the Length Equalisation panel); `target_length_um`, meander radius limits |
@@ -144,11 +144,63 @@ Analysis — structured results instead of a canvas overlay:
 
 | Tool | What it does |
 |---|---|
-| `simulate` | S-matrix simulation: enabled sources, every output (a light source with its laser off) with received power (linear, dB, `transmission_db` relative to the injected power, phase), `open_ends` where light leaves through an unwired pin, and with `include_connections` the power on every wire. Also refreshes the power overlay (visible in screenshots) |
+| `simulate` | S-matrix simulation: enabled sources, every output (a light source with its laser off) with received power (normalized: `power` linear and `power_db`; absolute: `powerMw` and `powerDbm`, each source scaled by its laser power in mW; zero power has `powerDbm: null` because JSON cannot encode negative infinity; `transmission_db` relative to the injected power; phase), `open_ends` where light leaves through an unwired pin, and with `include_connections` the power on every wire. Also refreshes the power overlay (visible in screenshots) |
 | `sweep_parameter` | Step one parameter (`id`, `parameter` or `slider`, `from`, `to`, `steps`), simulate each value and return every output's power curve with the values of maximum and minimum power. The parameter is restored afterwards |
 | `sweep_spectrum` | Wavelength sweep `start_nm`..`end_nm`: per output the transmission (dB) per sample, maximum/minimum with wavelength, extinction ratio and free spectral range |
 | `validate_design` | The Checks tab: DRC-lite per PDK process (width, spacing, bend radius), overlaps, unconnected pins, chip bounds, PDK/process compatibility, chiplet interfaces, die assembly. Each finding with severity (`problem`/`hint`), kind, position and wire; `min_severity=problem` skips hints |
+| `power_budget` | Read-only source-to-receiver path margins, itemized component/waveguide/chiplet losses and model provenance. `required_margin_db` defaults to 3; `minimum_transmission` defaults to 1e-8. See the response schema below |
 | `optimize` | Tune parameters (`[{id, parameter, min, max}]`) server-side for `{maximize: out}`, `{minimize: out}` or `{maximize_ratio: [a, b]}` — coarse scan plus golden-section per parameter, repeated `rounds` times; the best values are applied as one undo step |
+
+### `power_budget` response schema
+
+Works on a loaded `.lun` in desktop or headless mode, without running `simulate` first.
+Arguments are optional finite numbers: `required_margin_db` (dB, default 3) and
+`minimum_transmission` (relative power, strictly greater than 0 and at most 1).
+The default floor reuses the simulation report's −80 dB dark threshold; it is not
+a fabrication qualification limit. An empty design, absent enabled sources,
+geometry-only models, field-dependent transmission, or nonzero laser linewidth
+produce an MCP tool error explaining the unsupported input.
+
+The result is a text content block containing this JSON object. All fields are required;
+numbers are finite and unrounded. Identifiers are scoped to one report, element UUIDs to
+the loaded document. `weakest_path` is the minimum-margin entry in `paths`, or `null`.
+
+| Object | Fields and types |
+|---|---|
+| Report | `required_margin_db: number`, `minimum_transmission: number`, `method: string`, `paths: Path[]`, `weakest_path: Path \| null`, `warnings: string[]`, `link_breakdown: Link[]` |
+| Path | `id: string`, `source: string` (component.pin), `detector: string`, `wavelength_nm: integer`, `launch_power_dbm: number`, `total_loss_db: number`, `received_power_dbm: number`, `sensitivity: Detector`, `margin_db: number`, `status: "pass" \| "fail"`, `breakdown: Loss[]` |
+| Loss | `kind: "component" \| "waveguide_propagation" \| "waveguide_bends" \| "waveguide_junctions" \| "chiplet_link"`, `element: string`, `element_id: string` (UUID), `loss_db: number`, `source_label: "foundry" \| "literature" \| "generic"`, `source: string` |
+| Link | `wavelength_nm: integer`, `contribution: Loss` (one nonzero-transmission chiplet link, deduplicated across directions) |
+| Detector | Existing photodetector JSON contract: `responsivityAmpsPerWatt: number`, `darkCurrentNa: number`, `sensitivityDbm: number`, `bitRateHz: number`, `ber: number`, `wavelengthNm: number`, `provenance: "foundry" \| "literature" \| "generic" \| "custom"`, `source: string` |
+
+For every path, `total_loss_db = sum(breakdown[].loss_db)`,
+`received_power_dbm = launch_power_dbm - total_loss_db`, and
+`margin_db = received_power_dbm - sensitivity.sensitivityDbm`.
+`status` is `pass` exactly when `margin_db >= required_margin_db`.
+Launch includes both normalized source power and absolute laser mW. Zero-power sources
+and paths below the relative transmission floor are omitted, independently of launch power.
+
+`method` is `simple-path; no coherent interference or repeated round trips`:
+paths never revisit a flow node, and each component's wavelength-dependent S-matrix
+coefficient contributes its power loss, including splitting. Reconverging paths remain
+separate; their margins are **not** a coherent total received-power or system-signoff result.
+Cycles and wavelength-mismatched receiver assumptions are reported in `warnings`.
+Use `simulate` for combined power. Receiver sensitivity retains its reference wavelength,
+bit rate, BER and source; no new sensitivity curve is inferred.
+
+Nested groups are transparent. Non-source single-optical-port sinks are interpreted as
+receivers, with their PDK process detector description or the labelled generic −20 dBm
+receiver assumption. Known, unchanged literature bend presets retain `literature`;
+unqualified component/propagation models and modified bend models remain `generic`,
+with source descriptions. Loading a PDK never silently promotes its loss data to `foundry`.
+Chiplet links use the existing Gaussian gap/offset/mode-mismatch model. No separate fiber
+propagation model exists; any modeled fiber/coupler component contributes through its S-matrix.
+
+The shipped **Two Chiplets - Edge-Coupler Link** example has an open waveguide output,
+not a detector: its `paths` is empty and `weakest_path` is null, with a warning.
+Its chiplet loss is still visible in `link_breakdown`. The shipped **Mach-Zehnder
+Interferometer** example contains detectors and returns full path margins.
+The tool does not add detectors, mutate routes, or update the simulation overlay.
 
 Exchange — GDS, layout scripts and netlists:
 
@@ -295,3 +347,74 @@ framework-dependent build that only requires the .NET *Desktop* runtime, so addi
 ASP.NET Core shared framework would break existing installs, and `HttpListener` on Windows
 goes through http.sys (URL ACLs, Host-header based routing). A raw loopback socket behaves
 the same on Windows, macOS and Linux and needs no admin rights.
+
+## Receiver noise budget (`noise_budget`)
+
+Call `noise_budget` with `{"bit_rate_hz": 10000000000}` after opening and configuring a
+design. The rate is required, finite and positive. The tool runs a fresh detached simulation;
+it does not reuse stale displayed results. Both `power_budget` (path losses and sensitivity
+margins) and `noise_budget` (received-power noise, SNR, Q and BER) are registered.
+
+The result has `assumption: "ideal_ook_zero_space"`, `bit_rate_hz`, `bandwidth_hz`,
+`temperature_kelvin: 300`, `load_resistance_ohm: 50`,
+`rin_assumption: "independent_lasers_common_intensity_across_each_lasers_spectrum"`,
+and an `outputs` array. Every output contains:
+
+- `component` and `component_instance_id`: receiver identity, including nested receivers.
+- `detector`: `responsivityAmpsPerWatt`, `darkCurrentNa`, `sensitivityDbm`, `bitRateHz`,
+  `ber`, `wavelengthNm`, `provenance` and `source`. These camel-case detector keys are
+  the native persisted schema; the surrounding report uses snake case. Missing detector
+  data resolves to explicitly labelled `generic` assumptions, never foundry qualification.
+- `rin_db_per_hz`: effective RIN density at this receiver, or `null` for zero RIN.
+- `budget`: `mark_power_watts`, `snr`, `q_factor`, `ber`, `mark` and `space`.
+  Each noise object contains `shot_ampere`, `thermal_ampere`, `dark_current_ampere`,
+  `rin_ampere` and `total_ampere` (RMS, not variances).
+
+The simulated absolute CW received power is the ideal OOK mark `P1`; space `P0 = 0`.
+Laser launch power is `power * power_mw / 1000` W, and field amplitude scales with its
+square root. With responsivity `R`, electrical bandwidth `B = 0.75 * bit_rate_hz`,
+load `RL = 50 ohm`, temperature `T = 300 K`, electron charge `q = 1.602176634e-19 C`
+and Boltzmann constant `k = 1.380649e-23 J/K`, each level uses:
+
+```text
+I = R * P
+shot variance    = 2*q*I*B
+thermal variance = 4*k*T*B/RL
+dark variance    = 2*q*(darkCurrentNa*1e-9)*B
+RIN variance     = 10^(effective_RIN_dB/10)*I^2*B
+sigma            = sqrt(shot + thermal + dark + RIN variances)
+SNR              = I1^2 / sigma1^2                 (linear, not dB)
+Q                = (I1-I0)/(sigma1+sigma0)
+BER              = 0.5*erfc(Q/sqrt(2))
+```
+
+RIN is propagated per laser through the solved fields: for each laser `s`, its received
+intensity response is `Ds = Re(conj(Etotal)*Es)` (summed across that laser's spectrum
+and the receiver pins). Independent lasers contribute `sum(10^(RINs/10)*Ds^2)`;
+dividing by total received power squared gives the equivalent RIN density. A disconnected
+laser therefore contributes zero, regardless of its launch power or RIN setting. Pins of
+the same laser share intensity fluctuations. Sensitivity qualification metadata is reported
+for inspection; it is not substituted for this noise calculation. This is a Gaussian,
+direct-detection estimate, without extinction, ISI or electronics penalties.
+
+The Eye / BER analysis uses the actual PRBS waveform and the captured detector. Its
+receiver-specific equivalent RIN is calculated with the same transient impulse responses
+and phase realization as the signal, including each Monte Carlo sample's perturbed matrix.
+For the legacy incoherent transient mode `Ds(t)` is the sum of that laser's received pin
+powers; for coherent mode it is `Re(conj(Etotal(t))*Es(t))`. The scalar noise model uses
+`sum_t,sum_s(10^(RINs/10)*Ds(t)^2) / sum_t(P(t)^2)`: a waveform-energy-weighted equivalent
+white RIN density, exact for proportional source waveforms, an approximation when source
+waveforms differ in time. It is not a time-resolved stochastic intensity-noise simulation.
+The Eye surface shows received mean/peak power, receiver provenance, responsivity,
+dark current, bandwidth, equivalent RIN, temperature and load alongside waveform Q/BER.
+
+### Reproducible loaded-design journey
+
+`UnitTests/AgentBridge/Headless/NoiseBudgetJourneyTests.cs` invokes the production registered
+catalog for every step: `open_design` (bundled Mach-Zehnder Interferometer),
+`set_light_source` (`power=0.5`, `power_mw=0.02`, `wavelength_nm=1550`), `simulate`,
+`noise_budget` (`bit_rate_hz=1e10`), `save_design` (temporary native `.lun`), `new_design`,
+`open_design`, `simulate`, `noise_budget`. It asserts nonzero received power and byte-for-byte
+identical complete reports after reopening, including receiver identities and assumptions.
+Run `py scripts/run_tests.py NoiseBudgetJourneyTests` on Windows, or
+`python3 scripts/run_tests.py NoiseBudgetJourneyTests` on Linux/macOS.

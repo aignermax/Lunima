@@ -1,0 +1,506 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels"
+             xmlns:vmLib="using:CAP.Avalonia.ViewModels.Library"
+             xmlns:diagnostics="using:CAP.Avalonia.ViewModels.Diagnostics"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:converters="using:CAP.Avalonia.Converters"
+             xmlns:tour="using:CAP.Avalonia.Controls.TourAnchor"
+             xmlns:shell="using:CAP.Avalonia.Views.Shell"
+             xmlns:views="using:CAP.Avalonia.Views"
+             xmlns:behaviors="using:CAP.Avalonia.Behaviors"
+             xmlns:panels="using:CAP.Avalonia.Views.Panels"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
+             xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
+             xmlns:sharing="using:CAP.Avalonia.Views.Sharing"
+             x:Class="CAP.Avalonia.Views.Shell.MainShellView"
+             x:DataType="vm:MainViewModel">
+
+    <!-- The whole editor: hosted by MainWindow on desktop and as the single view in the browser. -->
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+G" Command="{Binding CreateGroupCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+G" Command="{Binding UngroupCommand}" />
+        <KeyBinding Gesture="F12" Command="{Binding BottomPanel.ErrorConsole.ToggleCommand}" />
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Layout}" />
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Optics}" />
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Logic}" />
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.System}" />
+    </UserControl.KeyBindings>
+
+    <!-- Root: publishes the active workspace's hue (Brush.Workspace.Current.*) to the window. -->
+    <Grid x:Name="WorkspaceRoot" Classes="wsRoot"
+          Classes.reduceMotion="{x:Static behaviors:MotionPreferences.ReduceMotion}"
+          behaviors:WorkspaceAccentBehavior.Workspace="{Binding WorkspaceSwitch.Current}">
+    <DockPanel>
+        <!-- ══ Toolbar ═══════════════════════════════════════════════════════════ -->
+        <shell:MainToolbarView x:Name="Toolbar" DockPanel.Dock="Top"
+                               ZoomToFitRequested="ZoomToFitButton_Click"
+                               GridSnapChanged="GridSnapToggle_Click"
+                               ClipboardExportRequested="ExportMenuItem_Click"
+                               DesignChecksRequested="CheckDesignMenuItem_Click"
+                               EblCheckRequested="CheckOpenEblMenuItem_Click"
+                               ModeSolverRequested="OpenModeSolverDialog_Click"
+                               PdkResolutionCheckRequested="OpenPdkResolutionCheckDialog_Click"
+                               RegistryBrowserRequested="OpenRegistryBrowser_Click"
+                               IsaPlaygroundRequested="OpenIsaPlayground_Click"
+                               AiAssistantRequested="OpenAiAssistant_Click"/>
+        <!-- Accent line in the active workspace's hue: the switch shows beyond its toolbar segment. -->
+        <Border DockPanel.Dock="Top" x:Name="WorkspaceAccentLine" Classes="wsAccentLine"/>
+        <!-- ══ Status bar: fixed fields ═══════════════════════════════════════════ -->
+        <Border DockPanel.Dock="Bottom" Classes="statusbar" Height="26">
+            <DockPanel x:Name="StatusBarRoot" LastChildFill="True">
+                <!-- Full keyboard-shortcut reference; the bar itself carries no cheat sheet. -->
+                <controls:HelpFlyoutButton DockPanel.Dock="Right" VerticalAlignment="Center"
+                                           Margin="4,0,8,0"
+                                           Title="{loc:Localize StatusBar.ShortcutsFlyoutTitle}">
+                    <controls:HelpFlyoutButton.HelpContent>
+                        <panels:ShortcutsHelpFlyout/>
+                    </controls:HelpFlyoutButton.HelpContent>
+                </controls:HelpFlyoutButton>
+                <!-- Active process: fixed right-hand column so it never covers other fields.
+                     Dot: green = real process, amber = Playground (not manufacturable). -->
+                <Border DockPanel.Dock="Right" x:Name="ActiveProcessIndicator"
+                        Classes="chip processChip" MinWidth="170" Margin="4,0"
+                        Classes.playground="{Binding IsPlayground}"
+                        Classes.none="{Binding FileOperations.ActiveProcess, Converter={x:Static ObjectConverters.IsNull}}"
+                        ToolTip.Tip="{Binding ActiveProcessTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <Ellipse Classes="processDot" Width="6" Height="6" VerticalAlignment="Center"/>
+                        <TextBlock Classes="statusText" Text="{Binding ActiveProcessLabel}"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+                    </StackPanel>
+                </Border>
+                <Border DockPanel.Dock="Right" Classes="statusDivider"/>
+                <StackPanel DockPanel.Dock="Right" Classes="statusField"
+                            ToolTip.Tip="{loc:Localize StatusBar.ZoomTip}">
+                    <controls:Icon Data="{StaticResource Icon.ZoomIn}"/>
+                    <TextBlock Classes="statusText mono" MinWidth="36"
+                               Text="{Binding ViewportControl.ZoomLevel, StringFormat={}{0:P0}}"/>
+                </StackPanel>
+                <!-- Blocked / unrouted connections: hidden at 0, click walks through them. -->
+                <Button DockPanel.Dock="Right" x:Name="BlockedConnectionsChip" Classes="statusChip danger"
+                        Margin="4,0"
+                        IsVisible="{Binding BlockedConnections.HasBlocked}"
+                        Command="{Binding BlockedConnections.SelectNextBlockedCommand}"
+                        ToolTip.Tip="{loc:Localize StatusBar.BlockedTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.TriangleAlert}"/>
+                        <TextBlock VerticalAlignment="Center">
+                            <Run Text="{Binding BlockedConnections.BlockedCount}"/>
+                            <Run Text="{loc:Localize StatusBar.BlockedSuffix}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+                <!-- Stop for a full re-route: visible only while routing runs. -->
+                <Button DockPanel.Dock="Right" x:Name="StopRoutingButton" Classes="statusChip" Margin="4,0"
+                        Command="{Binding Canvas.StopRoutingCommand}"
+                        IsVisible="{Binding Canvas.IsRouting}"
+                        ToolTip.Tip="{loc:Localize Routing.Status.StopTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.CircleStop}"/>
+                        <TextBlock Text="{loc:Localize Routing.Status.Stop}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- Active workspace chip, in the workspace's hue. -->
+                <Border DockPanel.Dock="Left" x:Name="WorkspaceChip" Classes="wsChip"
+                        ToolTip.Tip="{Binding WorkspaceSwitch.RunTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="6" Height="6" VerticalAlignment="Center"/>
+                        <TextBlock Classes="statusText" Text="{Binding WorkspaceSwitch.DisplayName}"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel DockPanel.Dock="Left" x:Name="StatusBarModeField" Classes="statusField"
+                            Margin="4,0,0,0"
+                            ToolTip.Tip="{Binding CanvasInteraction.ModeShortcutHints}">
+                    <controls:Icon Data="{StaticResource Icon.MousePointer2}"/>
+                    <TextBlock Classes="statusText strong" Text="{Binding StatusBar.ModeLabel}"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Left" Classes="statusDivider"/>
+                <StackPanel DockPanel.Dock="Left" Classes="statusField"
+                            ToolTip.Tip="{loc:Localize StatusBar.SelectionTip}">
+                    <controls:Icon Data="{StaticResource Icon.SquareDashed}"/>
+                    <TextBlock Classes="statusText" Text="{Binding StatusBar.SelectionSummary}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="280"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Left" Classes="statusDivider"/>
+                <TextBlock Classes="statusText muted" Text="{Binding StatusText}" Margin="8,0"
+                           TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+
+        <!-- ══ Error console (collapsible, F12) ═════════════════════════════════ -->
+        <Border DockPanel.Dock="Bottom" Classes="dockFrame">
+            <StackPanel>
+                <DockPanel Classes="dockHeader">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2"
+                                VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Button Classes="headerIcon"
+                                Command="{Binding BottomPanel.ErrorConsole.CopyAllCommand}"
+                                ToolTip.Tip="{loc:Localize ErrorConsole.CopyAllTip}">
+                            <controls:Icon Data="{StaticResource Icon.Copy}"/>
+                        </Button>
+                        <Button Classes="headerIcon"
+                                Command="{Binding BottomPanel.ErrorConsole.ClearCommand}"
+                                ToolTip.Tip="{loc:Localize ErrorConsole.ClearTip}">
+                            <controls:Icon Data="{StaticResource Icon.Trash2}"/>
+                        </Button>
+                    </StackPanel>
+                    <Button Classes="dockToggle"
+                            Command="{Binding BottomPanel.ErrorConsole.ToggleCommand}"
+                            ToolTip.Tip="{loc:Localize ErrorConsole.ToggleTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:Icon Classes="chevron" Data="{StaticResource Icon.ChevronRight}"
+                                           Classes.open="{Binding BottomPanel.ErrorConsole.IsVisible}"/>
+                            <controls:Icon Data="{StaticResource Icon.Terminal}"/>
+                            <TextBlock Classes="dockTitle" Text="{loc:Localize ErrorConsole.Title}"/>
+                            <Border Classes="chip danger" IsVisible="{Binding BottomPanel.ErrorConsole.HasErrors}">
+                                <TextBlock Text="{Binding BottomPanel.ErrorConsole.ErrorCount}"/>
+                            </Border>
+                            <Border Classes="chip warning" IsVisible="{Binding BottomPanel.ErrorConsole.HasWarnings}">
+                                <TextBlock Text="{Binding BottomPanel.ErrorConsole.WarningCount}"/>
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
+
+                <Border Classes="dockBody" IsVisible="{Binding BottomPanel.ErrorConsole.IsVisible}" Height="180"
+                        behaviors:RevealOnShowBehavior.IsEnabled="True" behaviors:RevealOnShowBehavior.FromY="8">
+                    <ListBox x:Name="ErrorConsoleListBox"
+                             Classes="console"
+                             ItemsSource="{Binding BottomPanel.ErrorConsole.DisplayEntries}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="diagnostics:LogDisplayEntry">
+                                <TextBlock Classes="mono" Text="{Binding Text}"
+                                           Foreground="{Binding Color}"
+                                           FontSize="{DynamicResource FontSize.Caption}"
+                                           TextWrapping="NoWrap"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Analysis Dock Panel (collapsible, above the Error Console) -->
+        <panels:AnalysisDockPanel DockPanel.Dock="Bottom"/>
+
+        <!-- ══ Left: icon rail + one full-height pane ═════════════════════════════ -->
+        <panels:LearningPathPanel DockPanel.Dock="Left" DataContext="{Binding LearningPath}"
+                                  IsVisible="{Binding IsVisible}"/>
+        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid">
+            <Border Grid.Column="0" Name="LeftPanelBorder" Classes="sidePanel left"
+                    MinWidth="248" MaxWidth="800">
+                <shell:WorkspaceLibraryPane x:Name="LibraryPane"
+                                            RegistryBrowserRequested="OpenRegistryBrowser_Click"
+                                            RegistrySearchRequested="OpenRegistrySearchHint_Click"
+                                            EditComponentRequested="TemplateEditComponent_Click"
+                                            DeleteComponentRequested="TemplateDeleteComponent_Click"
+                                            CreatePdkRequested="PdkCreate_Click"
+                                            EditPdkProcessRequested="PdkEditProcess_Click"
+                                            DeletePdkRequested="PdkDelete_Click"/>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Classes="shellSplitter"
+                          ResizeDirection="Columns"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"/>
+        </Grid>
+
+        <!-- ══ Right: properties of the current selection only ════════════════════ -->
+        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid">
+            <GridSplitter Grid.Column="0" Classes="shellSplitter"
+                          ResizeDirection="Columns"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"/>
+
+            <Border Grid.Column="1" Name="RightPanelBorder" Classes="sidePanel right"
+                    MinWidth="200" MaxWidth="800">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Classes="paneHeader">
+                        <TextBlock Classes="paneTitle" Text="{loc:Localize RightPanel.Properties}"/>
+                    </DockPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="16,4,16,16">
+                            <!-- Whole-design tools live on their own surfaces (analysis dock,
+                                 AI Assistant window); this sidebar shows the selection only. -->
+                            <panels:DiePropertiesPanel/>
+                            <!-- A die's own section replaces the generic group readouts. -->
+                            <panels:SelectedComponentPropertiesPanel IsVisible="{Binding !DieProperties.IsVisible}"/>
+                            <!-- A die-to-die link is free-space coupling: no routing style, no length. -->
+                            <panels:ConnectionRoutingPanel IsVisible="{Binding !DieLinkProperties.IsVisible}"/>
+                            <panels:ConnectionLossPanel IsVisible="{Binding !DieLinkProperties.IsVisible}"/>
+                            <panels:LengthMatchingPanel IsVisible="{Binding !DieLinkProperties.IsVisible}"/>
+                            <panels:LengthEqualizationPanel/>
+                            <panels:GdsLayerVisibilityPanel/>
+                            <panels:RerouteImportedPanel/>
+                            <panels:TruthTablePanel IsVisible="{Binding !DieProperties.IsVisible}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ══ Canvas with banners ════════════════════════════════════════════════ -->
+        <DockPanel>
+            <!-- Update banner -->
+            <Border DockPanel.Dock="Top" Classes="banner success"
+                    IsVisible="{Binding Update.UpdateAvailable}">
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                    <controls:Icon Grid.Column="0" Data="{StaticResource Icon.Download}"
+                                   Foreground="{DynamicResource Brush.Success}"
+                                   VerticalAlignment="Top" Margin="0,2,12,0"/>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="strong" Text="{Binding Update.LatestVersionText}"/>
+                        <TextBlock Classes="secondary" Text="{Binding Update.StatusText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Update.StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="ghost" Content="{loc:Localize Update.SkipVersion}"
+                                Command="{Binding Update.SkipThisVersionCommand}"
+                                IsEnabled="{Binding Update.IsDownloading, Converter={x:Static BoolConverters.Not}}"/>
+                        <Button Content="{loc:Localize Update.Skip}"
+                                Command="{Binding Update.RemindLaterCommand}"
+                                IsEnabled="{Binding Update.IsDownloading, Converter={x:Static BoolConverters.Not}}"/>
+                        <Button Classes="primary" Content="{loc:Localize Update.Download}"
+                                Command="{Binding Update.InstallUpdateCommand}"
+                                IsEnabled="{Binding Update.IsDownloading, Converter={x:Static BoolConverters.Not}}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="caption"
+                               Margin="0,8,0,0" TextWrapping="Wrap" MaxHeight="72"
+                               Text="{Binding Update.ReleaseNotes}"
+                               IsVisible="{Binding Update.ReleaseNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <ProgressBar Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                                 Margin="0,8,0,0" Height="4" Minimum="0" Maximum="1"
+                                 Value="{Binding Update.DownloadProgress}"
+                                 IsVisible="{Binding Update.IsDownloading}"/>
+                </Grid>
+            </Border>
+
+            <!-- Web app, design opened from a share link: offer Lunima Desktop -->
+            <sharing:OpenInDesktopBanner DockPanel.Dock="Top" DataContext="{Binding OpenInDesktop}"/>
+
+            <!-- "Connect Claude Code" offer: Claude Code installed, Lunima not registered yet -->
+            <Border DockPanel.Dock="Top" Classes="banner"
+                    IsVisible="{Binding ClaudeConnectPrompt.IsVisible, FallbackValue=False}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <controls:Icon Grid.Column="0" Data="{StaticResource Icon.Terminal}"
+                                   Foreground="{DynamicResource Brush.Accent}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="strong" Text="{loc:Localize AgentBridge.Prompt.Title}"/>
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize AgentBridge.Prompt.Body}"
+                                   IsVisible="{Binding ClaudeConnectPrompt.ResultText, Converter={x:Static StringConverters.IsNullOrEmpty}, FallbackValue=True}"/>
+                        <SelectableTextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding ClaudeConnectPrompt.ResultText}"
+                                             IsVisible="{Binding ClaudeConnectPrompt.ResultText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="ghost" Content="{loc:Localize AgentBridge.Prompt.NotNow}"
+                                Command="{Binding ClaudeConnectPrompt.NotNowCommand}"
+                                IsVisible="{Binding !ClaudeConnectPrompt.IsDone, FallbackValue=True}"/>
+                        <Button Classes="primary" Content="{loc:Localize AgentBridge.Prompt.Connect}"
+                                Command="{Binding ClaudeConnectPrompt.ConnectCommand}"
+                                IsEnabled="{Binding !ClaudeConnectPrompt.IsConnecting, FallbackValue=True}"
+                                IsVisible="{Binding !ClaudeConnectPrompt.IsDone, FallbackValue=True}"/>
+                        <Button Content="{loc:Localize AgentBridge.Prompt.Close}"
+                                Command="{Binding ClaudeConnectPrompt.CloseCommand}"
+                                IsVisible="{Binding ClaudeConnectPrompt.IsDone, FallbackValue=False}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Group edit mode banner -->
+            <Border DockPanel.Dock="Top" Classes="banner warning"
+                    IsVisible="{Binding Canvas.IsInGroupEditMode}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <controls:Icon Data="{StaticResource Icon.Pencil}" Foreground="{DynamicResource Brush.Warning}"/>
+                        <TextBlock Classes="strong warning" Text="{loc:Localize EditMode.Title}" VerticalAlignment="Center"/>
+                        <TextBlock Classes="secondary" VerticalAlignment="Center">
+                            <Run Text="{loc:Localize EditMode.Editing}"/>
+                            <Run Text="{Binding Canvas.CurrentEditGroup.GroupName}" FontWeight="SemiBold"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Content="{loc:Localize EditMode.ExitButton}"
+                            Command="{Binding Canvas.ExitToRootCommand}"
+                            ToolTip.Tip="{loc:Localize EditMode.ExitTip}"/>
+                </Grid>
+            </Border>
+
+            <!-- Design canvas with the floating mode-probe flyout overlay -->
+            <Panel>
+            <controls:DesignCanvas x:Name="DesignCanvasControl"
+                                   ViewModel="{Binding Canvas}"
+                                   Zoom="{Binding ViewportControl.ZoomLevel, Mode=TwoWay}"
+                                   MainViewModel="{Binding}">
+                <controls:DesignCanvas.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{loc:Localize GdsSelection.Expand}"
+                              Command="{Binding ImportedHierarchy.ExpandCommand}"
+                              IsVisible="{Binding ImportedHierarchy.IsVisible}"
+                              ToolTip.Tip="{loc:Localize GdsSelection.ExpandHint}"/>
+                    <MenuItem Header="{loc:Localize Routing.Reroute.ConvertToEditable}"
+                              Command="{Binding BottomPanel.RerouteImported.RerouteSelectedCommand}"
+                              IsVisible="{Binding BottomPanel.RerouteImported.HasSelectedDrawnRoute}"
+                              ToolTip.Tip="{loc:Localize Routing.Reroute.EditImportedHint}"/>
+                    <MenuItem Header="{loc:Localize Context.EditComponent}" Command="{Binding CanvasInteraction.OpenSelectedComponentSettingsCommand}"
+                              IsVisible="{Binding CanvasContextMenu.ShowsEditComponent}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Settings}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.ShowInLayout}" Command="{Binding ShowInLayoutCommand}"
+                              IsVisible="{Binding CanvasContextMenu.ShowsShowInLayout}"
+                              ToolTip.Tip="{loc:Localize Context.ShowInLayoutTip}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Shapes}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="{loc:Localize Context.SelectAll}" Command="{Binding SelectAllCommand}" InputGesture="Ctrl+A"/>
+                    <MenuItem Header="{loc:Localize Context.Copy}" Command="{Binding CopySelectedCommand}" InputGesture="Ctrl+C">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Copy}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.Paste}" Command="{Binding PasteSelectedCommand}" InputGesture="Ctrl+V">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.ClipboardPaste}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="{loc:Localize Context.CreateGroup}" Command="{Binding CanvasInteraction.CreateGroupCommand}" InputGesture="Ctrl+G"
+                              ToolTip.Tip="{Binding CanvasInteraction.GroupBlockedReason}" ToolTip.ShowOnDisabled="True">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Group}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.MakeGate}" Command="{Binding MakeGateCommand}"
+                              IsVisible="{Binding CanvasContextMenu.ShowsMakeGate}"
+                              ToolTip.Tip="{loc:Localize Context.MakeGateTip}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Binary}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.EditGate}" Command="{Binding MakeGateCommand}"
+                              IsVisible="{Binding CanvasContextMenu.ShowsEditGate}"
+                              ToolTip.Tip="{loc:Localize Context.EditGateTip}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Binary}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.Ungroup}" Command="{Binding UngroupCommand}" InputGesture="Ctrl+Shift+G"
+                              IsVisible="{Binding !CanvasInteraction.IsDieSelected}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Ungroup}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.RenameGroup}" Command="{Binding CanvasInteraction.RenameGroupCommand}"
+                              IsVisible="{Binding !CanvasInteraction.IsDieSelected}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Pencil}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Context.SaveAsPrefab}" Command="{Binding CanvasInteraction.SaveGroupAsCommand}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Bookmark}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator IsVisible="{Binding WorkspaceSwitch.IsSystem}"/>
+                    <MenuItem Header="{loc:Localize Dies.Context.NewDie}" Command="{Binding NewDieQuickCommand}"
+                              IsVisible="{Binding WorkspaceSwitch.IsSystem}"
+                              ToolTip.Tip="{loc:Localize Dies.NewDieTip}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Plus}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{loc:Localize Dies.Properties.ZoomToDie}" Command="{Binding DieProperties.ZoomToDieCommand}"
+                              IsVisible="{Binding DieProperties.IsVisible}"
+                              ToolTip.Tip="{loc:Localize Dies.Properties.ZoomToDieTip}">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.ZoomIn}"/></MenuItem.Icon>
+                    </MenuItem>
+                    <Separator/>
+                    <MenuItem Header="{loc:Localize Common.Delete}" Command="{Binding DeleteSelectedCommand}" InputGesture="Delete">
+                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Trash2}"/></MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </controls:DesignCanvas.ContextMenu>
+            </controls:DesignCanvas>
+
+            <!-- Workspace tint (~6 % alpha) and hairline edge over the canvas; hit-test invisible. -->
+            <Border x:Name="WorkspaceCanvasTint" Classes="wsCanvasTint"/>
+
+            <panels:ImportedSelectionActions HorizontalAlignment="Center"
+                                             VerticalAlignment="Top" Margin="12"/>
+
+            <!-- Mode-probe flyout: non-modal, anchored at the probe click point.
+                 The overlay Canvas has no background, so canvas interaction stays live. -->
+            <Canvas IsVisible="{Binding ModeProbe.IsOpen, FallbackValue=False}">
+                <panels:ModeProbePanel DataContext="{Binding ModeProbe}"
+                                       Canvas.Left="{Binding PanelX}"
+                                       Canvas.Top="{Binding PanelY}"/>
+            </Canvas>
+            </Panel>
+        </DockPanel>
+    </DockPanel>
+
+    <!-- Guided-tour overlays: the card docks to the control the current step acts on —
+         spotlight, arrow, card beside it; non-modal so the canvas stays interactive. -->
+    <tour:TourAnchorOverlay IsVisible="{Binding Tutorial.IsActive, FallbackValue=False}"
+                           Demonstrate="True"
+                           TargetName="{Binding Tutorial.CurrentTargetName}"
+                           TargetItem="{Binding Tutorial.CurrentTargetItem}"
+                           TargetCanvasPoint="{Binding Tutorial.CurrentCanvasPoint}"
+                           TargetPin="{Binding Tutorial.CurrentTargetPin}"
+                           ConnectionTargetPin="{Binding Tutorial.ConnectionTargetPin}">
+        <tour:TourAnchorOverlay.Card>
+            <panels:FirstStepsTutorialPanel DataContext="{Binding Tutorial}"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <tour:TourAnchorOverlay IsVisible="{Binding FirstGateTour.IsActive, FallbackValue=False}"
+                                Demonstrate="True"
+                                TargetCanvasPoint="{Binding FirstGateTour.CurrentCanvasPoint}"
+                                TargetCanvasDestinationPoint="{Binding FirstGateTour.CurrentCanvasDestinationPoint}"
+                                TargetName="{Binding FirstGateTour.CurrentTargetName}">
+        <tour:TourAnchorOverlay.Card>
+            <panels:FirstGateTourPanel DataContext="{Binding FirstGateTour}"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <tour:TourAnchorOverlay IsVisible="{Binding WatchTour.IsActive, FallbackValue=False}" Demonstrate="True"
+                                TargetName="{Binding WatchTour.CurrentTargetName}">
+        <tour:TourAnchorOverlay.Card>
+            <panels:WatchComputeTourPanel DataContext="{Binding WatchTour}"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <!-- Hosts Logic Build and the direct ISA-open action in this window; the
+         playground steps are hosted by the overlay in IsaPlaygroundWindow. -->
+    <tour:TourAnchorOverlay IsVisible="{Binding RunProgramTour.ShowCardInMainWindow, FallbackValue=False}"
+                                TargetName="{Binding RunProgramTour.CurrentTargetName}" Demonstrate="True">
+        <tour:TourAnchorOverlay.Card>
+            <panels:RunProgramTourPanel DataContext="{Binding RunProgramTour}"
+                                        OpenPlaygroundRequested="OpenIsaPlayground_Click"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <tour:TourAnchorOverlay IsVisible="{Binding ConnectChipletsTour.IsActive, FallbackValue=False}"
+                           Demonstrate="True"
+                           TargetName="{Binding ConnectChipletsTour.CurrentTargetName}"
+                           TargetCanvasPoint="{Binding ConnectChipletsTour.CurrentCanvasPoint}"
+                           TargetCanvasDestinationPoint="{Binding ConnectChipletsTour.CurrentCanvasDestinationPoint}">
+        <tour:TourAnchorOverlay.Card>
+            <panels:ConnectChipletsTourPanel DataContext="{Binding ConnectChipletsTour}"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <tour:TourAnchorOverlay IsVisible="{Binding StoreNumberTour.IsActive, FallbackValue=False}"
+                                Demonstrate="True" TargetName="{Binding StoreNumberTour.CurrentTargetName}"
+                                TargetItem="{Binding StoreNumberTour.CurrentTargetItem}">
+        <tour:TourAnchorOverlay.Card>
+            <panels:StoreNumberTourPanel DataContext="{Binding StoreNumberTour}"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <tour:TourAnchorOverlay IsVisible="{Binding ManufacturingTour.IsActive, FallbackValue=False}"
+                           Demonstrate="True" TargetName="{Binding ManufacturingTour.CurrentTargetName}">
+        <tour:TourAnchorOverlay.Card>
+            <panels:ManufacturingTourPanel DataContext="{Binding ManufacturingTour}"/>
+        </tour:TourAnchorOverlay.Card>
+    </tour:TourAnchorOverlay>
+
+    <tour:LearningReturnHint Model="{Binding LearningPath}"/>
+
+    <!-- Home screen overlay: compact centered card over the dimmed editor, shown until a
+         project is opened/created; reopenable via the Home button. -->
+    <Border IsVisible="{Binding Home.IsHomeVisible}" Background="{DynamicResource Brush.Scrim}">
+        <views:HomeView DataContext="{Binding Home}"/>
+    </Border>
+
+    <!-- Dialogs and tool windows on hosts without windows (the browser); empty on the desktop. -->
+    <Panel x:Name="InPageWindowLayer"/>
+    </Grid>
+</UserControl>

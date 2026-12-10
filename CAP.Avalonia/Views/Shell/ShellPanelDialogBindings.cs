@@ -26,11 +26,16 @@ internal sealed class ShellPanelDialogBindings(IPdkImportWorkflow? imports = nul
             _bindings.Bind(() => library.ShowImportWizardAsync, value => library.ShowImportWizardAsync = value,
                 async path => await new PdkImportWizardWindow
                 { DataContext = new PdkImportWizardViewModel(path, imports) }.ShowDialog<string?>(owner));
-        if (notifications != null)
-        {
-            var manager = new WindowNotificationManager(owner) { Position = NotificationPosition.BottomRight, MaxItems = 3 };
-            _notificationAttachment = notifications.AttachOwned(manager);
-        }
+        AttachNotifications(owner);
+    }
+
+    /// <summary>Shows the app's notifications in <paramref name="host"/>, a window or the web page.</summary>
+    public void AttachNotifications(TopLevel host)
+    {
+        if (notifications == null || _notificationAttachment != null)
+            return;
+        var manager = new WindowNotificationManager(host) { Position = NotificationPosition.BottomRight, MaxItems = 3 };
+        _notificationAttachment = notifications.AttachOwned(manager);
     }
 
     public void Dispose() { _bindings.Dispose(); _notificationAttachment?.Dispose(); }

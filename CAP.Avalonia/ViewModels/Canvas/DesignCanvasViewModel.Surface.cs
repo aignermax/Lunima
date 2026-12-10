@@ -196,7 +196,7 @@ public partial class DesignCanvasViewModel
         {
             vm.LaserConfig.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(ViewModels.Simulation.LaserConfig.InputPower))
+                if (ViewModels.Simulation.LaserConfig.IsPowerOnlyProperty(e.PropertyName))
                     return;
                 RequestResimulation();
                 RepaintRequested?.Invoke();

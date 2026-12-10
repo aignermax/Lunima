@@ -4,7 +4,6 @@ using Avalonia.Markup.Xaml;
 using CAP.Avalonia.DI;
 using CAP.Avalonia.Services.DialogSizing;
 using CAP.Avalonia.ViewModels;
-using CAP.Avalonia.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CAP.Avalonia;
@@ -37,6 +36,32 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Host-specific registrations applied after <see cref="ConfigureServices"/>, so they replace
+    /// shared ones: the web app swaps in its link, file and download services.
+    /// </summary>
+    public static Action<IServiceCollection>? ConfigureHostServices { get; set; }
+
+    /// <summary>
+    /// Host-specific setup of the main view model before the shell shows it: the web app passes a
+    /// design from a share link and its own address for new links.
+    /// </summary>
+    public static Action<MainViewModel>? ConfigureHostMainViewModel { get; set; }
+
+    /// <summary>
+    /// Set by the desktop executable: links and files that later starts (or the system) hand to the
+    /// running app open in this window. Off for headless and test hosts.
+    /// </summary>
+    public static bool AcceptDesktopLaunches { get; set; }
+
+    /// <summary>
+    /// Set by release builds of the desktop executable: at start, a copy that finds no app for
+    /// <c>lunima://</c> links and <c>.lun</c> files registers itself (never over another copy).
+    /// </summary>
+    public static bool RegisterLinkHandlerAtStart { get; set; }
+
+    private const int LaunchHostStopTimeoutMs = 1000;
+
+    /// <summary>
     /// Registers every feature's services into <paramref name="services"/>.
     /// Extracted from <see cref="OnFrameworkInitializationCompleted"/> so the full DI
     /// graph can be built and validated in a headless test (catches a missing/misplaced
@@ -53,6 +78,7 @@ public partial class App : Application
         services.AddCanvasAndPanels();
         services.AddCrossingInsertionFeature();
         services.AddSettingsFeature();
+        services.AddDesktopIntegrationFeature();
         services.AddPdkOffsetFeature();
         services.AddPdkResolutionFeature();
         services.AddFdtdFeature();
@@ -101,6 +127,7 @@ public partial class App : Application
 
         var services = new ServiceCollection();
         ConfigureServices(services);
+        ConfigureHostServices?.Invoke(services);
         var provider = services.BuildServiceProvider();
         Services = provider;
         ActivateStartupSingletons(Services);
@@ -121,12 +148,20 @@ public partial class App : Application
             _lifetime = new Services.Lifetime.ApplicationLifetimeCoordinator(mainVm,
                 Services.GetRequiredService<Services.AgentBridge.Hosting.AgentBridgeHost>().RetireAsync,
                 provider.DisposeAsync, Services.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>());
-            // A .lun file passed on the command line (or via OS file association)
-            // is opened by MainWindow's Loaded handler.
-            mainVm.StartupDesignFile = CAP.Avalonia.Services.DesignFileArguments
-                .FindDesignFile(desktop.Args ?? Array.Empty<string>());
+            // A .lun file, lunima:// link or share link passed on the command line (or by the OS)
+            // is opened by the editor shell's Loaded handler (MainShellView).
+            mainVm.Launches.SetStartupRequest(CAP.Avalonia.Services.DesktopHandoff.LaunchRequestParser
+                .Parse(desktop.Args ?? Array.Empty<string>(), Environment.CurrentDirectory));
             var window = MainWindowComposition.Create(Services, mainVm, RetireAsync);
             desktop.MainWindow = window;
+            if (AcceptDesktopLaunches)
+            {
+                var launches = global::CAP.Avalonia.Services.DesktopIntegration.Hosting.DesktopLaunchHost.Attach(mainVm, () => desktop.MainWindow);
+                desktop.Exit += (_, _) => launches.Stop(TimeSpan.FromMilliseconds(LaunchHostStopTimeoutMs));
+            }
+            if (RegisterLinkHandlerAtStart)
+                global::CAP.Avalonia.Services.DesktopIntegration.Hosting.DesktopLaunchHost.RegisterInBackground(
+                    Services.GetRequiredService<global::CAP.Avalonia.Services.DesktopIntegration.Registration.IShellRegistration>());
             window.Opened += async (_, _) => await _lifetime.ActivateAsync();
             // OS shutdown requests must pass through the same save/discard/cancel guard.
             desktop.ShutdownRequested += (_, args) => { args.Cancel = true; window.Close(); };
@@ -134,13 +169,11 @@ public partial class App : Application
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
             var mainVm = Services.GetRequiredService<MainViewModel>();
+            ConfigureHostMainViewModel?.Invoke(mainVm);
             _lifetime = new Services.Lifetime.ApplicationLifetimeCoordinator(mainVm,
                 Services.GetRequiredService<Services.AgentBridge.Hosting.AgentBridgeHost>().RetireAsync,
                 provider.DisposeAsync, Services.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>());
-            singleView.MainView = new MainView
-            {
-                DataContext = mainVm
-            };
+            singleView.MainView = MainWindowComposition.CreateShell(Services, mainVm);
             singleView.MainView.Loaded += async (_, _) => await _lifetime.ActivateAsync();
             singleView.MainView.Unloaded += async (_, _) => await RetireAsync();
         }

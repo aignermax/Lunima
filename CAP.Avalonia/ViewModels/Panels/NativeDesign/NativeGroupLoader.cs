@@ -58,6 +58,9 @@ public sealed class NativeGroupLoader
                 var child = ComponentTemplates.CreateFromTemplate(
                     template, childData.X, childData.Y);
 
+                if (Guid.TryParse(childData.ComponentGuid, out var identity) && identity != Guid.Empty)
+                    child.RestorePersistedIdentity(identity);
+
                 // Restore human-readable name
                 child.Identifier = childData.Identifier;
                 ComponentTemplates.ReserveIdentifier(childData.Identifier);
@@ -74,8 +77,13 @@ public sealed class NativeGroupLoader
                 // Restore slider values (all sliders; legacy single value as fallback)
                 NativeComponentStateMapper.RestoreSliderValues(child, childData.SliderValues, childData.SliderValue);
 
+                if (childData.Photodetector != null)
+                    child.Photodetector = childData.Photodetector;
+
                 if (childData.IsLocked == true)
                     child.IsLocked = true;
+                if (childData.LaserOutputPowerMw.HasValue)
+                    child.LaserOutputPowerMw = childData.LaserOutputPowerMw.Value;
 
                 // Index by saved Guid (primary) and by name (fallback for old files)
                 if (hasGuid)

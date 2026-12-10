@@ -231,25 +231,17 @@ public class GdsRoundTripImportTests : IDisposable
         outcome.RegisteredComponents.ShouldContain(r => r.CellDraftName == "mmi1x2_sh");
         outcome.RegisteredComponents.ShouldContain(r => r.CellDraftName.StartsWith("io_", StringComparison.Ordinal));
         outcome.Instances.Count.ShouldBe(3);
-        // The routed waveguide connections are flattened into top-cell geometry by
-        // nazca, so no abutment connections reconstruct — but the top cell's own
-        // waveguide-layer polygons come back as frozen, non-re-routable paths.
-        // The routed waveguide connections are flattened into top-cell polygon
-        // chains by nazca. The gcIn.waveguide → mmi.in chain spans exactly two
-        // pins and restores as a real, re-routable connection (route-derived);
-        // the mmi.out2 → gcOut.waveguide chain also touches the rot180 gcOut's
-        // geometric edge guess, which gives way to the two marked pins (mmi.b1 and
-        // gcOut's arrow-marker pin) — so it restores as well.
         outcome.Connections.Count.ShouldBe(2);
         outcome.Connections.ShouldAllBe(c => c.IsRouteDerived && !c.IsElectrical);
         // Endpoint order follows pin enumeration; heur_N names cover marker pins too.
         var input = outcome.Connections.Single(c => c.B.PinName == "a0");
-        input.A.PinName.ShouldBe("heur_2");
+        input.A.PinName.ShouldBe("heur_1");
         var output = outcome.Connections.Single(c => c.A.PinName == "b1");
-        output.B.PinName.ShouldBe("heur_2");
+        output.B.PinName.ShouldBe("heur_1");
         output.B.InstanceIndex.ShouldNotBe(input.A.InstanceIndex, "each GC connects to its own MMI port");
         outcome.Warnings.ShouldBeEmpty("restored/frozen accounting is informational now");
-        outcome.Infos.ShouldContain(i => i.Contains("guessed edge pin(s)"));
+        outcome.Infos.ShouldNotContain(i => i.Contains("guessed edge pin(s)"),
+            "a marked cell carries no edge guess that a joint would have to drop");
         outcome.Infos.ShouldContain(i => i.Contains("restored as 2 real connection(s)"));
 
         // The registered MMI template carries the demofab pin names.

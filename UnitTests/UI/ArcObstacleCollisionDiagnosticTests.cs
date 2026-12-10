@@ -261,10 +261,10 @@ public class ArcObstacleCollisionDiagnosticTests
     private static PhysicalPin Pin(Component component, string name) =>
         component.PhysicalPins.First(p => p.Name == name);
 
-    private static (Window Window, MainView View) ShowWindow(DesignCanvasViewModel canvas)
+    private static (Window Window, CanvasHostView View) ShowWindow(DesignCanvasViewModel canvas)
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel(canvas: canvas);
-        var view = new MainView { DataContext = vm };
+        var view = new CanvasHostView { DataContext = vm };
         var window = new Window
         {
             Width = CanvasWidth,

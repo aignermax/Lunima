@@ -19,10 +19,12 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.LogicAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.LogicAnalysis.GateBuilding", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.LogicAnalysis.GateView", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MeasuredSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.OnaAnalysis", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.PowerBudget", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.WavelengthSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.CodeExporter", RepositoryModules.Application);
         yield return new("CAP_Core.ComponentRegistry.RegistryClient", RepositoryModules.Contracts);
@@ -54,9 +56,11 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Grid.GroupCollision", RepositoryModules.Domain);
         yield return new("CAP_Core.Helpers", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation", RepositoryModules.Domain);
+        yield return new("CAP_Core.LightCalculation.AbsolutePower", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.BendLoss", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.LaserSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.MaterialDispersion", RepositoryModules.Domain);
+        yield return new("CAP_Core.LightCalculation.Photodetection", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.PowerFlow", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.Snapshots", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.TimeDomainSimulation", RepositoryModules.Domain);

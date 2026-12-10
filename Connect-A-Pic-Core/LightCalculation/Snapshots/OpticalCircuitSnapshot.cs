@@ -43,12 +43,13 @@ internal sealed class OpticalCircuitSnapshot
             grid.ExternalPortManager.GetUsedExternalInputs().Select(input => input.AttachedComponentPinId).ToImmutableArray());
     }
 
-    /// <summary>Captures an isolated truth-table gate without constructing routing/grid/source owners.</summary>
-    internal static OpticalCircuitSnapshot CaptureIsolatedGroup(ComponentGroup group, ImmutableArray<Guid> sourceIds)
+    /// <summary>Captures an isolated gate without constructing routing/grid/source owners.</summary>
+    internal static OpticalCircuitSnapshot CaptureIsolatedGroup(ComponentGroup group, ImmutableArray<Guid> sourceIds,
+        bool coherent = false)
     {
         var components = ImmutableArray.CreateBuilder<ComponentMatrixSnapshot>();
         var connections = ImmutableArray.CreateBuilder<OpticalConnectionSnapshot>();
-        Visit(group, components, connections, physical: true, coherent: false);
+        Visit(group, components, connections, physical: true, coherent);
         return new(components.ToImmutable(), connections.ToImmutable(),
             ImmutableArray<KeyValuePair<(Guid, Guid), Complex>>.Empty, sourceIds);
     }

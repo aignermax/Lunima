@@ -1,11 +1,11 @@
 namespace CAP_DataAccess.Import.Gds;
 
 /// <summary>
-/// Edge-heuristic pin detection for <see cref="GdsPinDetector"/>: waveguide
-/// polygon segments lying on the reference-frame boundary become pins
-/// (strategy 2), plus the terminus-face ring scan (2b) and the
-/// degenerate-channel fallback for label-free stub cells. Split out to keep
-/// the orchestrating file within the architecture size limit.
+/// Edge-heuristic pin detection for <see cref="GdsPinDetector"/>, the fallback
+/// for cells without any explicit port marker: waveguide polygon segments
+/// lying on the reference-frame boundary become pins (strategy 3), plus the
+/// terminus-face ring scan and the degenerate-channel fallback for stub cells.
+/// Split out to keep the orchestrating file within the architecture size limit.
 /// </summary>
 public static partial class GdsPinDetector
 {
@@ -14,58 +14,51 @@ public static partial class GdsPinDetector
     private const double ApexProbeMaxPortWidthUm = 2.0;
 
     /// <summary>
-    /// Adds edge-heuristic pins to <paramref name="candidates"/>.
-    /// Label-free cells (route cells: straights, bends, sine bends) scan
-    /// against the WAVEGUIDE GEOMETRY's own extent, not the cell bbox:
-    /// envelope/marker polygons (e.g. gdsfactory's layer-68 bend envelope)
-    /// routinely inflate the cell bbox a few hundred nm past the core's
-    /// port faces, which would push those faces beyond the touch tolerance
-    /// and silently drop the pins there (field report: bend cells kept only
-    /// their west pin, breaking every chain joint at the bend exit). Cells
-    /// WITH label/marker pins keep the full-bbox frame — their labeled pins
-    /// are authoritative and the heuristic only fills gaps near them.
+    /// Adds edge-heuristic pins to <paramref name="candidates"/>; the caller
+    /// runs this only for cells without label, arrow-marker or port-shape pins
+    /// (route cells: straights, bends, sine bends, unmarked black boxes).
+    /// The scan runs against the WAVEGUIDE GEOMETRY's own extent, not the cell
+    /// bbox: envelope/marker polygons (e.g. gdsfactory's layer-68 bend
+    /// envelope) routinely inflate the cell bbox a few hundred nm past the
+    /// core's port faces, which would push those faces beyond the touch
+    /// tolerance and silently drop the pins there (bend cells kept only their
+    /// west pin, breaking every chain joint at the bend exit).
     /// Pin coordinates are always emitted in the full cell-bbox frame.
     /// </summary>
     private static void AddEdgeHeuristicPins(
         List<Candidate> candidates,
-        List<GdsPoint> labelAnchors,
         FlattenedGdsCell flattened,
         GdsBoundingBox cellBBox,
         GdsPinDetectionOptions options)
     {
         double tolerance = options.EdgeTouchToleranceUm;
-        bool labelFree = !candidates.Any(
-            c => c.Pin.Source is DetectedPinSource.Label or DetectedPinSource.ArrowMarker or DetectedPinSource.PortShape);
         var waveguidePolygons = flattened.Polygons
             .Where(p => ContainsLayer(options.WaveguideLayers, p.Layer, p.DataType))
             .ToList();
+        if (waveguidePolygons.Count == 0)
+            return;
         // Attribute a layer to edge-heuristic pins only when every contributing
         // waveguide polygon agrees on one — mixed-layer geometry stays null.
-        int? waveguideLayer = waveguidePolygons.Count > 0
-            && waveguidePolygons.All(p => p.Layer == waveguidePolygons[0].Layer)
-                ? waveguidePolygons[0].Layer
-                : null;
-        var edgeFrame = cellBBox;
-        if (labelFree && waveguidePolygons.Count > 0)
-        {
-            edgeFrame = new GdsBoundingBox(
-                waveguidePolygons.Min(p => p.Points.Min(pt => pt.X)),
-                waveguidePolygons.Min(p => p.Points.Min(pt => pt.Y)),
-                waveguidePolygons.Max(p => p.Points.Max(pt => pt.X)),
-                waveguidePolygons.Max(p => p.Points.Max(pt => pt.Y)));
-        }
+        int? waveguideLayer = waveguidePolygons.All(p => p.Layer == waveguidePolygons[0].Layer)
+            ? waveguidePolygons[0].Layer
+            : null;
+        var edgeFrame = new GdsBoundingBox(
+            waveguidePolygons.Min(p => p.Points.Min(pt => pt.X)),
+            waveguidePolygons.Min(p => p.Points.Min(pt => pt.Y)),
+            waveguidePolygons.Max(p => p.Points.Max(pt => pt.X)),
+            waveguidePolygons.Max(p => p.Points.Max(pt => pt.Y)));
 
         // Collect touch intervals per edge first so overlapping/adjacent
         // touches merge into a single pin.
         var touches = CollectEdgeTouches(waveguidePolygons, edgeFrame, tolerance);
         foreach (var (edge, intervals) in touches)
         {
-            // Sidewall rule (waveguide-frame scans only): a touch interval
-            // longer than the frame's PERPENDICULAR extent is the waveguide's
-            // long SIDE lying on the reference edge, not a port face (the
-            // waveguide frame pulls envelope margins inward, which would
-            // otherwise expose those sides as phantom pins). A port face is
-            // never wider than the waveguide is deep.
+            // Sidewall rule: a touch interval longer than the frame's
+            // PERPENDICULAR extent is the waveguide's long SIDE lying on the
+            // reference edge, not a port face (the waveguide frame pulls
+            // envelope margins inward, which would otherwise expose those
+            // sides as phantom pins). A port face is never wider than the
+            // waveguide is deep.
             double perpendicularExtent = edge is CellEdge.Left or CellEdge.Right
                 ? edgeFrame.Width
                 : edgeFrame.Height;
@@ -74,19 +67,17 @@ public static partial class GdsPinDetector
                 double width = end - start;
                 if (width < options.MinPinWidthUm || width > options.MaxPinWidthUm)
                     continue;
-                if (labelFree && width > perpendicularExtent + tolerance)
+                if (width > perpendicularExtent + tolerance)
                     continue;
 
                 GdsPoint midpoint = MidpointOnEdge(edge, (start + end) / 2.0, edgeFrame);
-                if (IsCoveredByLabel(midpoint, labelAnchors, tolerance))
-                    continue;
-                // Arc-apex rule (waveguide-frame scans only): a port FACE has
-                // the waveguide channel continuing inward; a tessellated curve
-                // merely grazes the reference edge with the thin annulus wall
-                // behind it. One decisive probe point separates them (wide
-                // ports skip the probe: nothing apex-like is that wide, and
-                // deeply probed wide tapers would false-fire).
-                if (labelFree && width <= ApexProbeMaxPortWidthUm
+                // Arc-apex rule: a port FACE has the waveguide channel
+                // continuing inward; a tessellated curve merely grazes the
+                // reference edge with the thin annulus wall behind it. One
+                // decisive probe point separates them (wide ports skip the
+                // probe: nothing apex-like is that wide, and deeply probed
+                // wide tapers would false-fire).
+                if (width <= ApexProbeMaxPortWidthUm
                     && !ChannelContinuesInward(midpoint, edge, width, waveguidePolygons))
                     continue;
 
@@ -103,12 +94,9 @@ public static partial class GdsPinDetector
             }
         }
 
-        // Terminus faces at any exit angle: device cells keep their labeled
-        // pin set; only label-free route cells get the ring scan.
-        if (labelFree)
-            AddTerminusFacePins(candidates, waveguidePolygons, cellBBox, options);
+        AddTerminusFacePins(candidates, waveguidePolygons, cellBBox, options);
 
-        if (labelFree && touches.Count > 0
+        if (touches.Count > 0
             && !candidates.Any(c => c.Pin.Source == DetectedPinSource.EdgeHeuristic))
         {
             AddDegenerateChannelFallbackPins(candidates, touches, edgeFrame, cellBBox, options, waveguideLayer);

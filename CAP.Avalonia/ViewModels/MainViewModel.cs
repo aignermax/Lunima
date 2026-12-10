@@ -201,8 +201,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     public ViewModels.Onboarding.FirstStepsTutorial.StoreNumberTourViewModel StoreNumberTour => _learning.Chapters.Memory;
 
-    /// <summary>One-shot command-line design path; takes precedence over reopening the last project.</summary>
-    public string? StartupDesignFile { get; set; }
+    /// <summary>Opens what the app was started or activated with: a file, a link, a browser handoff.</summary>
+    public Sharing.LaunchRequestOpener Launches { get; }
 
     /// <summary>Canvas viewport navigation and zoom.</summary>
     public ViewportControlViewModel ViewportControl { get; }
@@ -233,6 +233,12 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     /// <summary>Unified menu over the registered export formats.</summary>
     public ExportMenuViewModel ExportMenu { get; }
+
+    /// <summary>"Copy share link": the design as a link that opens it in the web app.</summary>
+    public Sharing.ShareLinkViewModel ShareLink { get; }
+
+    /// <summary>"Open in Lunima Desktop" (web app): hands the design to the installed app.</summary>
+    public Sharing.OpenInDesktopViewModel OpenInDesktop { get; }
 
     /// <summary>PhotonTorch format — exposes <c>ShowOptionsDialogAsync</c> for code-behind wiring.</summary>
     public PhotonTorchExportFormat PhotonTorchExportFormat { get; private set; } = null!;
@@ -412,6 +418,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
+        ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
+        OpenInDesktop = new Sharing.OpenInDesktopViewModel(FileOperations.CaptureDesign, () => ShareLink.AppUrl(), urlLauncher,
+            () => FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
+        Launches = new Sharing.LaunchRequestOpener(Home, UpdateStatusText, message => errorConsoleService.LogError(message));
         ExportMenu = new ExportMenuViewModel(new IExportFormat[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),
@@ -431,6 +441,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         _bindings.Bind(() => ViewportControl.UpdateStatus, value => ViewportControl.UpdateStatus = value, UpdateStatusText);
         _bindings.Bind(() => LeftPanel.UpdateStatus, value => LeftPanel.UpdateStatus = value, UpdateStatusText);
         _bindings.Bind(() => GdsImport.UpdateStatus, value => GdsImport.UpdateStatus = value, UpdateStatusText);
+        _bindings.Bind(() => BottomPanel.ConnectionRouting.UpdateStatus,
+            value => BottomPanel.ConnectionRouting.UpdateStatus = value, UpdateStatusText);
         // A .gds/.gdsii pick in the File→Open dialog routes into the GDS import
         // flow (FileOperations owns no import knowledge beyond the callback).
         FileOperations.OpenGdsImportRequested = GdsImport.OpenGdsImportDialogForFileAsync;

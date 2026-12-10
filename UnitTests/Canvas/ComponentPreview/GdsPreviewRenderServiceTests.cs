@@ -280,6 +280,23 @@ public sealed class GdsPreviewRenderServiceTests
     }
 
     [Fact]
+    public async Task TryGetPreview_RendererUnavailable_NeverRendersOrReportsFailure()
+    {
+        var mock = new Mock<NazcaComponentPreviewService>("py", "s.py", (TimeSpan?)null, (ProcessLaunchFactory?)null);
+        var failures = new List<string>();
+        var svc = new GdsPreviewRenderService(mock.Object, new GdsPreviewDiskCache()) { RendererAvailable = false };
+        svc.ReportPreviewFailure = failures.Add;
+        var comp = TestComponentFactory.CreateComponentViewModel(nazcaFunctionName: "demo.mmi1x2_sh");
+
+        svc.TryGetPreview(comp.Component).ShouldBeNull();
+        await svc.WaitForPendingAsync();
+
+        mock.Verify(s => s.RenderAsync(It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+        failures.ShouldBeEmpty();
+        svc.HasUnavailablePreviews.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task TryGetPreview_FailureMarker_SurvivesLruEviction()
     {
         // A large import carries more unique failing keys than the LRU geometry cache

@@ -140,6 +140,41 @@ public class ComprehensiveGroupRoundtripTests
     }
 
     /// <summary>
+    /// A light source inside a group keeps its absolute laser output power through save/load;
+    /// a child left at the 1 mW default stays at the default.
+    /// </summary>
+    [Fact]
+    public async Task GroupedLightSource_LaserOutputPower_PreservedAfterRoundtrip()
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"roundtrip_group_laser_{Guid.NewGuid():N}.cappro");
+        try
+        {
+            var (saveVm, saveCanvas) = CreateSetup();
+            var coupler = ComponentTemplates.CreateFromTemplate(_library.First(t => t.Name == "Grating Coupler"), 100, 100);
+            coupler.Identifier = "group_child_gc";
+            coupler.LaserOutputPowerMw = 3.5;
+            var mmi = ComponentTemplates.CreateFromTemplate(_library.First(t => t.Name == "1x2 MMI Splitter"), 300, 100);
+            mmi.Identifier = "group_child_mmi";
+            var group = new ComponentGroup("LaserGroup") { PhysicalX = 100, PhysicalY = 100 };
+            group.AddChild(coupler);
+            group.AddChild(mmi);
+            saveCanvas.AddComponent(group);
+            await SaveToFile(saveVm, tempFile);
+
+            var (loadVm, loadCanvas) = CreateSetup();
+            await LoadFromFile(loadVm, tempFile);
+
+            var loadedGroup = (ComponentGroup)loadCanvas.Components.Single(c => c.Component is ComponentGroup).Component;
+            loadedGroup.ChildComponents.Single(c => c.Identifier == "group_child_gc").LaserOutputPowerMw.ShouldBe(3.5);
+            loadedGroup.ChildComponents.Single(c => c.Identifier == "group_child_mmi").LaserOutputPowerMw.ShouldBe(1.0);
+        }
+        finally
+        {
+            if (File.Exists(tempFile)) File.Delete(tempFile);
+        }
+    }
+
+    /// <summary>
     /// Verifies prefab instance properties: unique naming (Name_1, Name_2),
     /// child component HumanReadableNames from template (not NazcaFunctionName).
     /// </summary>

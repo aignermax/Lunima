@@ -65,6 +65,9 @@ public class CreateConnectionCommand : IUndoableCommand
     /// </summary>
     public Task HomingCompletion { get; private set; } = Task.CompletedTask;
 
+    /// <summary>Whether execution created the requested wire.</summary>
+    public bool WasCreated => _connection != null;
+
     public string Description => $"Connect {_startPin.Name} to {_endPin.Name}";
 
     /// <summary>

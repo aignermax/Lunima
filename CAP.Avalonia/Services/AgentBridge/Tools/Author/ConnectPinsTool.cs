@@ -54,10 +54,10 @@ public sealed class ConnectPinsTool : IAgentBridgeTool
     {
         var fromId = ToolArguments.GetString(arguments, "from_component") ?? "";
         var toId = ToolArguments.GetString(arguments, "to_component") ?? "";
-        var from = _session.FindComponent(fromId);
-        var to = _session.FindComponent(toId);
+        var from = _session.FindWiringComponent(fromId);
+        var to = _session.FindWiringComponent(toId);
         if (from == null || to == null)
-            return AgentToolResult.Error($"No top-level component with id '{(from == null ? fromId : toId)}'. Use list_components.");
+            return AgentToolResult.Error($"No wiring component with id '{(from == null ? fromId : toId)}'. Use list_components.");
         if (from == to)
             return AgentToolResult.Error("Both ends are the same component; connect two different components.");
 

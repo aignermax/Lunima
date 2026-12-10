@@ -135,8 +135,8 @@ public static partial class GdsPinDetector
     /// Adds pins for port-layer polygon shapes that are not already named by a
     /// label. Label pins that cover a shape get the shape's width and position
     /// instead; this method supplies the unnamed remainder. Each added shape's
-    /// midpoint is recorded as a label anchor so the edge heuristic does not
-    /// duplicate the intentional port marker.
+    /// midpoint is recorded as a label anchor so a second shape on the same
+    /// spot does not duplicate the intentional port marker.
     /// </summary>
     private static void AddPortLayerShapePins(
         List<Candidate> candidates,

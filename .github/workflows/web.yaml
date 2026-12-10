@@ -1,0 +1,52 @@
+name: Web app
+
+# Publishes the browser build (CAP.Browser) and boots it in headless Chrome, so a change that
+# breaks the web app fails its pull request like a broken desktop build does.
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-smoke:
+    name: 🌐 Web app boot smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_PROCESSOR_COUNT: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+      - name: Install the smoke-test driver
+        run: npm ci --prefix scripts/web --no-audit --no-fund
+      - name: Publish and boot in headless Chrome
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: python3 scripts/web/run_web.py --smoke --output artifacts/web --screenshot artifacts/web-smoke.png
+      - name: Upload the boot screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-smoke-screenshot
+          path: artifacts/web-smoke.png
+          if-no-files-found: ignore
+      - name: Upload the web app
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunima-web
+          path: artifacts/web/wwwroot
+          retention-days: 14

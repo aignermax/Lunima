@@ -61,7 +61,7 @@ public static partial class GdsPinDetector
                 double appY = ToAppY(midpoint.Y, cellBBox);
                 if (candidates.Any(c => Math.Abs(c.Pin.XUm - appX) <= options.EdgeTouchToleranceUm
                                      && Math.Abs(c.Pin.YUm - appY) <= options.EdgeTouchToleranceUm))
-                    continue; // already found by the label/marker/edge passes
+                    continue;
 
                 double outward = SegmentOutwardAngleDegrees(polygon, chordStart, chordEnd);
                 if (!FaceChannelContinuesInward(polygon, midpoint, outward, width))

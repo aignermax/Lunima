@@ -35,12 +35,14 @@ public static class ComponentPdkSourceResolver
         if (string.IsNullOrEmpty(nazcaFunc))
             return null;
 
-        var match = library.FirstOrDefault(t =>
-        {
-            var templateFunc = t.NazcaFunctionName
-                ?? $"nazca_{t.Name.ToLower().Replace(" ", "_")}";
-            return templateFunc == nazcaFunc;
-        });
+        var match = library.FirstOrDefault(t => NazcaFunctionOf(t) == nazcaFunc);
         return match?.PdkSource;
     }
+
+    /// <summary>
+    /// The Nazca function a template's components carry: its explicit name, or one derived from the
+    /// template name for templates that declare none.
+    /// </summary>
+    public static string NazcaFunctionOf(ComponentTemplate template) =>
+        template.NazcaFunctionName ?? $"nazca_{template.Name.ToLower().Replace(" ", "_")}";
 }

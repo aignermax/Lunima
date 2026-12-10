@@ -72,7 +72,8 @@ public class TimeDomainSimulator : ILightCalculator
         double centerWavelengthNm = DefaultCenterWavelengthNm,
         double spanNm = DefaultSpanNm,
         int nFreqPoints = DefaultNPoints,
-        PhaseNoiseSettings? phaseNoise = null, CancellationToken cancellationToken = default)
+        PhaseNoiseSettings? phaseNoise = null, CancellationToken cancellationToken = default,
+        TransientExcitationSnapshot? sourceNoise = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (inputSignals == null) throw new ArgumentNullException(nameof(inputSignals));
@@ -89,7 +90,12 @@ public class TimeDomainSimulator : ILightCalculator
             : ConvolveIncoherent(impulseResponses, inputSignals, timeDef, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-        return new TimeDomainResult(timeDef.TimeAxis, outputTraces);
+        return new TimeDomainResult(timeDef.TimeAxis, outputTraces)
+        {
+            RinDbPerHz = sourceNoise == null ? new Dictionary<Guid, double>()
+                : TransientReceiverRin.Calculate(impulseResponses, inputSignals, timeDef, sourceNoise,
+                    outputTraces, cancellationToken)
+        };
     }
 
     /// <summary>

@@ -5,6 +5,8 @@ using CAP_DataAccess.Persistence.NativeDesign;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Panels.DesignModels;
+using CAP.Avalonia.ViewModels.Simulation;
+using CAP_Core.LightCalculation.AbsolutePower;
 
 namespace CAP.Avalonia.ViewModels.Panels.NativeDesign;
 
@@ -35,6 +37,7 @@ public sealed class NativeComponentMapper
             X = c.X,
             Y = c.Y,
             Identifier = c.Component.Identifier,
+            ComponentGuid = c.Component.Id,
             Rotation = (int)c.Component.Rotation90CounterClock,
             RotationDegrees = ComponentPoseTransform.GetNonCardinalRotationDegrees(c.Component),
             Mirrored = c.Component.IsMirroredHorizontally ? true : null,
@@ -44,15 +47,21 @@ public sealed class NativeComponentMapper
             LaserWavelengthNm = c.LaserConfig?.WavelengthNm,
             LaserPower = c.LaserConfig?.InputPower,
             LaserEnabled = c.LaserConfig?.IsEnabled == false ? false : null,
+            LaserOutputPowerMw = SavedOutputPowerMw(c.LaserConfig),
             LaserLineShape = c.LaserConfig?.IsSpectralShape == true
                 ? c.LaserConfig.LineShape.ToString() : null,
             LaserLinewidthFwhmNm = c.LaserConfig?.LinewidthFwhmNm,
             LaserRinDbPerHz = c.LaserConfig?.RinDbPerHz,
+            Photodetector = c.Component.Photodetector,
             IsLocked = c.Component.IsLocked ? true : null,
             IsInsertedCrossing = c.Component.IsInsertedCrossing ? true : null,
             HumanReadableName = c.Component.HumanReadableName
         };
     }
+
+    // The default stays out of the file so designs that never set a power save unchanged.
+    private static double? SavedOutputPowerMw(LaserConfig? laser) =>
+        laser == null || laser.OutputPowerMw == OpticalPower.DefaultLaserMilliwatts ? null : laser.OutputPowerMw;
 
     /// <summary>
     /// Loads a single component from saved data and adds it to the canvas.
@@ -65,6 +74,12 @@ public sealed class NativeComponentMapper
             return null;
 
         var component = ComponentTemplates.CreateFromTemplate(template, compData.X, compData.Y);
+
+        if (compData.ComponentGuid is { } identity && identity != Guid.Empty)
+            component.RestorePersistedIdentity(identity);
+
+        if (compData.Photodetector != null)
+            component.Photodetector = compData.Photodetector;
 
         // Restore identifier to preserve references
         component.Identifier = compData.Identifier;
@@ -93,6 +108,8 @@ public sealed class NativeComponentMapper
                 vm.LaserConfig.InputPower = compData.LaserPower.Value;
             if (compData.LaserEnabled.HasValue)
                 vm.LaserConfig.IsEnabled = compData.LaserEnabled.Value;
+            if (compData.LaserOutputPowerMw.HasValue)
+                vm.LaserConfig.OutputPowerMw = compData.LaserOutputPowerMw.Value;
             if (compData.LaserLineShape != null
                 && Enum.TryParse<CAP_Core.ExternalPorts.LaserSpectrum.LaserLineShape>(
                     compData.LaserLineShape, out var lineShape))

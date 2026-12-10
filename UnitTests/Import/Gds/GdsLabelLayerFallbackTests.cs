@@ -120,12 +120,8 @@ public class GdsLabelLayerFallbackTests
         var result = await GdsHierarchyImporter.ImportAsync(library, "TOP", new GdsHierarchyImportOptions());
 
         var draft = result.ImportedCellDrafts.ShouldHaveSingleItem();
-        // With a configured label pin present the fallback never runs, so the
-        // (235,0) "out" label stays invisible as a LABEL pin — the right-edge
-        // waveguide touch surfaces through the edge heuristic instead.
-        draft.Pins.Count.ShouldBe(2);
-        var labelPins = draft.Pins.Where(p => p.Source == DetectedPinSource.Label).ToList();
-        labelPins.ShouldHaveSingleItem().Name.ShouldBe("in");
+        draft.Pins.ShouldHaveSingleItem().Name.ShouldBe("in");
+        draft.Pins[0].Source.ShouldBe(DetectedPinSource.Label);
         draft.Pins.ShouldNotContain(p => p.Name == "out",
             "the fallback never mixes: the (235,0) label must not become a second label pin");
         result.Infos.ShouldNotContain(i => i.Contains("non-standard layer"));

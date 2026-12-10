@@ -18,6 +18,9 @@ public class TimeDomainResult
     /// </summary>
     public Dictionary<Guid, double[]> PinTraces { get; }
 
+    /// <summary>Receiver-specific equivalent RIN density, weighted over the simulated waveform.</summary>
+    public IReadOnlyDictionary<Guid, double> RinDbPerHz { get; init; } = new Dictionary<Guid, double>();
+
     /// <summary>Initializes a new instance of <see cref="TimeDomainResult"/>.</summary>
     /// <param name="timeAxis">Time axis shared by all traces (seconds).</param>
     /// <param name="pinTraces">Per-pin intensity traces.</param>

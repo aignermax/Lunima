@@ -134,9 +134,13 @@ else
 fi
 
 # Ship the repo's example designs beside the executable: the app discovers
-# examples/ by walking up from its base directory (Contents/MacOS/).
+# examples/ by walking up from its base directory (Contents/MacOS/). The publish
+# output already holds examples/*.lun (csproj Content), so merge the folder's
+# contents; copying the folder itself would nest it at examples/examples/ and
+# leave examples/isa/ (the ISA playground samples) out of reach.
 if [[ -d "${REPO_ROOT}/examples" ]]; then
-  cp -R "${REPO_ROOT}/examples" "${MACOS_DIR}/examples"
+  mkdir -p "${MACOS_DIR}/examples"
+  cp -R "${REPO_ROOT}/examples/." "${MACOS_DIR}/examples/"
   echo "      Bundled examples/ into Contents/MacOS/."
 else
   echo "      NOTE: No examples/ directory at ${REPO_ROOT}; skipping examples."
@@ -172,9 +176,64 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
   <true/>
   <key>CFBundleIconFile</key>
   <string>Lunima.icns</string>
+  <!-- "Open in Lunima Desktop" from the web app and lunima:// links (docs/DESKTOP-HANDOFF.md) -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.lunima.app.link</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>lunima</string>
+      </array>
+    </dict>
+  </array>
+  <!-- Double-clicking a .lun design opens it in Lunima -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Lunima design</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>Lunima.icns</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.lunima.design</string>
+      </array>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.lunima.design</string>
+      <key>UTTypeDescription</key>
+      <string>Lunima design</string>
+      <key>UTTypeIconFile</key>
+      <string>Lunima.icns</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.json</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>lun</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST
+if command -v plutil >/dev/null 2>&1; then
+  plutil -lint "${CONTENTS_DIR}/Info.plist"
+fi
 echo "      Info.plist written."
 
 # ---------------------------------------------------------------------------

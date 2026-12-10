@@ -24,11 +24,7 @@ public class GdsPinDetectorArrowTests
         arrowPin.XUm.ShouldBe(0, Tolerance);
         arrowPin.YUm.ShouldBe(2, Tolerance);
         arrowPin.AngleDegrees.ShouldBe(180, Tolerance); // left edge → west
-        // the marker suppresses the edge heuristic at its position; the bare
-        // right end still gets one:
-        var heuristic = pins.Single(p => p.Source == DetectedPinSource.EdgeHeuristic);
-        heuristic.XUm.ShouldBe(10, Tolerance);
-        pins.Count.ShouldBe(2);
+        pins.Count.ShouldBe(1);
     }
 
     [Fact]

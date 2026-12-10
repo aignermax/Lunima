@@ -177,6 +177,22 @@
                             <Run Text="{Binding LaserConfig.InputPower, Mode=OneWay, StringFormat={}{0:F2}}"/>
                         </TextBlock>
 
+                        <TextBlock Text="{loc:Localize SelectedProps.LaserOutputPower}" Classes="caption" Margin="0,6,0,2"/>
+                        <Grid ColumnDefinitions="*,30">
+                            <NumericUpDown Grid.Column="0" Name="LaserOutputPowerMwEditor"
+                                           Value="{Binding LaserConfig.OutputPowerMw, Mode=TwoWay}"
+                                           Minimum="0" Increment="0.1"
+                                           FormatString="F3" ShowButtonSpinner="False"
+                                           IsEnabled="{Binding LaserConfig.IsEnabled}"/>
+                            <TextBlock Grid.Column="1" Text="mW" Classes="caption"
+                                       VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        </Grid>
+                        <TextBlock Classes="caption mono">
+                            <Run Text="{loc:Localize SelectedProps.EmittedPower}"/>
+                            <Run Text="{Binding LaserConfig.EmittedPowerMw, Mode=OneWay, StringFormat={}{0:F3} mW}"/>
+                            <Run Text="{Binding LaserConfig.EmittedPowerDbm, Mode=OneWay, StringFormat=({0:F2} dBm)}"/>
+                        </TextBlock>
+
                         <!-- Realistic source spectrum (#819): line shape + FWHM linewidth.
                              "Ideal" keeps today's single-wavelength behaviour. -->
                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,8,0,2">

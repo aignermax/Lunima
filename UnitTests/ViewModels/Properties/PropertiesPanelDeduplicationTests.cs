@@ -16,7 +16,7 @@ namespace UnitTests.ViewModels.Properties
     public class PropertiesPanelDeduplicationTests
     {
         private static string MainWindowAxaml =>
-            File.ReadAllText(Path.Combine(FindRepoRoot(), "CAP.Avalonia", "Views", "MainWindow.axaml"));
+            File.ReadAllText(Path.Combine(FindRepoRoot(), "CAP.Avalonia", "Views", "Shell", "MainShellView.axaml"));
 
         private static string PropertiesPanelAxaml =>
             File.ReadAllText(Path.Combine(FindRepoRoot(), "CAP.Avalonia", "Views", "Panels",

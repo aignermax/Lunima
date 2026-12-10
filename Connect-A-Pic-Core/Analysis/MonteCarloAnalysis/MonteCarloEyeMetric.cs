@@ -1,17 +1,23 @@
 using System.Collections.Immutable;
 using CAP_Core.Analysis.EyeDiagram;
 using CAP_Core.LightCalculation;
+using CAP_Core.LightCalculation.Photodetection;
 using CAP_Core.LightCalculation.TimeDomainSimulation;
 
 namespace CAP_Core.Analysis.MonteCarloAnalysis;
 
 /// <summary>
-/// The Monte Carlo eye-height policy over detached transient inputs. Its legacy receiver
-/// uses a noiseless histogram for the decision threshold and NoiseModel's default RIN.
-/// The eye panel's noisy display histogram and configured receiver RIN are a different policy.
+/// Monte Carlo eye height in watts, using a noiseless decision threshold and captured receiver noise.
 /// </summary>
 public sealed class MonteCarloEyeMetric
 {
+    /// <summary>Explicit resolved receiver; otherwise resolved per selected output.</summary>
+    public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Detector { get; init; }
+
+    /// <summary>Detached detector assumptions keyed by output flow ID.</summary>
+    public ImmutableDictionary<Guid, PhotodetectorDescription> Detectors { get; init; }
+        = ImmutableDictionary<Guid, PhotodetectorDescription>.Empty;
+
     private const double BitRateHz = 25e9;
     private readonly TransientCircuitSnapshot _circuit;
     private readonly TransientExcitationSnapshot _excitation;
@@ -48,27 +54,29 @@ public sealed class MonteCarloEyeMetric
         foreach (var source in _excitation.Sources)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            peak = Math.Max(peak, source.Amplitude * source.Amplitude);
-            signals[source.FlowId] = PrbsGenerator.ToNrzSamples(bits, plan.SamplesPerBit, source.Amplitude);
+            peak = Math.Max(peak, source.AmplitudeSqrtWatts * source.AmplitudeSqrtWatts);
+            signals[source.FlowId] = PrbsGenerator.ToNrzSamples(bits, plan.SamplesPerBit, source.AmplitudeSqrtWatts);
         }
         if (signals.Count == 0) throw new InvalidOperationException(_noLaserMessage);
         var result = simulator.Run(signals, time, TimeDomainSimulator.DefaultCenterWavelengthNm,
             TimeDomainSimulator.DefaultSpanNm, TimeDomainSimulator.DefaultNPoints,
-            _excitation.CreatePhaseNoise(), cancellationToken);
+            _excitation.CreatePhaseNoise(), cancellationToken, _excitation);
         cancellationToken.ThrowIfCancellationRequested();
         var selected = EyeTracePolicy.Select(result, _excitation.OutputPinIds, _designated, _multiple, peak, _messages);
         if (selected.Trace == null) throw new InvalidOperationException(selected.Error);
-        var height = EstimateEyeHeight(selected.Trace, time.SampleRateHz, plan);
+        var selectedPin = result.PinTraces.First(pair => ReferenceEquals(pair.Value, selected.Trace)).Key;
+        var detector = Detector ?? Detectors.GetValueOrDefault(selectedPin) ?? PhotodetectorResolver.Generic;
+        var height = EstimateEyeHeight(selected.Trace, time.SampleRateHz, plan, detector, result.RinDbPerHz[selectedPin]);
         cancellationToken.ThrowIfCancellationRequested();
         return height;
     }
 
-    private static double EstimateEyeHeight(double[] trace, double sampleRateHz, EyeSimulationPlan plan)
+    private double EstimateEyeHeight(double[] trace, double sampleRateHz, EyeSimulationPlan plan, PhotodetectorDescription detector, double rinDbPerHz)
     {
         var bins = Math.Min(EyeDiagramBuilder.DefaultTimeBins, plan.SamplesPerBit);
         var histogram = EyeDiagramBuilder.Build(trace, sampleRateHz, plan.BitPeriodSeconds, bins);
         var threshold = histogram.MinAmplitude + 0.5 * (histogram.MaxAmplitude - histogram.MinAmplitude);
-        var noise = new NoiseModel { BandwidthHz = 0.75 * BitRateHz };
+        var noise = new NoiseModel { Detector = detector, BandwidthHz = 0.75 * BitRateHz, RinDbPerHz = rinDbPerHz };
         return BerEstimator.Estimate(trace, sampleRateHz, plan.BitPeriodSeconds, threshold, noise, bins).EyeHeight;
     }
 }
