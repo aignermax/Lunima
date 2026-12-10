@@ -1507,6 +1507,8 @@
   "Settings.Updates.Check": "Nach Updates suchen",
   "Settings.Updates.CurrentVersion": "Aktuell: v{0}",
   "Settings.Updates.DownloadInstall": "Herunterladen & installieren",
+  "Settings.Updates.Prerelease": "Vorabversionen erhalten",
+  "Settings.Updates.PrereleaseDescription": "Vorschau-Builds aus dem Entwicklungszweig: neueste Funktionen, weniger getestet. Beim Ausschalten bleibt die installierte Version, bis eine neuere stabile Version erscheint.",
   "Settings.Updates.RemindLater": "Später erinnern",
   "Settings.Updates.SkipVersion": "Version überspringen",
   "Settings.Updates.Title": "Software-Updates",

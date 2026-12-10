@@ -34,8 +34,38 @@ Tests never generate or commit a production key.
    exact source commit and seven staged files before approving protected signing.
 
 The workflow verifies that the project version, tag, tag commit, checked-out commit
-and triggering SHA agree. A manually dispatched build receives a `-build.N` prerelease
-tag, carries no stable manifest, and is explicitly marked for manual download only.
+and triggering SHA agree. A build dispatched manually on any branch other than `dev` receives
+a `-build.N` prerelease tag, carries no manifest, and is explicitly marked for manual download only.
+
+### Preview builds (pre-release channel)
+
+Dispatching "Build & Publish" on `dev` (Actions → Build & Publish → Run workflow → `dev`, or
+`gh workflow run Build_Exe.yaml --ref dev`) produces a preview build `X.Y.Z-dev.N`: N is the
+workflow run number, X.Y.Z is the project version when `dev` already carries an unreleased
+`X.Y.0` bump, otherwise the minor after the newest stable tag, so every preview sorts above the
+last stable release. All seven artifacts are signed with the same publisher key and process as
+a stable release; the manifest binds them to the dispatched `dev` commit and the `vX.Y.Z-dev.N`
+tag that the GitHub prerelease creates. Installed apps receive previews only with
+Settings → Software Updates → "Receive pre-release versions" switched on.
+
+Windows Installer and macOS order versions numerically, so previews carry a numeric product
+version between two stable releases (`scripts/release/build_version.py`):
+
+| Version | MSI ProductVersion / CFBundleVersion |
+|---|---|
+| `0.24.0` (stable) | `0.24.0` |
+| `0.25.0-dev.53` | `0.24.10053` |
+| `0.25.0-dev.54` | `0.24.10054` |
+| `0.25.0` (stable) | `0.25.0` |
+| `1.0.0-dev.7` | `0.255.10007` |
+
+The MSI therefore upgrades stable → preview → newer preview → next stable in place. A stable
+patch release must stay below `X.Y.10000`, and N below 55536. Windows "Apps & features" shows
+this numeric version for a preview (e.g. `0.24.10053` for `0.25.0-dev.53`); the app itself and
+macOS `CFBundleShortVersionString` show the real version. A preview release is created as a draft
+and published only once all seven artifacts and the signed manifest are attached; the updater
+also ignores any `-dev.N` prerelease that carries no `release-manifest.json`.
+
 Only the signing step receives the secret. It never writes the private key to disk;
 errors use a fixed message so parser/crypto exceptions cannot echo key material.
 

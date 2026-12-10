@@ -20,6 +20,7 @@
     <Content Include="..\docs\benchmarks\bend-reference\comparison.csv"
              Link="BendReference\comparison.csv" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Update\Fixtures\python-signed-release.json" LogicalName="Lunima.Tests.PythonSignedRelease.json" />
+    <EmbeddedResource Include="Update\Fixtures\python-signed-preview.json" LogicalName="Lunima.Tests.PythonSignedPreview.json" />
   </ItemGroup>
 
   <ItemGroup>

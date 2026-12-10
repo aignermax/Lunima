@@ -65,6 +65,13 @@ public partial class UpdateViewModel : ObservableObject
     [ObservableProperty]
     private string _releaseNotes = "";
 
+    /// <summary>
+    /// Settings → Updates → "Receive pre-release versions": also offer preview builds from
+    /// <c>dev</c>. Persisted immediately; off by default.
+    /// </summary>
+    [ObservableProperty]
+    private bool _receivePrereleaseUpdates;
+
     /// <summary>Gets the current application version as a localized display string.</summary>
     public string CurrentVersionText => string.Format(
         LocalizationService.Instance.Translate("Settings.Updates.CurrentVersion"), _currentVersion);
@@ -83,6 +90,19 @@ public partial class UpdateViewModel : ObservableObject
         _urlLauncher = urlLauncher;
         _installer = installer;
         _currentVersion = ResolveCurrentVersion();
+        _receivePrereleaseUpdates = preferences.GetReceivePrereleaseUpdates();
+    }
+
+    /// <summary>
+    /// Persists the channel choice. Leaving the pre-release channel withdraws an offered preview
+    /// build; the installed version stays until a newer stable release is published.
+    /// </summary>
+    partial void OnReceivePrereleaseUpdatesChanged(bool value)
+    {
+        _preferences.SetReceivePrereleaseUpdates(value);
+        if (value || _availableRelease?.IsPrerelease != true || IsDownloading) return;
+        _availableRelease = null;
+        UpdateAvailable = false;
     }
 
     /// <summary>
@@ -430,11 +450,9 @@ public partial class UpdateViewModel : ObservableObject
 
     private static SemanticVersion ResolveCurrentVersion()
     {
-        var version = Assembly.GetEntryAssembly()?.GetName().Version
-                      ?? Assembly.GetExecutingAssembly().GetName().Version;
-
-        if (version == null) return new SemanticVersion(0, 1, 0);
-        return new SemanticVersion(version.Major, version.Minor, version.Build);
+        var assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+        var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        return InstalledVersion.Resolve(informational, assembly.GetName().Version);
     }
 
     private static string TruncateReleaseNotes(string notes)

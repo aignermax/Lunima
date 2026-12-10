@@ -13,7 +13,7 @@ from unittest.mock import patch
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
-from scripts.release.sign_manifest import sign_release, validate_identity
+from scripts.release.sign_manifest import sign_release, validate_identity, validate_preview_identity
 from scripts.release import sign_manifest
 
 
@@ -149,6 +149,57 @@ class SigningTests(unittest.TestCase):
                 if secret:
                     self.assertNotIn(secret, stdout.getvalue() + stderr.getvalue())
                 self.assertNotIn("PRIVATE KEY", stdout.getvalue() + stderr.getvalue())
+
+
+class PreviewSigningTests(unittest.TestCase):
+    VERSION = "2.4.0-dev.17"
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        for name in sign_manifest.expected_assets(self.VERSION):
+            (self.directory / name).write_bytes(name.encode())
+        self.key = ec.generate_private_key(ec.SECP256R1())
+        self.pem = self.key.private_bytes(serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        self.registry = {"test-only": self.key.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()}
+
+    def test_preview_inventory_is_signed_like_a_release(self):
+        self.assertIn("Lunima-Setup-2.4.0-dev.17.msi", sign_manifest.expected_assets(self.VERSION))
+        envelope = json.loads(sign_release(self.directory, self.VERSION, COMMIT, "test-only", self.registry, self.pem))
+        signed = json.loads(base64.b64decode(envelope["payload"], validate=True))
+        self.assertEqual(self.VERSION, signed["version"])
+        self.assertEqual(7, len(signed["assets"]))
+
+    def test_only_dev_previews_are_signable_prereleases(self):
+        for version in ("2.4.0-beta.1", "2.4.0-build.17", "2.4.0-dev", "2.4.0-dev.07"):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                sign_manifest.expected_assets(version)
+
+    def test_preview_identity_binds_tag_and_dispatched_commit(self):
+        validate_preview_identity(self.VERSION, "v" + self.VERSION, COMMIT, COMMIT)
+        for version, tag, expected in ((self.VERSION, "v2.4.0-dev.18", COMMIT), (self.VERSION, "v" + self.VERSION, "b" * 40),
+                                       ("2.4.0", "v2.4.0", COMMIT)):
+            with self.subTest(version=version, tag=tag, expected=expected), self.assertRaises(ValueError):
+                validate_preview_identity(version, tag, COMMIT, expected)
+        with self.assertRaises(ValueError):
+            validate_identity(self.VERSION, "v" + self.VERSION, COMMIT, COMMIT, COMMIT)
+
+    def test_cli_signs_a_preview_without_a_tag_commit(self):
+        with tempfile.TemporaryDirectory() as config_directory:
+            registry = Path(config_directory) / "keys.json"
+            registry.write_text(json.dumps(self.registry), encoding="utf-8")
+            output = Path(config_directory) / "release-manifest.json"
+            arguments = ["sign_manifest", "--directory", str(self.directory), "--version", self.VERSION,
+                "--tag", "v" + self.VERSION, "--commit", COMMIT, "--expected-commit", COMMIT,
+                "--channel", "preview", "--key-id", "test-only", "--output", str(output)]
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch.object(sign_manifest, "REGISTRY", registry), patch("sys.argv", arguments),                  patch.dict(os.environ, {"LUNIMA_RELEASE_SIGNING_KEY_PEM": self.pem.decode()}),                  redirect_stdout(stdout), redirect_stderr(stderr):
+                self.assertEqual(0, sign_manifest.main())
+            self.assertTrue(output.exists())
+            self.assertNotIn("PRIVATE KEY", stdout.getvalue() + stderr.getvalue())
 
 
 if __name__ == "__main__":

@@ -52,8 +52,9 @@ public sealed class ReleaseManifestVerifier
     {
         Require(signed.GetProperty("schemaVersion").GetInt32() == 1, "Unsupported signed manifest schema.");
         var version = Text(signed, "version");
-        Require(Regex.IsMatch(version, @"\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\z"),
-            "Invalid stable release version.");
+        // A stable release, or a preview build from dev (X.Y.Z-dev.N) signed by the same publisher.
+        Require(Regex.IsMatch(version, @"\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-dev\.(0|[1-9]\d*))?\z"),
+            "Invalid release version.");
         var parsed = SemanticVersion.Parse(version);
         var releaseIdentity = releaseVersion.StartsWith('v') ? releaseVersion[1..] : releaseVersion;
         Require(version == releaseIdentity && parsed > currentVersion,
