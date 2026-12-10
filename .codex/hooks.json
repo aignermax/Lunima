@@ -1,0 +1,19 @@
+{
+  "description": "Lunima edit-time architecture guards (mirror the analyzer and architecture tests; CI stays authoritative). See CONTRIBUTING.md.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/arch_guards/hook.sh\"; [ -f \"$f\" ] || exit 0; exec sh \"$f\" codex",
+            "commandWindows": "py -3 -c \"import os,runpy,subprocess,sys;r=subprocess.run(['git','rev-parse','--show-toplevel'],stdout=-1).stdout.decode().strip();f=os.path.join(r,'scripts','arch_guards','run_guards.py');sys.argv=[f,'--hook','codex'];os.path.isfile(f) and runpy.run_path(f,run_name='__main__')\"",
+            "timeout": 30,
+            "statusMessage": "Checking Lunima architecture rules"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3,10 +3,17 @@
 set -eu
 root=$(git rev-parse --show-toplevel)
 if command -v py >/dev/null 2>&1; then
-    exec py -3 "$root/scripts/check_source_size.py" --staged
+    python="py -3"
 elif command -v python3 >/dev/null 2>&1; then
-    exec python3 "$root/scripts/check_source_size.py" --staged
+    python="python3"
 else
     echo "Python 3 is required for the Lunima source-size hook." >&2
     exit 1
+fi
+$python "$root/scripts/check_source_size.py" --staged
+# Edit-time architecture guards over the staged blobs (the size check already ran above).
+# They mirror the analyzer and architecture tests; CI stays authoritative.
+guards="$root/scripts/arch_guards/run_guards.py"
+if [ -f "$guards" ]; then
+    $python "$guards" --staged --skip source-size
 fi
