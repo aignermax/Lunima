@@ -2,9 +2,31 @@
 
 Tracking issue: [#1723](https://github.com/aignermax/Lunima/issues/1723).
 
-**Status: first probe done; extended convergence probe prepared, not yet run.** The full
-sweep must not run until the extended probe shows asymptotic convergence. Nothing here may
-be used to calibrate `BendLossPresets.SoiStrip` yet (see [Acceptance](#acceptance)).
+**Status: extended convergence probe and full sweep done (10.12.2026).** Raw JSON, logs and
+`manifest.json` are in [`probe-convergence/`](probe-convergence/) and [`raw/`](raw/); the
+excess-loss table is [`comparison.csv`](comparison.csv). Calibrating
+`BendLossPresets.SoiStrip` from these numbers is a separate follow-up.
+
+**Convergence (prism bend, R = 2 µm, 500 nm, 1550 nm):** 0.0660 / 0.0697 / 0.0710 / 0.0721
+dB/90° at 32 / 40 / 48 / 56 px/µm. The increments shrink (3.7, 1.3, 1.1 mdB), so the series
+approaches a limit of about 0.073-0.075 dB/90°. The 40 px/µm sweep value is therefore about
+5 % low, the 32 px/µm value about 10 % low. The seamed CSG bend at 32 px/µm differs from the
+prism by only 1.7 mdB.
+
+**Sweep (excess loss in dB/90°, 1550 nm, 40 px/µm; 32 px/µm in brackets):**
+
+| R (µm) | 450 nm | 500 nm |
+|---|---|---|
+| 1 | 0.452 (0.431) | 0.425 (0.405) |
+| 1.5 | 0.147 (0.141) | 0.163 (0.162) |
+| 2 | 0.068 (0.066) | 0.070 (0.066) |
+| 3 | 0.028 (0.027) | 0.029 (0.028) |
+| 5 | 0.011 (0.009) | 0.011 (0.010) |
+
+At R = 1.5 µm the 450 nm wire loses less than the 500 nm wire, unlike at R = 1 µm. The
+excess loss includes both straight-to-bend junctions, whose mode-mismatch share depends on
+width and radius, so this is not necessarily an artefact, but it should be checked before
+calibration. 1500 and 1600 nm values are in `comparison.csv`.
 
 **First-probe finding** ([`probe/`](probe/), frozen recipe of commit `a0768bc3`, seamed
 cylinder/block bend): R = 2 µm, 500 nm, 1550 nm gives **0.066-0.071 dB/90°**. That loss
@@ -84,7 +106,7 @@ Excess loss per 90° (dB):
 - **Straight reference:** T_straight = 0.9999-1.0011, so discretization errors cancel in
   the ratio to better than 0.1 %.
 
-## Extended convergence probe (prepared)
+## Extended convergence probe (done)
 
 Prism bend at 32 / 40 / 48 / 56 px/µm, its straights, and the CSG bend at 32 px/µm. The
 CSG bend at the same grid and cell isolates the seam effect. All points are R = 2 µm,
@@ -124,7 +146,7 @@ point were slower than four (WSL2 scaling), so parallelism comes from running po
 concurrently. Memory is about 0.2 kB per simulated voxel. The per-point timeout is five
 times the modelled cost, and at least one hour.
 
-## How to run the sweep (after the extended probe converges)
+## How to run the sweep
 
 Same image and variables as above, with `--set sweep` and the output directory `raw`:
 
@@ -157,7 +179,7 @@ straight currently matches its bend's exact path length and cell discretization.
 From #1723, in order:
 
 1. Convergence in resolution (asymptotic over at least three grids) and in PML distance.
-   PML distance: shown above. Resolution: extended probe pending.
+   PML distance: shown above. Resolution: extended probe done, see Status.
 2. Runtime budget documented: above.
 3. Full sweep run; raw JSON, logs and `manifest.json` committed.
 4. Anchors: only anchors with the same cladding count. The grid spread (finest minus next
