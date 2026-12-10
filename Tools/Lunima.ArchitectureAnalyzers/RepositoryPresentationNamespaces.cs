@@ -24,6 +24,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Controls.Canvas.GateView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.LibraryDrop", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.SegmentShiftHandles", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.Canvas.TouchGestures", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.GdsImport", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Handlers", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.FieldView", RepositoryModules.Presentation);

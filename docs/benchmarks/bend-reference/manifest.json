@@ -59,8 +59,9 @@
     "raw/r5/straight-r5-n40.log": "d7f736ed1ebcb466a8694892100ae0455763fdd06f8299845c91b38c2da9b898",
     "raw/r5/straight-r5-n80.json": "e6dc8f7446ce8d8e38e1bd3798b2a9f2a25b92269a7f00d82357f7e5d5b32d5e",
     "raw/r5/straight-r5-n80.log": "e20adaf406afe411b21209a8ea955efe5e112c4b02e705aa81560e16c724a24e",
-    "comparison.csv": "46204773b166202144cc5f96c98f8968c7788f65547a6112df198731e03778ba",
-    "excess-loss.png": "87dfa58243f30b50f5732416ec4e01db5ab74b79fca1c5c461a758e2f32b1bc8",
+    "calibration.json": "313686d54d0de95ac836ebc9d9577277dfda090edd40688e2b24a5c0b9d69ffc",
+    "comparison.csv": "54ff5108ba86f19fdf5e7dd72750f5afee9cceb65492f5d464037e2b89a5422f",
+    "excess-loss.png": "511b0dfd0c76d32455df14befc41475dba27a7e599b47ec82118c8ff9211f458",
     "geometry.png": "4af233a58a8d6a1d651d743bb5007dc9eb941be4818371c75f6fcaec5b3e6736",
     "environment.txt": "2f61ed2a61c8ed3ea32e03aa40f0412ba4640707cbf28217bd659579a51d89fd",
     "playground-r2.json": "9a8f0070a31b32efe52b32224cbc39544d262fcdae88100cf2b85d32a27157bf"

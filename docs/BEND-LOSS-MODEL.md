@@ -4,8 +4,9 @@ How Lunima computes the insertion loss of a routed waveguide connection, and whe
 default coefficients come from.
 
 A reproducible [normalized 2D FDTD characterization](benchmarks/bend-reference/README.md)
-compares the SOI preset with Meep across bend radius and wavelength, including
-disagreements, grid uncertainty, and the 500 nm versus 445 nm width difference.
+compares the SOI preset with Meep across bend radius and wavelength, including grid
+uncertainty and the 500 nm versus 445 nm width difference. That 2D effective-index reference is not
+ground truth for 3D devices; a fit to it exists only as the opt-in `SoiStrip2dEimReference`.
 
 ## Before (≤ v0.16)
 
@@ -69,7 +70,7 @@ published curves — not foundry data. A PDK can override every field (see below
 | Family | L_ref (dB/90°) @ R_ref | D (µm) | R_cal (µm) | J_ref (dB) @ R_jref | 90° corner loss | Source |
 |---|---|---|---|---|---|---|
 | Generic (no process) | 0.04 @ 10 µm | 2.17 | 5 | 0.005 @ 10 µm | 0.44 dB @ 5 µm · **0.050 @ 10 µm** · 0.003 @ 20 µm · 0.0002 @ 71 µm | calibrated to the former constant |
-| SOI 220 nm strip | 0.056 @ 1 µm | 0.43 | 1 | 0.015 @ 1 µm | 0.086 @ 1 µm · 0.013 @ 2 µm · 0.0012 @ 5 µm | fit to [5] |
+| SOI 220 nm strip | 0.056 @ 1 µm | 0.43 | 1 | 0.015 @ 1 µm | 0.086 @ 1 µm · 0.013 @ 2 µm · 0.0012 @ 5 µm · 0.0003 @ 10 µm | fit to [5] |
 | SiN strip (~300 nm) | 0.05 @ 30 µm | 8.7 | 20 | 0.01 @ 30 µm | 0.07 @ 30 µm · 0.012 @ 50 µm · 0.002 @ 100 µm | [6], [7] |
 | InP deep etch | 0.05 @ 10 µm | 4.3 | 10 | 0.02 @ 10 µm | 0.09 @ 10 µm · 0.015 @ 20 µm | [8] |
 | InP shallow rib | 0.05 @ 150 µm | 21.7 | 100 | 0.02 @ 150 µm | 0.09 @ 150 µm · 0.015 @ 250 µm | [8] |
@@ -78,9 +79,20 @@ published curves — not foundry data. A PDK can override every field (see below
 radiation + 2 × 0.005 dB junctions), so designs without a process keep comparable numbers
 while tighter bends now cost much more and gentle bends almost nothing.
 
-*SOI* is fitted to the measured 0.086 dB/90° at R = 1 µm and 0.013 dB/90° at R = 2 µm of
-Vlasov & McNab [5] (junctions included); above ~3 µm the radiation is negligible and the
-remaining loss is the transition mismatch.
+*SOI* is anchored to measured 3D data: the 0.086 dB per 90° at R = 1 µm and 0.013 dB at
+R = 2 µm of Vlasov & McNab [5] are measured corner **totals**; the preset splits the 1 µm
+total into 0.056 dB radiation + 2 × 0.015 dB straight↔bend junctions. Above ~3 µm the
+radiation is negligible and the remaining loss is the transition mismatch. Known
+residual: full-vector 3D FEM [10] gives ≈ 0.0026 dB/90° at 10 µm for a 500 × 220 nm wire,
+versus 0.0003 dB here, so large radii are likely underestimated; this is left to the
+planned 3D FDTD reference.
+
+*SOI 2D-EIM fit* (`BendLossPresets.SoiStrip2dEimReference`, opt-in, never returned for a
+family): 0.21 dB/90° @ 1 µm, D = 0.18 µm, R_cal = 0.75 µm, J = 0.32 dB @ 1 µm, fitted by
+`scripts/bend_reference/calibrate.py` to the normalized 2D Meep reference [9] (all 21
+points within max(0.02 dB, 25 %)). The 2D effective-index reduction is about 10× (1 µm) to
+20× (≥ 5 µm) lossier than real 3D strips, so use it only to reproduce that reference;
+a PDK opts in by copying the coefficients into its `bendLoss` block.
 
 *SiN*, *InP* sets follow the qualitative behaviour reported for these platforms (moderate
 contrast SiN: significant below ~50 µm, negligible at ≥ 100 µm; deep-etched InP usable down to
@@ -143,3 +155,5 @@ ignored (the radius model replaces it — honouring it would double-count).
 6. C. G. H. Roeloffzen et al., "Low-loss Si₃N₄ TriPleX optical waveguides: technology and applications overview," *IEEE J. Sel. Top. Quantum Electron.* 24(4), 4400321 (2018).
 7. W. Bogaerts et al., "Silicon microring resonators," *Laser Photonics Rev.* 6, 47–73 (2012).
 8. M. Smit et al., "An introduction to InP-based generic integration technology," *Semicond. Sci. Technol.* 29, 083001 (2014).
+9. Normalized 2D effective-index Meep 1.25.0 bend reference and calibration, [docs/benchmarks/bend-reference](benchmarks/bend-reference/README.md).
+10. K. Kakihara, N. Kono, K. Saitoh, M. Koshiba, "Full-vectorial finite element method in a cylindrical coordinate system for loss analysis of photonic wire bends," *Opt. Express* 14(23), 11128–11141 (2006).

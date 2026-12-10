@@ -9,24 +9,29 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-# Frozen copy of BendLossPresets.SoiStrip in
+# Frozen copies of BendLossPresets.SoiStrip (3D-anchored production default) and
+# BendLossPresets.SoiStrip2dEimReference (opt-in fit to this 2D reference, the rounded values
+# calibrate.py writes to calibration.json) in
 # Connect-A-Pic-Core/LightCalculation/BendLoss/BendLossPresets.cs; NormalizedBendReferenceTests
-# checks every CSV prediction against that production model, so a drift fails there.
-SOI_RADIATION_DB_PER_90_AT_REFERENCE = 0.056
-SOI_RADIATION_DECAY_LENGTH_UM = 0.43
-SOI_JUNCTION_DB_AT_REFERENCE = 0.015
-SOI_REFERENCE_RADIUS_UM = 1
+# checks every CSV prediction against those production models, so a drift fails there.
+# Keys: radiation dB/90° at the reference radius, decay length, calibrated minimum radius,
+# junction dB at the reference radius (all radii in µm, reference radius 1 µm).
+SOI_STRIP = dict(radiation=0.056, decay=0.43, minimum=1.0, junction=0.015)
+SOI_STRIP_2D_EIM = dict(radiation=0.21, decay=0.18, minimum=0.75, junction=0.32)
+REFERENCE_RADIUS_UM = 1
+EXTRAPOLATION_STEEPENING = 2
 
 # Sampled wavelengths of the approved matrix (experiment.json "wavelengths_nm"), one plot panel each.
 PLOT_WAVELENGTHS_NM = (1500, 1550, 1600)
 
 
-def compact_loss(radius):
-    """Frozen SOI coefficients; the C# fixture test checks the actual routed calculator."""
-    reference, decay = SOI_REFERENCE_RADIUS_UM, SOI_RADIATION_DECAY_LENGTH_UM
-    exponent = -(radius - reference) / decay if radius >= reference else 2 * (reference - radius) / decay
-    radiation = SOI_RADIATION_DB_PER_90_AT_REFERENCE * math.exp(exponent)
-    junctions = 2 * SOI_JUNCTION_DB_AT_REFERENCE / radius ** 2
+def compact_loss(radius, preset=SOI_STRIP):
+    """Frozen preset formula; the C# fixture test checks the actual routed calculator."""
+    reference, decay, minimum = REFERENCE_RADIUS_UM, preset["decay"], preset["minimum"]
+    exponent = (-(radius - reference) / decay if radius >= minimum
+                else -(minimum - reference) / decay + EXTRAPOLATION_STEEPENING * (minimum - radius) / decay)
+    radiation = preset["radiation"] * math.exp(exponent)
+    junctions = 2 * preset["junction"] * (reference / radius) ** 2
     return radiation, junctions
 
 
@@ -87,6 +92,7 @@ def compare(runs, config):
     coarse, fine = config["resolutions_px_per_um"]
     for radius in config["radii_um"]:
         radiation, junctions = compact_loss(radius)
+        radiation_2d, junctions_2d = compact_loss(radius, SOI_STRIP_2D_EIM)
         for wavelength in config["wavelengths_nm"]:
             values = {}
             losses = []
@@ -103,7 +109,12 @@ def compare(runs, config):
                              radiation_db=radiation, junction_db=junctions,
                              compact_db=radiation + junctions, **values,
                              uncertainty_db=uncertainty, tolerance_db=tolerance,
-                             delta_db=radiation + junctions - losses[1], status=status))
+                             delta_db=radiation + junctions - losses[1], status=status,
+                             eim2d_radiation_db=radiation_2d, eim2d_junction_db=junctions_2d,
+                             eim2d_compact_db=radiation_2d + junctions_2d,
+                             eim2d_delta_db=radiation_2d + junctions_2d - losses[1],
+                             eim2d_status=classify(radiation_2d + junctions_2d, losses[1],
+                                                   uncertainty, config)[1]))
     return rows
 
 
@@ -115,7 +126,9 @@ def plot(rows, output):
     for axis, wavelength in zip(axes, PLOT_WAVELENGTHS_NM):
         selected = [row for row in rows if row["wavelength_nm"] == wavelength]
         radii = [row["radius_um"] for row in selected]
-        axis.plot(radii, [row["compact_db"] for row in selected], "k--", label="Lunima SOI")
+        axis.plot(radii, [row["compact_db"] for row in selected], "k--", label="Lunima SoiStrip (3D-anchored default)")
+        axis.plot(radii, [row["eim2d_compact_db"] for row in selected], "g-.",
+                  label="Lunima SoiStrip2dEimReference (opt-in)")
         axis.errorbar(radii, [row["reference_db_80"] for row in selected],
                       yerr=[row["uncertainty_db"] for row in selected],
                       fmt="o-", label="Meep 80; error = |80-40|")
@@ -146,8 +159,10 @@ def main():
         writer.writerows(rows)
     if args.plot:
         plot(rows, args.output / "excess-loss.png")
-    for status in ("agree", "diverge", "inconclusive"):
-        print(f"{status}: {sum(row['status'] == status for row in rows)}")
+    for column in ("status", "eim2d_status"):
+        counts = {status: sum(row[column] == status for row in rows)
+                  for status in ("agree", "diverge", "inconclusive")}
+        print(column, counts)
 
 
 if __name__ == "__main__":
