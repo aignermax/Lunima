@@ -5,7 +5,10 @@ import os
 import sys
 import unittest
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # CI python has no numpy; the volume helpers are then skipped.
+    np = None
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -18,6 +21,7 @@ def decode(b64, shape):
     return np.frombuffer(base64.b64decode(b64), dtype="<f2").astype(float).reshape(shape)
 
 
+@unittest.skipIf(np is None, "numpy not installed")
 class VolumeHelperTests(unittest.TestCase):
     def test_factors_keep_every_axis_within_the_limit(self):
         self.assertEqual(volume_factors((330, 48, 10)), (7, 1, 1))
