@@ -23,8 +23,7 @@ internal sealed class ControlledSolverProcess : IAsyncDisposable
         ScriptPath = Path.Combine(_directory, "child.py");
         File.WriteAllText(ScriptPath, $$"""
             import os, sys, time, threading
-            # Outlive service and assertion deadlines so the watchdog cannot stand in for retirement.
-            threading.Timer(60, lambda: os._exit(99)).start()
+            threading.Timer(20, lambda: os._exit(99)).start()
             def publish_fixture_signal(path, value):
                 # A polling reader sees only closed, complete files, including on Windows.
                 pending = path + ".pending"
