@@ -44,6 +44,22 @@ runs:
           .github/actions/setup-test-tools/action.yml
           scripts/ci/test-shards.json
 
+    # The Ubuntu mirror sometimes trickles the ~55 MB of KLayout packages at
+    # ~0.5 MB/s (2+ min). The .deb files are cached per runner image version:
+    # the set apt downloads is exactly what that image lacks, so installing the
+    # cached set with dpkg is equivalent to apt-get install on the same image.
+    - name: 🏷️ Runner image version
+      id: image
+      shell: bash
+      # ImageOS/ImageVersion are machine variables, not part of the `env` context.
+      run: echo "version=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: 🗃️ Cache Ubuntu packages
+      uses: actions/cache@v4
+      with:
+        path: ~/apt-debs
+        key: apt-debs-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ inputs.simulation-tools == 'true' && 'klayout-ngspice' || 'klayout' }}-${{ hashFiles('.github/actions/setup-test-tools/action.yml') }}
+
     - name: 📦 Install system packages (KLayout CLI${{ inputs.simulation-tools == 'true' && ', NGSpice' || '' }})
       shell: bash
       run: |
@@ -52,6 +68,15 @@ runs:
         # foundry-deck DRC tests probe a `klayout` executable ($KLAYOUT or PATH).
         packages=(klayout)
         if [ "${{ inputs.simulation-tools }}" = "true" ]; then packages+=(ngspice); fi
+        cached_debs=~/apt-debs
+        if compgen -G "$cached_debs/*.deb" > /dev/null &&
+           sudo env DEBIAN_FRONTEND=noninteractive dpkg -i "$cached_debs"/*.deb; then
+          echo "Installed ${packages[*]} from the cached packages of this runner image."
+          klayout -v
+          if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
+          exit 0
+        fi
+        echo 'No usable package cache for this runner image; downloading.'
         # Inactivity timeouts do not bound a mirror that keeps trickling bytes.
         # Download separately so the wall-clock bound never interrupts dpkg.
         apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
@@ -82,6 +107,8 @@ runs:
         fi
         sudo env DEBIAN_FRONTEND=noninteractive apt-get "${apt_options[@]}" install --no-download \
           -y --no-install-recommends "${packages[@]}"
+        mkdir -p "$cached_debs"
+        cp /var/cache/apt/archives/*.deb "$cached_debs"/
         klayout -v
         if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
 

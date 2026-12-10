@@ -1,5 +1,5 @@
 {
-  "_comment": "CI test shards for .github/workflows/xUnitTests.yaml. Each shard is one dotnet test process on its own runner. The filters must partition the suite (every test in exactly one shard) — scripts/ci/check_test_shards.py proves it on every CI run. Shards are sized so the test step of a PR run stays at ~3 min or less next to ~2.5 min of fixed setup per runner; split a shard again when its test step grows past that (docs/TESTING.md, 'CI test pipeline'). Slow UI classes (Category=Slow in UnitTests.UI.) stay alone in slow-ui: mixing them with other classes deadlocks the Linux runner. 'simulationTools' installs PhotonTorch/sax/OpenVAF/NGSpice (only UnitTests.Export.* executes them; the shards carved out of the former fast-rest keep them, which costs no wall time because the tools install while the build runs). On pull requests every filter gets '&Category!=Heavy' appended.",
+  "_comment": "CI test shards for .github/workflows/xUnitTests.yaml. Each shard is one dotnet test process on its own runner. The filters must partition the suite (every test in exactly one shard) — scripts/ci/check_test_shards.py proves it on every CI run. Shards are sized so the test step of a PR run stays at ~3 min or less next to ~2.5 min of fixed setup per runner; split a shard again when its test step grows past that, but keep the total at 12 shards or fewer: with the partition check and the other PR workflows that is the account's limit of 20 concurrent jobs, and any extra shard queues for a runner (docs/TESTING.md, 'CI test pipeline'). Slow UI classes (Category=Slow in UnitTests.UI.) stay alone in slow-ui: mixing them with other classes deadlocks the Linux runner. 'simulationTools' installs PhotonTorch/sax/OpenVAF/NGSpice (only UnitTests.Export.* executes them; fast-rest keeps them as before, which costs no wall time because the tools install while the build runs). On pull requests every filter gets '&Category!=Heavy' appended.",
   "heavyExclusion": "Category!=Heavy",
   "shards": [
     {
@@ -23,13 +23,8 @@
       "simulationTools": true
     },
     {
-      "name": "fast-analysis-viewmodels-pdkoffset",
-      "filter": "Category!=Slow&(FullyQualifiedName~UnitTests.Analysis.|FullyQualifiedName~UnitTests.ViewModels.|FullyQualifiedName~UnitTests.PdkOffset.)",
-      "simulationTools": true
-    },
-    {
       "name": "fast-rest",
-      "filter": "Category!=Slow&FullyQualifiedName!~UnitTests.Routing.&FullyQualifiedName!~UnitTests.Dies.&FullyQualifiedName!~UnitTests.Integration.&FullyQualifiedName!~UnitTests.UI.&FullyQualifiedName!~UnitTests.Export.&FullyQualifiedName!~UnitTests.AgentBridge.&FullyQualifiedName!~UnitTests.Solvers.&FullyQualifiedName!~UnitTests.Analysis.&FullyQualifiedName!~UnitTests.ViewModels.&FullyQualifiedName!~UnitTests.PdkOffset.",
+      "filter": "Category!=Slow&FullyQualifiedName!~UnitTests.Routing.&FullyQualifiedName!~UnitTests.Dies.&FullyQualifiedName!~UnitTests.Integration.&FullyQualifiedName!~UnitTests.UI.&FullyQualifiedName!~UnitTests.Export.&FullyQualifiedName!~UnitTests.AgentBridge.&FullyQualifiedName!~UnitTests.Solvers.",
       "simulationTools": true
     },
     {
@@ -48,14 +43,9 @@
       "simulationTools": false
     },
     {
-      "name": "slow-export",
-      "filter": "Category=Slow&FullyQualifiedName~UnitTests.Export.",
+      "name": "slow-export-agentbridge-routing-components",
+      "filter": "Category=Slow&(FullyQualifiedName~UnitTests.Export.|FullyQualifiedName~UnitTests.AgentBridge.|FullyQualifiedName~UnitTests.Routing.|FullyQualifiedName~UnitTests.Components.)",
       "simulationTools": true
-    },
-    {
-      "name": "slow-agentbridge-routing-components",
-      "filter": "Category=Slow&(FullyQualifiedName~UnitTests.AgentBridge.|FullyQualifiedName~UnitTests.Routing.|FullyQualifiedName~UnitTests.Components.)",
-      "simulationTools": false
     },
     {
       "name": "slow-integration",

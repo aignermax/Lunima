@@ -111,9 +111,13 @@ not run them).
 **Shard sizing.** The PR wall time is the slowest shard plus ~20 s for the selection and
 aggregation jobs. Every shard pays a fixed setup of ~2.5 min (checkout, .NET, NuGet cache,
 restore ~40 s, then the ~1.5 min build running in parallel with the test-tool install of
-~1–1.5 min). Splitting therefore only pays while a shard's test step is well above that
-setup; aim for a test step of ~3 min or less on a pull request (≈ 5 min per shard, ≈ 6 min
-wall). Each extra shard also takes a runner from the account's concurrent-job limit. To find
+~1–1.5 min). The tool setup caches the KLayout/NGSpice `.deb` files per runner image
+version, because the Ubuntu mirror sometimes trickles them for 2+ min. Splitting therefore
+only pays while a shard's test step is well above that setup; aim for a test step of ~3 min
+or less on a pull request (≈ 5 min per shard, ≈ 6 min wall). Keep the total at **12 shards or
+fewer**. The account runs at most 20 jobs at once, and a PR also starts the partition check,
+6 architecture jobs and the web smoke. A 14-shard trial left two shards waiting ~2–3 min for
+a runner, which cost more than the split saved. To find
 what to move, download the `testresults-<shard>` artifact of a recent run and sum the TRX
 durations per namespace or class. When a shard grows past the budget, split it by namespace
 or class prefix, give every new filter its complement in the remaining shard, and let the
@@ -124,10 +128,11 @@ causes: `fast-rest` held ~9,300 tests from every namespace no other shard claime
 AgentBridge, Analysis, ViewModels, …; ~300 s in total, no single slow class), and `fast-ui`
 was dominated by `ResponsivenessBudgetTests` (~107 s for 23 tests) plus the `UI.Flows`
 journeys (~87 s). Both ran ~5.5–6 min of tests after ~3.5 min of sequential build and tool
-setup. They are now split into `fast-export-agentbridge-solvers`,
-`fast-analysis-viewmodels-pdkoffset`, `fast-rest` and `fast-ui-responsiveness`,
-`fast-ui-flows`, `fast-ui`; `fast-integration` is split the same way into
-`fast-integration-examples-logic` and `fast-integration`.
+setup. They are now split into `fast-export-agentbridge-solvers` and `fast-rest`, and into
+`fast-ui-responsiveness`, `fast-ui-flows` and `fast-ui`. `fast-integration` is split the same
+way into `fast-integration-examples-logic` and `fast-integration`. To stay within 12 shards,
+`slow-export` and `slow-agentbridge-routing-components` (~1 min of tests each on a PR) became
+one shard, `slow-export-agentbridge-routing-components`.
 
 **Heavy tests.** Tests that take ~25 s or more carry `[Trait("Category", "Heavy")]` in addition
 to their other traits. Pull requests skip them (`&Category!=Heavy` is appended to every
