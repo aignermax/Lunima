@@ -115,7 +115,7 @@ isolation and cancellation. Existing isolated passive and logic/truth-table test
 retained.
 
 ```powershell
-$env:PYTHONUTF8='1'; py "$env:USERPROFILE\.cap-tools\smart_test.py" PassiveNetwork
+py scripts/run_tests.py PassiveNetwork --timeout 300 --lock-timeout 60
 ```
 
 Use `python3` on Linux/macOS. No UI, MCP tool, hardware access, or shipped-example
