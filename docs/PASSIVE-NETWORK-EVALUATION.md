@@ -159,7 +159,8 @@ and detached `TruthTableSnapshot` inputs. `EvaluateAsync` uses the existing
 for raw fields. No physical output is restored to a Boolean level.
 Within one report, the existing solver's exact closure is calculated once and
 applied to each launch vector and extinction control. Matrix coefficients and
-solver checks are identical to individual evaluations; no new solver is used.
+solver checks are identical to individual evaluations; both use the exact
+feedback-block solve described above.
 
 The caller supplies a finite list of distinct named-signal vectors, a sourced
 low/high complex field for **every physical primary port**, every bias field, and
