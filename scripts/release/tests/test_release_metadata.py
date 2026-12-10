@@ -31,6 +31,25 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual("false", result["stable"])
         self.assertEqual("v2.3.4-build.17", result["tag"])
 
+    def test_manual_build_off_dev_stays_unsigned(self):
+        env = dict(GITHUB_SHA=COMMIT, GITHUB_RUN_NUMBER="17", GITHUB_REF="refs/heads/feature")
+        result = metadata("workflow_dispatch", {}, env, "2.3.4", COMMIT, None, "2.4.0-dev.17")
+        self.assertEqual("manual", result["channel"])
+        self.assertEqual("v2.3.4-build.17", result["tag"])
+
+    def test_dev_dispatch_is_a_signed_preview_of_this_run(self):
+        env = dict(GITHUB_SHA=COMMIT, GITHUB_RUN_NUMBER="17", GITHUB_REF="refs/heads/dev")
+        result = metadata("workflow_dispatch", {}, env, "2.3.4", COMMIT, None, "2.4.0-dev.17")
+        self.assertEqual("preview", result["channel"])
+        self.assertEqual("false", result["stable"])
+        self.assertEqual("v2.4.0-dev.17", result["tag"])
+        self.assertEqual("2.4.0-dev.17", result["version"])
+        for build_version in (None, "", "2.4.0-dev.18", "2.4.0", "2.4.0-build.17", "2.3.0-dev.17"):
+            with self.subTest(build_version=build_version), self.assertRaises(ValueError):
+                metadata("workflow_dispatch", {}, env, "2.3.4", COMMIT, None, build_version)
+        with self.assertRaises(ValueError):
+            metadata("workflow_dispatch", {}, env, "2.3.4", "b" * 40, None, "2.4.0-dev.17")
+
 
 if __name__ == "__main__":
     unittest.main()
