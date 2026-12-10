@@ -105,28 +105,50 @@ public class ComponentNameGenerator
         return $"{baseName}_{nextNumber}";
     }
 
-    /// <summary>First number a repeated display name gets ("NAND Gate 2").</summary>
-    private const int FirstDisplayNumber = 2;
+    /// <summary>First number a repeated name gets ("NAND Gate 2", "S_2").</summary>
+    private const int FirstCopyNumber = 2;
+
+    /// <summary>Separates a pasted group's display name from its copy number ("NAND Gate 2").</summary>
+    public const string DisplayNameSeparator = " ";
 
     /// <summary>
-    /// Generates a unique, human-readable display name for a pasted group: the name itself
-    /// while no other group carries it, else the base name (a trailing " &lt;n&gt;" stripped)
-    /// with the first free number from 2 on — "NAND Gate" → "NAND Gate 2" → "NAND Gate 3".
+    /// Separates a pasted gate's signal name from its copy number ("S_2"). An underscore
+    /// never collides with bus names like <c>S0</c>..<c>S3</c>, whose index is a bare suffix.
+    /// </summary>
+    public const string SignalNameSeparator = "_";
+
+    /// <summary>
+    /// Generates a unique, human-readable display name for a pasted group:
+    /// "NAND Gate" → "NAND Gate 2" → "NAND Gate 3". See <see cref="GenerateNumberedName"/>.
     /// </summary>
     /// <param name="name">The copied group's display name.</param>
     /// <param name="takenNames">The display names other groups already carry.</param>
-    /// <returns>A display name none of <paramref name="takenNames"/> carries.</returns>
-    public static string GenerateDisplayName(string name, IEnumerable<string> takenNames)
+    public static string GenerateDisplayName(string name, IEnumerable<string> takenNames) =>
+        GenerateNumberedName(name, takenNames, DisplayNameSeparator);
+
+    /// <summary>
+    /// Generates a free name for a copy: the name itself while nobody carries it, else the
+    /// first free <c>&lt;stem&gt;&lt;separator&gt;&lt;n&gt;</c> from 2 on. A trailing
+    /// <c>&lt;separator&gt;&lt;n&gt;</c> counts as an earlier copy number only when its base
+    /// name is taken too — "NAND Gate 2" next to "NAND Gate" continues at "NAND Gate 3",
+    /// while a lone "Adder 4" is a name of its own and becomes "Adder 4 2".
+    /// </summary>
+    /// <param name="name">The copied name.</param>
+    /// <param name="takenNames">The names already in use.</param>
+    /// <param name="separator">Separates the stem from the copy number.</param>
+    /// <returns>A name none of <paramref name="takenNames"/> carries.</returns>
+    public static string GenerateNumberedName(string name, IEnumerable<string> takenNames, string separator)
     {
         ArgumentNullException.ThrowIfNull(name);
+        ArgumentException.ThrowIfNullOrEmpty(separator);
         var taken = new HashSet<string>(takenNames, StringComparer.Ordinal);
         if (!taken.Contains(name))
             return name;
-        var match = Regex.Match(name, @"^(?<base>.*\S) (?<n>\d+)$");
-        var baseName = match.Success ? match.Groups["base"].Value : name;
-        var number = FirstDisplayNumber;
-        while (taken.Contains($"{baseName} {number}"))
+        var match = Regex.Match(name, $@"^(?<base>.*\S){Regex.Escape(separator)}(?<n>\d+)$");
+        var stem = match.Success && taken.Contains(match.Groups["base"].Value) ? match.Groups["base"].Value : name;
+        var number = FirstCopyNumber;
+        while (taken.Contains($"{stem}{separator}{number}"))
             number++;
-        return $"{baseName} {number}";
+        return $"{stem}{separator}{number}";
     }
 }

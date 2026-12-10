@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.Canvas;
@@ -13,7 +14,8 @@ namespace UnitTests.Integration;
 /// <summary>
 /// A copy/pasted logic gate simply works: the copy gets its own display name, and the
 /// logic network keeps every gate apart by identifier, so even a legacy design whose gates
-/// share one name (and one identifier) still runs Logic.
+/// share one name (and one identifier) still runs Logic. The copy's signal names are its
+/// own too (<c>S</c> → <c>S_2</c>), so it never collides with or silently shares the original's.
 /// </summary>
 public class PastedLogicGateTests : IDisposable
 {
@@ -74,6 +76,76 @@ public class PastedLogicGateTests : IDisposable
             "the renamed copy separates the nested gate paths");
     }
 
+    [Theory]
+    [InlineData("Logic Gate Full Adder.lun")]
+    [InlineData("Logic Gate Bit.lun")]
+    [InlineData("Logic Gate 4-Bit Adder.lun")]
+    public async Task Paste_NamedOutputGateOfAnExample_LogicRunsAndTheCopyReadsOnlyItsOwnInputs(string example)
+    {
+        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(ExamplePath(example));
+        var sourceVm = canvas.Components.First(vm => vm.Component is ComponentGroup group
+            && LogicGateCollector.Collect(new Component[] { group })
+                .Any(gate => gate.Group.TruthTablePinAssignment!.OutputSignalNames?.Count > 0));
+        var pasted = PasteCopyOf(canvas, sourceVm);
+
+        var network = await Assemble(canvas);
+
+        var copyGates = LogicGateCollector.Collect(new Component[] { pasted });
+        var copyGateIds = network.Gates.Keys.Where(id => id.StartsWith(pasted.Identifier, StringComparison.Ordinal)).ToList();
+        copyGateIds.Count.ShouldBe(copyGates.Count, "every gate of the copy is a gate of its own");
+        var copyTaps = network.OutputTaps.Where(tap => copyGateIds.Contains(tap.Value.GateId)).Select(tap => tap.Key).ToList();
+        copyTaps.ShouldNotBeEmpty();
+        var copyInputs = copyGates
+            .SelectMany(gate => gate.Group.TruthTablePinAssignment!.InputPinNames.Select(pin =>
+                gate.Group.TruthTablePinAssignment.InputSignalNames?.GetValueOrDefault(pin) ?? $"{gate.Label}.{pin}"))
+            .Where(network.InputPinNames.Contains)
+            .ToHashSet();
+        var quiet = network.Evaluate(network.InputPinNames.ToDictionary(name => name, _ => false));
+        var originalDriven = network.Evaluate(
+            network.InputPinNames.ToDictionary(name => name, name => !copyInputs.Contains(name)));
+        foreach (var tap in copyTaps)
+            originalDriven[tap].ShouldBe(quiet[tap], $"the copy's '{tap}' must not follow the original's inputs");
+    }
+
+    [Fact]
+    public async Task Paste_SingleGate_CopyEvaluatesFromItsOwnNamedInputs()
+    {
+        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(ExamplePath("Logic Gate NOT-NAND.lun"));
+        var original = SingleGroup(canvas);
+        var pasted = PasteCopyOf(canvas, canvas.Components.Single(vm => vm.Component == original));
+
+        pasted.TruthTablePinAssignment!.InputSignalNames!.Values.ShouldBe(new[] { "A_2", "B_2" }, ignoreOrder: true);
+        var network = await Assemble(canvas);
+
+        var model = network.Gates[pasted.Identifier];
+        foreach (var (a, b) in new[] { (false, false), (true, false), (true, true) })
+        {
+            var outputs = network.Evaluate(new Dictionary<string, bool>
+            {
+                ["A"] = a, ["B"] = b, ["A_2"] = !a, ["B_2"] = !b,
+            });
+            outputs[$"{original.GroupName}.Y"].ShouldBe(GateOutput(model, a, b));
+            outputs[$"{pasted.GroupName}.Y"].ShouldBe(GateOutput(model, !a, !b), "the copy reads A_2/B_2, not A/B");
+        }
+    }
+
+    [Fact]
+    public async Task Paste_ThenUndo_LeavesTheOriginalsSignalNamesUntouched()
+    {
+        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(ExamplePath("Logic Gate Full Adder.lun"));
+        var before = await Assemble(canvas);
+        var source = canvas.Components.First(vm => vm.Component is ComponentGroup { TruthTablePinAssignment.OutputSignalNames.Count: > 0 });
+        canvas.Clipboard.Copy(new[] { source }, canvas.Connections);
+        var paste = new PasteComponentsCommand(canvas, canvas.Clipboard);
+        paste.Execute();
+
+        paste.Undo();
+
+        var after = await Assemble(canvas);
+        after.InputPinNames.ShouldBe(before.InputPinNames);
+        after.OutputPinNames.ShouldBe(before.OutputPinNames);
+    }
+
     [Fact]
     public async Task LegacyFile_TwoGatesSharingNameAndIdentifier_LogicRunsBothGates()
     {
@@ -81,7 +153,6 @@ public class PastedLogicGateTests : IDisposable
         var second = SingleGroup(await LogicGateHalfAdderExampleTests.LoadCanvas(NotNandPath()));
         second.GroupName.ShouldBe(first.GroupName, "a legacy paste kept the name");
         second.Identifier.ShouldBe(first.Identifier, "library instances keep one identifier");
-        second.TruthTablePinAssignment!.InputSignalNames = null;
         var canvas = new DesignCanvasViewModel();
         canvas.AddComponent(first);
         canvas.AddComponent(second);
@@ -92,20 +163,15 @@ public class PastedLogicGateTests : IDisposable
         var name = first.GroupName;
         network.Gates.Count.ShouldBe(2, "two same-named gates are still two gates");
         network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { name, $"{name}#2" });
-        var single = network.Gates.Values.First();
+        var model = network.Gates.Values.First();
         foreach (var (a, b) in new[] { (false, false), (true, false), (true, true) })
         {
-            var outputs = network.Evaluate(new Dictionary<string, bool>
-            {
-                ["A"] = a, ["B"] = b, [$"{name}#2.A"] = !a, [$"{name}#2.B"] = !b,
-            });
-            outputs[$"{name}.Y"].ShouldBe(GateOutput(single, a, b), $"the first gate for A={a}, B={b}");
-            outputs[$"{name}#2.Y"].ShouldBe(GateOutput(single, !a, !b), $"the second gate for A={!a}, B={!b}");
+            var outputs = network.Evaluate(new Dictionary<string, bool> { ["A"] = a, ["B"] = b });
+            outputs[$"{name}.Y"].ShouldBe(GateOutput(model, a, b), $"the first gate for A={a}, B={b}");
+            outputs[$"{name}#2.Y"].ShouldBe(GateOutput(model, a, b),
+                $"the second gate shares the legacy named inputs and evaluates on its own tap for A={a}, B={b}");
         }
-        Should.Throw<ArgumentException>(() => network.GateIdOf(name))
-            .Message.ShouldContain("ambiguous");
     }
-
     private static bool GateOutput(LogicGateModel gate, bool a, bool b) =>
         gate.Evaluate(new Dictionary<string, bool> { ["A"] = a, ["B"] = b })["Y"];
 
@@ -126,8 +192,10 @@ public class PastedLogicGateTests : IDisposable
     private static Dictionary<string, bool> Bits(params (string Name, bool Bit)[] bits) =>
         bits.ToDictionary(bit => bit.Name, bit => bit.Bit);
 
-    private static string NotNandPath() =>
-        Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Logic Gate NOT-NAND.lun");
+    private static string NotNandPath() => ExamplePath("Logic Gate NOT-NAND.lun");
+
+    private static string ExamplePath(string file) =>
+        Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), file);
 
     private static ComponentGroup SingleGroup(DesignCanvasViewModel canvas) =>
         (ComponentGroup)canvas.Components.Single(c => c.Component is ComponentGroup).Component;

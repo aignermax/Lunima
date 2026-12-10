@@ -308,8 +308,21 @@ public class ComponentNameGeneratorTests
     [InlineData("NAND Gate 2", new[] { "NAND Gate", "NAND Gate 2" }, "NAND Gate 3")]
     [InlineData("NAND Gate", new[] { "NAND Gate", "NAND Gate 3" }, "NAND Gate 2")]
     [InlineData("CELL0", new[] { "CELL0" }, "CELL0 2")]
+    [InlineData("Adder 4", new[] { "Adder 4" }, "Adder 4 2")]
+    [InlineData("Adder 4 2", new[] { "Adder 4", "Adder 4 2" }, "Adder 4 3")]
     public void GenerateDisplayName_ReturnsTheFirstFreeNumberedName(string name, string[] taken, string expected)
     {
         ComponentNameGenerator.GenerateDisplayName(name, taken).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("S", new[] { "S" }, "S_2")]
+    [InlineData("S0", new[] { "S0", "S1", "S2", "S3" }, "S0_2")]
+    [InlineData("S_2", new[] { "S", "S_2" }, "S_3")]
+    [InlineData("Q_7", new[] { "Q_7" }, "Q_7_2")]
+    public void GenerateNumberedName_SignalSeparator_NeverCollidesWithBusIndices(string name, string[] taken, string expected)
+    {
+        ComponentNameGenerator.GenerateNumberedName(name, taken, ComponentNameGenerator.SignalNameSeparator)
+            .ShouldBe(expected);
     }
 }

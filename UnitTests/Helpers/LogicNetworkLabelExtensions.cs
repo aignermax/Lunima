@@ -9,6 +9,14 @@ namespace UnitTests.Helpers;
 /// </summary>
 public static class LogicNetworkLabelExtensions
 {
+    /// <summary>The id of the gate carrying <paramref name="nameOrId"/> as id or display label.</summary>
+    public static string GateIdOf(this LogicNetworkEvaluator network, string nameOrId)
+    {
+        if (network.Gates.ContainsKey(nameOrId))
+            return nameOrId;
+        return network.Gates.Keys.Single(id => network.GateLabelOf(id) == nameOrId);
+    }
+
     /// <summary>The pin of the gate carrying <paramref name="gateName"/>, keyed as the network keys it.</summary>
     public static LogicPinRef PinOf(this LogicNetworkEvaluator network, string gateName, string pinName) =>
         new(network.GateIdOf(gateName), pinName);
@@ -17,7 +25,11 @@ public static class LogicNetworkLabelExtensions
     public static IReadOnlyList<LogicPinRef> ByLabel(this LogicNetworkEvaluator network, IEnumerable<LogicPinRef> pins) =>
         pins.Select(pin => new LogicPinRef(network.GateLabelOf(pin.GateId), pin.PinName)).ToList();
 
+    /// <summary>The gate-view node labelled <paramref name="gateLabel"/>.</summary>
+    public static GateViewNode NodeLabeled(this GateViewGraph graph, string gateLabel) =>
+        graph.Nodes.Single(node => node.Label == gateLabel);
+
     /// <summary>The pin of the gate-view node labelled <paramref name="gateLabel"/>, keyed as the graph keys it.</summary>
     public static LogicPinRef PinOf(this GateViewGraph graph, string gateLabel, string pinName) =>
-        new(graph.NodesByLabel[gateLabel].GateId, pinName);
+        new(graph.NodeLabeled(gateLabel).GateId, pinName);
 }

@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Analysis.LogicAnalysis;
 using Shouldly;
 using Xunit;

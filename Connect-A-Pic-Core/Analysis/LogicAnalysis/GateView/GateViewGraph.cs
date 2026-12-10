@@ -93,7 +93,6 @@ public sealed class GateViewGraph
         Nodes = nodes;
         Nets = nets;
         NodesById = nodes.ToDictionary(node => node.GateId);
-        NodesByLabel = nodes.ToDictionary(node => node.Label);
     }
 
     /// <summary>A graph without gates.</summary>
@@ -107,7 +106,4 @@ public sealed class GateViewGraph
 
     /// <summary>Gates keyed by gate id.</summary>
     public IReadOnlyDictionary<string, GateViewNode> NodesById { get; }
-
-    /// <summary>Gates keyed by display label (unique: a repeated name reads <c>NAND#2</c>).</summary>
-    public IReadOnlyDictionary<string, GateViewNode> NodesByLabel { get; }
 }

@@ -43,7 +43,7 @@ public class GateViewGraphExtractorTests
 
         graph.Nodes.Count.ShouldBe(7);
         graph.Nodes.Count(n => n.Kind == GateSymbolKind.Nand).ShouldBe(6);
-        graph.NodesByLabel["NOT1"].Kind.ShouldBe(GateSymbolKind.Not);
+        graph.NodeLabeled("NOT1").Kind.ShouldBe(GateSymbolKind.Not);
         InputNet(graph, "A").Loads.Count.ShouldBe(4, "the four addend-A pins merge into one input net");
         InputNet(graph, "B").Loads.Count.ShouldBe(4);
         DrivenNet(graph, "NAND5", "Y").Loads.ShouldBe([graph.PinOf("NOT1", "A")]);

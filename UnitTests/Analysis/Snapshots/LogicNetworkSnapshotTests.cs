@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Analysis.LogicAnalysis;
 using CAP_Core.Components.Core;
 using CAP_Core.Routing;

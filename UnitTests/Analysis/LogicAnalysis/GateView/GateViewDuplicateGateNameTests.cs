@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Analysis.LogicAnalysis;
 using CAP_Core.Analysis.LogicAnalysis.GateView;
 using CAP_Core.Components.Core;
@@ -87,7 +88,7 @@ public class GateViewDuplicateGateNameTests
         var graph = new GateViewGraphExtractor().Extract([.. components, pasted, renamed], connections);
 
         graph.Nodes.Count.ShouldBe(3);
-        graph.NodesByLabel[renamed.GroupName].Group.ShouldBeSameAs(renamed);
+        graph.NodeLabeled(renamed.GroupName).Group.ShouldBeSameAs(renamed);
         graph.Nodes.Select(n => n.Label).Distinct().Count().ShouldBe(3);
     }
 }
