@@ -14,6 +14,9 @@ namespace CAP_Core.Analysis.LogicAnalysis.GateView;
 /// </summary>
 public sealed class GateViewGraphExtractor
 {
+    /// <summary>The suffix the second gate of a name gets (<c>NAND#2</c>).</summary>
+    private const int FirstDuplicateSuffix = 2;
+
     private enum Role { Input, Output, Bias }
 
     private readonly record struct GatePin(LogicPinRef Pin, Role Role);
@@ -36,14 +39,40 @@ public sealed class GateViewGraphExtractor
         if (gates.Count == 0)
             return GateViewGraph.Empty;
 
-        var nodes = gates
-            .GroupBy(gate => gate.GateId)
-            .Select(group => CreateNode(group.First().Group, group.Key))
+        var nodes = UniqueGateIds(gates)
+            .Select(gate => CreateNode(gate.Group, gate.GateId))
             .ToList();
         var pinIndex = BuildPinIndex(nodes);
         var allConnections = connections.Concat(internalWires).ToList();
         var drivers = DeriveDrivers(allConnections, pinIndex, cancellationToken);
         return new GateViewGraph(nodes, BuildNets(nodes, drivers));
+    }
+
+    /// <summary>
+    /// Gives every gate group its own view id. A gate id is a name path, and a pasted gate
+    /// or a second library gate shares its name with another one; the logic network
+    /// rejects such a design, but the view must still draw both. The first gate of a name
+    /// keeps it, so ids of a valid design stay equal to the network's gate ids (live
+    /// levels are looked up by them); each further one gets the first free
+    /// <c>&lt;name&gt;#&lt;n&gt;</c>, skipping ids another gate already carries.
+    /// </summary>
+    private static IEnumerable<(ComponentGroup Group, string GateId)> UniqueGateIds(
+        IReadOnlyList<(ComponentGroup Group, string GateId)> gates)
+    {
+        var taken = gates.Select(gate => gate.GateId).ToHashSet(StringComparer.Ordinal);
+        var assigned = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (group, gateId) in gates)
+        {
+            if (assigned.Add(gateId))
+            {
+                yield return (group, gateId);
+                continue;
+            }
+            var suffix = FirstDuplicateSuffix;
+            while (taken.Contains($"{gateId}#{suffix}") || !assigned.Add($"{gateId}#{suffix}"))
+                suffix++;
+            yield return (group, $"{gateId}#{suffix}");
+        }
     }
 
     private static GateViewNode CreateNode(ComponentGroup group, string gateId)

@@ -33,7 +33,10 @@ public sealed class GateViewNode
         Kind = GateSymbolClassifier.FromStructure(inputs.Count, outputs.Count, isRegister);
     }
 
-    /// <summary>The network gate id: the group name, or its hierarchical path for nested gates.</summary>
+    /// <summary>
+    /// The network gate id: the group name, or its hierarchical path for nested gates;
+    /// a further gate of an already used name gets a <c>#n</c> suffix, so the id is unique.
+    /// </summary>
     public string GateId { get; }
 
     /// <summary>The physical gate group (position and size of the symbol).</summary>
