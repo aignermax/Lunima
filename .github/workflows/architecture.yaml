@@ -4,10 +4,17 @@ on:
   pull_request:
   push:
     branches: [dev, main]
+  schedule:
+    # Nightly run on dev, so the macOS legs (skipped on pull requests) run daily.
+    - cron: '45 2 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # Scheduled runs start on the default branch; the nightly is meant for dev.
+  CHECKOUT_REF: ${{ github.event_name == 'schedule' && 'dev' || '' }}
 
 jobs:
   test-runner-lock:
@@ -17,9 +24,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS runners often queue 15+ min; pull requests run Linux and Windows,
+        # pushes to dev/main, the nightly and manual runs add macOS.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,9 +43,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS runners often queue 15+ min; pull requests run Linux and Windows,
+        # pushes to dev/main, the nightly and manual runs add macOS.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -47,6 +62,8 @@ jobs:
       DOTNET_PROCESSOR_COUNT: 2
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -59,6 +76,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

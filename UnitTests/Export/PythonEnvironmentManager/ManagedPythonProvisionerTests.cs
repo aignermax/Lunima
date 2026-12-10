@@ -43,4 +43,20 @@ public class ManagedPythonProvisionerTests
         environment.Status.ShouldBe(PythonEnvironmentStatus.Broken);
         environment.LastError.ShouldNotBeNullOrWhiteSpace();
     }
+
+    [Fact]
+    public void ReportPercent_ReachesSinksThatAcceptPercent_AndIgnoresTextOnlySinks()
+    {
+        var sink = new DualSink();
+        ManagedPythonProvisioner.ReportPercent(sink, 45);
+        sink.Percents.ShouldBe(new[] { 45 });
+        Should.NotThrow(() => ManagedPythonProvisioner.ReportPercent(new Progress<string>(), 45));
+    }
+
+    private sealed class DualSink : IProgress<string>, IProgress<PythonSetupProgress>
+    {
+        public List<int> Percents { get; } = new();
+        public void Report(string value) { }
+        public void Report(PythonSetupProgress value) => Percents.Add(value.Percent);
+    }
 }

@@ -68,7 +68,8 @@ jobs:
     # Pinned: ubuntu-latest is moving to 26.04, which has no `klayout` apt package
     # (the foundry-deck DRC tests need the executable). Revisit when 26.04 ships it.
     runs-on: ubuntu-24.04
-    # A shard takes ~5–10 min of tests plus ~4 min setup; beyond 30 min it hangs.
+    # A PR shard takes ~1.5–3 min of tests plus ~2.5 min setup (longer on pushes,
+    # which include Heavy tests); beyond 30 min it hangs.
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -95,16 +96,34 @@ jobs:
       - name: 📦 Restore Dependencies
         run: dotnet restore UnitTests/UnitTests.csproj
 
-      # Each shard builds for itself: a ~1.5 min build is cheaper than uploading
-      # and downloading the test output (Avalonia/Skia natives) as an artifact.
-      - name: 🔨 Build
-        run: dotnet build UnitTests/UnitTests.csproj --no-restore
+      # Each shard builds for itself, in the background while the test tools
+      # install (~1.5 min build, ~1–1.5 min of downloads and unpacking), so the
+      # build adds almost nothing to the shard's wall time. One shared build job
+      # would instead run in series before every shard and add an artifact upload
+      # and download of the test output (Avalonia/Skia natives).
+      - name: 🔨 Start build (background)
+        run: |
+          (
+            # `|| status=$?`: the step shell runs with -e, which would end this
+            # subshell on a failed build before it records the exit code.
+            status=0
+            dotnet build UnitTests/UnitTests.csproj --no-restore || status=$?
+            echo "$status" > "$RUNNER_TEMP/build.exit.tmp"
+            mv "$RUNNER_TEMP/build.exit.tmp" "$RUNNER_TEMP/build.exit"
+          ) < /dev/null > "$RUNNER_TEMP/build.log" 2>&1 &
 
       - name: 🧰 Setup test tools
         id: tools
         uses: ./.github/actions/setup-test-tools
         with:
           simulation-tools: ${{ matrix.simulationTools }}
+
+      - name: 🔨 Wait for build
+        timeout-minutes: 15
+        run: |
+          while [ ! -f "$RUNNER_TEMP/build.exit" ]; do sleep 2; done
+          cat "$RUNNER_TEMP/build.log"
+          exit "$(cat "$RUNNER_TEMP/build.exit")"
 
       - name: 🏃 Run xUnit Tests (${{ matrix.name }})
         working-directory: UnitTests

@@ -14,6 +14,12 @@ public enum TouchDecisionKind
     /// <summary>The finger left the tap slop: hand the held press to the canvas gestures.</summary>
     BeginDrag,
 
+    /// <summary>
+    /// The second press of a double tap left the tap slop: start a selection box at the held press
+    /// and forward the following moves and the release to it.
+    /// </summary>
+    BeginBoxSelect,
+
     /// <summary>Forward this move to the canvas gesture that took the press.</summary>
     Forward,
 
