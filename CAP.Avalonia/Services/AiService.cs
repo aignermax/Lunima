@@ -162,14 +162,16 @@ public class AiService : IAiService
             {
                 ct.ThrowIfCancellationRequested();
                 string toolResult;
+                var isError = false;
                 try { toolResult = await executeToolAsync(toolName, toolInputJson); }
-                catch (Exception ex) { toolResult = $"Tool error: {ex.Message}"; }
+                catch (Exception ex) { toolResult = $"Tool error: {ex.Message}"; isError = true; }
 
                 toolResults.Add(new
                 {
                     type = "tool_result",
                     tool_use_id = toolId,
-                    content = toolResult
+                    content = toolResult,
+                    is_error = isError
                 });
             }
 
