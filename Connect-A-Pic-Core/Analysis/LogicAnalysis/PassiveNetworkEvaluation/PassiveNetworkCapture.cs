@@ -5,6 +5,7 @@ using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.LightCalculation.BendLoss;
 using CAP_Core.LightCalculation.Snapshots;
+using CAP_Core.Routing.CrossingInsertion;
 
 namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 
@@ -17,6 +18,7 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
     private readonly Dictionary<PhysicalPin, PhysicalPin> _aliases = new();
     private readonly HashSet<Guid> _flows = new(), _biases = new(), _wired = new();
     private readonly HashSet<Guid> _connectedPins = new();
+    private readonly HashSet<(Guid, Guid)> _nonLogical = new();
 
     internal PassiveNetworkSnapshot Capture(IReadOnlyList<Component> components,
         IReadOnlyList<WaveguideConnection> connections)
@@ -49,7 +51,7 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
             AddWire(path.StartPin, path.EndPin, OpticalConnectionSnapshot.Capture(path, coherent: true), loss);
         }
         token.ThrowIfCancellationRequested();
-        return new(wavelength, _gates, _components, _wires, _wired);
+        return new(wavelength, _gates, _components, _wires, _wired, _nonLogical);
     }
 
     private void Visit(Component component, string? parent)
@@ -69,7 +71,7 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
                 var inputs = Ports(group, roles.InputPinNames, output: false);
                 var biases = Ports(group, roles.BiasPinNames, output: false);
                 var outputs = Ports(group, roles.OutputPinNames, output: true);
-                _gates.Add(new(id, Guid.NewGuid(), physics, inputs, biases, outputs));
+                _gates.Add(new(id, physics, inputs, biases, outputs));
                 var names = roles.InputPinNames.Concat(roles.BiasPinNames).Concat(roles.OutputPinNames).ToArray();
                 foreach (var flow in Ports(group, names, output: false).Values.Concat(Ports(group, names, output: true).Values))
                     if (!_flows.Add(flow)) throw new ArgumentException("Gate boundaries alias an optical port.");
@@ -93,7 +95,24 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
             if (!_flows.Add(logical.IDInFlow) || !_flows.Add(logical.IDOutFlow))
                 throw new ArgumentException("Components share optical flow identities.");
         }
+        RegisterNonLogicalTransfers(component);
         _components.Add(ComponentMatrixSnapshot.Capture(component));
+    }
+
+    /// <summary>
+    /// Same-port reflections never carry a logic signal, and a crossing carries it only straight
+    /// through, exactly as the Boolean wiring tracer reads it. Physics keeps every coefficient.
+    /// </summary>
+    private void RegisterNonLogicalTransfers(Component component)
+    {
+        var crossing = CrossingComponentCatalog.IsCrossing(component);
+        foreach (var pin in component.PhysicalPins)
+        {
+            var exit = crossing ? CrossingComponentCatalog.StraightThroughExit(pin) : null;
+            foreach (var other in component.PhysicalPins)
+                if (ReferenceEquals(other, pin) || (exit != null && !ReferenceEquals(other, exit)))
+                    _nonLogical.Add((pin.LogicalPin!.IDInFlow, other.LogicalPin!.IDOutFlow));
+        }
     }
 
     private static ImmutableDictionary<string, Guid> Ports(ComponentGroup group, IEnumerable<string> names, bool output) =>

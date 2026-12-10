@@ -5,6 +5,7 @@ using CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation;
 using CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.FormulaReading;
+using CAP_Core.LightCalculation;
 using Shouldly;
 using static UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation.PassiveNetworkSnapshotTests;
 
@@ -13,13 +14,16 @@ namespace UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// <summary>Unsupported topology and invalid fields fail rather than producing partial or restored results.</summary>
 public sealed class PassiveNetworkValidationTests
 {
-    /// <summary>Generic attenuating gates are acyclic alone; two connected reflections form optical feedback.</summary>
+    /// <summary>
+    /// Two connected reflections form a Fabry-Perot between gates: the field leaving A is
+    /// s / (1 - rA rB t^2) summed to all orders, and it is not a logical cycle.
+    /// </summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task ConnectedGateReflectionsAreCheckedGlobally(bool reflectDriver, bool reverseEndpoints)
+    public async Task ConnectedGateReflectionsAreSolvedExactly(bool reflectDriver, bool reverseEndpoints)
     {
         var a = Gate("A"); var b = Gate("B");
         foreach (var (group, port, reflection) in new[] { (a, "y", reflectDriver ? 0.1 : 0), (b, "a", 0.1) })
@@ -35,21 +39,33 @@ public sealed class PassiveNetworkValidationTests
         }
         var wire = reverseEndpoints ? Wire(b, "a", a, "y") : Wire(a, "y", b, "a");
         var snapshot = PassiveNetworkSnapshot.Capture([b, a], [wire], 1550);
-        PassiveNetworkResult? completed = null;
         var fields = new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 };
-        if (reflectDriver)
+        var completed = await snapshot.EvaluateAsync(fields, Biases(snapshot));
+        completed.Gates.Select(gate => gate.GateId).ShouldBe(new[] { "A", "B" });
+        var roundTrip = (reflectDriver ? 0.1 : 0) * 0.1;
+        var driven = 0.5 / Math.Sqrt(2) / (1 - roundTrip);
+        completed.Gates[0].Outputs["y"].Field.Real.ShouldBe(driven, 1e-14);
+        completed.Gates[1].Inputs["a"].PowerMilliwatts.ShouldBe(driven * driven, 1e-14);
+        completed.PrimaryOutputs[new("B", "y")].PowerMilliwatts.ShouldBe(0.125 * driven * driven, 1e-14);
+    }
+
+    /// <summary>A lossless loop exactly on resonance has no steady state and fails without a result.</summary>
+    [Fact]
+    public async Task LosslessResonantFeedbackFailsExplicitly()
+    {
+        var a = Gate("A"); var b = Gate("B");
+        foreach (var (group, port) in new[] { (a, "y"), (b, "a") })
         {
-            var error = await Should.ThrowAsync<NotSupportedException>(async () =>
-                completed = await snapshot.EvaluateAsync(fields, Biases(snapshot)));
-            error.Message.ShouldContain("optical feedback");
-            completed.ShouldBeNull();
+            var matrix = group.ChildComponents.Single().WaveLengthToSMatrixMap[1550];
+            matrix.SMat.Clear();
+            var pin = Pin(group, port).LogicalPin!;
+            matrix.SetValues(new() { [(pin.IDInFlow, pin.IDOutFlow)] = 1 });
         }
-        else
-        {
-            completed = await snapshot.EvaluateAsync(fields, Biases(snapshot));
-            completed.Gates.Select(gate => gate.GateId).ShouldBe(new[] { "A", "B" });
-            completed.PrimaryOutputs[new("B", "y")].PowerMilliwatts.ShouldBe(0.015625, 1e-14);
-        }
+        var snapshot = PassiveNetworkSnapshot.Capture([a, b], [Wire(a, "y", b, "a")], 1550);
+        PassiveNetworkResult? completed = null;
+        await Should.ThrowAsync<NonConvergentCircuitException>(async () => completed = await snapshot.EvaluateAsync(
+            new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 }, Biases(snapshot)));
+        completed.ShouldBeNull();
     }
 
     /// <summary>Multiple wires cannot duplicate a driver's power.</summary>

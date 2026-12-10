@@ -113,7 +113,7 @@ public sealed class PassiveGateSnapshot
         return new(_name, _wavelength, result);
     }
 
-    internal SMatrix BuildValidatedMatrix(CancellationToken token)
+    internal SMatrix BuildValidatedMatrix(CancellationToken token, bool requireFeedForward = true)
     {
         var components = _circuit.RebuildComponents(token);
         foreach (var matrix in components.SelectMany(component => component.Values))
@@ -124,11 +124,11 @@ public sealed class PassiveGateSnapshot
             matrix.EvaluateParameterOnlyConnections();
             matrix.NonLinearConnections.Clear();
             // Interpolation normalizes gain, so validate the evaluated wavelength stops first.
-            PassiveGateValidation.ValidateMatrix(matrix, token);
+            PassiveGateValidation.ValidateMatrix(matrix, token, requireFeedForward);
         }
         var system = _circuit.BuildMatrix(components, _wavelength);
         PassiveGateValidation.ValidateInactivePorts(system, _inactiveFlows);
-        PassiveGateValidation.ValidateMatrix(system, token);
+        PassiveGateValidation.ValidateMatrix(system, token, requireFeedForward);
         foreach (var port in _inputs.Concat(_biases))
             if (!system.PinReference.TryGetValue(port.In, out var index)
                 || system.SMat.Row(index).Any(value => value != Complex.Zero))

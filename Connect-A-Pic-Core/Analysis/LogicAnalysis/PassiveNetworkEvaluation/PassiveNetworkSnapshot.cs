@@ -15,7 +15,7 @@ namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// </summary>
 public sealed class PassiveNetworkSnapshot
 {
-    internal sealed record Gate(string Id, Guid Node, PassiveGateSnapshot Physics,
+    internal sealed record Gate(string Id, PassiveGateSnapshot Physics,
         ImmutableDictionary<string, Guid> Inputs, ImmutableDictionary<string, Guid> Biases,
         ImmutableDictionary<string, Guid> Outputs);
     internal sealed record Edge(Guid From, Guid To, Complex Transfer);
@@ -24,12 +24,15 @@ public sealed class PassiveNetworkSnapshot
     private readonly ImmutableArray<ComponentMatrixSnapshot> _components;
     private readonly ImmutableArray<Edge> _wires;
     private readonly ImmutableDictionary<LogicPinRef, Guid> _inputs, _biases, _outputs;
+    private readonly ImmutableHashSet<(Guid, Guid)> _nonLogical;
     private readonly int _wavelength;
 
     internal PassiveNetworkSnapshot(int wavelength, IEnumerable<Gate> gates,
-        IEnumerable<ComponentMatrixSnapshot> components, IEnumerable<Edge> wires, ISet<Guid> wired)
+        IEnumerable<ComponentMatrixSnapshot> components, IEnumerable<Edge> wires, ISet<Guid> wired,
+        IEnumerable<(Guid InFlow, Guid OutFlow)> nonLogicalTransfers)
     {
         _wavelength = wavelength;
+        _nonLogical = nonLogicalTransfers.ToImmutableHashSet();
         _gates = gates.ToImmutableArray();
         _components = components.ToImmutableArray();
         _wires = wires.ToImmutableArray();
@@ -62,10 +65,11 @@ public sealed class PassiveNetworkSnapshot
         return Task.Run(() => Solve(fields, cancellationToken), cancellationToken);
     }
 
-    private PassiveNetworkResult Solve(Dictionary<Guid, Complex> fields, CancellationToken token)
+    private PassiveNetworkResult Solve(Dictionary<Guid, Complex> incident, CancellationToken token)
     {
-        var edges = _wires.ToList();
-        var nodes = new HashSet<Guid>();
+        var transfers = new Dictionary<(Guid From, Guid To), Complex>();
+        var logical = _wires.ToList();
+        foreach (var wire in _wires) Add(transfers, wire);
         foreach (var component in _components)
         {
             token.ThrowIfCancellationRequested();
@@ -75,37 +79,28 @@ public sealed class PassiveNetworkSnapshot
                 PassiveGateValidation.ValidateLinear(matrix);
                 matrix.EvaluateParameterOnlyConnections();
                 matrix.NonLinearConnections.Clear();
-                PassiveGateValidation.ValidateMatrix(matrix, token);
+                PassiveGateValidation.ValidateMatrix(matrix, token, requireFeedForward: false);
             }
             var sample = OpticalCircuitSnapshot.SampleComponents([matrices], _wavelength).Single();
-            PassiveGateValidation.ValidateMatrix(sample, token);
-            AddTransfers(sample, nodes, edges);
+            PassiveGateValidation.ValidateMatrix(sample, token, requireFeedForward: false);
+            foreach (var edge in Edges(sample))
+            {
+                Add(transfers, edge);
+                if (!_nonLogical.Contains((edge.From, edge.To))) logical.Add(edge);
+            }
         }
+        // Gate internals are solved exactly but never count as logic wiring between gates.
         foreach (var gate in _gates)
-        {
-            AddTransfers(gate.Physics.BuildValidatedMatrix(token), nodes, edges);
-            nodes.Add(gate.Node);
-            // Logical dependencies remain ordered even when an optical transfer is zero.
-            edges.AddRange(gate.Inputs.Values.Concat(gate.Biases.Values).Select(id => new Edge(id, gate.Node, 0)));
-            edges.AddRange(gate.Outputs.Values.Select(id => new Edge(gate.Node, id, 0)));
-        }
-        nodes.UnionWith(edges.SelectMany(edge => new[] { edge.From, edge.To }));
-        var outgoing = nodes.ToDictionary(id => id, _ => new List<Edge>());
-        var incoming = nodes.ToDictionary(id => id, _ => 0);
-        foreach (var edge in edges) { outgoing[edge.From].Add(edge); incoming[edge.To]++; }
-        var order = TopologicalOrder(outgoing, incoming, token);
-        var gates = _gates.ToDictionary(gate => gate.Node);
-        foreach (var node in order)
-        {
-            token.ThrowIfCancellationRequested();
-            foreach (var edge in outgoing[node])
-                fields[edge.To] = fields.GetValueOrDefault(edge.To) + fields.GetValueOrDefault(node) * edge.Transfer;
-        }
+            foreach (var edge in Edges(gate.Physics.BuildValidatedMatrix(token, requireFeedForward: false)))
+                Add(transfers, edge);
+        // The logical order is validated before any field is solved or published.
+        var order = PassiveNetworkLogicOrder.Sort(_gates, logical, token);
+        var observable = incident.Keys.Concat(_outputs.Values).ToList();
+        var fields = PassiveNetworkFieldSolver.Solve(transfers, incident, observable, _wavelength, token);
         var results = ImmutableArray.CreateBuilder<PassiveNetworkGateResult>();
-        foreach (var node in order.Where(gates.ContainsKey))
+        foreach (var gate in order)
         {
             token.ThrowIfCancellationRequested();
-            var gate = gates[node];
             results.Add(new(gate.Id, Measures(ReadFields(gate.Inputs, fields)),
                 Measures(ReadFields(gate.Biases, fields)), Measures(ReadFields(gate.Outputs, fields))));
         }
@@ -114,28 +109,14 @@ public sealed class PassiveNetworkSnapshot
             _outputs.ToImmutableDictionary(pair => pair.Key, pair => Measure(fields.GetValueOrDefault(pair.Value))));
     }
 
-    private static void AddTransfers(SMatrix matrix, HashSet<Guid> nodes, List<Edge> edges)
+    private static void Add(Dictionary<(Guid From, Guid To), Complex> transfers, Edge edge) =>
+        transfers[(edge.From, edge.To)] = transfers.GetValueOrDefault((edge.From, edge.To)) + edge.Transfer;
+
+    private static IEnumerable<Edge> Edges(SMatrix matrix)
     {
         var ids = matrix.PinReference.ToDictionary(pair => pair.Value, pair => pair.Key);
-        nodes.UnionWith(ids.Values);
         foreach (var (row, column, value) in matrix.SMat.EnumerateIndexed(MathNet.Numerics.LinearAlgebra.Zeros.AllowSkip))
-            if (value != Complex.Zero) edges.Add(new(ids[column], ids[row], value));
-    }
-
-    private static List<Guid> TopologicalOrder(Dictionary<Guid, List<Edge>> outgoing,
-        Dictionary<Guid, int> incoming, CancellationToken token)
-    {
-        var ready = new Queue<Guid>(incoming.Where(pair => pair.Value == 0).Select(pair => pair.Key));
-        var order = new List<Guid>(incoming.Count);
-        while (ready.TryDequeue(out var node))
-        {
-            token.ThrowIfCancellationRequested();
-            order.Add(node);
-            foreach (var edge in outgoing[node]) if (--incoming[edge.To] == 0) ready.Enqueue(edge.To);
-        }
-        if (order.Count != incoming.Count)
-            throw new NotSupportedException("Combinational cycles/optical feedback are unsupported; use a feed-forward network.");
-        return order;
+            if (value != Complex.Zero) yield return new(ids[column], ids[row], value);
     }
 
     private IEnumerable<KeyValuePair<LogicPinRef, Guid>> Ports(Func<Gate, ImmutableDictionary<string, Guid>> select) =>

@@ -13,7 +13,7 @@ public sealed record PassiveNetworkGateResult(string GateId,
     public string Source => "generic";
 }
 
-/// <summary>A completed coherent feed-forward evaluation, ordered by gate dependencies.</summary>
+/// <summary>A completed coherent steady-state evaluation (feedback included), ordered by logical gate dependencies.</summary>
 public sealed record PassiveNetworkResult(int WavelengthNm,
     ImmutableArray<PassiveNetworkGateResult> Gates,
     ImmutableDictionary<LogicPinRef, PassiveGateOutput> PrimaryOutputs)

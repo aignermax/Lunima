@@ -66,7 +66,28 @@ internal static class PassiveGateValidation
             throw new NotSupportedException("Field-dependent/nonlinear models have no supported absolute-power calibration.");
     }
 
-    internal static void ValidateMatrix(SMatrix matrix, CancellationToken token)
+    internal static void ValidateMatrix(SMatrix matrix, CancellationToken token, bool requireFeedForward = true)
+    {
+        var count = matrix.SMat.RowCount;
+        if (count == 0) throw new ArgumentException("The gate has no optical matrix.");
+        if (requireFeedForward) ValidateFeedForward(matrix, token);
+        else ValidateFinite(matrix, token);
+        token.ThrowIfCancellationRequested();
+        var norm = matrix.SMat.Svd(computeVectors: false).S.Select(value => value.Magnitude).Max();
+        token.ThrowIfCancellationRequested();
+        if (!double.IsFinite(norm) || norm > 1 + PassivityTolerance)
+            throw new NotSupportedException("The gate contains gain or non-passive connections.");
+    }
+
+    private static void ValidateFinite(SMatrix matrix, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        foreach (var value in matrix.SMat.Enumerate(MathNet.Numerics.LinearAlgebra.Zeros.AllowSkip))
+            if (!double.IsFinite(value.Real) || !double.IsFinite(value.Imaginary))
+                throw new InvalidDataException("Non-finite optical transfer.");
+    }
+
+    private static void ValidateFeedForward(SMatrix matrix, CancellationToken token)
     {
         var count = matrix.SMat.RowCount;
         var outgoing = Enumerable.Range(0, count).Select(_ => new List<int>()).ToArray();
@@ -89,11 +110,5 @@ internal static class PassiveGateValidation
             foreach (var next in outgoing[index]) if (--incoming[next] == 0) ready.Enqueue(next);
         }
         if (visited != count) throw new NotSupportedException("Only feed-forward optical flow graphs are supported.");
-        if (count == 0) throw new ArgumentException("The gate has no optical matrix.");
-        token.ThrowIfCancellationRequested();
-        var norm = matrix.SMat.Svd(computeVectors: false).S.Select(value => value.Magnitude).Max();
-        token.ThrowIfCancellationRequested();
-        if (!double.IsFinite(norm) || norm > 1 + PassivityTolerance)
-            throw new NotSupportedException("The gate contains gain or non-passive connections.");
     }
 }

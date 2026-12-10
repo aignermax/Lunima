@@ -1,4 +1,4 @@
-# Unfinished: Passive network fields
+# Passive network fields
 
 `CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation.PassiveNetworkSnapshot`
 automatically evaluates a captured network of persisted logic gate groups and
@@ -31,7 +31,7 @@ the thread pool. Snapshots can be reused concurrently after live edits. Cancella
 throws and never publishes partial gate results. Numeric-library operations may
 finish before observing cancellation, but their results are discarded.
 
-`result.Gates` lists every gate in topological order, with raw complex input, bias
+`result.Gates` lists every gate in logical topological order, with raw complex input, bias
 and output fields and their powers. `PrimaryOutputs` contains unconnected gate
 output ports; intermediate gate outputs remain readable in `Gates`. All powers
 are mW and fields sqrt(mW), at one coherent wavelength and shared phase reference.
@@ -39,9 +39,21 @@ No thresholds or restored bits are used.
 
 ## Physical scope
 
-- Connected gate ports retain both optical flow directions and all actual gate transfers.
-  The global optical graph is validated before any field propagation or gate result.
-  Unassigned, unwired gate ports and unused intermediate ports are matched loads.
+- The fields are the exact steady state of the whole linear network: every component,
+  gate-internal and wire coefficient enters one single-hop matrix M, and
+  (I - M) x = b is solved by LU factorization through `TransitiveSMatrixCalculator`,
+  the same solver as the main simulation. Reflections, crossing crosstalk and other
+  optical feedback are summed to all orders; nothing is truncated or dropped. A lossless
+  loop exactly on resonance has no steady state and fails with
+  `NonConvergentCircuitException`. Transfers from a launch port to a primary output
+  above unit magnitude are rejected as fabricated energy.
+- Logical order and cycle checks are separate from the optical solve. Gate B depends on
+  gate A when light leaving an output of A reaches an input or bias of B through wires
+  and intermediate components, excluding gate internals, same-port reflections and
+  crossing crosstalk (a crossing carries a signal straight through, exactly as
+  `LogicPinTracer` reads it). A cycle in that graph is a combinational loop and fails
+  before any field is solved, even when the loop is completely attenuated.
+- Unassigned, unwired gate ports and unused intermediate ports are matched loads.
   A wire on an unassigned gate port is rejected. All declared biases remain explicit.
 - Real splitter and crossing components retain their actual S-matrix coefficients,
   including phase, reflection and crosstalk. A pin with multiple wires is unsupported,
@@ -51,12 +63,11 @@ No thresholds or restored bits are used.
   Loss is evaluated at the requested wavelength, independently of cached display
   loss. `OpticalConnectionSnapshot` supplies coherent propagation phase and the
   existing effective-index fallback. No geometry means the existing zero-length,
-  zero-loss connection convention. Gate-internal physics retains the isolated
-  snapshot contract.
-- Registers, combinational cycles, optical feedback, gain, field-dependent models,
-  chiplet links, electrical wires and mismatched imported endpoints fail explicitly.
-  The optical flow graph includes gate internals and intermediate components; the Boolean tracer's
-  straight-through simplification is not used to erase their physics.
+  zero-loss connection convention.
+- Registers, combinational cycles, gain, field-dependent models, chiplet links,
+  electrical wires and mismatched imported endpoints fail explicitly. Every component
+  and gate matrix must be passive (largest singular value at most 1 within floating
+  point tolerance).
 - A gate may contain unconnected electrical contacts only when they have no
   numeric or formula transfer entries. This supports the Demo phase shifter's
   static phase slider. Electrical control simulation remains unsupported.
@@ -64,40 +75,24 @@ No thresholds or restored bits are used.
   boundaries, not measured/foundry-qualified levels or a cascadability verdict.
   The existing wavelength interpolation/fallback and numerical passivity tolerance
   apply; this feature introduces no new optical coefficients or decision thresholds.
+- The single-gate `PassiveGateSnapshot.EvaluateAsync` keeps its feed-forward contract;
+  only the network evaluation accepts feedback inside and between gates.
 
-## Full-adder acceptance blocker
+## Shipped full adder
 
-The **unchanged** `examples/Logic Gate Full Adder.lun` is not an optical DAG.
-At **1550 nm**, the Demo PDK crossing model (`CAP-DataAccess/PDKs/demo-pdk.json`,
-source **generic**) contains reflection `S(port 3 out, port 3 in) = -0.01`
-at each of these persisted component/port IDs:
+The **unchanged** `examples/Logic Gate Full Adder.lun` is not an optical DAG. At
+**1550 nm** the Demo PDK crossing (`CAP-DataAccess/PDKs/demo-pdk.json`, source
+**generic**) reflects `S(port 3 out, port 3 in) = -0.01`, and a frozen waveguide joins
+`Waveguide Crossing_1506 / port 3` and `Waveguide Crossing_1507 / port 3`, so light
+bounces between the two crossings. Crossing crosstalk (0.02) also couples signal lines
+in both directions. The exact solve includes these paths; no coefficient or example is
+changed or suppressed.
 
-- `Waveguide Crossing_1506 / port 3`
-- `Waveguide Crossing_1507 / port 3`
-
-A persisted, frozen waveguide joins those ports. Its nonzero complex transmission
-`t` applies in both directions. The concrete directed cycle is:
-
-```text
-1506.port3.in --(-0.01)--> 1506.port3.out
-             --(t)-----> 1507.port3.in
-             --(-0.01)--> 1507.port3.out
-             --(t)-----> 1506.port3.in
-```
-
-The crossing's through coefficient is `0.978 exp(i*pi/4)` and cross-axis coupling
-is `0.02`. Even without cross-axis coupling, the two reflections already create
-feedback. Component identifiers and port names above are persisted; runtime GUIDs
-are also emitted by the reproduction test. The regression pins both reflection
-entries and the actual connecting wire, then asserts an explicit unsupported-cycle
-exception and no successful/partial result.
-
-The Product Owner confirmed on 2026-12-10 that coefficients and the example must
-remain unchanged and that a forward-only approximation is **not authorized**.
-The full-adder completion criterion, finite outputs for every gate of that network,
-and therefore full acceptance of #1685 remain **blocked**. A green rejection test
-documents the limitation; it does not satisfy that criterion. A feedback-capable
-solver or validated approximation requires separate scope.
+With 1 sqrt(mW) at every independent primary input and every bias, traversal finishes
+and all 32 gates have finite raw levels, for example `H1SUM1.Y = 0.801943 mW`,
+`H2SUM.Y = 0.444228 mW`, `H2CARRY.Y = 0.453578 mW` and `OROUT.Y = 0.331949 mW`.
+`PassiveNetworkFullAdderTests` prints every gate output. These are raw levels of a
+generic model with independent launches, not a statement that the adder works as logic.
 
 ## Headless verification
 
@@ -105,44 +100,16 @@ solver or validated approximation requires separate scope.
 restored Boolean answer (synthetic 0.3 threshold), tiny nonzero levels, a shipped
 1x2 MMI at explicitly configured zero insertion loss, a quadrature coupler,
 coherent biases, route loss/phase, nested frozen-path dispersion, and detached
-snapshot reuse. Validation tests cover cycles, direct fan-out, registers,
-nonlinearity, exact finite fields, matched unused ports, electrical isolation and
-cancellation. Existing isolated passive and logic/truth-table tests are retained.
+snapshot reuse. `PassiveNetworkValidationTests` covers the analytic Fabry-Perot
+result of reflections at connected gate ports (s / (1 - rA rB)), a lossless resonant
+loop failing without a result, logical cycles (also fully attenuated), direct fan-out,
+registers, nonlinearity, exact finite fields, matched unused ports, electrical
+isolation and cancellation. Existing isolated passive and logic/truth-table tests are
+retained.
 
 ```powershell
-py scripts/run_tests.py PassiveNetwork --timeout 240 --lock-timeout 60
-py scripts/run_tests.py PassiveNetworkFullAdder --timeout 180 --lock-timeout 60
+$env:PYTHONUTF8='1'; py "$env:USERPROFILE\.cap-tools\smart_test.py" PassiveNetwork
 ```
 
 Use `python3` on Linux/macOS. No UI, MCP tool, hardware access, or shipped-example
 modifications are part of this slice.
-
-Recorded on Windows, 2026-12-10:
-
-- `dotnet build Connect-A-Pic-Core/CAP-Core.csproj --nologo -v q -m:1` passed
-  with a 180-second timeout (existing repository warnings).
-- The combined filter for `PassiveNetwork`, `PassiveGate`, `TruthTable`,
-  `LogicGateModel`, `LogicNetwork`, `Analysis.Snapshots`,
-  `ArchitectureRepositoryManifest` and `WavelengthInterpolator` passed **523/523**
-  with a 300-second timeout. Log:
-  `TestResults/local/tests-20261210-103643-43748.log`.
-- After tightening unused-port alias validation, the final `PassiveNetwork|PassiveGate`
-  filter passed **52/52**, including all **18 new network cases**, with a 240-second
-  timeout. Log: `TestResults/local/tests-20261210-103801-47164.log`.
-- The Full Adder test is a passing **unsupported-cycle reproduction**, not successful
-  network evaluation. Full acceptance remains blocked as described above.
-- Linux/macOS, Slow/Heavy tests and the complete suite were not run locally.
-
-PR review follow-up on Windows, 2026-12-10:
-
-- Gate internals and both wire directions now participate in the global optical
-  traversal. Isolated matrix validation is shared with the single-gate evaluator.
-- Connected-port regression: two individually acyclic generic gates, attenuated
-  by 0.5 in field with 0.1 reflection at each connected port, fail explicitly with
-  no result. Both endpoint orientations are covered; removing the driver reflection
-  yields a supported acyclic network with analytically checked output power.
-- Logical cycles remain unsupported even with completely attenuated transfers.
-- The combined filter listed above passed **529/529** after these corrections.
-  Log: `TestResults/local/tests-20261210-111349-49208.log`.
-- The PR title and description are marked **Unfinished:**. Full-adder completion
-  remains an acceptance blocker requiring separately agreed solver scope.
