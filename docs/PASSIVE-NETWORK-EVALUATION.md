@@ -1,4 +1,4 @@
-# Passive network fields
+# Unfinished: Passive network fields
 
 `CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation.PassiveNetworkSnapshot`
 automatically evaluates a captured network of persisted logic gate groups and
@@ -39,7 +39,8 @@ No thresholds or restored bits are used.
 
 ## Physical scope
 
-- Gate inputs and outputs are matched boundaries, as in isolated passive evaluation.
+- Connected gate ports retain both optical flow directions and all actual gate transfers.
+  The global optical graph is validated before any field propagation or gate result.
   Unassigned, unwired gate ports and unused intermediate ports are matched loads.
   A wire on an unassigned gate port is rejected. All declared biases remain explicit.
 - Real splitter and crossing components retain their actual S-matrix coefficients,
@@ -54,7 +55,7 @@ No thresholds or restored bits are used.
   snapshot contract.
 - Registers, combinational cycles, optical feedback, gain, field-dependent models,
   chiplet links, electrical wires and mismatched imported endpoints fail explicitly.
-  The optical flow graph includes intermediate components; the Boolean tracer's
+  The optical flow graph includes gate internals and intermediate components; the Boolean tracer's
   straight-through simplification is not used to erase their physics.
 - A gate may contain unconnected electrical contacts only when they have no
   numeric or formula transfer entries. This supports the Demo phase shifter's
@@ -131,3 +132,17 @@ Recorded on Windows, 2026-12-10:
 - The Full Adder test is a passing **unsupported-cycle reproduction**, not successful
   network evaluation. Full acceptance remains blocked as described above.
 - Linux/macOS, Slow/Heavy tests and the complete suite were not run locally.
+
+PR review follow-up on Windows, 2026-12-10:
+
+- Gate internals and both wire directions now participate in the global optical
+  traversal. Isolated matrix validation is shared with the single-gate evaluator.
+- Connected-port regression: two individually acyclic generic gates, attenuated
+  by 0.5 in field with 0.1 reflection at each connected port, fail explicitly with
+  no result. Both endpoint orientations are covered; removing the driver reflection
+  yields a supported acyclic network with analytically checked output power.
+- Logical cycles remain unsupported even with completely attenuated transfers.
+- The combined filter listed above passed **529/529** after these corrections.
+  Log: `TestResults/local/tests-20261210-111349-49208.log`.
+- The PR title and description are marked **Unfinished:**. Full-adder completion
+  remains an acceptance blocker requiring separately agreed solver scope.

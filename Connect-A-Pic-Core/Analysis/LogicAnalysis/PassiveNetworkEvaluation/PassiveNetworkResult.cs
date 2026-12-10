@@ -13,7 +13,7 @@ public sealed record PassiveNetworkGateResult(string GateId,
     public string Source => "generic";
 }
 
-/// <summary>A completed coherent, matched feed-forward evaluation, ordered by gate dependencies.</summary>
+/// <summary>A completed coherent feed-forward evaluation, ordered by gate dependencies.</summary>
 public sealed record PassiveNetworkResult(int WavelengthNm,
     ImmutableArray<PassiveNetworkGateResult> Gates,
     ImmutableDictionary<LogicPinRef, PassiveGateOutput> PrimaryOutputs)
@@ -23,6 +23,6 @@ public sealed record PassiveNetworkResult(int WavelengthNm,
 
     /// <summary>Physical assumptions of this additional absolute-power view.</summary>
     public string Assumption => "Configured linear passive S-matrices and persisted route loss/phase; " +
-        "coherent fields in sqrt(mW), matched gate boundaries and unused ports, independent explicit " +
+        "coherent fields in sqrt(mW), bidirectional connected ports and matched unused ports, independent explicit " +
         "primary launches and biases. No level restoration or logic-validity verdict.";
 }

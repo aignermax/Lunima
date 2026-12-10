@@ -1,6 +1,7 @@
 using System.Numerics;
 using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Analysis.LogicAnalysis;
+using CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation;
 using CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.FormulaReading;
@@ -12,6 +13,45 @@ namespace UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 /// <summary>Unsupported topology and invalid fields fail rather than producing partial or restored results.</summary>
 public sealed class PassiveNetworkValidationTests
 {
+    /// <summary>Generic attenuating gates are acyclic alone; two connected reflections form optical feedback.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ConnectedGateReflectionsAreCheckedGlobally(bool reflectDriver, bool reverseEndpoints)
+    {
+        var a = Gate("A"); var b = Gate("B");
+        foreach (var (group, port, reflection) in new[] { (a, "y", reflectDriver ? 0.1 : 0), (b, "a", 0.1) })
+        {
+            var matrix = group.ChildComponents.Single().WaveLengthToSMatrixMap[1550];
+            matrix.SMat.Multiply(0.5, matrix.SMat);
+            var pin = Pin(group, port).LogicalPin!;
+            matrix.SetValues(new() { [(pin.IDInFlow, pin.IDOutFlow)] = reflection });
+            var isolated = PassiveGateSnapshot.Capture(group, ["a"], ["y"], ["b"], 1550);
+            var result = await isolated.EvaluateAsync(new Dictionary<string, Complex> { ["a"] = 1 },
+                new Dictionary<string, Complex> { ["b"] = 0 });
+            result.Outputs["y"].PowerMilliwatts.ShouldBe(0.125, 1e-14);
+        }
+        var wire = reverseEndpoints ? Wire(b, "a", a, "y") : Wire(a, "y", b, "a");
+        var snapshot = PassiveNetworkSnapshot.Capture([b, a], [wire], 1550);
+        PassiveNetworkResult? completed = null;
+        var fields = new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 };
+        if (reflectDriver)
+        {
+            var error = await Should.ThrowAsync<NotSupportedException>(async () =>
+                completed = await snapshot.EvaluateAsync(fields, Biases(snapshot)));
+            error.Message.ShouldContain("optical feedback");
+            completed.ShouldBeNull();
+        }
+        else
+        {
+            completed = await snapshot.EvaluateAsync(fields, Biases(snapshot));
+            completed.Gates.Select(gate => gate.GateId).ShouldBe(new[] { "A", "B" });
+            completed.PrimaryOutputs[new("B", "y")].PowerMilliwatts.ShouldBe(0.015625, 1e-14);
+        }
+    }
+
     /// <summary>Multiple wires cannot duplicate a driver's power.</summary>
     [Fact]
     public void DirectFanOutIsExplicitlyUnsupported()
@@ -22,10 +62,14 @@ public sealed class PassiveNetworkValidationTests
     }
 
     /// <summary>A structural cycle fails even with zero drives.</summary>
-    [Fact]
-    public async Task CombinationalCycleFailsBeforeAnyGateResult()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CombinationalCycleFailsBeforeAnyGateResult(bool fullyAttenuated)
     {
         var a = Gate("A"); var b = Gate("B");
+        if (fullyAttenuated)
+            foreach (var gate in new[] { a, b }) gate.ChildComponents.Single().WaveLengthToSMatrixMap[1550].SMat.Clear();
         var snapshot = PassiveNetworkSnapshot.Capture([a, b], [Wire(a, "y", b, "a"), Wire(b, "y", a, "a")], 1550);
         var error = await Should.ThrowAsync<NotSupportedException>(() => snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex>(), Biases(snapshot)));
         error.Message.ShouldContain("cycles");

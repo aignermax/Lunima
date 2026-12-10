@@ -59,10 +59,10 @@ public sealed class PassiveNetworkSnapshot
         cancellationToken.ThrowIfCancellationRequested();
         var fields = CopyFields(primaryFields, _inputs);
         foreach (var pair in CopyFields(biasFields, _biases)) fields.Add(pair.Key, pair.Value);
-        return Task.Run(() => SolveAsync(fields, cancellationToken), cancellationToken);
+        return Task.Run(() => Solve(fields, cancellationToken), cancellationToken);
     }
 
-    private async Task<PassiveNetworkResult> SolveAsync(Dictionary<Guid, Complex> fields, CancellationToken token)
+    private PassiveNetworkResult Solve(Dictionary<Guid, Complex> fields, CancellationToken token)
     {
         var edges = _wires.ToList();
         var nodes = new HashSet<Guid>();
@@ -79,14 +79,13 @@ public sealed class PassiveNetworkSnapshot
             }
             var sample = OpticalCircuitSnapshot.SampleComponents([matrices], _wavelength).Single();
             PassiveGateValidation.ValidateMatrix(sample, token);
-            var ids = sample.PinReference.ToDictionary(pair => pair.Value, pair => pair.Key);
-            nodes.UnionWith(ids.Values);
-            foreach (var (row, column, value) in sample.SMat.EnumerateIndexed(MathNet.Numerics.LinearAlgebra.Zeros.AllowSkip))
-                if (value != Complex.Zero) edges.Add(new(ids[column], ids[row], value));
+            AddTransfers(sample, nodes, edges);
         }
         foreach (var gate in _gates)
         {
+            AddTransfers(gate.Physics.BuildValidatedMatrix(token), nodes, edges);
             nodes.Add(gate.Node);
+            // Logical dependencies remain ordered even when an optical transfer is zero.
             edges.AddRange(gate.Inputs.Values.Concat(gate.Biases.Values).Select(id => new Edge(id, gate.Node, 0)));
             edges.AddRange(gate.Outputs.Values.Select(id => new Edge(gate.Node, id, 0)));
         }
@@ -96,24 +95,31 @@ public sealed class PassiveNetworkSnapshot
         foreach (var edge in edges) { outgoing[edge.From].Add(edge); incoming[edge.To]++; }
         var order = TopologicalOrder(outgoing, incoming, token);
         var gates = _gates.ToDictionary(gate => gate.Node);
-        var results = ImmutableArray.CreateBuilder<PassiveNetworkGateResult>();
         foreach (var node in order)
         {
             token.ThrowIfCancellationRequested();
-            if (gates.TryGetValue(node, out var gate))
-            {
-                var inputs = ReadFields(gate.Inputs, fields);
-                var biases = ReadFields(gate.Biases, fields);
-                var result = await gate.Physics.EvaluateAsync(inputs, biases, token).ConfigureAwait(false);
-                foreach (var output in gate.Outputs) fields[output.Value] = result.Outputs[output.Key].Field;
-                results.Add(new(gate.Id, Measures(inputs), Measures(biases), result.Outputs));
-            }
             foreach (var edge in outgoing[node])
                 fields[edge.To] = fields.GetValueOrDefault(edge.To) + fields.GetValueOrDefault(node) * edge.Transfer;
+        }
+        var results = ImmutableArray.CreateBuilder<PassiveNetworkGateResult>();
+        foreach (var node in order.Where(gates.ContainsKey))
+        {
+            token.ThrowIfCancellationRequested();
+            var gate = gates[node];
+            results.Add(new(gate.Id, Measures(ReadFields(gate.Inputs, fields)),
+                Measures(ReadFields(gate.Biases, fields)), Measures(ReadFields(gate.Outputs, fields))));
         }
         token.ThrowIfCancellationRequested();
         return new(_wavelength, results.ToImmutable(),
             _outputs.ToImmutableDictionary(pair => pair.Key, pair => Measure(fields.GetValueOrDefault(pair.Value))));
+    }
+
+    private static void AddTransfers(SMatrix matrix, HashSet<Guid> nodes, List<Edge> edges)
+    {
+        var ids = matrix.PinReference.ToDictionary(pair => pair.Value, pair => pair.Key);
+        nodes.UnionWith(ids.Values);
+        foreach (var (row, column, value) in matrix.SMat.EnumerateIndexed(MathNet.Numerics.LinearAlgebra.Zeros.AllowSkip))
+            if (value != Complex.Zero) edges.Add(new(ids[column], ids[row], value));
     }
 
     private static List<Guid> TopologicalOrder(Dictionary<Guid, List<Edge>> outgoing,

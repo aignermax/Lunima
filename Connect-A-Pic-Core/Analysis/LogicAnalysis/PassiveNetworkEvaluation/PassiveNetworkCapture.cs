@@ -70,7 +70,8 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
                 var biases = Ports(group, roles.BiasPinNames, output: false);
                 var outputs = Ports(group, roles.OutputPinNames, output: true);
                 _gates.Add(new(id, Guid.NewGuid(), physics, inputs, biases, outputs));
-                foreach (var flow in inputs.Values.Concat(biases.Values).Concat(outputs.Values))
+                var names = roles.InputPinNames.Concat(roles.BiasPinNames).Concat(roles.OutputPinNames).ToArray();
+                foreach (var flow in Ports(group, names, output: false).Values.Concat(Ports(group, names, output: true).Values))
                     if (!_flows.Add(flow)) throw new ArgumentException("Gate boundaries alias an optical port.");
                 _biases.UnionWith(biases.Values);
                 return;
@@ -152,7 +153,7 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
             throw new InvalidDataException("Non-finite or active wire transfer.");
         var forward = AddDirection(start.IDOutFlow, end.IDInFlow, transfer);
         var reverse = AddDirection(end.IDOutFlow, start.IDInFlow, transfer);
-        if (!forward && !reverse)
+        if (!forward || !reverse)
             throw new ArgumentException("Wire does not connect supported output/input ports of this network.");
     }
 
