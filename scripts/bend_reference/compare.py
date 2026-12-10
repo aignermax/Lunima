@@ -12,10 +12,13 @@ HERE = Path(__file__).resolve().parent
 # Frozen copy of BendLossPresets.SoiStrip in
 # Connect-A-Pic-Core/LightCalculation/BendLoss/BendLossPresets.cs; NormalizedBendReferenceTests
 # checks every CSV prediction against that production model, so a drift fails there.
-SOI_RADIATION_DB_PER_90_AT_REFERENCE = 0.056
-SOI_RADIATION_DECAY_LENGTH_UM = 0.43
-SOI_JUNCTION_DB_AT_REFERENCE = 0.015
+# The values are the rounded fit written by calibrate.py to calibration.json.
+SOI_RADIATION_DB_PER_90_AT_REFERENCE = 0.21
+SOI_RADIATION_DECAY_LENGTH_UM = 0.18
+SOI_JUNCTION_DB_AT_REFERENCE = 0.32
 SOI_REFERENCE_RADIUS_UM = 1
+SOI_CALIBRATED_MIN_RADIUS_UM = 0.75
+EXTRAPOLATION_STEEPENING = 2
 
 # Sampled wavelengths of the approved matrix (experiment.json "wavelengths_nm"), one plot panel each.
 PLOT_WAVELENGTHS_NM = (1500, 1550, 1600)
@@ -24,7 +27,9 @@ PLOT_WAVELENGTHS_NM = (1500, 1550, 1600)
 def compact_loss(radius):
     """Frozen SOI coefficients; the C# fixture test checks the actual routed calculator."""
     reference, decay = SOI_REFERENCE_RADIUS_UM, SOI_RADIATION_DECAY_LENGTH_UM
-    exponent = -(radius - reference) / decay if radius >= reference else 2 * (reference - radius) / decay
+    minimum = SOI_CALIBRATED_MIN_RADIUS_UM
+    exponent = (-(radius - reference) / decay if radius >= minimum
+                else -(minimum - reference) / decay + EXTRAPOLATION_STEEPENING * (minimum - radius) / decay)
     radiation = SOI_RADIATION_DB_PER_90_AT_REFERENCE * math.exp(exponent)
     junctions = 2 * SOI_JUNCTION_DB_AT_REFERENCE / radius ** 2
     return radiation, junctions

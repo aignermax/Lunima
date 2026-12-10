@@ -93,5 +93,44 @@ class BendReferenceTests(unittest.TestCase):
                 benchmark.load_runs(path, CONFIG)
 
 
+CALIBRATION_SPEC = importlib.util.spec_from_file_location("bend_calibrate", SOURCE / "calibrate.py")
+calibration = importlib.util.module_from_spec(CALIBRATION_SPEC)
+CALIBRATION_SPEC.loader.exec_module(calibration)
+
+
+class BendCalibrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.result = calibration.calibrate(DATA / "raw", CONFIG)
+        cls.committed = json.loads((DATA / "calibration.json").read_text(encoding="utf-8"))
+
+    def test_committed_calibration_reproduces_from_the_raw_runs(self):
+        for key, value in self.result["fitted"].items():
+            self.assertAlmostEqual(value, self.committed["fitted"][key], places=9, msg=key)
+        self.assertEqual(self.result["published"], self.committed["published"])
+
+    def test_benchmark_constants_mirror_the_published_fit(self):
+        published = self.result["published"]
+        self.assertEqual(published["radiation_db_per_90_at_reference"], benchmark.SOI_RADIATION_DB_PER_90_AT_REFERENCE)
+        self.assertEqual(published["decay_length_um"], benchmark.SOI_RADIATION_DECAY_LENGTH_UM)
+        self.assertEqual(published["junction_db_at_reference"], benchmark.SOI_JUNCTION_DB_AT_REFERENCE)
+        self.assertEqual(self.result["calibrated_min_radius_um"], benchmark.SOI_CALIBRATED_MIN_RADIUS_UM)
+
+    def test_published_coefficients_agree_at_every_sampled_point(self):
+        self.assertEqual(21, self.result["published_fit"]["agree"])
+        rows = benchmark.compare(benchmark.load_runs(DATA / "raw", CONFIG), CONFIG)
+        self.assertTrue(all(row["status"] == "agree" for row in rows))
+
+    def test_held_out_wavelength_is_predicted_within_tolerance(self):
+        for fold in self.result["leave_one_wavelength_out"]:
+            self.assertEqual(fold["points"], fold["agree"], fold["wavelength_nm"])
+
+    def test_fit_is_passive_and_monotonic_in_radius(self):
+        published = self.result["published"]
+        self.assertTrue(all(value > 0 for value in published.values()))
+        losses = [calibration.model_db(radius / 10, *published.values()) for radius in range(5, 500)]
+        self.assertTrue(all(a >= b >= 0 for a, b in zip(losses, losses[1:])))
+
+
 if __name__ == "__main__":
     unittest.main()

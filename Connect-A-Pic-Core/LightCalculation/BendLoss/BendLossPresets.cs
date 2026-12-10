@@ -25,17 +25,25 @@ public static class BendLossPresets
         Source = "Generic (calibrated to the former 0.05 dB per 90° bend at R = 10 µm)",
     };
 
-    /// <summary>SOI 220 nm strip: negligible radiation above ~3 µm; junctions dominate.</summary>
+    /// <summary>
+    /// SOI 220 nm strip (500 nm wide, TE): calibrated to the normalized 2D Meep reference in
+    /// <c>docs/benchmarks/bend-reference/</c> (0.75–10 µm, 1500–1600 nm). The rounded fit of
+    /// <c>scripts/bend_reference/calibrate.py</c> agrees with all 21 reference points within the
+    /// approved tolerance max(0.02 dB, 25 %). Radiation dominates below ~1.5 µm, the
+    /// straight↔bend mode mismatch (≈ 0.64 dB / R² per corner) above. The reference is an
+    /// effective-index 2D model, so it is more pessimistic than measured 3D wires such as
+    /// Vlasov &amp; McNab (0.086 dB at 1 µm); this preset errs on the lossy side.
+    /// </summary>
     public static BendLossModel SoiStrip { get; } = new()
     {
         Family = WaveguideFamily.SoiStrip,
-        RadiationLossDbPer90AtReference = 0.056,
+        RadiationLossDbPer90AtReference = 0.21,
         RadiationReferenceRadiusMicrometers = 1.0,
-        RadiationDecayLengthMicrometers = 0.43,
-        CalibratedMinRadiusMicrometers = 1.0,
-        JunctionLossDbAtReference = 0.015,
+        RadiationDecayLengthMicrometers = 0.18,
+        CalibratedMinRadiusMicrometers = 0.75,
+        JunctionLossDbAtReference = 0.32,
         JunctionReferenceRadiusMicrometers = 1.0,
-        Source = "SOI 220 nm strip — fit to Vlasov & McNab, Opt. Express 12, 1622 (2004)",
+        Source = "SOI 220 nm strip — calibrated to the normalized 2D Meep bend reference (docs/benchmarks/bend-reference)",
     };
 
     /// <summary>Silicon nitride strip (~300 nm core): radiation significant below ~50 µm.</summary>

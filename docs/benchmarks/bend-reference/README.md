@@ -3,18 +3,21 @@
 This is a numerical characterization, not fabrication validation. Physics owner:
 [@aignermax](https://github.com/aignermax/Lunima/issues/1668#issuecomment-7561097399).
 The radius/wavelength matrix, tolerance, geometry and grid pair were approved on
-2026-12-09 **before** collecting these results. No compact coefficients are fitted.
+2026-12-09 **before** collecting these results. The raw reference data were collected
+without any fit; the SOI preset was calibrated to them afterwards in a separate step
+(issue #1713, see [Calibration](#calibration)).
 
-**Result:** the compact model **underestimates** the excess bend loss of this
-reference at every sampled radius and wavelength. There are **3 agree, 18 diverge,
-0 inconclusive** points under the approved grid-uncertainty rule. The six radii from
-0.75 to 5 µm diverge. The three **R=10 µm** points pass only because both values lie
-below the absolute 0.02 dB floor: Lunima predicts 0.0003 dB against a 0.0020–0.0058 dB
-reference, 7–19× too low. Their grid indicator is itself sizeable (0.0013 dB, about
-31 % of the 1500 nm reference). This is not evidence that the model is accurate at
-10 µm, only that the single-bend error is small in absolute terms there. A circuit
-with many bends accumulates this underestimate, and the evidence does not establish
-a continuous radius range or other wavelengths.
+**Result (calibrated preset):** **21 agree, 0 diverge, 0 inconclusive**. The
+recalibrated `BendLossPresets.SoiStrip` agrees with the fine-grid reference at every
+sampled radius (0.75–10 µm) and wavelength (1500–1600 nm); the largest residual is
+0.64 of the tolerance (R=1 µm, 1600 nm).
+
+**Original result (pre-calibration preset, PR #1700):** the former Vlasov & McNab
+coefficients **underestimated** the excess loss everywhere: 3 agree, 18 diverge. The
+six radii from 0.75 to 5 µm diverged; R=10 µm passed only under the absolute 0.02 dB
+floor (0.0003 dB against 0.0020–0.0058 dB). The R=10 µm grid indicator is itself
+sizeable (0.0013 dB, about 31 % of the 1500 nm reference), so agreement there means a
+small absolute single-bend error, not relative accuracy.
 
 ## Frozen experiment
 
@@ -82,11 +85,12 @@ at revision `64a603b027a4acdfd31f3fb72347b693745fa5f9` is exercised by
 same reference planes, using `BendLossPresets.SoiStrip`.
 
 `L_compact = L_radiation(R,90°) + 2 J(1/R)` with propagation and optional flat
-excess set to **zero**. The SOI coefficients are 0.056 dB at 1 µm, decay length
-0.43 µm, minimum calibrated radius 1 µm, and junction loss 0.015 dB at 1 µm.
-The existing steeper extrapolation applies at R=0.75 µm. Python reproduces this
-frozen formula; the C# test checks every CSV prediction against the production
-calculator and verifies propagation cancellation with an equal-length straight.
+excess set to **zero**. The calibrated SOI coefficients are 0.21 dB at 1 µm, decay
+length 0.18 µm, minimum calibrated radius 0.75 µm, and junction loss 0.32 dB at 1 µm
+(formerly 0.056 dB, 0.43 µm, 1 µm and 0.015 dB). The steeper extrapolation applies
+only below 0.75 µm. Python reproduces this frozen formula; the C# test checks every
+CSV prediction against the production calculator and verifies propagation
+cancellation with an equal-length straight.
 
 For nonzero propagation `α` in dB/cm, both paths would contain `α D / 10000` dB.
 Subtracting the straight's dB loss removes that term exactly. It does **not** remove
@@ -100,7 +104,8 @@ First, mark **inconclusive** wherever `u_grid` exceeds half that tolerance.
 Equality at either limit passes. Negative reference loss is retained, flagged
 inconclusive as a passivity diagnostic, and never clipped to zero. This conservative
 invalid-reference guard does not change the approved positive-loss comparison.
-Disagreement is a benchmark result, not a failing CI test or a coefficient-fit request.
+Disagreement is a benchmark result. Since the calibration (#1713) the Python tests
+additionally pin that the published coefficients agree at every point.
 
 ## Engineering interpretation
 
@@ -109,15 +114,18 @@ All losses and grid differences below are in dB. Reference values use 80 px/µm;
 The [CSV](comparison.csv) retains each wavelength's individual tolerance, uncertainty,
 straight/bend transmission, compact contributions and classification.
 
-| Radius (µm) | Compact | Reference 1500 nm | Reference 1550 nm | Reference 1600 nm | max u_grid | All three points |
-|---|---:|---:|---:|---:|---:|---|
-| 0.75 | 0.232469 | 1.931049 | 1.976086 | 2.030102 | 0.011734 | diverge |
-| 1 | 0.086000 | 0.854867 | 0.927848 | 1.010841 | 0.002152 | diverge |
-| 1.5 | 0.030840 | 0.274293 | 0.260409 | 0.261355 | 0.002770 | diverge |
-| 2 | 0.012973 | 0.164334 | 0.168194 | 0.173404 | 0.008244 | diverge |
-| 3 | 0.003868 | 0.077466 | 0.075880 | 0.073425 | 0.004529 | diverge |
-| 5 | 0.001205 | 0.036080 | 0.029726 | 0.022936 | 0.001805 | diverge |
-| 10 | 0.000300 | 0.004156 | 0.002030 | 0.005773 | 0.001305 | agree |
+`max |Δ|/tol` is the largest tolerance-normalised residual of the three wavelengths
+(≤ 1 agrees). "Former" is the pre-calibration preset of PR #1700.
+
+| Radius (µm) | Compact | Former | Reference 1500 nm | Reference 1550 nm | Reference 1600 nm | max u_grid | max \|Δ\|/tol | All three points |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 0.75 | 1.979960 | 0.232469 | 1.931049 | 1.976086 | 2.030102 | 0.011734 | 0.10 | agree |
+| 1 | 0.850000 | 0.086000 | 0.854867 | 0.927848 | 1.010841 | 0.002152 | 0.64 | agree |
+| 1.5 | 0.297502 | 0.030840 | 0.274293 | 0.260409 | 0.261355 | 0.002770 | 0.57 | agree |
+| 2 | 0.160812 | 0.012973 | 0.164334 | 0.168194 | 0.173404 | 0.008244 | 0.29 | agree |
+| 3 | 0.071114 | 0.003868 | 0.077466 | 0.075880 | 0.073425 | 0.004529 | 0.32 | agree |
+| 5 | 0.025600 | 0.001205 | 0.036080 | 0.029726 | 0.022936 | 0.001805 | 0.52 | agree |
+| 10 | 0.006400 | 0.000300 | 0.004156 | 0.002030 | 0.005773 | 0.001305 | 0.22 | agree |
 
 ![Normalized excess loss at the three sampled wavelengths](excess-loss.png)
 
@@ -130,21 +138,66 @@ all lengths, wavelengths and both grids. Their slight numerical gain/loss is ret
 in the normalization. Every grid difference is below half its point's tolerance;
 this explains the zero inconclusive count, without implying complete numerical convergence.
 
-The sampled radii 0.75, 1, 1.5, 2, 3 and 5 µm **diverge at all three wavelengths**
-under the approved fine-grid comparison. Lunima underestimates this reference.
-Its steeper extrapolation below 1 µm is not a conservative upper bound for this 2D
-device: the R=0.75 µm reference is around 2 dB, versus roughly 0.23 dB compact loss.
+With the calibrated preset all sampled points agree. Remaining residuals, documented
+rather than fitted away:
 
-R=5 µm at 1600 nm deserves special caution: the coarse-grid reference is about
-0.021131 dB, the fine-grid reference about 0.022936 dB, and Lunima predicts 0.001205 dB.
-The coarse-grid difference would pass the 0.02 dB floor, but the fine-grid difference
-does not. The 0.001805 dB grid indicator remains below half the tolerance, so the
-approved rule calls this **diverge**, not inconclusive. The classification is therefore
-boundary-sensitive; two grids do not establish a rigorous error interval.
+- **Wavelength.** The compact model has no wavelength argument. At R ≤ 1 µm the
+  reference rises with λ (R=1 µm: 0.85 → 1.01 dB, ±8 %); one coefficient set sits near
+  1500–1550 nm and is 16 % low at 1600 nm, inside the 25 % tolerance.
+- **R=1.5 µm** is over-predicted by 8–14 % at all wavelengths: the two-term form
+  cannot bend exactly through the radiation-to-junction crossover.
+- **R ≥ 3 µm** falls under the absolute 0.02 dB floor. There the model follows
+  0.64 dB·µm²/R² (two junctions) and is up to 29 % low at R=5 µm, 1500 nm
+  (0.026 vs 0.036 dB) and 1.1–3× high at R=10 µm (0.0064 vs 0.002–0.006 dB), where the reference is of the
+  same order as its 0.0013 dB grid indicator.
 
 Below 0.08 dB reference loss, the **absolute 0.02 dB floor** governs acceptance.
 A point that agrees there need not have 25% relative accuracy. Nor does a passing
 single-bend comparison establish the cumulative accuracy of a circuit with many bends.
+
+## Calibration
+
+[`calibrate.py`](../../../scripts/bend_reference/calibrate.py) (standard library,
+deterministic) fits the existing `BendLossModel` form, unchanged, to the 21 fine-grid
+points:
+
+```text
+L(R) = L_ref · exp(−(R − 1 µm) / D) + 2 · J_ref · (1 µm / R)²       dB per 90° corner
+```
+
+Residuals are weighted by the approved tolerance `max(0.02 dB, 0.25 L_80)`, so the fit
+minimises what the benchmark judges. For each `D` on a 1 nm scan, `L_ref` and `J_ref`
+follow from exact non-negative weighted least squares. Results are written to
+[`calibration.json`](calibration.json); the published preset rounds them to two
+significant digits.
+
+| Coefficient | Former | Fitted | Published |
+|---|---:|---:|---:|
+| `L_ref` radiation at 1 µm (dB/90°) | 0.056 | 0.2132 | 0.21 |
+| `D` decay length (µm) | 0.43 | 0.176 | 0.18 |
+| `J_ref` one junction at 1 µm (dB) | 0.015 | 0.3215 | 0.32 |
+| `R_cal` calibrated minimum radius (µm) | 1 | 0.75 | 0.75 |
+
+The form already captures the radius dependence: radiation dominates below ~1.5 µm,
+the 1/R² straight↔bend mode mismatch above. No wavelength term was added because the
+band variation (≤ ±8 %) is well inside the tolerance and the routed-loss calculator
+has no wavelength input; adding one would add parameters without changing a verdict.
+
+**Held-out checks** (in `calibration.json`, not used for the published constants):
+
+- Leave one wavelength out (fit two, judge the third): 7/7 agree for each of
+  1500, 1550 and 1600 nm; worst residual 0.68 of the tolerance (1600 nm held out).
+- Leave one radius out: R = 1.5–10 µm each predicted within tolerance (worst 0.97,
+  at 1.5 µm); `J_ref` stays within 0.31–0.34 dB across folds. Leaving out 0.75 or
+  1 µm fails (radiation term unconstrained with one small radius left): the two
+  radiation parameters rest on the two smallest radii only. Hence the steeper
+  extrapolation below `R_cal` = 0.75 µm stays in place.
+
+**Physical caveat.** The reference is an effective-index 2D model of a 500 nm wire.
+The former coefficients came from measured 3D 445 nm wires (Vlasov & McNab), which
+lose about 0.09 dB per 90° at 1 µm, ten times less. The calibrated preset therefore
+errs on the lossy side for real 3D strips; a PDK with measured bend data should
+override it (`bendLoss` block, [BEND-LOSS-MODEL.md](../../BEND-LOSS-MODEL.md)).
 
 At R=2 µm and 1550 nm, the fine-grid reference is about 0.1682 dB versus the
 playground diagnostic's 0.1592 dB. The roughly 0.009 dB difference is not a formal
@@ -216,12 +269,13 @@ and [Lunima coefficient provenance](../../BEND-LOSS-MODEL.md).
 
 ## Limits
 
-The reference width is **500 nm**, whereas the compact coefficients derive from
-**445 nm** SOI wires. The effective-index reduction cannot model vertical radiation
-or reconstruct a full-vector 220 nm stack. The compact coefficients came from
-representative measured curves, not this 2D device. Dispersion, roughness, absorption,
-fabrication variation and process-specific calibrations are absent. These differences
-prevent assigning a measured mismatch solely to a faulty radiation or junction term.
+The reference is a **500 nm** wire; the former compact coefficients derived from
+measured **445 nm** SOI wires, the calibrated ones from this 2D device. The
+effective-index reduction cannot model vertical radiation or reconstruct a full-vector
+220 nm stack, so the calibration transfers these 2D limits into the preset. Dispersion,
+roughness, absorption, fabrication variation and process-specific calibrations are
+absent. The experiment measures only the combined corner loss, so the split between
+the fitted radiation and junction terms is a model assumption, not a measurement.
 
 Two grids provide a numerical sensitivity indicator, not a rigorous error bound or
 an extrapolation to zero cell size. PML thickness, lateral clearance, mode-window size
@@ -245,3 +299,7 @@ bends, foundries or fabrication readiness.
   guard and whitespace checks passed. No UI was changed or UI screenshots required.
 - Native Linux/macOS .NET runs and the full suite were not run locally. Existing CI
   discovers both the Python fixture tests and xUnit tests; it does not rerun Meep.
+- Calibration (#1713): `py -m unittest scripts.tests.test_bend_reference` **14 passed**
+  (adds calibration reproduction, constant mirroring, all-points agreement, held-out
+  wavelengths, passivity/monotonicity). Raw data, `experiment.json` and `collect.py`
+  are unchanged, so every raw provenance hash still validates.
