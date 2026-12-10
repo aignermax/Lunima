@@ -47,7 +47,10 @@ public class PdkImportService : IPdkImportWorkflow
         var directory = Path.GetDirectoryName(pyFilePath) ?? "";
         var moduleName = Path.GetFileNameWithoutExtension(pyFilePath);
         var scriptPath = FindParserScript();
-        var pythonExecutable = _preferences.GetCustomPythonPath() ?? "python3";
+        // Same order as the preview: the found Nazca interpreter is no longer persisted as a preference.
+        var saved = _preferences.GetCustomPythonPath();
+        var pythonExecutable = await Task.Run(() => PythonResolution.ValidatedNazcaPython(saved)
+            ?? PythonResolution.DiscoverNazcaPython() ?? PythonResolution.ResolvePythonExecutable(), cancellationToken);
 
         var parser = new PdkNazcaParserService(pythonExecutable, scriptPath, launchFactory: _launchFactory);
         progress?.Report($"Parsing module '{moduleName}'...");
