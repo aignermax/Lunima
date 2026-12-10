@@ -20,6 +20,7 @@ public sealed class PassiveGateSnapshot
     private readonly int _wavelength;
     private readonly ImmutableArray<Port> _inputs, _biases, _outputs;
     private readonly OpticalCircuitSnapshot _circuit;
+    private readonly ImmutableArray<Guid> _inactiveFlows;
 
     private PassiveGateSnapshot(ComponentGroup group, int wavelength, ImmutableArray<Port> inputs,
         ImmutableArray<Port> biases, ImmutableArray<Port> outputs, OpticalCircuitSnapshot circuit)
@@ -30,6 +31,9 @@ public sealed class PassiveGateSnapshot
         _biases = biases;
         _outputs = outputs;
         _circuit = circuit;
+        _inactiveFlows = group.GetAllComponentsRecursive().Where(child => child is not ComponentGroup)
+            .SelectMany(child => child.PhysicalPins).Where(pin => pin.LogicalPin!.MatterType == MatterType.Electricity)
+            .SelectMany(pin => new[] { pin.LogicalPin!.IDInFlow, pin.LogicalPin.IDOutFlow }).ToImmutableArray();
     }
 
     /// <summary>
@@ -39,7 +43,17 @@ public sealed class PassiveGateSnapshot
     /// </summary>
     public static PassiveGateSnapshot Capture(ComponentGroup group, IReadOnlyList<string> inputs,
         IReadOnlyList<string> outputs, IReadOnlyList<string> biases, int wavelengthNm,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CaptureCore(group, inputs, outputs, biases, wavelengthNm, true, cancellationToken);
+
+    internal static PassiveGateSnapshot CaptureWithMatchedUnusedPorts(ComponentGroup group,
+        IReadOnlyList<string> inputs, IReadOnlyList<string> outputs, IReadOnlyList<string> biases,
+        int wavelengthNm, CancellationToken token) =>
+        CaptureCore(group, inputs, outputs, biases, wavelengthNm, false, token);
+
+    private static PassiveGateSnapshot CaptureCore(ComponentGroup group, IReadOnlyList<string> inputs,
+        IReadOnlyList<string> outputs, IReadOnlyList<string> biases, int wavelengthNm,
+        bool requireEveryPort, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(group);
         ArgumentNullException.ThrowIfNull(inputs);
@@ -50,13 +64,14 @@ public sealed class PassiveGateSnapshot
         var names = inputs.Concat(outputs).Concat(biases).ToArray();
         if (inputs.Count == 0 || outputs.Count == 0 || names.Any(string.IsNullOrWhiteSpace)
             || names.Distinct(StringComparer.Ordinal).Count() != names.Length
-            || !names.Order(StringComparer.Ordinal).SequenceEqual(group.ExternalPins.Select(pin => pin.Name).Order(StringComparer.Ordinal)))
+            || names.Except(group.ExternalPins.Select(pin => pin.Name), StringComparer.Ordinal).Any()
+            || (requireEveryPort && names.Length != group.ExternalPins.Count))
             throw new ArgumentException("Assign every external pin exactly once, with at least one input and output.");
         PassiveGateValidation.ValidateGroup(group, cancellationToken);
         var inputPorts = Resolve(group, inputs);
         var biasPorts = Resolve(group, biases);
         var outputPorts = Resolve(group, outputs);
-        var ports = inputPorts.Concat(biasPorts).Concat(outputPorts).ToArray();
+        var ports = Resolve(group, group.ExternalPins.Select(pin => pin.Name).ToArray());
         if (ports.SelectMany(port => new[] { port.In, port.Out }).Distinct().Count() != ports.Length * 2)
             throw new ArgumentException("External pins must refer to distinct optical ports.");
         var circuit = OpticalCircuitSnapshot.CaptureIsolatedGroup(group,
@@ -83,12 +98,14 @@ public sealed class PassiveGateSnapshot
         {
             token.ThrowIfCancellationRequested();
             PassiveGateValidation.ValidateLinear(matrix);
+            PassiveGateValidation.ValidateInactivePorts(matrix, _inactiveFlows);
             matrix.EvaluateParameterOnlyConnections();
             matrix.NonLinearConnections.Clear();
             // Interpolation normalizes gain, so validate the evaluated wavelength stops first.
             PassiveGateValidation.ValidateMatrix(matrix, token);
         }
         var system = _circuit.BuildMatrix(components, _wavelength);
+        PassiveGateValidation.ValidateInactivePorts(system, _inactiveFlows);
         PassiveGateValidation.ValidateMatrix(system, token);
         var incident = MathNet.Numerics.LinearAlgebra.Vector<Complex>.Build.Dense(system.SMat.RowCount);
         Drive(_inputs, inputs, system, incident);

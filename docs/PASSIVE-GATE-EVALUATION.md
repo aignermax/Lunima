@@ -33,7 +33,9 @@ live model delegates in the worker data.
 - Only optical, linear, passive, acyclic flow graphs are accepted. Parameter-only
   formulas are evaluated on private data. Field-dependent formulas (including
   normalized switching models), registers, gain, malformed paths and feedback
-  cycles fail explicitly. Numeric passivity uses a maximum singular value of at
+  cycles fail explicitly. Unconnected electrical contacts are permitted only when
+  their model rows, columns and formula endpoints have no transfers; they are not
+  electrical drives. Numeric passivity uses a maximum singular value of at
   most one, with `1e-12` floating-point tolerance, not an optical threshold.
 - The existing iterative solver runs enough steps for the verified acyclic graph,
   with no absolute convergence cutoff that could erase a low field. Cancellation
@@ -47,8 +49,9 @@ live model delegates in the worker data.
 
 Passing one output field as the next snapshot's input preserves loss and phase
 for a **matched feed-forward control**. It is not a general reflective-network
-solution. Network traversal, fan-out budgeting, amplifiers, registers, MCP reports
-and UI belong to later slices.
+solution. [Automatic passive network traversal](PASSIVE-NETWORK-EVALUATION.md)
+adds real wiring and splitter evaluation with the same matched-boundary assumption.
+Amplifiers, registers, MCP reports and UI are outside these APIs.
 
 ## Headless evidence
 

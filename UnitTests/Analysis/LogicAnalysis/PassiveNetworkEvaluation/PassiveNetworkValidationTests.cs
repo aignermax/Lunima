@@ -1,0 +1,123 @@
+using System.Numerics;
+using CAP.Avalonia.ViewModels.Library;
+using CAP_Core.Analysis.LogicAnalysis;
+using CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
+using CAP_Core.Components.Core;
+using CAP_Core.Components.FormulaReading;
+using Shouldly;
+using static UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation.PassiveNetworkSnapshotTests;
+
+namespace UnitTests.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
+
+/// <summary>Unsupported topology and invalid fields fail rather than producing partial or restored results.</summary>
+public sealed class PassiveNetworkValidationTests
+{
+    /// <summary>Multiple wires cannot duplicate a driver's power.</summary>
+    [Fact]
+    public void DirectFanOutIsExplicitlyUnsupported()
+    {
+        var a = Gate("A"); var b = Gate("B"); var c = Gate("C");
+        Should.Throw<NotSupportedException>(() => PassiveNetworkSnapshot.Capture([a, b, c],
+            [Wire(a, "y", b, "a"), Wire(a, "y", c, "a")], 1550)).Message.ShouldContain("splitter");
+    }
+
+    /// <summary>A structural cycle fails even with zero drives.</summary>
+    [Fact]
+    public async Task CombinationalCycleFailsBeforeAnyGateResult()
+    {
+        var a = Gate("A"); var b = Gate("B");
+        var snapshot = PassiveNetworkSnapshot.Capture([a, b], [Wire(a, "y", b, "a"), Wire(b, "y", a, "a")], 1550);
+        var error = await Should.ThrowAsync<NotSupportedException>(() => snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex>(), Biases(snapshot)));
+        error.Message.ShouldContain("cycles");
+    }
+
+    /// <summary>Register roles and field-dependent model delegates cannot enter a passive snapshot.</summary>
+    [Fact]
+    public void RegistersAndNonlinearModelsFailExplicitly()
+    {
+        var a = Gate("A");
+        a.TruthTablePinAssignment!.IsRegister = true;
+        Should.Throw<NotSupportedException>(() => PassiveNetworkSnapshot.Capture([a], [], 1550)).Message.ShouldContain("Registers");
+        a.TruthTablePinAssignment.IsRegister = false;
+        var input = Pin(a, "a").LogicalPin!.IDInFlow;
+        a.ChildComponents.Single().WaveLengthToSMatrixMap[1550].NonLinearConnections.Add(
+            (input, Pin(a, "y").LogicalPin!.IDOutFlow),
+            new ConnectionFunction(_ => throw new Exception("Live delegate executed"), "PIN1", [input], false));
+        Should.Throw<NotSupportedException>(() => PassiveNetworkSnapshot.Capture([a], [], 1550)).Message.ShouldContain("nonlinear");
+    }
+
+    /// <summary>Input signal aliases still require separate physical launch fields.</summary>
+    [Fact]
+    public void FieldsAreExactFiniteAndPerPhysicalPin()
+    {
+        var a = Gate("A"); var b = Gate("B");
+        a.TruthTablePinAssignment!.InputSignalNames = new() { ["a"] = "shared" };
+        b.TruthTablePinAssignment!.InputSignalNames = new() { ["a"] = "shared" };
+        var snapshot = PassiveNetworkSnapshot.Capture([a, b], [], 1550);
+        snapshot.PrimaryInputs.Length.ShouldBe(2);
+        var fields = snapshot.PrimaryInputs.ToDictionary(pin => pin, _ => Complex.One);
+        Should.Throw<ArgumentException>(() => snapshot.EvaluateAsync(fields, new Dictionary<LogicPinRef, Complex>()));
+        fields[new("A", "a")] = double.NaN;
+        Should.Throw<ArgumentException>(() => snapshot.EvaluateAsync(fields, Biases(snapshot)));
+        fields.Remove(new("A", "a"));
+        Should.Throw<ArgumentException>(() => snapshot.EvaluateAsync(fields, Biases(snapshot)));
+    }
+
+    /// <summary>Both capture and solve honor cancellation, and canceled work does not poison snapshot reuse.</summary>
+    [Fact]
+    public async Task CancellationNeverReturnsPartialSuccess()
+    {
+        var a = Gate("A");
+        var snapshot = PassiveNetworkSnapshot.Capture([a], [], 1550);
+        var fields = new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 };
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        Should.Throw<OperationCanceledException>(() => PassiveNetworkSnapshot.Capture([a], [], 1550, stop.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => snapshot.EvaluateAsync(fields, Biases(snapshot), stop.Token));
+        (await snapshot.EvaluateAsync(fields, Biases(snapshot))).Gates.Length.ShouldBe(1);
+    }
+
+    /// <summary>A static phase parameter is supported only while electrical contacts have no transfer coefficients.</summary>
+    [Fact]
+    public async Task UnusedElectricalContactsMustBeCompletelyDecoupled()
+    {
+        var template = TestPdkLoader.LoadAllTemplates().Single(template => template.Name == "Phase Shifter" && template.PdkSource == "Demo PDK");
+        var phase = ComponentTemplates.CreateFromTemplate(template, 0, 0);
+        var group = new ComponentGroup("Phase");
+        group.AddChild(phase);
+        foreach (var name in new[] { "in", "out" })
+            group.AddExternalPin(new GroupPin { Name = name, InternalPin = phase.PhysicalPins.Single(pin => pin.Name == name) });
+        group.TruthTablePinAssignment = new() { InputPinNames = ["in"], OutputPinNames = ["out"] };
+        var snapshot = PassiveNetworkSnapshot.Capture([group], [], 1550);
+        var result = await snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex> { [new("Phase", "in")] = 1 }, Biases(snapshot));
+        result.Gates[0].Outputs["out"].PowerMilliwatts.ShouldBe(1, 1e-14);
+        var electric = phase.PhysicalPins.Single(pin => pin.Name == "elec1").LogicalPin!;
+        phase.WaveLengthToSMatrixMap[1550].SetValues(new()
+            { [(electric.IDInFlow, Pin(group, "out").LogicalPin!.IDOutFlow)] = 0.1 });
+        Should.Throw<NotSupportedException>(() => PassiveNetworkSnapshot.Capture([group], [], 1550)).Message.ShouldContain("Electrical");
+    }
+
+    /// <summary>Unused exposed optical ports are matched only when there is no actual wire on them.</summary>
+    [Fact]
+    public async Task UnassignedGatePortsAreMatchedButCannotHideWires()
+    {
+        var a = Gate("A"); var b = Gate("B");
+        a.TruthTablePinAssignment!.BiasPinNames.Clear();
+        var snapshot = PassiveNetworkSnapshot.Capture([a], [], 1550);
+        snapshot.BiasInputs.ShouldBeEmpty();
+        var result = await snapshot.EvaluateAsync(new Dictionary<LogicPinRef, Complex> { [new("A", "a")] = 1 }, Biases(snapshot));
+        result.Gates[0].Outputs["y"].PowerMilliwatts.ShouldBe(0.5, 1e-14);
+        Should.Throw<ArgumentException>(() => PassiveNetworkSnapshot.Capture([a, b], [Wire(b, "y", a, "b")], 1550));
+    }
+
+    /// <summary>An unused name must not alias a driven port and thereby conceal a connection.</summary>
+    [Fact]
+    public void UnassignedGatePortCannotAliasAssignedPort()
+    {
+        var group = Gate("A");
+        group.TruthTablePinAssignment!.BiasPinNames.Clear();
+        group.ExternalPins.Single(pin => pin.Name == "b").InternalPin = Pin(group, "a");
+        Should.Throw<ArgumentException>(() => PassiveNetworkSnapshot.Capture([group], [], 1550))
+            .Message.ShouldContain("distinct optical ports");
+    }
+}

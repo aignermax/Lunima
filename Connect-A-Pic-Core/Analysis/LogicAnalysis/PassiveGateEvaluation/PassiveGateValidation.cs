@@ -16,7 +16,10 @@ internal static class PassiveGateValidation
             throw new NotSupportedException("Registers are not isolated passive gates.");
         var leaves = group.GetAllComponentsRecursive().Where(child => child is not ComponentGroup).ToArray();
         var pins = leaves.SelectMany(child => child.PhysicalPins).ToHashSet();
-        if (pins.Any(pin => pin.LogicalPin == null || pin.LogicalPin.MatterType != MatterType.Light))
+        if (pins.Any(pin => pin.LogicalPin == null || pin.LogicalPin.MatterType is not (MatterType.Light or MatterType.Electricity))
+            || group.ExternalPins.Any(pin => pin.InternalPin?.LogicalPin?.MatterType != MatterType.Light)
+            || group.InternalPaths.Any(path => path.StartPin?.LogicalPin?.MatterType != MatterType.Light
+                || path.EndPin?.LogicalPin?.MatterType != MatterType.Light))
             throw new NotSupportedException("Only optical component ports are supported.");
         if (group.ExternalPins.Any(pin => pin.InternalPin == null || !pins.Contains(pin.InternalPin)))
             throw new ArgumentException("External pins must belong to children of the isolated group.");
@@ -37,10 +40,23 @@ internal static class PassiveGateValidation
         foreach (var matrix in component.WaveLengthToSMatrixMap.Values)
         {
             ValidateLinear(matrix);
-            if (component.PhysicalPins.Any(pin => !matrix.PinReference.ContainsKey(pin.LogicalPin!.IDInFlow)
-                || !matrix.PinReference.ContainsKey(pin.LogicalPin.IDOutFlow)))
+            if (component.PhysicalPins.Where(pin => pin.LogicalPin!.MatterType == MatterType.Light)
+                .Any(pin => !matrix.PinReference.ContainsKey(pin.LogicalPin!.IDInFlow)
+                    || !matrix.PinReference.ContainsKey(pin.LogicalPin.IDOutFlow)))
                 throw new InvalidDataException("Component optical ports are missing from its simulation matrix.");
+            ValidateInactivePorts(matrix, component.PhysicalPins.Where(pin => pin.LogicalPin!.MatterType == MatterType.Electricity)
+                .SelectMany(pin => new[] { pin.LogicalPin!.IDInFlow, pin.LogicalPin.IDOutFlow }));
         }
+    }
+
+    internal static void ValidateInactivePorts(SMatrix matrix, IEnumerable<Guid> inactiveFlows)
+    {
+        foreach (var flow in inactiveFlows)
+            if (matrix.NonLinearConnections.Keys.Any(pair => pair.PinIdStart == flow || pair.PinIdEnd == flow)
+                || (matrix.PinReference.TryGetValue(flow, out var index)
+                    && (matrix.SMat.Row(index).Any(value => value != Complex.Zero)
+                        || matrix.SMat.Column(index).Any(value => value != Complex.Zero))))
+                throw new NotSupportedException("Electrical contacts must be unconnected and absent from the passive transfer model.");
     }
 
     internal static void ValidateLinear(SMatrix matrix)
