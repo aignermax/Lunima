@@ -1,0 +1,43 @@
+{
+  "kind": "straight",
+  "radius_um": 2.0,
+  "resolution": 40,
+  "reference_length_um": 7.141592653589793,
+  "cell_um": [
+    13.141592653589793,
+    6.0
+  ],
+  "end_time": 150.0375,
+  "powers": [
+    {
+      "wavelength_nm": 1500,
+      "input_forward": 21.930323817919668,
+      "input_backward": 0.00022947372929355217,
+      "output_forward": 21.930126182179073,
+      "output_backward": 0.00022924437175646267
+    },
+    {
+      "wavelength_nm": 1550,
+      "input_forward": 44.677642214214785,
+      "input_backward": 0.0003568136561343079,
+      "output_forward": 44.677635888331906,
+      "output_backward": 0.0003566060287518182
+    },
+    {
+      "wavelength_nm": 1600,
+      "input_forward": 19.891223104505187,
+      "input_backward": 0.00011959198460974092,
+      "output_forward": 19.891430973433234,
+      "output_backward": 0.0001197693575718273
+    }
+  ],
+  "provenance": {
+    "solver": "Meep",
+    "version": "1.25.0",
+    "python": "3.11.2",
+    "platform": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "utc": "2026-12-10T07:50:35.811843+00:00",
+    "experiment_sha256": "7e3d0cdf43db25a7e16e7f8534d84033e04340bf71635d813085496331336f35",
+    "script_sha256": "a98d492f003b9ab660a74958a3c48e849ad1388fe97e984a7e1398f3c6ca98c5"
+  }
+}

@@ -3,6 +3,10 @@
 How Lunima computes the insertion loss of a routed waveguide connection, and where the
 default coefficients come from.
 
+A reproducible [normalized 2D FDTD characterization](benchmarks/bend-reference/README.md)
+compares the SOI preset with Meep across bend radius and wavelength, including
+disagreements, grid uncertainty, and the 500 nm versus 445 nm width difference.
+
 ## Before (≤ v0.16)
 
 ```
