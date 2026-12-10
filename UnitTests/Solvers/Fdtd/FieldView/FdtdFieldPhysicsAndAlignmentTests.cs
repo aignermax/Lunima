@@ -67,15 +67,16 @@ public class FdtdFieldPhysicsAndAlignmentTests
     }
 
     [Fact]
-    public void PowerCheck_AgreesWhenFieldModePowerMatchesS21()
+    public void PowerCheck_RealBend_IndependentOverlapAgreesWithS21WithinTolerance()
     {
-        var power = new FdtdFieldPortPower("o1", "o2", 1.55, 55.66, 55.23, 55.38, 44.56);
+        var power = new FdtdFieldPortPower("o1", "o2", 1.55, 55.66, 55.23, 295.46, 243.73);
 
         var check = FdtdFieldPowerCheck.Evaluate(power, 0.8047);
 
-        check.FieldTransmission.ShouldBe(44.56 / 55.38, 1e-12);
+        check.FieldTransmission.ShouldBe(243.73 / 295.46, 1e-12);
         check.Agrees.ShouldBeTrue();
-        check.Deviation.ShouldBeLessThan(0.001);
+        check.Deviation.ShouldBe(0.020, 0.001);
+        check.Deviation.ShouldBeLessThan(check.Tolerance);
     }
 
     [Fact]
@@ -93,20 +94,20 @@ public class FdtdFieldPhysicsAndAlignmentTests
     public void PowerCheck_FlagsLightOutsideTheFundamentalMode()
     {
         // Real 2D Meep run of a 90° SOI bend (R = 2 µm, 500 nm wide): 99 % of the light
-        // reaches o2, only 80.5 % of it in the fundamental mode.
-        var power = new FdtdFieldPortPower("o1", "o2", 1.55, 55.66, 55.23, 55.38, 44.56);
+        // reaches o2; the field overlap puts 82.5 % of it in the fundamental mode (|S21|² 0.805).
+        var power = new FdtdFieldPortPower("o1", "o2", 1.55, 55.66, 55.23, 295.46, 243.73);
 
         var check = FdtdFieldPowerCheck.Evaluate(power, 0.8047);
 
         check.TotalTransmission.ShouldBe(0.9923, 1e-3);
-        check.NonFundamentalShare.ShouldBe(0.19, 0.01);
+        check.NonFundamentalShare.ShouldBe(0.17, 0.01);
         check.HasNonFundamentalPower.ShouldBeTrue();
     }
 
     [Fact]
     public void PowerCheck_SingleModeStraight_HasNoNonFundamentalNote()
     {
-        var power = new FdtdFieldPortPower("o1", "o2", 1.55, 62.82, 62.83, 62.85, 62.36);
+        var power = new FdtdFieldPortPower("o1", "o2", 1.55, 62.82, 62.83, 321.89, 321.69);
 
         var check = FdtdFieldPowerCheck.Evaluate(power, 0.9921);
 

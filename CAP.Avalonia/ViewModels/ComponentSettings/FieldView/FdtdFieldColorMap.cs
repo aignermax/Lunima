@@ -34,6 +34,10 @@ public static class FdtdFieldColorMap
         (1.00, 255, 200, 90),
     };
 
+    /// <summary>Stops (position 0…1, RGB) of the ramp, so a colour scale shows exactly the map's colours.</summary>
+    public static IReadOnlyList<(double T, byte R, byte G, byte B)> Stops(bool signed) =>
+        signed ? DivergingStops : FireStops;
+
     /// <summary>Colourises a |E|² map normalised to 0…1.</summary>
     public static FdtdFieldImage Intensity(float[] map, int width, int height) =>
         Render(map, width, height, v => Sample(FireStops, v));

@@ -92,8 +92,10 @@ public sealed record FdtdFieldData
 /// <param name="WavelengthUm">Wavelength of the measurement in µm.</param>
 /// <param name="InputFlux">Net flux through the input port plane (into the device).</param>
 /// <param name="OutputFlux">Net flux through the output port plane (out of the device).</param>
-/// <param name="InputModePower">Fundamental-mode power entering through the input plane.</param>
-/// <param name="OutputModePower">Fundamental-mode power leaving through the output plane.</param>
+/// <param name="InputModePower">Norm of the field recorded across the input plane; that field is the
+/// launched fundamental mode, so this is its power (arbitrary units).</param>
+/// <param name="OutputModePower">Power of the output field in that same mode, from the overlap of the
+/// recorded output field with the input profile (same units). No mode solver is involved.</param>
 public sealed record FdtdFieldPortPower(
     string InputPort, string OutputPort, double WavelengthUm, double InputFlux, double OutputFlux,
     double InputModePower, double OutputModePower)

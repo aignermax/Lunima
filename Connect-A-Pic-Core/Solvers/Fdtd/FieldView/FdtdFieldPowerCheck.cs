@@ -43,10 +43,11 @@ public sealed record FdtdFieldPowerCheckResult(
 /// <summary>
 /// Physics check of a field view: the fundamental-mode power that leaves the output
 /// port according to the recorded field must equal |S21|² of the same run, within
-/// max(<see cref="AbsoluteTolerance"/>, <see cref="RelativeTolerance"/> · |S21|²) (the
-/// field is projected at one wavelength on its own DFT plane, the S-matrix on the
-/// solver's monitor). A failure means the stored field and the S-matrix do not describe
-/// the same run or normalisation. Separately, <see cref="HasNonFundamentalPower"/> flags
+/// max(<see cref="AbsoluteTolerance"/>, <see cref="RelativeTolerance"/> · |S21|²). The two
+/// numbers are computed independently: the field side overlaps the recorded output field
+/// with the recorded input field (the launched mode) without any mode solver, while
+/// |S21|² comes from the solver's eigenmode coefficients. A failure means the field and
+/// the S-matrix disagree about how much light the fundamental mode carries through. Separately, <see cref="HasNonFundamentalPower"/> flags
 /// light that reaches the port outside the fundamental mode, which |S21|² ignores.
 /// </summary>
 public static class FdtdFieldPowerCheck

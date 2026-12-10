@@ -37,7 +37,10 @@ public partial class ComponentSettingsDialogViewModel
         if (result.FieldError != null)
             _errorConsole?.LogWarning($"FDTD field capture for '{_displayName}' failed: {result.FieldError}");
         if (result.Field is not { } field)
+        {
+            await DiscardFieldAsync();
             return;
+        }
 
         var check = FdtdFieldPowerCheck.Evaluate(field.PortPower, result);
         var stamped = StampSMatrix(field, check);
@@ -55,6 +58,27 @@ public partial class ComponentSettingsDialogViewModel
             }
         }
         await FieldView.ShowAsync(stamped, check, bytes);
+    }
+
+    /// <summary>
+    /// Forgets the shown and stored field once the S-matrix it explained is replaced
+    /// (a run without field, an imported file, all entries deleted): an old field with an
+    /// "agrees" check next to a different S-matrix would be misleading.
+    /// </summary>
+    private async Task DiscardFieldAsync()
+    {
+        if (_fieldStore != null && !string.IsNullOrEmpty(_smatrixKey))
+        {
+            try
+            {
+                await Task.Run(() => _fieldStore.Delete(_smatrixKey));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _errorConsole?.LogWarning($"Outdated FDTD field for '{_displayName}' could not be removed: {ex.Message}");
+            }
+        }
+        await FieldView.ShowAsync(null, null);
     }
 
     private static FdtdFieldData StampSMatrix(FdtdFieldData field, FdtdFieldPowerCheckResult? check)

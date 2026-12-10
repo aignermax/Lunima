@@ -28,6 +28,22 @@ internal sealed class FdtdFieldHeader
         public double[] Xy { get; set; } = Array.Empty<double>();
     }
 
+    /// <summary>Largest grid a stored field may claim; real fields stay far below.</summary>
+    public const int MaxPixels = 4096 * 4096;
+
+    /// <summary>
+    /// Rejects headers a damaged or foreign file can produce (JSON nulls, absurd grids)
+    /// before any map is allocated, so a bad file reads as invalid data, never as a crash.
+    /// </summary>
+    public void EnsureComplete()
+    {
+        if (Wavelengths == null || FrameTimes == null || Outline == null || ExcitedPort == null
+            || SnapshotComponent == null || SourceLabel == null || Outline.Any(p => p?.Xy == null))
+            throw new InvalidDataException("Field header is incomplete.");
+        if (Width <= 0 || Height <= 0 || (long)Width * Height > MaxPixels)
+            throw new InvalidDataException($"Field grid {Width}x{Height} is out of range.");
+    }
+
     public static FdtdFieldHeader From(FdtdFieldData field) => new()
     {
         Width = field.Width,

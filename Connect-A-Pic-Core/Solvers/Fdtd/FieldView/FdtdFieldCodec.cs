@@ -17,6 +17,7 @@ public static class FdtdFieldCodec
 
     private static readonly byte[] Magic = "LFLD"u8.ToArray();
     private const byte FormatVersion = 1;
+    private const int MaxHeaderBytes = 4 * 1024 * 1024;
 
     /// <summary>Encodes a validated field into its compressed binary form.</summary>
     public static byte[] Encode(FdtdFieldData field)
@@ -54,8 +55,11 @@ public static class FdtdFieldCodec
         try
         {
             var headerLength = reader.ReadInt32();
+            if (headerLength is <= 0 or > MaxHeaderBytes)
+                throw new InvalidDataException($"Field header length {headerLength} is out of range.");
             var header = JsonSerializer.Deserialize<FdtdFieldHeader>(reader.ReadBytes(headerLength))
                          ?? throw new InvalidDataException("Field header is empty.");
+            header.EnsureComplete();
             var pixels = header.Width * header.Height;
             var intensity = ReadMaps(reader, header.Wavelengths.Length, pixels);
             var frames = ReadMaps(reader, header.FrameTimes.Length, pixels);
@@ -66,6 +70,10 @@ public static class FdtdFieldCodec
         catch (EndOfStreamException ex)
         {
             throw new InvalidDataException("Field file is truncated.", ex);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Field header is not valid JSON.", ex);
         }
     }
 

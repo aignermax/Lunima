@@ -50,14 +50,6 @@ def outward_sign(port):
     return 1.0 if (nx + ny) > 0 else -1.0
 
 
-def mode_direction_index(port, incoming):
-    """Index into Meep's eigenmode alpha[..., 0=forward(+axis) / 1=backward] for light
-    entering (incoming=True) or leaving the device through `port`."""
-    leaving_is_forward = outward_sign(port) > 0
-    forward = (not incoming) == leaving_is_forward
-    return 0 if forward else 1
-
-
 def dominant_output(input_port, s_by_key, port_names, centre_index):
     """Port (other than the input) with the largest |S_out,in|^2 at the centre wavelength."""
     best, best_power = None, -1.0
@@ -137,3 +129,68 @@ def to_rows_from_bottom(array_xy):
     """Meep arrays are indexed [x, y]; Lunima maps are row-major with row 0 at min y."""
     import numpy as np
     return np.asarray(array_xy).T
+
+
+def transverse_reversed(port):
+    """True when the port's transverse axis t = normal rotated by +90 deg runs against
+    the grid axis the plane's samples follow, so the profile must be reversed to put
+    every port in the same (t increasing) orientation."""
+    nx, ny = port_normal(port["orientation"])
+    tx, ty = -ny, nx
+    return (tx + ty) < 0
+
+
+def centred_crop(values, length):
+    """The middle `length` samples (planes of the same width can differ by one cell)."""
+    start = (len(values) - length) // 2
+    return values[start:start + length]
+
+
+def mode_overlap_powers(input_profile, output_field):
+    """(input power, output power in the input's mode), both in |amplitude|^2 x norm.
+
+    The input plane carries the eigenmode the source launched, so its recorded field
+    IS the fundamental mode profile m (times an amplitude a). The output field is
+    b*m plus other modes; for the scalar out-of-plane component those are orthogonal
+    to m, so <m_in, E_out> isolates b. Power ratio = |b|^2 / |a|^2, without any mode
+    solver - independent of the eigenmode coefficients gplugins derives S21 from.
+    Both sequences hold complex samples in the same transverse orientation."""
+    n = min(len(input_profile), len(output_field))
+    m = centred_crop(list(input_profile), n)
+    e = centred_crop(list(output_field), n)
+    norm = sum(abs(v) ** 2 for v in m)
+    if norm <= 0:
+        return 0.0, 0.0
+    overlap = sum(v.conjugate() * w for v, w in zip(m, e))
+    return float(norm), float(abs(overlap) ** 2 / norm)
+
+
+class FrameBuffer:
+    """Animation frames with bounded memory: keeps at most `capacity` frames. When full it
+    drops every other frame and from then on accepts only every second offer, so the
+    kept frames stay evenly spaced over the whole run however long it lasts."""
+
+    def __init__(self, capacity):
+        if capacity < 2:
+            raise ValueError("capacity must be at least 2")
+        self.capacity = capacity
+        self.stride = 1
+        self._offered = 0
+        self.frames, self.times, self.peaks = [], [], []
+
+    def wants_next(self):
+        """True when the next offered frame will be kept (skip the field read otherwise)."""
+        return self._offered % self.stride == 0
+
+    def offer(self, frame, time, peak):
+        """Counts one snapshot opportunity; stores the frame when it falls on the stride."""
+        keep = self.wants_next()
+        self._offered += 1
+        if not keep:
+            return
+        self.frames.append(frame)
+        self.times.append(time)
+        self.peaks.append(peak)
+        if len(self.frames) >= self.capacity:
+            self.frames, self.times, self.peaks = self.frames[::2], self.times[::2], self.peaks[::2]
+            self.stride *= 2

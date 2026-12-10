@@ -37,6 +37,27 @@
             <fv:FdtdFieldCanvas Field="{Binding Field}" Image="{Binding CurrentImage}"/>
         </Border>
 
+        <!-- Colour scale built from the same ramps FdtdFieldColorMap paints the map with. -->
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6"
+              IsVisible="{Binding !ShowAnimation}">
+            <TextBlock Classes="caption" Text="0" VerticalAlignment="Center"/>
+            <fv:FdtdFieldScaleBar Grid.Column="1" Height="8" Signed="False"/>
+            <TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center"
+                       Text="{loc:Localize FieldView.ScaleMax}"/>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="caption" HorizontalAlignment="Center"
+                       Text="{loc:Localize FieldView.LegendHeatMap}"/>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6"
+              IsVisible="{Binding ShowAnimation}">
+            <TextBlock Classes="caption" VerticalAlignment="Center"
+                       Text="{loc:Localize FieldView.ScaleMinusMax}"/>
+            <fv:FdtdFieldScaleBar Grid.Column="1" Height="8" Signed="True"/>
+            <TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center"
+                       Text="{loc:Localize FieldView.ScalePlusMax}"/>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="caption" HorizontalAlignment="Center"
+                       Text="{loc:Localize FieldView.LegendAnimation}"/>
+        </Grid>
+
         <TextBlock Classes="caption" Text="{Binding SourceText}" TextWrapping="Wrap"/>
         <TextBlock Classes="caption success" Text="{Binding PowerCheckText}" TextWrapping="Wrap">
             <TextBlock.IsVisible>

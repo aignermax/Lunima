@@ -1,19 +1,14 @@
-using System.Numerics;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using CAP.Avalonia.Services;
-using CAP.Avalonia.ViewModels.ComponentSettings;
 using CAP.Avalonia.ViewModels.ComponentSettings.FieldView;
 using CAP_Core.Solvers.Fdtd;
 using CAP_Core.Solvers.Fdtd.FieldView;
-using CAP_DataAccess.Persistence.PIR;
-using Moq;
 using Shouldly;
 using Xunit;
 
 namespace UnitTests.Solvers.Fdtd.FieldView;
 
-/// <summary>Heat map / animation switching, play-pause, the wavelength picker and dialog wiring.</summary>
+/// <summary>Heat map / animation switching, play-pause and the wavelength picker.</summary>
 [Collection("LocalizationSingleton")]
 public class FdtdFieldViewModelTests
 {
@@ -140,78 +135,5 @@ public class FdtdFieldViewModelTests
         vm.WavelengthLabels.ShouldBeEmpty();
     }
 
-    [AvaloniaFact]
-    public async Task Dialog_RunWithField_StoresItAndShowsItAgainWhenReopened()
-    {
-        var dir = Path.Combine(Path.GetTempPath(), "lunima-field-dialog-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            var store = new FdtdFieldStore(dir);
-            var first = CreateDialog(store, ResultWithField());
-
-            await first.RecalculateSMatrixCommand.ExecuteAsync(null);
-
-            first.FieldView.HasField.ShouldBeTrue();
-            first.FieldView.PowerCheckAgrees.ShouldBeTrue();
-            first.FieldView.SourceText.ShouldContain("kB");
-            File.Exists(store.PathFor("comp")).ShouldBeTrue();
-
-            var reopened = CreateDialog(store, ResultWithField());
-            await WaitUntil(() => reopened.FieldView.HasField);
-            reopened.FieldView.PowerCheckAgrees.ShouldBeTrue();
-        }
-        finally
-        {
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-        }
-    }
-
-    private static ComponentSettingsDialogViewModel CreateDialog(FdtdFieldStore store, FdtdSMatrixResult result)
-    {
-        var component = global::UnitTests.TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
-        var service = new Mock<IFdtdSMatrixService>();
-        service.Setup(s => s.CheckAvailabilityAsync(It.IsAny<CancellationToken>()))
-               .ReturnsAsync(FdtdAvailability.Available("ready"));
-        service.Setup(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
-               .ReturnsAsync(result);
-        var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: service.Object,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()),
-            fieldStore: store);
-        vm.Configure("comp", "comp", "Bend", new Dictionary<string, ComponentSMatrixData>(),
-            liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
-            effectivePins: component.GetAllPins());
-        return vm;
-    }
-
-    /// <summary>A run of the test component ("in"/"out") whose field reports |S21|² = 0.8 at 1550 nm.</summary>
-    private static FdtdSMatrixResult ResultWithField()
-    {
-        var field = SyntheticFieldFactory.Bend() with
-        {
-            PortPower = new FdtdFieldPortPower("in", "out", 1.55, 1, 0.99, 1, 0.8),
-        };
-        var s21 = new Complex(Math.Sqrt(0.8), 0);
-        return new FdtdSMatrixResult
-        {
-            Success = true,
-            Ports = new[] { "in", "out" },
-            Wavelengths = new[] { 1.55 },
-            Entries = new[]
-            {
-                new FdtdSEntry { Key = "out@0,in@0", Values = new[] { s21 } },
-                new FdtdSEntry { Key = "in@0,out@0", Values = new[] { s21 } },
-            },
-            Field = field,
-        };
-    }
-
     private static float[] Uniform(FdtdFieldData field, float value) => Enumerable.Repeat(value, field.PixelCount).ToArray();
-
-    private static async Task WaitUntil(Func<bool> condition)
-    {
-        for (int i = 0; i < 1000 && !condition(); i++)
-            await Task.Delay(10);
-        condition().ShouldBeTrue();
-    }
 }

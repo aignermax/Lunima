@@ -1,7 +1,9 @@
 """Pure helpers of the FDTD field capture (fdtd_field_helpers.py); no Meep needed."""
 import base64
 import importlib.util
+import math
 import struct
+import sys
 from pathlib import Path
 import unittest
 
@@ -41,11 +43,60 @@ class PortGeometryTests(unittest.TestCase):
         self.assertEqual(1.0, capture.outward_sign(NORTH))
         self.assertEqual(-1.0, capture.outward_sign(WEST))
 
-    def test_mode_direction_for_entering_and_leaving_light(self):
-        # Light enters through the west port travelling +x: Meep's forward coefficient.
-        self.assertEqual(0, capture.mode_direction_index(WEST, incoming=True))
-        self.assertEqual(1, capture.mode_direction_index(WEST, incoming=False))
-        self.assertEqual(0, capture.mode_direction_index(NORTH, incoming=False))
+    def test_transverse_axis_orientation(self):
+        self.assertFalse(capture.transverse_reversed(EAST))   # t = +y
+        self.assertTrue(capture.transverse_reversed(WEST))    # t = -y
+        self.assertTrue(capture.transverse_reversed(NORTH))   # t = -x
+
+
+def _gauss(n, centre=0.0):
+    return [complex(math.exp(-((i - n // 2 - centre) / 4.0) ** 2)) for i in range(n)]
+
+
+def _odd(n):
+    return [complex((i - n // 2) * math.exp(-((i - n // 2) / 4.0) ** 2)) for i in range(n)]
+
+
+class ModeOverlapTests(unittest.TestCase):
+    def test_pure_fundamental_mode_transmits_the_amplitude_ratio_squared(self):
+        mode = _gauss(41)
+        inp, out = capture.mode_overlap_powers([2 * v for v in mode], [1.2j * v for v in mode])
+        self.assertAlmostEqual(0.36, out / inp, places=12)
+
+    def test_an_orthogonal_higher_order_mode_does_not_count(self):
+        mode, odd = _gauss(41), _odd(41)
+        output = [0.8 * a + 0.5 * b for a, b in zip(mode, odd)]
+        inp, out = capture.mode_overlap_powers(mode, output)
+        self.assertAlmostEqual(0.64, out / inp, places=9)
+
+    def test_planes_one_cell_apart_are_centre_cropped(self):
+        inp, out = capture.mode_overlap_powers(_gauss(41), _gauss(43))
+        self.assertAlmostEqual(1.0, out / inp, places=9)
+
+    def test_dark_input_gives_zero(self):
+        self.assertEqual((0.0, 0.0), capture.mode_overlap_powers([0j, 0j], [1 + 0j, 1 + 0j]))
+
+
+class FrameBufferTests(unittest.TestCase):
+    def test_memory_stays_bounded_and_frames_evenly_spaced(self):
+        buffer = capture.FrameBuffer(8)
+        for t in range(1000):
+            buffer.offer(t if buffer.wants_next() else None, float(t), 1.0)
+        self.assertLess(len(buffer.frames), 8)
+        self.assertGreaterEqual(len(buffer.frames), 4)
+        steps = {b - a for a, b in zip(buffer.frames, buffer.frames[1:])}
+        self.assertEqual({buffer.stride}, steps)
+        self.assertEqual(buffer.times, [float(f) for f in buffer.frames])
+
+    def test_short_run_keeps_every_frame(self):
+        buffer = capture.FrameBuffer(8)
+        for t in range(5):
+            buffer.offer(t, float(t), 1.0)
+        self.assertEqual([0, 1, 2, 3, 4], buffer.frames)
+
+    def test_capacity_below_two_is_rejected(self):
+        with self.assertRaises(ValueError):
+            capture.FrameBuffer(1)
 
 
 class SelectionTests(unittest.TestCase):
@@ -99,6 +150,65 @@ class ArrayHelperTests(unittest.TestCase):
 
     def test_common_shape_crops_to_the_smallest(self):
         self.assertEqual((2, 3), capture.common_shape([np.zeros((2, 4)), np.zeros((3, 3))]))
+
+
+def _load_capture_module():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        spec = importlib.util.spec_from_file_location("fdtd_field_capture", ROOT / "scripts" / "fdtd_field_capture.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path.remove(str(ROOT / "scripts"))
+
+
+class CaptureGuardTests(unittest.TestCase):
+    """A failing capture hook must never cost the S-matrix run it rides along with."""
+
+    SPEC = {"ports": [WEST, NORTH], "wavelength_points": 3}
+
+    def _run_with(self, failing_hook):
+        field_capture = _load_capture_module().FieldCapture(self.SPEC)
+        calls = []
+
+        def boom(_sim):
+            raise RuntimeError("no DFT")
+
+        for name in ("_attach", "_snapshot", "_collect"):
+            setattr(field_capture, name, boom if name == failing_hook else (lambda _sim: None))
+        boom.__name__ = failing_hook or "boom"
+
+        def original_run(sim, *step_funcs, **kwargs):
+            calls.append(len(step_funcs))
+            for step in step_funcs:
+                step(sim)
+            return "s-matrix"
+
+        run = field_capture.wrap_run(original_run, lambda _dt, fn: fn)
+        return field_capture, run, calls
+
+    def test_each_failing_hook_disables_capture_and_the_run_still_finishes(self):
+        for hook in ("_attach", "_snapshot", "_collect"):
+            with self.subTest(hook=hook):
+                field_capture, run, _ = self._run_with(hook)
+                self.assertEqual("s-matrix", run(object()))
+                self.assertIn("no DFT", field_capture.error)
+                self.assertIn(hook.lstrip("_"), field_capture.error)
+                with self.assertRaises(RuntimeError):
+                    field_capture.payload({}, ["o1", "o2"], [1.55])
+
+    def test_failed_attach_adds_no_snapshot_step(self):
+        _, run, calls = self._run_with("_attach")
+        run(object())
+        self.assertEqual([0], calls)
+
+    def test_later_runs_pass_through_untouched(self):
+        field_capture, run, calls = self._run_with(None)
+        run(object())
+        run(object())
+        self.assertEqual([1, 0], calls)
+        self.assertIsNone(field_capture.error)
 
 
 if __name__ == "__main__":
