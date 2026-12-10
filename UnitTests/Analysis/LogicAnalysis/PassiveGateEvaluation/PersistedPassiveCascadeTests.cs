@@ -6,6 +6,7 @@ using CAP.Avalonia.ViewModels.Panels.NativeDesign;
 using CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation;
 using CAP_Core.Components.Core;
 using CAP_Core.Routing;
+using CAP_DataAccess.Persistence.DTOs;
 using CAP_DataAccess.Persistence.NativeDesign;
 using Shouldly;
 using static UnitTests.Analysis.LogicAnalysis.PassiveGateEvaluation.PassiveGateSnapshotTests;
@@ -19,12 +20,27 @@ public sealed class PersistedPassiveCascadeTests
     private const double EffectiveIndex = 2.45;
     private const double LossDbPerCm = 20;
     private const double ChangedLossDbPerCm = 40;
+    private const double StageLinkLength = 100;
+    private const double SplitterFeedLength = 150;
     private const double ReferenceLength = 200;
     private const double LossyLength = 1200;
+    // 300 µm adds a wrapped phase of about -1.22 rad, far from a multiple of 2π, so phase errors are visible.
+    private const double LengthExtension = 300;
+    private const double MinimumObservablePhaseRadians = 0.5;
+    private const double InputPhaseRadians = 0.67;
+    private const double StageBX = 350;
+    private const double SplitterX = 750;
+    private static readonly (double X, double Y) ReferencePlacement = (1200, 7.5);
+    private static readonly (double X, double Y) LossyPlacement = (2200, 67.5);
+    // Synthetic decision level: high `reference` (≈0.1016 mW) passes; `lossy` and every low output fail.
     private const double ThresholdMilliwatts = 0.1;
+    // Selects which expectation applies; lies between the pinned 0.1 and 1 sqrt(mW) input amplitudes.
+    private const double HighInputMinimumAmplitude = 0.5;
+    private const double PowerTolerance = 1e-13;
+    private const double RatioTolerance = 1e-12;
     private static readonly string[] OutputNames = ["reference", "lossy"];
 
-    /// <summary>Both levels follow saved connectivity; a single branch edit and disconnection remain local.</summary>
+    /// <summary>Both levels follow saved connectivity; single-branch loss, length and disconnection edits remain local.</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(0.01)]
@@ -32,50 +48,58 @@ public sealed class PersistedPassiveCascadeTests
     {
         var templates = new[] { LogicGateFixtureFactory.CreateCombinerTemplate(), LogicGateFixtureFactory.CreateWaveguideTemplate() };
         var outer = CreateCascade(templates);
-        var field = Complex.FromPolarCoordinates(Math.Sqrt(inputPower), 0.67);
+        var field = Complex.FromPolarCoordinates(Math.Sqrt(inputPower), InputPhaseRadians);
         var original = await Solve(outer, field);
-        AssertOutputs(original, field, LossDbPerCm);
-        var canvas = new DesignCanvasViewModel();
-        canvas.AddComponent(outer);
-        var data = new DesignFileData
-        {
-            Groups = new NativeGroupCapture(canvas, new ComponentTemplateResolver(canvas.Components, templates))
-                .Capture(canvas.Components.ToList(), _ => null)
-        };
+        AssertOutputs(original, field, LossyLength, LossDbPerCm);
         var directory = Path.Combine(Path.GetTempPath(), "passive-cascade-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            var store = new NativeDesignFileStore();
-            var path = Path.Combine(directory, "cascade.lun");
-            await store.WriteAsync(path, data);
-            var saved = NativeDesignCodec.Parse(await store.ReadAsync(path))!;
-            var reopened = Load(saved, templates);
-            reopened.ChildComponents.OfType<ComponentGroup>().Count().ShouldBe(2);
-            reopened.InternalPaths.Count.ShouldBe(4);
-            var intact = await Solve(reopened, field);
-            AssertOutputs(intact, field, LossDbPerCm);
+            var journey = new Journey(new NativeDesignFileStore(), Path.Combine(directory, "cascade.lun"), templates, field);
+            var saved = await journey.RoundTripAsync(Capture(outer, templates));
+            var intact = await journey.SolveReopenedAsync(saved, AssertReopenedStructure);
+            AssertOutputs(intact, field, LossyLength, LossDbPerCm);
             foreach (var name in OutputNames) AssertField(intact.Outputs[name].Field, original.Outputs[name].Field);
-
-            var paths = saved.Groups!.Single(group => group.GroupDto.GroupName == "Cascade").GroupDto.InternalPaths;
-            var branch = paths.Single(route => route.EndComponentId == "lossy");
-            branch.PropagationLossDbPerCm.ShouldBe(LossDbPerCm);
-            branch.PropagationLossDbPerCm = ChangedLossDbPerCm;
-            await store.WriteAsync(path, saved);
-            var changed = await Solve(Load(NativeDesignCodec.Parse(await store.ReadAsync(path))!, templates), field);
-            AssertOutputs(changed, field, ChangedLossDbPerCm);
-            var attenuation = Math.Pow(10, -(ChangedLossDbPerCm - LossDbPerCm) * LossyLength / 10000 / 20);
-            AssertField(changed.Outputs["lossy"].Field, intact.Outputs["lossy"].Field * attenuation);
-            AssertField(changed.Outputs["reference"].Field, intact.Outputs["reference"].Field);
-
-            paths.Remove(branch).ShouldBeTrue();
-            await store.WriteAsync(path, saved);
-            var disconnected = await Solve(Load(NativeDesignCodec.Parse(await store.ReadAsync(path))!, templates), field);
-            disconnected.Outputs["lossy"].PowerMilliwatts.ShouldBe(0);
-            (disconnected.Outputs["lossy"].Field - intact.Outputs["lossy"].Field).Magnitude.ShouldBeGreaterThan(1e-3);
-            AssertField(disconnected.Outputs["reference"].Field, intact.Outputs["reference"].Field);
+            await AssertLossChangeIsLocal(journey, saved, intact);
+            await AssertLengthChangeIsLocal(journey, saved, intact);
+            await AssertDisconnectionIsLocal(journey, saved, intact);
         }
         finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    private static async Task AssertLossChangeIsLocal(Journey journey, DesignFileData saved, PassiveGateResult intact)
+    {
+        var branch = LossyBranch(saved);
+        branch.PropagationLossDbPerCm.ShouldBe(LossDbPerCm);
+        branch.PropagationLossDbPerCm = ChangedLossDbPerCm;
+        var changed = await journey.SolveReopenedAsync(saved);
+        AssertOutputs(changed, journey.Field, LossyLength, ChangedLossDbPerCm);
+        var attenuation = Math.Pow(10, -(ChangedLossDbPerCm - LossDbPerCm) * LossyLength / 10000 / 20);
+        AssertField(changed.Outputs["lossy"].Field, intact.Outputs["lossy"].Field * attenuation);
+        AssertField(changed.Outputs["reference"].Field, intact.Outputs["reference"].Field);
+        branch.PropagationLossDbPerCm = LossDbPerCm;
+    }
+
+    private static async Task AssertLengthChangeIsLocal(Journey journey, DesignFileData saved, PassiveGateResult intact)
+    {
+        ExtendLossyBranch(saved, LengthExtension);
+        var changed = await journey.SolveReopenedAsync(saved, AssertRoutesMeetPins);
+        AssertOutputs(changed, journey.Field, LossyLength + LengthExtension, LossDbPerCm);
+        var expectedRatio = Transfer(LengthExtension, LossDbPerCm);
+        Math.Abs(expectedRatio.Phase).ShouldBeGreaterThan(MinimumObservablePhaseRadians);
+        var ratio = changed.Outputs["lossy"].Field / intact.Outputs["lossy"].Field;
+        ratio.Magnitude.ShouldBe(Math.Pow(10, -LossDbPerCm * LengthExtension / 10000 / 20), RatioTolerance);
+        Math.IEEERemainder(ratio.Phase - expectedRatio.Phase, 2 * Math.PI).ShouldBe(0, RatioTolerance);
+        AssertField(changed.Outputs["reference"].Field, intact.Outputs["reference"].Field);
+    }
+
+    private static async Task AssertDisconnectionIsLocal(Journey journey, DesignFileData saved, PassiveGateResult intact)
+    {
+        CascadeGroup(saved).GroupDto.InternalPaths.Remove(LossyBranch(saved)).ShouldBeTrue();
+        var disconnected = await journey.SolveReopenedAsync(saved);
+        disconnected.Outputs["lossy"].PowerMilliwatts.ShouldBe(0);
+        (disconnected.Outputs["lossy"].Field - intact.Outputs["lossy"].Field).Magnitude.ShouldBeGreaterThan(1e-3);
+        AssertField(disconnected.Outputs["reference"].Field, intact.Outputs["reference"].Field);
     }
 
     private static Task<PassiveGateResult> Solve(ComponentGroup group, Complex field)
@@ -85,31 +109,68 @@ public sealed class PersistedPassiveCascadeTests
             new Dictionary<string, Complex> { ["biasA"] = Complex.Zero, ["biasB"] = Complex.Zero, ["biasSplit"] = Complex.Zero });
     }
 
-    private static void AssertOutputs(PassiveGateResult result, Complex input, double branchLoss)
+    private static void AssertOutputs(PassiveGateResult result, Complex input, double lossyLength, double lossyLoss)
     {
         result.Source.ShouldBe("generic");
         result.WavelengthNm.ShouldBe(WavelengthNm);
-        var splitterInput = input / 2 * Transfer(100, LossDbPerCm) * Transfer(150, LossDbPerCm);
+        var splitterInput = input / 2 * Transfer(StageLinkLength, LossDbPerCm) * Transfer(SplitterFeedLength, LossDbPerCm);
         var expected = new Dictionary<string, Complex>
         {
             ["reference"] = splitterInput / Math.Sqrt(2) * Transfer(ReferenceLength, LossDbPerCm),
-            ["lossy"] = splitterInput * Complex.ImaginaryOne / Math.Sqrt(2) * Transfer(LossyLength, branchLoss)
+            ["lossy"] = splitterInput * Complex.ImaginaryOne / Math.Sqrt(2) * Transfer(lossyLength, lossyLoss)
         };
         foreach (var name in OutputNames)
         {
             AssertField(result.Outputs[name].Field, expected[name]);
-            result.Outputs[name].PowerMilliwatts.ShouldBe(expected[name].Magnitude * expected[name].Magnitude, 1e-13);
+            result.Outputs[name].PowerMilliwatts.ShouldBe(expected[name].Magnitude * expected[name].Magnitude, PowerTolerance);
             result.Outputs[name].PowerMilliwatts.ShouldBeGreaterThan(0);
         }
-        result.Outputs.Values.Sum(output => output.PowerMilliwatts)
-            .ShouldBeLessThan(splitterInput.Magnitude * splitterInput.Magnitude);
+        result.Outputs.Values.Sum(output => output.PowerMilliwatts).ShouldBeLessThan(splitterInput.Magnitude * splitterInput.Magnitude);
         result.Outputs["lossy"].PowerMilliwatts.ShouldBeLessThan(ThresholdMilliwatts);
-        if (input.Magnitude > 0.5) result.Outputs["reference"].PowerMilliwatts.ShouldBeGreaterThan(ThresholdMilliwatts);
+        if (input.Magnitude > HighInputMinimumAmplitude) result.Outputs["reference"].PowerMilliwatts.ShouldBeGreaterThan(ThresholdMilliwatts);
         else result.Outputs["reference"].PowerMilliwatts.ShouldBeLessThan(ThresholdMilliwatts);
     }
 
     private static Complex Transfer(double lengthUm, double loss) => Complex.FromPolarCoordinates(
         Math.Pow(10, -loss * lengthUm / 10000 / 20), -2 * Math.PI * EffectiveIndex * lengthUm / (WavelengthNm / 1000.0));
+
+    private static DesignFileData Capture(ComponentGroup outer, ComponentTemplate[] templates)
+    {
+        var canvas = new DesignCanvasViewModel();
+        canvas.AddComponent(outer);
+        var groups = new NativeGroupCapture(canvas, new ComponentTemplateResolver(canvas.Components, templates))
+            .Capture(canvas.Components.ToList(), _ => null);
+        return new DesignFileData { Groups = groups };
+    }
+
+    private static DesignGroupData CascadeGroup(DesignFileData saved) => saved.Groups!.Single(group => group.GroupDto.GroupName == "Cascade");
+    private static FrozenPathDto LossyBranch(DesignFileData saved) => CascadeGroup(saved).GroupDto.InternalPaths.Single(route => route.EndComponentId == "lossy");
+
+    private static void ExtendLossyBranch(DesignFileData saved, double extension)
+    {
+        CascadeGroup(saved).ChildComponents.Single(child => child.Identifier == "lossy").X += extension;
+        var segment = LossyBranch(saved).Segments.Single();
+        segment.Type.ShouldBe("straight");
+        segment.EndX += extension;
+    }
+
+    private static void AssertReopenedStructure(ComponentGroup reopened)
+    {
+        reopened.ChildComponents.OfType<ComponentGroup>().Count().ShouldBe(2);
+        reopened.InternalPaths.Count.ShouldBe(4);
+        AssertRoutesMeetPins(reopened);
+    }
+
+    private static void AssertRoutesMeetPins(ComponentGroup reopened)
+    {
+        foreach (var route in reopened.InternalPaths.OfType<FrozenWaveguidePath>())
+        {
+            var end = route.Path.Segments.Last().EndPoint;
+            var (pinX, pinY) = route.EndPin!.GetAbsolutePosition();
+            end.X.ShouldBe(pinX, RatioTolerance);
+            end.Y.ShouldBe(pinY, RatioTolerance);
+        }
+    }
 
     private static ComponentGroup Load(DesignFileData data, ComponentTemplate[] templates)
     {
@@ -124,15 +185,15 @@ public sealed class PersistedPassiveCascadeTests
     {
         var outer = new ComponentGroup("Cascade");
         var first = Stage(templates[0], "Stage A", 0);
-        var second = Stage(templates[0], "Stage B", 350);
-        var split = ComponentTemplates.CreateFromTemplate(templates[0], 750, 0);
-        var reference = ComponentTemplates.CreateFromTemplate(templates[1], 1200, 7.5);
-        var lossy = ComponentTemplates.CreateFromTemplate(templates[1], 2200, 67.5);
+        var second = Stage(templates[0], "Stage B", StageBX);
+        var split = ComponentTemplates.CreateFromTemplate(templates[0], SplitterX, 0);
+        var reference = ComponentTemplates.CreateFromTemplate(templates[1], ReferencePlacement.X, ReferencePlacement.Y);
+        var lossy = ComponentTemplates.CreateFromTemplate(templates[1], LossyPlacement.X, LossyPlacement.Y);
         reference.Identifier = "reference";
         lossy.Identifier = "lossy";
         foreach (var child in new Component[] { first, second, split, reference, lossy }) outer.AddChild(child);
-        Connect(outer, Pin(first, "y"), Pin(second, "a"), 100);
-        Connect(outer, Pin(second, "y"), Endpoint(split, "in1"), 150);
+        Connect(outer, Pin(first, "y"), Pin(second, "a"), StageLinkLength);
+        Connect(outer, Pin(second, "y"), Endpoint(split, "in1"), SplitterFeedLength);
         Connect(outer, Endpoint(split, "out1"), Endpoint(reference, "a0"), ReferenceLength);
         Connect(outer, Endpoint(split, "out2"), Endpoint(lossy, "a0"), LossyLength);
         Expose(outer, "input", Pin(first, "a"));
@@ -167,5 +228,22 @@ public sealed class PersistedPassiveCascadeTests
         var route = new RoutedPath();
         route.Segments.Add(new StraightSegment(x, y, endX, endY, 0));
         group.AddInternalPath(new FrozenWaveguidePath { StartPin = start, EndPin = end, Path = route, PropagationLossDbPerCm = LossDbPerCm });
+    }
+
+    /// <summary>Writes, re-reads and reopens the persisted cascade so every edit is solved from a fresh file.</summary>
+    private sealed record Journey(NativeDesignFileStore Store, string FilePath, ComponentTemplate[] Templates, Complex Field)
+    {
+        public async Task<DesignFileData> RoundTripAsync(DesignFileData data)
+        {
+            await Store.WriteAsync(FilePath, data);
+            return NativeDesignCodec.Parse(await Store.ReadAsync(FilePath))!;
+        }
+
+        public async Task<PassiveGateResult> SolveReopenedAsync(DesignFileData data, Action<ComponentGroup>? inspect = null)
+        {
+            var reopened = Load(await RoundTripAsync(data), Templates);
+            inspect?.Invoke(reopened);
+            return await Solve(reopened, Field);
+        }
     }
 }

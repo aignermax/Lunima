@@ -90,7 +90,9 @@ The fixed input fields are `exp(i*0.67)` and `0.1*exp(i*0.67)` sqrt(mW), giving
 zero sqrt(mW). Unexposed stage outputs and all external outputs are matched loads
 with zero incident fields. The source label is `generic`, without hardware
 certification. The fixed illustrative decision threshold is **0.1 mW** on both
-outputs, chosen before solving; it is synthetic, not a receiver specification.
+outputs; it is a synthetic test value, not a receiver specification. The high
+`reference` output clears it by about 1.6 %, so the pass/fail split is a property of
+this fixture, not a robustness margin.
 
 The independent analytical oracle, with length L in µm and loss α in dB/cm, is:
 
@@ -120,7 +122,13 @@ must retain two nested groups and all four frozen connections.
 Only the saved `lossy` branch propagation loss is then changed to 40 dB/cm,
 written and reopened again. Its field ratio must be `10^(-2.4/20)` with **zero
 phase change**, since geometry and effective index are unchanged. Its high power
-becomes 0.036890115333329816 mW; `reference` remains identical. Removing that
+becomes 0.036890115333329816 mW; `reference` remains identical. The saved loss is
+then restored and the same branch is lengthened by 300 µm in the file: the `lossy`
+component and the route's straight end move together, and the reopened route must
+still end on the component pin. The `lossy` field must equal the oracle with
+L = 1500 µm, and its ratio to the intact field must match `H(300,20)`: magnitude
+`10^(-0.6/20)` and a wrapped phase of about -1.22 rad (both to 1e-12), while
+`reference` again remains identical. Removing that
 saved connection and reopening must yield zero at `lossy` while preserving
 `reference`. Thus an absent route cannot masquerade as the intact result.
 
