@@ -166,11 +166,11 @@ class FieldCapture:
 
     def payload(self, s_by_key, port_names, wavelengths):
         """JSON-ready field description, or None when nothing was captured."""
-        import numpy as np
         if self.error is not None:
             raise RuntimeError(self.error)
         if self.result is None:
             return None
+        import numpy as np
         intensity, flux, profiles = self.result
         keep = select_frames(self.buffer.peaks)
         frames = [self.buffer.frames[i] for i in keep]
