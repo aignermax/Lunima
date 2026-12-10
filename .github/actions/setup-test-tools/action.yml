@@ -46,21 +46,27 @@ runs:
 
     # The Ubuntu mirror sometimes trickles the ~55 MB of KLayout packages at
     # ~0.5 MB/s (2+ min). The .deb files are cached per runner image version:
-    # the set apt downloads is exactly what that image lacks, so installing the
-    # cached set with dpkg is equivalent to apt-get install on the same image.
+    # the set apt downloads is exactly what that image lacks. Only a fresh
+    # download is saved, under a new key, and the restore picks the newest
+    # entry of the prefix, so a cache that fails to install is replaced by the
+    # next run's download instead of staying stuck until the image changes.
     - name: 🏷️ Runner image version
       id: image
       shell: bash
       # ImageOS/ImageVersion are machine variables, not part of the `env` context.
-      run: echo "version=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      run: |
+        packages="klayout${{ inputs.simulation-tools == 'true' && '-ngspice' || '' }}"
+        echo "prefix=apt-debs-${{ runner.os }}-${ImageOS:-unknown}-${ImageVersion:-unknown}-${packages}-${{ hashFiles('.github/actions/setup-test-tools/action.yml') }}-" >> "$GITHUB_OUTPUT"
 
-    - name: 🗃️ Cache Ubuntu packages
-      uses: actions/cache@v4
+    - name: 🗃️ Restore Ubuntu packages
+      uses: actions/cache/restore@v4
       with:
         path: ~/apt-debs
-        key: apt-debs-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ inputs.simulation-tools == 'true' && 'klayout-ngspice' || 'klayout' }}-${{ hashFiles('.github/actions/setup-test-tools/action.yml') }}
+        key: ${{ steps.image.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ${{ steps.image.outputs.prefix }}
 
     - name: 📦 Install system packages (KLayout CLI${{ inputs.simulation-tools == 'true' && ', NGSpice' || '' }})
+      id: apt
       shell: bash
       run: |
         set -euo pipefail
@@ -69,19 +75,27 @@ runs:
         packages=(klayout)
         if [ "${{ inputs.simulation-tools }}" = "true" ]; then packages+=(ngspice); fi
         cached_debs=~/apt-debs
+        # apt resolves the local .debs as one transaction and refuses before
+        # touching dpkg when a dependency is missing, unlike `dpkg -i`.
         if compgen -G "$cached_debs/*.deb" > /dev/null &&
-           sudo env DEBIAN_FRONTEND=noninteractive dpkg -i "$cached_debs"/*.deb; then
+           sudo env DEBIAN_FRONTEND=noninteractive apt-get install --no-download -y \
+             --no-install-recommends "$cached_debs"/*.deb; then
           echo "Installed ${packages[*]} from the cached packages of this runner image."
           klayout -v
           if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
           exit 0
         fi
         echo 'No usable package cache for this runner image; downloading.'
+        rm -rf "$cached_debs"
         # Inactivity timeouts do not bound a mirror that keeps trickling bytes.
         # Download separately so the wall-clock bound never interrupts dpkg.
         apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
         download_packages() {
           sudo timeout --kill-after=15s 120s apt-get "${apt_options[@]}" update &&
+          # Finishes or removes anything a failed cached install left half-installed;
+          # otherwise the download below aborts with "Unmet dependencies".
+          sudo env DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 180s \
+            apt-get "${apt_options[@]}" -f install -y &&
           sudo timeout --kill-after=15s 180s apt-get "${apt_options[@]}" install \
             --download-only -y --no-install-recommends "${packages[@]}"
         }
@@ -109,8 +123,18 @@ runs:
           -y --no-install-recommends "${packages[@]}"
         mkdir -p "$cached_debs"
         cp /var/cache/apt/archives/*.deb "$cached_debs"/
+        echo "fresh=true" >> "$GITHUB_OUTPUT"
         klayout -v
         if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
+
+    # Saved only after a download that installed successfully. The shards of one
+    # run share the key: the first saves it, the others skip with a warning.
+    - name: 🗃️ Save Ubuntu packages
+      if: steps.apt.outputs.fresh == 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/apt-debs
+        key: ${{ steps.image.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: 🎨 Install Nazca + KLayout + SiEPIC PDK
       shell: bash

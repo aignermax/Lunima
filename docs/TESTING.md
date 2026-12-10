@@ -44,6 +44,7 @@ shares the worktree lock and CPU settings. Check this wiring with
 `python -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`.
 The architecture workflow runs these checks on Windows, Linux and macOS,
 including lock contention, timeout reporting and release after process termination.
+Pull requests skip the macOS leg (see [Architecture guardrails on macOS](#architecture-guardrails-on-macos)).
 A host-memory guard abort is
 an incomplete run, not a failed assertion or a passing test result; retry after
 host memory is available without lowering the guard's threshold.
@@ -159,11 +160,15 @@ commit) decide what runs:
 When in doubt the selection runs everything. Each push to `dev` runs the full suite
 including Heavy, so anything a PR run skipped is caught right after merge.
 
-**Architecture guardrails on macOS.** `.github/workflows/architecture.yaml` runs the
-`Shared test lock` and `Local architecture hooks` jobs on Linux, Windows and macOS. macOS
-runners often queued 15 min or more, so pull requests run only the Linux and Windows legs;
-pushes to `dev`/`main`, the nightly schedule (02:45 UTC, on `dev`) and manual runs add macOS.
-None of these jobs is a required check (the rulesets require only `🔍 xUnit Tests`).
+### Architecture guardrails on macOS
+
+`.github/workflows/architecture.yaml` runs the `Shared test lock` and `Local architecture
+hooks` jobs on Linux, Windows and macOS. macOS runners often queued 15 min or more, so pull
+requests run only the Linux and Windows legs; pushes to `dev`/`main`, the nightly schedule
+(02:45 UTC, checking out `dev`) and manual runs add macOS. GitHub reads `schedule` triggers
+only from the default branch (`main`), so this nightly starts running after the first
+`dev` → `main` release that contains it. None of these jobs is a required check (the rulesets
+require only `🔍 xUnit Tests`).
 
 ## Packaged-app smoke
 
