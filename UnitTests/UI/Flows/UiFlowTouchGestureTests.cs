@@ -286,6 +286,31 @@ public class UiFlowTouchGestureTests
         canvas.TouchGestures.IsIdle.ShouldBeTrue();
     }
 
+    [AvaloniaFact]
+    public void TapThenDragOnAComponent_MovesIt_WithoutABox()
+    {
+        using var host = new UiFlowTestHost();
+        var (canvas, component) = PlaceOne(host);
+        var (x, y, panX) = (component.X, component.Y, host.Vm.Canvas.PanX);
+        var from = CenterOf(host, canvas, component);
+
+        UiTouch.Tap(host.Window, from);
+        host.Vm.Canvas.SelectedComponent.ShouldBe(component);
+        var finger = UiTouch.NewFinger();
+        UiTouch.Down(host.Window, finger, from);
+        for (var i = 1; i <= 6; i++)
+        {
+            UiTouch.Move(host.Window, finger, UiTouch.Lerp(from, from + new Point(80, 40), i / 6.0));
+            host.Vm.Canvas.Selection.IsBoxSelecting.ShouldBeFalse("a double-tap-drag on a component moves it");
+        }
+        UiTouch.Up(host.Window, finger, from + new Point(80, 40));
+
+        (component.X - x).ShouldBeGreaterThan(40 / canvas.Zoom, "the finger carried the component");
+        (component.Y - y).ShouldBeGreaterThan(10 / canvas.Zoom);
+        host.Vm.Canvas.PanX.ShouldBe(panX);
+        canvas.TouchGestures.IsIdle.ShouldBeTrue();
+    }
+
     private static (DesignCanvas Canvas, ComponentViewModel Component) PlaceOne(UiFlowTestHost host)
     {
         var vm = host.Vm;

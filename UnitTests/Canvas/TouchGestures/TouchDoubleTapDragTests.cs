@@ -69,6 +69,27 @@ public class TouchDoubleTapDragTests
     }
 
     [Fact]
+    public void DoubleTapWindow_StartsAtTheReleaseOfASlowTap()
+    {
+        _touch.Press(First, Origin, 1000, View);
+        _touch.Release(First, 1400).Kind.ShouldBe(TouchDecisionKind.Tap, "a 400 ms hold is still a tap");
+
+        _touch.Press(Second, Origin, 1600, View);
+        _touch.IsSecondTap.ShouldBeTrue("200 ms after the release, though 600 ms after the press");
+        _touch.Move(Second, Origin + new Point(40, 0)).Kind.ShouldBe(TouchDecisionKind.BeginBoxSelect);
+    }
+
+    [Fact]
+    public void DoubleTapWindow_EndsDoubleTapMillisecondsAfterTheRelease()
+    {
+        _touch.Press(First, Origin, 1000, View);
+        _touch.Release(First, 1100);
+
+        _touch.Press(Second, Origin, 1100 + TouchGestureController.DoubleTapMilliseconds + 1, View);
+        _touch.IsSecondTap.ShouldBeFalse();
+    }
+
+    [Fact]
     public void SecondPressAtTheDoubleTapSlop_Counts_BeyondItDrags()
     {
         var edge = Origin + new Point(TouchGestureController.DoubleTapSlopPixels, 0);
