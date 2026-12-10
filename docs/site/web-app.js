@@ -4,16 +4,20 @@
      primary action and Download steps back to a secondary one.
    - Phones and tablets cannot use the editor: there the button offers to send the link to a
      computer (share sheet, or the clipboard) instead.
-   - Pointing at a browser button warms the browser's cache with the app's files listed in
-     app/prefetch.txt (written by the Pages workflow), so the click starts faster. Nothing is
-     fetched for visitors who never show that intent, or who asked to save data.
+   - Resting the pointer on a browser button (or pressing it) warms the browser's cache with
+     the app's files listed in app/prefetch.txt (written by the Pages workflow), so the click
+     starts faster. A pointer just passing over, keyboard focus, or a visitor who asked to save
+     data fetches nothing.
    Same-origin requests only: nothing leaves lunima.org. */
 (function () {
   "use strict";
 
   var APP = "app/";
   var appUrl = new URL(APP, document.baseURI).href;
-  var handheld = !!(window.matchMedia && window.matchMedia("(pointer: coarse) and (max-width: 900px)").matches);
+  // Touch-only devices of any size and orientation: no mouse, no hover.
+  var handheld = !!(window.matchMedia && window.matchMedia("(pointer: coarse) and (hover: none)").matches);
+  var HOVER_INTENT_MS = 180;
+  var MAX_PREFETCH = 400;
 
   function all(selector) {
     return Array.prototype.slice.call(document.querySelectorAll(selector));
@@ -32,19 +36,28 @@
 
   function offerToComputer() {
     all("[data-web-mobile]").forEach(function (el) { el.hidden = false; });
+    var status = document.querySelector("[data-web-mobile-status]");
+    function say(text) { if (status) status.textContent = text; }
+    function copyOrShow() {
+      copyText(appUrl).then(function () {
+        say("Link copied — open it on your computer.");
+      }, function () {
+        // No clipboard: show the address to type or select; never send a phone into the editor.
+        say("Open this address on your computer: " + appUrl);
+      });
+    }
     all("[data-web-app-cta]").forEach(function (button) {
       button.textContent = "Send the link to your computer";
+      button.setAttribute("role", "button");
       button.addEventListener("click", function (event) {
         event.preventDefault();
         var data = { title: "Lunima", text: "Photonic chip design in the browser — open this on a computer:", url: appUrl };
-        if (navigator.share) {
-          navigator.share(data).catch(function () {});
+        if (!navigator.share) {
+          copyOrShow();
           return;
         }
-        copyText(appUrl).then(function () {
-          button.textContent = "Link copied — open it on your computer";
-        }, function () {
-          window.location.href = appUrl;
+        navigator.share(data).catch(function (error) {
+          if (!error || error.name !== "AbortError") copyOrShow();
         });
       });
     });
@@ -64,7 +77,8 @@
       return response.ok ? response.text() : "";
     }).then(function (text) {
       text.split("\n").map(function (line) { return line.trim(); })
-        .filter(function (line) { return line && line.indexOf("..") < 0 && line.charAt(0) !== "/"; })
+        .filter(function (line) { return line && line.indexOf("..") < 0 && line.charAt(0) !== "/" && line.indexOf(":") < 0; })
+        .slice(0, MAX_PREFETCH)
         .forEach(function (path) {
           var link = document.createElement("link");
           link.rel = "prefetch";
@@ -75,10 +89,14 @@
   }
 
   function warmOnIntent() {
-    all('[data-web-app-cta], a[href="app/"]').forEach(function (link) {
-      ["pointerenter", "focus", "touchstart"].forEach(function (type) {
-        link.addEventListener(type, warm, { once: true, passive: true });
+    all("[data-web-app-cta]").forEach(function (link) {
+      var timer = 0;
+      link.addEventListener("pointerenter", function () {
+        clearTimeout(timer);
+        timer = setTimeout(warm, HOVER_INTENT_MS);
       });
+      link.addEventListener("pointerleave", function () { clearTimeout(timer); });
+      link.addEventListener("pointerdown", warm, { passive: true });
     });
   }
 

@@ -6,22 +6,35 @@
 
     if (!/^#design=/.test(globalThis.location.hash)) return;
 
-    // The app's five UI languages, picked from the browser's language like its first start.
+    // The app's five UI languages: the language chosen in the app's settings (kept in local
+    // storage by BrowserPreferences) wins, else the browser's language, as on the app's first start.
     const texts = {
-        en: ["Someone shared this photonic chip with you. Made with Lunima — free and open source.", "Start your own", "What is Lunima?", "Close"],
-        de: ["Jemand hat diesen photonischen Chip mit dir geteilt. Gemacht mit Lunima – kostenlos und Open Source.", "Eigenes Design starten", "Was ist Lunima?", "Schließen"],
-        es: ["Alguien ha compartido contigo este chip fotónico. Hecho con Lunima: gratuito y de código abierto.", "Empieza el tuyo", "¿Qué es Lunima?", "Cerrar"],
-        zh: ["有人与你分享了这个光子芯片。由 Lunima 制作——免费且开源。", "创建你自己的设计", "Lunima 是什么？", "关闭"],
-        ja: ["このフォトニックチップが共有されました。Lunima で作成 — 無料のオープンソースです。", "自分で作ってみる", "Lunima とは？", "閉じる"],
+        en: ["Someone shared this photonic chip with you. Made with Lunima — free and open source.", "Start your own", "What is Lunima?", "Close", "About this shared design"],
+        de: ["Jemand hat diesen photonischen Chip mit dir geteilt. Gemacht mit Lunima – kostenlos und Open Source.", "Eigenes Design starten", "Was ist Lunima?", "Schließen", "Über dieses geteilte Design"],
+        es: ["Alguien ha compartido contigo este chip fotónico. Hecho con Lunima: gratuito y de código abierto.", "Empieza el tuyo", "¿Qué es Lunima?", "Cerrar", "Sobre este diseño compartido"],
+        zh: ["有人与你分享了这个光子芯片。由 Lunima 制作——免费且开源。", "创建你自己的设计", "Lunima 是什么？", "关闭", "关于这个共享设计"],
+        ja: ["このフォトニックチップが共有されました。Lunima で作成 — 無料のオープンソースです。", "自分で作ってみる", "Lunima とは？", "閉じる", "この共有デザインについて"],
     };
-    const language = (navigator.language || "en").slice(0, 2).toLowerCase();
-    const [message, ownLabel, aboutLabel, closeLabel] = texts[language] || texts.en;
+
+    function chosenLanguage() {
+        try {
+            const preferences = JSON.parse(globalThis.localStorage.getItem("lunima.user-preferences") || "{}");
+            const language = preferences.UiLanguage || preferences.uiLanguage;
+            if (typeof language === "string" && language !== "system") return language;
+        } catch {
+            // No or unreadable preferences: fall back to the browser's language.
+        }
+        return navigator.language || "en";
+    }
+
+    const language = chosenLanguage().slice(0, 2).toLowerCase();
+    const [message, ownLabel, aboutLabel, closeLabel, regionLabel] = texts[language] || texts.en;
 
     function show() {
         const bar = document.createElement("aside");
         bar.className = "shared-banner";
         bar.setAttribute("role", "note");
-        bar.setAttribute("aria-label", "About this shared design");
+        bar.setAttribute("aria-label", regionLabel);
 
         const text = document.createElement("span");
         text.textContent = message;

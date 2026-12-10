@@ -6,6 +6,7 @@
 }
 .web-note span { color: var(--green); }
 .web-mobile-note { color: var(--dim); font-size: 0.9rem; max-width: 52ch; margin-bottom: 8px; }
+.web-mobile-note strong:not(:empty) { display: block; margin-top: 6px; color: var(--fg); word-break: break-all; }
 
 .share { margin-top: 112px; }
 .share h2 {
