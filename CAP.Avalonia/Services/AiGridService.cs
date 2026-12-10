@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.Selection;
+using CAP.Avalonia.Services.AiTools;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Panels;
 using CAP_Core.Components.Core;
@@ -123,14 +124,14 @@ public class AiGridService : IAiGridService
         if (template == null)
         {
             var available = GetAvailableComponentTypes().Take(15).ToList();
-            return $"Component type '{componentType}' not found. Available types include: {string.Join(", ", available)}";
+            throw new AiToolFailureException($"Component type '{componentType}' not found. Available types include: {string.Join(", ", available)}");
         }
 
         // Single-process enforcement (issue #570): the AI path must not bypass the
         // same gate manual placement goes through.
         var (isAllowed, blockReason) = CheckProcess(template.PdkSource, ResolveProcessGuard());
         if (!isAllowed)
-            return blockReason ?? $"Cannot place '{componentType}' — it belongs to another process.";
+            throw new AiToolFailureException(blockReason ?? $"Cannot place '{componentType}' — it belongs to another process.");
 
         // Center the component on the requested position
         var centeredX = x - template.WidthMicrometers / 2;
@@ -138,13 +139,13 @@ public class AiGridService : IAiGridService
 
         var cmd = PlaceComponentCommand.TryCreate(_canvas, template, centeredX, centeredY);
         if (cmd == null)
-            return $"Cannot place '{componentType}' — no valid position found near ({x:F0}, {y:F0})µm. Try a different position.";
+            throw new AiToolFailureException($"Cannot place '{componentType}' — no valid position found near ({x:F0}, {y:F0})µm. Try a different position.");
 
         cmd.Execute();
 
         var placed = _canvas.Components.LastOrDefault();
         if (placed == null)
-            return $"Failed to place '{componentType}'.";
+            throw new AiToolFailureException($"Failed to place '{componentType}'.");
         for (var turn = 0; turn < QuarterTurns(rotation); turn++)
             new RotateComponentCommand(_canvas, placed).Execute();
 
@@ -172,8 +173,8 @@ public class AiGridService : IAiGridService
         var toVm = _canvas.Components.FirstOrDefault(c =>
             c.Component.Identifier.Equals(toComponentId, StringComparison.OrdinalIgnoreCase));
 
-        if (fromVm == null) return $"Component '{fromComponentId}' not found";
-        if (toVm == null) return $"Component '{toComponentId}' not found";
+        if (fromVm == null) throw new AiToolFailureException($"Component '{fromComponentId}' not found");
+        if (toVm == null) throw new AiToolFailureException($"Component '{toComponentId}' not found");
 
         var alreadyConnected = GetConnectedPins();
 
@@ -183,12 +184,16 @@ public class AiGridService : IAiGridService
         var fromPin = FindBestPin(fromPins, alreadyConnected, preferOutput: true);
         var toPin = FindBestPin(toPins, alreadyConnected, preferOutput: false);
 
-        if (fromPin == null) return $"No available output pins on '{fromComponentId}'";
-        if (toPin == null) return $"No available input pins on '{toComponentId}'";
+        if (fromPin == null) throw new AiToolFailureException($"No available output pins on '{fromComponentId}'");
+        if (toPin == null) throw new AiToolFailureException($"No available input pins on '{toComponentId}'");
 
-        if (permission == null) await _canvas.ConnectPinsAsync(fromPin, toPin);
-        else await _canvas.ConnectPinsAsync(fromPin, toPin, cancellationToken, permission);
+        var connection = permission == null
+            ? await _canvas.ConnectPinsAsync(fromPin, toPin)
+            : await _canvas.ConnectPinsAsync(fromPin, toPin, cancellationToken, permission);
         cancellationToken.ThrowIfCancellationRequested();
+        if (connection == null)
+            throw new AiToolFailureException(
+                $"Could not connect '{fromComponentId}'.{fromPin.Name} to '{toComponentId}'.{toPin.Name}: the pins cannot be joined by a waveguide.");
         permission?.Commit(static () => { });
         return $"Connected '{fromComponentId}'.{fromPin.Name} → '{toComponentId}'.{toPin.Name}";
     }
@@ -206,16 +211,16 @@ public class AiGridService : IAiGridService
         cancellationToken.ThrowIfCancellationRequested();
         permission?.Commit(static () => { });
         if (_canvas.Components.Count == 0)
-            return "No components on canvas to simulate.";
+            throw new AiToolFailureException("No components on canvas to simulate.");
 
         if (_canvas.Connections.Count == 0)
-            return "No connections found. Connect components before running simulation.";
+            throw new AiToolFailureException("No connections found. Connect components before running simulation.");
 
         var result = await _simulationService.RunAsync(_canvas, cancellationToken, permission);
         cancellationToken.ThrowIfCancellationRequested();
         permission?.Commit(static () => { });
         if (!result.Success)
-            return $"Simulation failed: {result.ErrorMessage ?? "unknown error"}";
+            throw new AiToolFailureException($"Simulation failed: {result.ErrorMessage ?? "unknown error"}");
 
         return "Simulation completed. Use get_light_values to read results.";
     }
@@ -263,10 +268,10 @@ public class AiGridService : IAiGridService
             .ToList();
 
         if (componentsToGroup.Count < 2)
-            return $"Cannot create group: need at least 2 components. Found {componentsToGroup.Count} matching IDs.";
+            throw new AiToolFailureException($"Cannot create group: need at least 2 components. Found {componentsToGroup.Count} matching IDs.");
 
         if (componentsToGroup.Any(c => c.Component.IsLocked))
-            return "Cannot group locked components.";
+            throw new AiToolFailureException("Cannot group locked components.");
 
         var cmd = new CreateGroupCommand(_canvas, componentsToGroup);
         cmd.Execute();
@@ -280,7 +285,7 @@ public class AiGridService : IAiGridService
             return $"Created group '{group.Identifier}' (name: {group.GroupName}) with {componentsToGroup.Count} components.";
         }
 
-        return "Failed to create group.";
+        throw new AiToolFailureException("Failed to create group.");
     }
 
     /// <inheritdoc/>
@@ -288,7 +293,7 @@ public class AiGridService : IAiGridService
     {
         var groupVm = _canvas.Components.FirstOrDefault(c => c.Component.Identifier == groupId);
         if (groupVm?.Component is not ComponentGroup group)
-            return $"Component '{groupId}' is not a group.";
+            throw new AiToolFailureException($"Component '{groupId}' is not a group.");
 
         var memberCount = group.ChildComponents.Count;
         var cmd = new UngroupCommand(_canvas, group);
@@ -302,11 +307,11 @@ public class AiGridService : IAiGridService
     {
         var groupVm = _canvas.Components.FirstOrDefault(c => c.Component.Identifier == groupId);
         if (groupVm?.Component is not ComponentGroup group)
-            return $"Component '{groupId}' is not a group.";
+            throw new AiToolFailureException($"Component '{groupId}' is not a group.");
 
         var libraryVm = _leftPanel.ComponentLibrary;
         if (libraryVm == null)
-            return "Component library not available.";
+            throw new AiToolFailureException("Component library not available.");
 
         var previewGenerator = new GroupPreviewGenerator();
         var cmd = new SaveGroupToLibraryCommand(libraryVm, previewGenerator, group, prefabName, description);
@@ -320,7 +325,7 @@ public class AiGridService : IAiGridService
     {
         var groupVm = _canvas.Components.FirstOrDefault(c => c.Component.Identifier == groupId);
         if (groupVm?.Component is not ComponentGroup group)
-            return $"Component '{groupId}' is not a group or does not exist.";
+            throw new AiToolFailureException($"Component '{groupId}' is not a group or does not exist.");
 
         var result = new
         {
@@ -358,11 +363,17 @@ public class AiGridService : IAiGridService
     /// <inheritdoc/>
     public Task<string> CopyComponentAsync(string sourceId, double x, double y, int rotation = -1)
     {
+        try { return Task.FromResult(CopyComponent(sourceId, x, y, rotation)); }
+        catch (AiToolFailureException failure) { return Task.FromException<string>(failure); }
+    }
+
+    private string CopyComponent(string sourceId, double x, double y, int rotation)
+    {
         var sourceVm = _canvas.Components.FirstOrDefault(c =>
             c.Component.Identifier.Equals(sourceId, StringComparison.OrdinalIgnoreCase));
 
         if (sourceVm == null)
-            return Task.FromResult($"Component '{sourceId}' not found.");
+            throw new AiToolFailureException($"Component '{sourceId}' not found.");
 
         var tempClipboard = new ComponentClipboard { PdkSourceResolver = PlacementContext.ResolveComponentPdkSource };
         tempClipboard.Copy(new[] { sourceVm }, _canvas.Connections);
@@ -376,11 +387,11 @@ public class AiGridService : IAiGridService
             .Select(check => check.BlockReason)
             .FirstOrDefault();
         if (copyBlockReason != null)
-            return Task.FromResult(copyBlockReason);
+            throw new AiToolFailureException(copyBlockReason);
 
         var result = tempClipboard.Paste(_canvas, x, y);
         if (result == null || result.Components.Count == 0)
-            return Task.FromResult($"Failed to copy '{sourceId}'.");
+            throw new AiToolFailureException($"Failed to copy '{sourceId}'.");
 
         var copiedVm = result.Components[0];
         var copiedId = copiedVm.Component.Identifier;
@@ -393,8 +404,7 @@ public class AiGridService : IAiGridService
 
         var px = Math.Round(copiedVm.Component.PhysicalX, 0);
         var py = Math.Round(copiedVm.Component.PhysicalY, 0);
-        return Task.FromResult(
-            $"Copied '{sourceId}' to ({px}, {py})µm. New ID: '{copiedId}'.");
+        return $"Copied '{sourceId}' to ({px}, {py})µm. New ID: '{copiedId}'.";
     }
 
     /// <summary>
@@ -416,14 +426,15 @@ public class AiGridService : IAiGridService
 
     /// <summary>
     /// Finds the best available pin — prefers output (0°/270°) or input (180°/90°) based on flag.
-    /// Falls back to any unconnected pin if no directional match is found.
+    /// Falls back to any unconnected pin if no directional match is found. Vertical fiber
+    /// ports are skipped: a planar waveguide cannot end on them.
     /// </summary>
     private static PhysicalPin? FindBestPin(
         IEnumerable<PhysicalPin> pins,
         HashSet<PhysicalPin> alreadyConnected,
         bool preferOutput)
     {
-        var available = pins.Where(p => !alreadyConnected.Contains(p)).ToList();
+        var available = pins.Where(p => p.IsPlanarRoutable && !alreadyConnected.Contains(p)).ToList();
         if (available.Count == 0) return null;
 
         var preferred = preferOutput
