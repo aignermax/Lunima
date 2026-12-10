@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using CAP.Avalonia.Services.AiTools;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.AI;
 
@@ -164,6 +165,7 @@ public class AiService : IAiService
                 string toolResult;
                 var isError = false;
                 try { toolResult = await executeToolAsync(toolName, toolInputJson); }
+                catch (AiToolFailureException failure) { toolResult = failure.Message; isError = true; }
                 catch (Exception ex) { toolResult = $"Tool error: {ex.Message}"; isError = true; }
 
                 toolResults.Add(new

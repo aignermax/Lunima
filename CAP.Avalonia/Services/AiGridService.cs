@@ -187,9 +187,13 @@ public class AiGridService : IAiGridService
         if (fromPin == null) throw new AiToolFailureException($"No available output pins on '{fromComponentId}'");
         if (toPin == null) throw new AiToolFailureException($"No available input pins on '{toComponentId}'");
 
-        if (permission == null) await _canvas.ConnectPinsAsync(fromPin, toPin);
-        else await _canvas.ConnectPinsAsync(fromPin, toPin, cancellationToken, permission);
+        var connection = permission == null
+            ? await _canvas.ConnectPinsAsync(fromPin, toPin)
+            : await _canvas.ConnectPinsAsync(fromPin, toPin, cancellationToken, permission);
         cancellationToken.ThrowIfCancellationRequested();
+        if (connection == null)
+            throw new AiToolFailureException(
+                $"Could not connect '{fromComponentId}'.{fromPin.Name} to '{toComponentId}'.{toPin.Name}: the pins cannot be joined by a waveguide.");
         permission?.Commit(static () => { });
         return $"Connected '{fromComponentId}'.{fromPin.Name} → '{toComponentId}'.{toPin.Name}";
     }
@@ -359,6 +363,12 @@ public class AiGridService : IAiGridService
     /// <inheritdoc/>
     public Task<string> CopyComponentAsync(string sourceId, double x, double y, int rotation = -1)
     {
+        try { return Task.FromResult(CopyComponent(sourceId, x, y, rotation)); }
+        catch (AiToolFailureException failure) { return Task.FromException<string>(failure); }
+    }
+
+    private string CopyComponent(string sourceId, double x, double y, int rotation)
+    {
         var sourceVm = _canvas.Components.FirstOrDefault(c =>
             c.Component.Identifier.Equals(sourceId, StringComparison.OrdinalIgnoreCase));
 
@@ -394,8 +404,7 @@ public class AiGridService : IAiGridService
 
         var px = Math.Round(copiedVm.Component.PhysicalX, 0);
         var py = Math.Round(copiedVm.Component.PhysicalY, 0);
-        return Task.FromResult(
-            $"Copied '{sourceId}' to ({px}, {py})µm. New ID: '{copiedId}'.");
+        return $"Copied '{sourceId}' to ({px}, {py})µm. New ID: '{copiedId}'.";
     }
 
     /// <summary>
@@ -417,14 +426,15 @@ public class AiGridService : IAiGridService
 
     /// <summary>
     /// Finds the best available pin — prefers output (0°/270°) or input (180°/90°) based on flag.
-    /// Falls back to any unconnected pin if no directional match is found.
+    /// Falls back to any unconnected pin if no directional match is found. Vertical fiber
+    /// ports are skipped: a planar waveguide cannot end on them.
     /// </summary>
     private static PhysicalPin? FindBestPin(
         IEnumerable<PhysicalPin> pins,
         HashSet<PhysicalPin> alreadyConnected,
         bool preferOutput)
     {
-        var available = pins.Where(p => !alreadyConnected.Contains(p)).ToList();
+        var available = pins.Where(p => p.IsPlanarRoutable && !alreadyConnected.Contains(p)).ToList();
         if (available.Count == 0) return null;
 
         var preferred = preferOutput

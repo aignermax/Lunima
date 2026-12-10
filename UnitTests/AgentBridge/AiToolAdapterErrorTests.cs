@@ -104,6 +104,59 @@ public class AiToolAdapterErrorTests
         text.ShouldContain("No components");
     }
 
+    private const string CornerstonePdk = "CornerStone SiN 300nm";
+
+    /// <summary>Places a grating coupler (o1 planar, o2 vertical fiber port) and two straights.</summary>
+    private static async Task<(string Grating, string First, string Second)> GratingAndTwoStraightsAsync(
+        HeadlessAgentSession session)
+    {
+        async Task<string> Place(string type, int x, int y)
+        {
+            var (isError, text) = await CallAsync(session.Dispatcher, "place_component",
+                $$"""{"type":"{{type}}","pdk":"{{CornerstonePdk}}","x":{{x}},"y":{{y}}}""");
+            isError.ShouldBeFalse(text);
+            return session.Main.Canvas.Components[^1].Component.Identifier;
+        }
+
+        return (await Place("Grating Coupler Elliptical", 0, 200),
+            await Place("Straight", 600, 200), await Place("Straight", 600, 800));
+    }
+
+    private static string Connect(string from, string to, string? fromPin = null) => fromPin == null
+        ? $$"""{"from_component":"{{from}}","to_component":"{{to}}"}"""
+        : $$"""{"from_component":"{{from}}","from_pin":"{{fromPin}}","to_component":"{{to}}"}""";
+
+    [AvaloniaFact]
+    public async Task AssistantCreateConnection_AutoPick_SkipsVerticalFiberPort()
+    {
+        await using var session = HeadlessAgentSession.Create(TextWriter.Null);
+        var (grating, first, second) = await GratingAndTwoStraightsAsync(session);
+        var dispatcher = AgentBridgeTestStack.Dispatcher(
+            new CreateConnectionTool(session.Services.GetRequiredService<IAiGridService>()));
+
+        var (isError, text) = await CallAsync(dispatcher, "create_connection", Connect(grating, first));
+        isError.ShouldBeFalse(text);
+        text.ShouldContain($"'{grating}'.o1");
+
+        var (onlyVerticalLeft, reason) = await CallAsync(dispatcher, "create_connection", Connect(grating, second));
+        onlyVerticalLeft.ShouldBeTrue(reason);
+        reason.ShouldContain("No available output pins");
+        session.Main.Canvas.Connections.Count.ShouldBe(1);
+    }
+
+    [AvaloniaFact]
+    public async Task BridgeCreateConnection_ExplicitVerticalPin_IsErrorWithReason()
+    {
+        await using var session = HeadlessAgentSession.Create(TextWriter.Null);
+        var (grating, first, _) = await GratingAndTwoStraightsAsync(session);
+
+        var (isError, text) = await CallAsync(session.Dispatcher, "create_connection", Connect(grating, first, "o2"));
+
+        isError.ShouldBeTrue(text);
+        text.ShouldNotBeNullOrWhiteSpace();
+        session.Main.Canvas.Connections.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task SuccessfulResultMentioningErrors_IsNotError()
     {

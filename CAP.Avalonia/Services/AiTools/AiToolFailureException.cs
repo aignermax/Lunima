@@ -11,4 +11,7 @@ public sealed class AiToolFailureException : Exception
 {
     /// <summary>Creates the failure with a human-readable <paramref name="reason"/>.</summary>
     public AiToolFailureException(string reason) : base(reason) { }
+
+    /// <summary>Creates the failure with a <paramref name="reason"/> and the exception that caused it.</summary>
+    public AiToolFailureException(string reason, Exception cause) : base(reason, cause) { }
 }

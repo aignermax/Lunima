@@ -318,8 +318,8 @@ public class AiGridServiceTests
     [Fact]
     public async Task CopyComponentAsync_UnknownSourceId_FailsWithNotFoundReason()
     {
-        var result = Should.Throw<AiToolFailureException>(
-            () => _svc.CopyComponentAsync("nonexistent_1", 200, 200)).Message;
+        var result = (await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.CopyComponentAsync("nonexistent_1", 200, 200))).Message;
 
         result.ShouldContain("not found");
         result.ShouldContain("nonexistent_1");
