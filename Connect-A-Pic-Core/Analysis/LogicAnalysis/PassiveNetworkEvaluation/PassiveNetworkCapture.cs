@@ -19,7 +19,7 @@ namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
 internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken token)
 {
     private readonly List<Gate> _gates = new();
-    private readonly List<ComponentMatrixSnapshot> _components = new();
+    private readonly List<Intermediate> _components = new();
     private readonly List<Owner> _owners = new();
     private readonly List<Edge> _wires = new();
     private readonly List<FrozenWaveguidePath> _paths = new();
@@ -121,7 +121,7 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
             // A same-port reflection is physics, never a logic signal path.
             _reflections.Add((logical.IDInFlow, logical.IDOutFlow));
         }
-        _components.Add(ComponentMatrixSnapshot.Capture(component));
+        _components.Add(new(ComponentMatrixSnapshot.Capture(component), PassiveComponentSignalPaths.Capture(component)));
         _owners.Add(new(component.Identifier, component.Id));
     }
 
