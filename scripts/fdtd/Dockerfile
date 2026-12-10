@@ -25,5 +25,6 @@ RUN pip install --no-cache-dir "gdsfactory" "gplugins"
 
 WORKDIR /work
 COPY fdtd_sparams.py /work/fdtd_sparams.py
+COPY fdtd_z_mirror.py /work/fdtd_z_mirror.py
 COPY fdtd_field_capture.py /work/fdtd_field_capture.py
 COPY fdtd_field_helpers.py /work/fdtd_field_helpers.py

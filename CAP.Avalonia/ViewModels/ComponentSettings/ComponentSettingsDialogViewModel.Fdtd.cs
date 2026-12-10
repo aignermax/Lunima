@@ -56,7 +56,7 @@ public partial class ComponentSettingsDialogViewModel
 
     private bool CanRunRecalculate =>
         HasCurrentConfiguration && CanRecalculate && !IsComputing && !IsImporting && !IsAwaitingCloudConfirmation
-        && BackendSelection?.IsCurrentBackendUnavailable != true;
+        && BackendSelection?.IsCurrentBackendUnavailable != true && !IsRunEstimateBlocking;
 
     /// <summary>The solver behind the current backend selection (or the fixed fallback service).</summary>
     private IFdtdSMatrixService? ActiveFdtdService => BackendSelection?.CurrentService ?? _fdtdService;
@@ -82,7 +82,10 @@ public partial class ComponentSettingsDialogViewModel
         if (e.PropertyName is nameof(FdtdBackendSelectionViewModel.IsCurrentBackendUnavailable))
             RecalculateSMatrixCommand.NotifyCanExecuteChanged();
         if (e.PropertyName is nameof(FdtdBackendSelectionViewModel.CurrentSolverLabel))
+        {
             OnPropertyChanged(nameof(RecalculateButtonLabel));
+            RefreshRunEstimate();
+        }
     }
 
     /// <summary>
@@ -103,6 +106,7 @@ public partial class ComponentSettingsDialogViewModel
     {
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
         LoadFromFileCommand.NotifyCanExecuteChanged();
+        CancelRunCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>
@@ -198,6 +202,10 @@ public partial class ComponentSettingsDialogViewModel
                 await PrepareCloudConfirmationAsync(estimator, request, operation, cancellation.Token);
                 return;
             }
+
+            request = PrepareLocalRun(request);
+            if (request == null)
+                return;
 
             await ExecuteSolveAsync(service, request, operation, cancellation.Token);
         }
@@ -316,6 +324,7 @@ public partial class ComponentSettingsDialogViewModel
         timer.Tick += (_, _) =>
         {
             if (!active || !operation.CanPublish(caller) || ct.IsCancellationRequested) return;
+            UpdateRunProgress(stopwatch.Elapsed);
             SolverStatus = lastLine == null
                 ? string.Format(
                     LocalizationService.Instance.Translate("CompSettings.FdtdElapsed"),
@@ -339,6 +348,7 @@ public partial class ComponentSettingsDialogViewModel
         {
             active = false;
             timer.Stop();
+            EndRunProgress();
         }
     }
 

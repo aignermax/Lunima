@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using CAP_Core.Export;
 using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.RunPlanning;
 
 namespace CAP.Avalonia.Services.Solvers;
 
@@ -15,7 +16,7 @@ namespace CAP.Avalonia.Services.Solvers;
 public class DockerFdtdSMatrixService : IFdtdSMatrixService
 {
     /// <summary>Default per-solve timeout. 3D runs can take many minutes.</summary>
-    public static readonly TimeSpan DefaultSolveTimeout = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan DefaultSolveTimeout = FdtdRankPlanner.DefaultSolveTimeout;
 
     /// <summary>Timeout for the one-time image build (conda solve + downloads).</summary>
     public static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(40);
@@ -65,7 +66,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     private readonly TimeSpan _timeout;
 
     /// <summary>Initializes the service.</summary>
-    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:2".</param>
+    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:3".</param>
     /// <param name="dockerfilePath">Path to the Dockerfile used to build the image.</param>
     /// <param name="buildContext">Docker build context (repo root, so the script can be COPYed).</param>
     /// <param name="dockerExecutable">Docker CLI override (default "docker").</param>
@@ -139,7 +140,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
             await File.WriteAllTextAsync(specPath, FdtdJsonContract.SerialiseRequest(request, containerGds), ct);
             ActiveContainers[containerName] = 0;
 
-            var cores = ResolveCores(request);
+            var cores = FdtdRankPlanner.Resolve(request.Is3D, request.Cores);
             var runArgs = new[]
             {
                 "run", "--rm",
@@ -166,7 +167,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
             if (!_launchFactory.TryBuild(_dockerExe, runArgs, workingDir, null, out var si, out var launchError))
                 return FdtdSMatrixResult.Fail($"Could not start Docker: {launchError}", missingDependency: "docker");
 
-            var run = await SubprocessJsonRunner.RunAsync(si, string.Empty, _timeout, ct,
+            var run = await SubprocessJsonRunner.RunAsync(si, string.Empty, request.Timeout ?? _timeout, ct,
                 onStderrLine: line => { if (IsProgressLine(line)) progress?.Report(CleanProgressLine(line)); });
             return MapRun(run, request);
         }
@@ -291,19 +292,6 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
             return null;
         return FdtdSMatrixResult.Fail(
             $"Failed to provision FDTD image '{_imageTag}'. {built.Outcome}.", rawStderr: built.Stderr);
-    }
-
-    /// <summary>
-    /// Picks an MPI rank count. 3D is capped lower because each rank holds a slice
-    /// of the 3D grid plus DFT monitors — too many ranks exhausted RAM and the OS
-    /// killed the run (the original 24-rank OOM). Honours an explicit request value.
-    /// </summary>
-    private static int ResolveCores(FdtdSMatrixRequest request)
-    {
-        if (request.Cores > 0)
-            return request.Cores;
-        var available = Math.Max(1, Environment.ProcessorCount);
-        return request.Is3D ? Math.Min(available, 8) : Math.Min(available, 16);
     }
 
     /// <summary>

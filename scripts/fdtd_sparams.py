@@ -20,7 +20,9 @@ Input JSON (stdin):
       "is_3d":       false,
       "ymargin":     2.0,
       "xmargin":     2.0,
-      "capture_field": true            # optional: record the light field (fdtd_field_capture.py)
+      "capture_field": true,           # optional: record the light field (fdtd_field_capture.py)
+      "stack_3d": {"core_height": 0.22, "core_index": 3.476, "cladding_index": 1.444,
+                   "vertical_padding": 1.0, "pml": 1.0}   # 3D only, see stack_3d_settings()
     }
 
 Output JSON (stdout) - success:
@@ -40,6 +42,9 @@ as `python fdtd_sparams.py` or `mpirun -np N python fdtd_sparams.py`.
 
 import sys
 import json
+
+# The 3D core is centred on z = 0 (see stack_3d_settings), so its mid-plane is z = 0.
+CORE_MID_PLANE_Z = 0.0
 
 
 def _is_master():
@@ -94,6 +99,46 @@ def build_component(spec):
     return c
 
 
+def stack_3d_settings(spec):
+    """Extra write_sparameters_meep settings of a 3D run; empty in 2D so 2D stays unchanged.
+
+    The stack values come from the 3D bend-loss reference (scripts/bend_reference_3d,
+    experiment.json): a 220 nm Si core (n = 3.476) in SiO2 (n = 1.444) with 1 um of
+    cladding and 1 um of PML above and below. A z-symmetric stack runs as its upper half
+    (fdtd_z_mirror). gplugins extrudes every polygon into one
+    mp.Prism, so a bend drawn as one outline is a single seamless prism. Without these
+    settings gplugins' write_sparameters_meep defaults to zero vertical margin, which
+    puts the PML right on the core.
+    """
+    if not spec.get("is_3d"):
+        return {}
+    stack = spec.get("stack_3d") or {}
+    core_index = float(stack.get("core_index", 3.476))
+    cladding_index = float(stack.get("cladding_index", 1.444))
+    core_height = float(stack.get("core_height", 0.22))
+    # The core is centred on z = 0, the cell centre. gplugins does not count a derived
+    # core level into the cell height, so the margins carry the core's half height.
+    margin = float(stack.get("vertical_padding", 1.0)) + core_height / 2
+    return {
+        "zmargin_top": margin,
+        "zmargin_bot": margin,
+        "tpml": float(stack.get("pml", 1.0)),
+        "clad_material": "sio2",
+        "material_name_to_meep": {"si": core_index, "sio2": cladding_index},
+        "layer_stack": core_layer_stack(core_height),
+    }
+
+
+def core_layer_stack(core_height):
+    """The active PDK's core level alone (the level the 2D path simulates too), at the
+    recipe thickness and centred on z = 0, so no other stack level adds geometry."""
+    import gdsfactory as gf
+    from gdsfactory.technology import LayerStack
+    core = gf.get_active_pdk().layer_stack.layers["core"].model_copy(
+        update={"thickness": core_height, "zmin": -core_height / 2, "material": "si"})
+    return LayerStack(layers={"core": core})
+
+
 def run(spec):
     try:
         from gplugins.gmeep import write_sparameters_meep
@@ -103,7 +148,14 @@ def run(spec):
 
     component = build_component(spec)
 
+    import fdtd_z_mirror
+    if fdtd_z_mirror.wanted(spec):
+        import meep
+        fdtd_z_mirror.install(meep)
+
     capture = None
+    if spec.get("is_3d"):
+        spec.setdefault("field_slice_z", CORE_MID_PLANE_Z)
     if spec.get("capture_field"):
         from fdtd_field_capture import FieldCapture
         capture = FieldCapture(spec)
@@ -119,6 +171,7 @@ def run(spec):
         wavelength_stop=float(spec.get("wavelength_stop", 1.6)),
         wavelength_points=int(spec.get("wavelength_points", 11)),
         overwrite=True,
+        **stack_3d_settings(spec),
     )
     return component, sp, capture
 

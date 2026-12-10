@@ -99,7 +99,15 @@
                                 <Border Classes="card" Padding="12,8" Margin="0,0,0,8">
                                     <Grid ColumnDefinitions="110,80,*,36">
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Classes="strong" Text="{Binding WavelengthLabel}"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Classes="strong" Text="{Binding WavelengthLabel}"/>
+                                                <!-- 2D/3D tag: results of the two FDTD modes are never shown as each other. -->
+                                                <Border Classes="chip accent"
+                                                        IsVisible="{Binding HasDimensionalityTag}"
+                                                        ToolTip.Tip="{loc:Localize CompSettings.DimensionalityTagTip}">
+                                                    <TextBlock Text="{Binding DimensionalityTag}"/>
+                                                </Border>
+                                            </StackPanel>
                                             <TextBlock Classes="caption" Text="{Binding SourceNote}"
                                                        IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
@@ -187,6 +195,38 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
+                <!-- FDTD mode per run, with its predicted cost before the start (#1719). -->
+                <StackPanel Spacing="4" IsVisible="{Binding ShowModeSelector}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Classes="label" VerticalAlignment="Center"
+                                   Text="{loc:Localize CompSettings.FdtdModeLabel}"/>
+                        <!-- One SelectedIndex binding (0 = 2D, 1 = 3D): no pair of inverse radio bindings to ping-pong. -->
+                        <ComboBox SelectedIndex="{Binding ModeIndex}" MinWidth="200"
+                                  IsEnabled="{Binding !IsComputing}"
+                                  ToolTip.Tip="{loc:Localize CompSettings.FdtdModeTip}">
+                            <ComboBoxItem Content="{loc:Localize CompSettings.FdtdMode2D}"
+                                          ToolTip.Tip="{loc:Localize CompSettings.FdtdMode2DTip}"/>
+                            <ComboBoxItem Content="{loc:Localize CompSettings.FdtdMode3D}"
+                                          ToolTip.Tip="{loc:Localize CompSettings.FdtdMode3DTip}"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock Classes="caption" Text="{Binding RunEstimateText}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="caption" Text="{Binding RunAccuracyText}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="caption warning" Text="{Binding RunEstimateWarning}" TextWrapping="Wrap"
+                               IsVisible="{Binding HasRunEstimateWarning}"/>
+                </StackPanel>
+
+                <!-- Running solve: estimated progress and a cancel that keeps the stored S-matrix. -->
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsComputing}">
+                    <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
+                                 Value="{Binding RunProgress}"
+                                 IsVisible="{Binding HasRunProgress}"
+                                 ToolTip.Tip="{loc:Localize CompSettings.RunProgressTip}"/>
+                    <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
+                            Content="{loc:Localize CompSettings.CancelRun}"
+                            Command="{Binding CancelRunCommand}"/>
+                </Grid>
 
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                     <Button Content="{loc:Localize ComponentSettings.LoadFromFile}"
