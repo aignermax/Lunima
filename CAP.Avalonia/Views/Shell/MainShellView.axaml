@@ -131,7 +131,8 @@
         </Border>
 
         <!-- ══ Error console (collapsible, F12) ═════════════════════════════════ -->
-        <Border DockPanel.Dock="Bottom" Classes="dockFrame">
+        <!-- Not on a phone: the height belongs to the canvas (errors still reach the browser console). -->
+        <Border DockPanel.Dock="Bottom" Classes="dockFrame" IsVisible="{Binding !CompactLayout.IsCompact}">
             <StackPanel>
                 <DockPanel Classes="dockHeader">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2"
@@ -191,7 +192,8 @@
         <!-- ══ Left: icon rail + one full-height pane ═════════════════════════════ -->
         <panels:LearningPathPanel DockPanel.Dock="Left" DataContext="{Binding LearningPath}"
                                   IsVisible="{Binding IsVisible}"/>
-        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid">
+        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid"
+              IsVisible="{Binding CompactLayout.ShowLibraryPanel}">
             <Border Grid.Column="0" Name="LeftPanelBorder" Classes="sidePanel left"
                     MinWidth="248" MaxWidth="800">
                 <shell:WorkspaceLibraryPane x:Name="LibraryPane"
@@ -211,7 +213,8 @@
         </Grid>
 
         <!-- ══ Right: properties of the current selection only ════════════════════ -->
-        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid">
+        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid"
+              IsVisible="{Binding CompactLayout.ShowPropertiesPanel}">
             <GridSplitter Grid.Column="0" Classes="shellSplitter"
                           ResizeDirection="Columns"
                           HorizontalAlignment="Stretch"
@@ -497,7 +500,10 @@
     <!-- Home screen overlay: compact centered card over the dimmed editor, shown until a
          project is opened/created; reopenable via the Home button. -->
     <Border IsVisible="{Binding Home.IsHomeVisible}" Background="{DynamicResource Brush.Scrim}">
-        <views:HomeView DataContext="{Binding Home}"/>
+        <!-- Scrolls only when the card does not fit (a phone in landscape); centred otherwise. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <views:HomeView DataContext="{Binding Home}"/>
+        </ScrollViewer>
     </Border>
 
     <!-- Dialogs and tool windows on hosts without windows (the browser); empty on the desktop. -->

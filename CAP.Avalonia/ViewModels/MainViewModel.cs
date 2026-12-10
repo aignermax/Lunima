@@ -174,6 +174,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     /// <summary>Left icon rail: which section (library, hierarchy, PDKs) fills the left pane.</summary>
     public Shell.LeftRailViewModel LeftRail { get; } = new();
 
+    /// <summary>Phone/tablet layout: collapsed side panels on narrow viewports, larger touch targets.</summary>
+    public Shell.CompactLayoutViewModel CompactLayout { get; } = new(HostCapabilities.Current.IsBrowser);
+
     /// <summary>Status-bar mode and selection fields.</summary>
     public Shell.StatusBarViewModel StatusBar { get; private set; } = null!;
 

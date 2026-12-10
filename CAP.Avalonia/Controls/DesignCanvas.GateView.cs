@@ -37,6 +37,7 @@ public partial class DesignCanvas
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        OnTouchCaptureLost(e);
         if (_activeGesture != _gateConnectionGesture) return;
         _gateConnectionGesture?.Cancel();
         _activeGesture = null;

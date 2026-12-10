@@ -2498,6 +2498,8 @@
   "DesktopIntegration.Problem": "部分完成：{0}",
   "Toolbar.OpenInDesktop": "在应用中打开",
   "Toolbar.OpenInDesktopTip": "在 Lunima Desktop 中打开此设计，或获取应用",
+  "Toolbar.CompactLibraryTip": "库 — 显示或隐藏元件库",
+  "Toolbar.CompactPropertiesTip": "属性 — 显示或隐藏所选项的属性",
   "DesktopOnly.OpenInDesktop": "在 Lunima Desktop 中打开",
   "DesktopOnly.MessageOpenInDesktop": "{0}会在你的电脑上运行工具（Python、Nazca、Docker …）或打开独立窗口，因此仅在 Lunima Desktop 中可用。请在那里打开此设计；如果尚未安装 Lunima，可在下一步获取。",
   "OpenInDesktop.Opening.Title": "正在打开 Lunima Desktop…",
