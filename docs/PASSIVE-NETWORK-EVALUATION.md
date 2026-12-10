@@ -256,3 +256,39 @@ out at 300 and 900 seconds (`tests-20261210-171322-23368.log` and
 not assertion failures or proof of host overload. No coefficients, shipped design,
 or solver approximation were changed to manufacture a baseline. Completing this
 measurement remains follow-up verification; no further unchanged retry was made.
+
+### QA timeout investigation (2026-12-10)
+
+The broad review run at `77ac1414` exhausted the helper's 900-second execution
+budget (`TestResults/local/tests-20261210-190513-60564.log`). Its minimal log
+contained no assertion failure and did not identify a hanging test. A diagnostic
+run kept the same `Category!=Slow&Category!=Heavy` filter, processor setting,
+shared lock and 900-second limit, adding normal console verbosity and VSTest
+`--blame-hang-timeout 120s --blame-hang-dump-type none`. It recorded **6,418 passed
+tests**, no reported failures and continuing progress up to the overall timeout;
+the inactivity detector did not fire. Evidence:
+`TestResults/local/tests-20261210-192120-18952.log`. This establishes an insufficient
+overall budget on this worker, not a failing report assertion or proof of host
+overload. Neither incomplete run counts as a pass.
+
+Automated QA now explicitly allows 1800 seconds for the same selection, plus a
+600-second shared-lock wait and cleanup headroom in the outer 2700-second limit.
+The helper's local default stays at 900 seconds. Runner regression tests verify
+the unchanged filter, processor cap, local default and nested QA budgets. This
+does not include or resolve the separate Heavy adder measurement above.
+
+Verification on Windows after the budget correction:
+
+- `dotnet build -m:1 --nologo -v q`: succeeded, zero errors and two existing browser
+  warnings (CA1822 and unlinked native WebAssembly references).
+- `py -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`:
+  18 passed.
+- `py scripts/run_tests.py --filter 'FullyQualifiedName~PassiveLogicReport|FullyQualifiedName~PassiveNetwork|FullyQualifiedName~PassiveGate|FullyQualifiedName~VerticalSliceConvention' --timeout 300 --lock-timeout 30`:
+  100 passed, zero failed/skipped; log `TestResults/local/tests-20261210-193739-42224.log`.
+- `python scripts/run_tests.py --timeout 1800 --lock-timeout 600` (the QA command):
+  **11,681 passed, 12 skipped, zero failed**, exit 0. Reported test duration:
+  **16 minutes 53 seconds**, exceeding the old 15-minute execution budget.
+  Log: `TestResults/local/tests-20261210-193807-18516.log`.
+- `py scripts/check_source_size.py` and `git diff --check`: passed.
+
+Slow/Heavy tests and Linux/macOS execution were not included in this verification.
