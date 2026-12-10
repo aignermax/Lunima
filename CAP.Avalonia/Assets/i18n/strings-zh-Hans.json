@@ -1507,6 +1507,8 @@
   "Settings.Updates.Check": "检查更新",
   "Settings.Updates.CurrentVersion": "当前: v{0}",
   "Settings.Updates.DownloadInstall": "下载并安装",
+  "Settings.Updates.Prerelease": "接收预发布版本",
+  "Settings.Updates.PrereleaseDescription": "来自开发分支的预览版本：包含最新功能，但测试较少。关闭后将保留已安装的版本，直到发布更新的稳定版本。",
   "Settings.Updates.RemindLater": "稍后提醒",
   "Settings.Updates.SkipVersion": "跳过此版本",
   "Settings.Updates.Title": "软件更新",

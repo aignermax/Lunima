@@ -72,7 +72,7 @@ public class FullAdderEditUndoJourneyTests
     {
         var gateId = baseline.OutputTaps["Cout"].GateId;
         var group = canvas.Components.Select(vm => vm.Component).OfType<ComponentGroup>()
-            .Single(g => g.GroupName == gateId);
+            .Single(g => g.Identifier == gateId);
         var scope = new ComponentWireScope(group);
 
         commands.ExecuteCommand(new DeleteComponentCommand(

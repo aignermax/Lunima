@@ -64,7 +64,8 @@ public class LogicPanelTimelineTests
             row.Event.GateId.ShouldBe(e.GateId, $"row {i}: gate id must match");
             row.Event.OutputPin.ShouldBe(e.OutputPin, $"row {i}: output pin must match");
             row.Event.NewValue.ShouldBe(e.NewValue, $"row {i}: transition direction must match");
-            row.GatePinText.ShouldBe($"{e.GateId}.{e.OutputPin}");
+            row.GatePinText.ShouldBe(_fixture.Network.FormatPin(new LogicPinRef(e.GateId, e.OutputPin)),
+                $"row {i}: the gate reads by its name, not its identifier");
             row.IsRising.ShouldBe(e.NewValue);
         }
         vm.HasTimelineEvents.ShouldBeTrue();

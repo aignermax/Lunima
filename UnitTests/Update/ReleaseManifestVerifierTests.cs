@@ -102,6 +102,49 @@ public sealed class ReleaseManifestVerifierTests : IDisposable
         Should.Throw<InvalidDataException>(() => Verify(System.Text.Encoding.UTF8.GetBytes(json)));
     }
 
+    [Theory]
+    [InlineData("2.0.0-dev.3", "1.0.0")]
+    [InlineData("2.0.0-dev.3", "2.0.0-dev.2")]
+    [InlineData("2.0.0-dev.10", "2.0.0-dev.9")]
+    public void SignedPreviewBuild_NewerThanInstalled_IsAuthenticated(string preview, string installed)
+    {
+        var result = Verify(Envelope(Payload(version: preview)), "v" + preview, SemanticVersion.Parse(installed));
+        result.Version.ShouldBe(preview);
+    }
+
+    [Theory]
+    [InlineData("2.0.0-dev.3", "2.0.0")]
+    [InlineData("2.0.0-dev.3", "2.0.0-dev.3")]
+    [InlineData("2.0.0-dev.3", "2.0.0-dev.4")]
+    public void SignedPreviewBuild_AtOrBelowInstalled_IsRejected(string preview, string installed)
+    {
+        Should.Throw<InvalidDataException>(() =>
+            Verify(Envelope(Payload(version: preview)), "v" + preview, SemanticVersion.Parse(installed)));
+    }
+
+    [Theory]
+    [InlineData("2.0.0-build.3")]
+    [InlineData("2.0.0-dev.03")]
+    [InlineData("2.0.0-dev")]
+    [InlineData("2.0.0-rc.1")]
+    public void OtherPrereleaseLabels_AreNotSignedReleaseVersions(string version)
+    {
+        Should.Throw<InvalidDataException>(() => Verify(Envelope(Payload(version: version)), version));
+    }
+
+    [Fact]
+    public void SignedPreviewBuild_MustMatchTheRequestedTag()
+    {
+        Should.Throw<InvalidDataException>(() =>
+            Verify(Envelope(Payload(version: "2.0.0-dev.3")), "v2.0.0-dev.4"));
+    }
+
+    private VerifiedReleaseArtifact Verify(byte[] envelope, string version, SemanticVersion installed) =>
+        new ReleaseManifestVerifier(new Dictionary<string, string>
+        {
+            ["publisher"] = _publisher.ExportSubjectPublicKeyInfoPem()
+        }).Verify(envelope, version, installed, "win-x64", AssetName);
+
     private VerifiedReleaseArtifact Verify(byte[] envelope, string version = "2.0.0") =>
         new ReleaseManifestVerifier(new Dictionary<string, string>
         {

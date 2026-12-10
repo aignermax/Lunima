@@ -5,7 +5,7 @@ namespace CAP_DataAccess.Updates;
 /// <summary>Fetches a bounded publisher envelope and resolves a release's authenticated artifact.</summary>
 public sealed class ReleaseManifestClient(HttpClient client, ReleaseManifestVerifier verifier)
 {
-    public const string AssetName = "release-manifest.json";
+    public const string AssetName = ReleaseChannelPolicy.ManifestAssetName;
 
     public async Task<VerifiedReleaseArtifact> ResolveAsync(GitHubReleaseInfo release,
         GitHubReleaseAsset asset, SemanticVersion currentVersion, string runtimeIdentifier,

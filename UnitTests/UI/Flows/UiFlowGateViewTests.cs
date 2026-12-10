@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -119,9 +120,9 @@ public class UiFlowGateViewTests
         UiInput.RunJobs();
     }
 
-    private static Point SymbolCenterOnScreen(UiFlowTestHost host, string gateId)
+    private static Point SymbolCenterOnScreen(UiFlowTestHost host, string gateLabel)
     {
-        var node = host.Vm.GateView.Graph.NodesById[gateId];
+        var node = host.Vm.GateView.Graph.NodeLabeled(gateLabel);
         var center = GateSymbolGeometry.Place(node, ComponentGroupRenderer.CalculateGroupBounds(node.Group)).Body.Center;
         var canvas = UiInput.Descendants<DesignCanvas>(host.Window).First();
         var local = new Point(center.X * canvas.Zoom + host.Vm.Canvas.PanX, center.Y * canvas.Zoom + host.Vm.Canvas.PanY);

@@ -29,8 +29,8 @@ public sealed class LogicNetworkSnapshot
     {
         var gates = CollectGateGroups(components, connections, out var internalWires);
         var captured = new CapturedGates(gates.Count);
-        foreach (var (group, id) in gates)
-            captured.Add(group, id, wavelength);
+        foreach (var gate in gates)
+            captured.Add(gate, wavelength);
         return captured.ToSnapshot(new LogicNetworkBuilder(), connections, internalWires, wavelength);
     }
 
@@ -51,20 +51,19 @@ public sealed class LogicNetworkSnapshot
             // No ConfigureAwait(false): the next slice must read live state on the owner thread.
             if (index > 0 && index % GatesPerSlice == 0)
                 await slices.YieldAsync(cancellationToken);
-            captured.Add(gates[index].Group, gates[index].GateId, wavelength);
+            captured.Add(gates[index], wavelength);
         }
         await slices.YieldAsync(cancellationToken);
         return captured.ToSnapshot(builder, connections, internalWires, wavelength);
     }
 
-    private static List<(ComponentGroup Group, string GateId)> CollectGateGroups(IReadOnlyList<Component> components,
+    private static IReadOnlyList<LogicGateRef> CollectGateGroups(IReadOnlyList<Component> components,
         IReadOnlyList<WaveguideConnection> connections, out List<WaveguideConnection> internalWires)
     {
         ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(connections);
-        var groups = new List<(ComponentGroup Group, string GateId)>();
         internalWires = new List<WaveguideConnection>();
-        LogicNetworkAssembler.CollectGates(components, null, groups, internalWires);
+        var groups = LogicGateCollector.Collect(components, internalWires);
         if (groups.Count == 0)
             throw new InvalidOperationException(
                 "The design contains no logic gate: no group carries a persisted " +
@@ -80,16 +79,17 @@ public sealed class LogicNetworkSnapshot
             ImmutableArray.CreateBuilder<(string, TruthTableSnapshot)>(capacity);
         private readonly List<LogicGateTopologyInput> _topologyInputs = new(capacity);
 
-        internal void Add(ComponentGroup group, string id, int wavelength)
+        internal void Add(LogicGateRef gate, int wavelength)
         {
+            var group = gate.Group;
             var assignment = group.TruthTablePinAssignment!;
             var roles = new GateRoleAssignment(assignment.InputPinNames.ToImmutableArray(),
                 assignment.OutputPinNames.ToImmutableArray(), assignment.BiasPinNames.ToImmutableArray(),
                 assignment.Threshold, assignment.InputSignalNames?.ToImmutableDictionary(),
                 assignment.OutputSignalNames?.ToImmutableDictionary(), assignment.IsRegister);
-            _gates.Add((id, TruthTableSnapshot.Capture(group, roles.InputPinNames, roles.OutputPinNames,
+            _gates.Add((gate.GateId, TruthTableSnapshot.Capture(group, roles.InputPinNames, roles.OutputPinNames,
                 roles.BiasPinNames, roles.PowerThreshold, wavelength)));
-            _topologyInputs.Add(new(group, roles, id));
+            _topologyInputs.Add(new(group, roles, gate.GateId, gate.Label));
         }
 
         internal LogicNetworkSnapshot ToSnapshot(LogicNetworkBuilder builder,

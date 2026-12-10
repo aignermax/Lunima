@@ -1507,6 +1507,8 @@
   "Settings.Updates.Check": "Buscar actualizaciones",
   "Settings.Updates.CurrentVersion": "Actual: v{0}",
   "Settings.Updates.DownloadInstall": "Descargar e instalar",
+  "Settings.Updates.Prerelease": "Recibir versiones preliminares",
+  "Settings.Updates.PrereleaseDescription": "Compilaciones de vista previa de la rama de desarrollo: las funciones más nuevas, menos probadas. Al desactivarlo, se conserva la versión instalada hasta que salga una versión estable más reciente.",
   "Settings.Updates.RemindLater": "Recordar más tarde",
   "Settings.Updates.SkipVersion": "Omitir versión",
   "Settings.Updates.Title": "Actualizaciones de software",

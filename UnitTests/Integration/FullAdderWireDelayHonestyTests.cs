@@ -162,7 +162,7 @@ public class FullAdderWireDelayHonestyTests : IClassFixture<FullAdderWireDelayHo
         private void MoveGate(string gateName)
         {
             var gateVm = Canvas.Components.Single(c => c.Component is ComponentGroup group
-                && group.GroupName == gateName);
+                && group.Identifier == gateName);
             var beforeX = gateVm.X;
             var beforeY = gateVm.Y;
             Canvas.BeginDragComponent(gateVm);
@@ -181,7 +181,7 @@ public class FullAdderWireDelayHonestyTests : IClassFixture<FullAdderWireDelayHo
         private WaveguideConnection FindGateConnection(string gateName)
         {
             var group = Canvas.Components.Select(c => c.Component).OfType<ComponentGroup>()
-                .Single(g => g.GroupName == gateName);
+                .Single(g => g.Identifier == gateName);
             return Canvas.Connections.Select(c => c.Connection)
                 .Single(c => ResolvesToGroup(c.StartPin!, group) || ResolvesToGroup(c.EndPin!, group));
         }

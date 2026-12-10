@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.ViewModels.Analysis.LogicAnalysis;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Analysis.LogicAnalysis;
@@ -113,7 +114,7 @@ public class TruthTableViewModelRegisterTests
 
         ToggleRegisterThroughPanel(second, value: true);
         var network = await Assemble(first, second, connections);
-        network.RegisterState.Keys.ShouldBe(new[] { new LogicPinRef("OR2", "y") },
+        network.ByLabel(network.RegisterState.Keys).ShouldBe(new[] { new LogicPinRef("OR2", "y") },
             "the panel toggled the designation the assembler builds the register from");
 
         ToggleRegisterThroughPanel(second, value: false);

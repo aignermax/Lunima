@@ -229,7 +229,7 @@ public class FullAdderLogicJourneyTests
     /// <summary>The driver gates of every gate, derived from the canvas wiring (followed through crossings) and the persisted roles.</summary>
     private IReadOnlyDictionary<string, List<string>> GateDriversByLoad()
     {
-        var drivers = _journey.Groups.ToDictionary(g => g.GroupName, _ => new List<string>());
+        var drivers = _journey.Groups.ToDictionary(g => g.Identifier, _ => new List<string>());
         var connections = _journey.Canvas.Connections.Select(c => c.Connection).ToList();
         foreach (var (startPin, endPin) in ExampleWires.LogicalWireEnds(connections))
         {
@@ -257,8 +257,8 @@ public class FullAdderLogicJourneyTests
                 ? pin.Name
                 : group.ExternalPins.FirstOrDefault(p => ReferenceEquals(p.InternalPin, pin))?.Name;
             if (pinName == null) continue;
-            if (roles.OutputPinNames.Contains(pinName)) return (group.GroupName, true);
-            if (roles.InputPinNames.Contains(pinName)) return (group.GroupName, false);
+            if (roles.OutputPinNames.Contains(pinName)) return (group.Identifier, true);
+            if (roles.InputPinNames.Contains(pinName)) return (group.Identifier, false);
         }
         return null;
     }

@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Analysis.LogicAnalysis;
 using Shouldly;
 using Xunit;
@@ -21,8 +22,8 @@ public class LogicNetworkRegisterTests
     {
         var network = ToggleLoop(registerGateIds: new[] { "reg" });
 
-        network.Gates.Keys.ShouldBe(new[] { "reg", "inv" });
-        network.RegisterState.Keys.ShouldBe(new[] { new LogicPinRef("reg", "Y") },
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "reg", "inv" });
+        network.ByLabel(network.RegisterState.Keys).ShouldBe(new[] { new LogicPinRef("reg", "Y") },
             "the register powers up with its committed output cleared");
     }
 
