@@ -9,12 +9,24 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+# Frozen copy of BendLossPresets.SoiStrip in
+# Connect-A-Pic-Core/LightCalculation/BendLoss/BendLossPresets.cs; NormalizedBendReferenceTests
+# checks every CSV prediction against that production model, so a drift fails there.
+SOI_RADIATION_DB_PER_90_AT_REFERENCE = 0.056
+SOI_RADIATION_DECAY_LENGTH_UM = 0.43
+SOI_JUNCTION_DB_AT_REFERENCE = 0.015
+SOI_REFERENCE_RADIUS_UM = 1
+
+# Sampled wavelengths of the approved matrix (experiment.json "wavelengths_nm"), one plot panel each.
+PLOT_WAVELENGTHS_NM = (1500, 1550, 1600)
+
 
 def compact_loss(radius):
     """Frozen SOI coefficients; the C# fixture test checks the actual routed calculator."""
-    exponent = -(radius - 1) / 0.43 if radius >= 1 else 2 * (1 - radius) / 0.43
-    radiation = 0.056 * math.exp(exponent)
-    junctions = 2 * 0.015 / radius ** 2
+    reference, decay = SOI_REFERENCE_RADIUS_UM, SOI_RADIATION_DECAY_LENGTH_UM
+    exponent = -(radius - reference) / decay if radius >= reference else 2 * (reference - radius) / decay
+    radiation = SOI_RADIATION_DB_PER_90_AT_REFERENCE * math.exp(exponent)
+    junctions = 2 * SOI_JUNCTION_DB_AT_REFERENCE / radius ** 2
     return radiation, junctions
 
 
@@ -100,7 +112,7 @@ def plot(rows, output):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     figure, axes = plt.subplots(1, 3, figsize=(13, 4), sharey=True)
-    for axis, wavelength in zip(axes, (1500, 1550, 1600)):
+    for axis, wavelength in zip(axes, PLOT_WAVELENGTHS_NM):
         selected = [row for row in rows if row["wavelength_nm"] == wavelength]
         radii = [row["radius_um"] for row in selected]
         axis.plot(radii, [row["compact_db"] for row in selected], "k--", label="Lunima SOI")

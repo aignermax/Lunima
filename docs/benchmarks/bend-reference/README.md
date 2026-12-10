@@ -5,11 +5,16 @@ This is a numerical characterization, not fabrication validation. Physics owner:
 The radius/wavelength matrix, tolerance, geometry and grid pair were approved on
 2026-12-09 **before** collecting these results. No compact coefficients are fitted.
 
-**Result:** only the sampled **R=10 µm** bend meets the approved tolerance at all
-three wavelengths. The other six sampled radii diverge. There are **3 agree,
-18 diverge, 0 inconclusive** points under the approved grid-uncertainty rule.
-For circuit exploration of this specific reference, 10 µm is the supported sampled
-choice; the evidence does not establish a continuous radius range or other wavelengths.
+**Result:** the compact model **underestimates** the excess bend loss of this
+reference at every sampled radius and wavelength. There are **3 agree, 18 diverge,
+0 inconclusive** points under the approved grid-uncertainty rule. The six radii from
+0.75 to 5 µm diverge. The three **R=10 µm** points pass only because both values lie
+below the absolute 0.02 dB floor: Lunima predicts 0.0003 dB against a 0.0020–0.0058 dB
+reference, 7–19× too low. Their grid indicator is itself sizeable (0.0013 dB, about
+31 % of the 1500 nm reference). This is not evidence that the model is accurate at
+10 µm, only that the single-bend error is small in absolute terms there. A circuit
+with many bends accumulates this underestimate, and the evidence does not establish
+a continuous radius range or other wavelengths.
 
 ## Frozen experiment
 
