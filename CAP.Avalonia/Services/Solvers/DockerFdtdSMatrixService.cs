@@ -20,6 +20,9 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     /// <summary>Timeout for the one-time image build (conda solve + downloads).</summary>
     public static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(40);
 
+    /// <summary>Origin label stored on captured fields.</summary>
+    private const string MeepSolverLabel = "Meep";
+
     private const string ContainerDataDir = "/data";
     private const string ContainerScript = "/work/fdtd_sparams.py";
 
@@ -62,7 +65,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     private readonly TimeSpan _timeout;
 
     /// <summary>Initializes the service.</summary>
-    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:1".</param>
+    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:2".</param>
     /// <param name="dockerfilePath">Path to the Dockerfile used to build the image.</param>
     /// <param name="buildContext">Docker build context (repo root, so the script can be COPYed).</param>
     /// <param name="dockerExecutable">Docker CLI override (default "docker").</param>
@@ -165,7 +168,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
 
             var run = await SubprocessJsonRunner.RunAsync(si, string.Empty, _timeout, ct,
                 onStderrLine: line => { if (IsProgressLine(line)) progress?.Report(CleanProgressLine(line)); });
-            return MapRun(run);
+            return MapRun(run, request);
         }
         finally
         {
@@ -246,13 +249,13 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         return dir;
     }
 
-    private static FdtdSMatrixResult MapRun(SubprocessJsonRunner.RunResult run) => run.Outcome switch
+    private static FdtdSMatrixResult MapRun(SubprocessJsonRunner.RunResult run, FdtdSMatrixRequest request) => run.Outcome switch
     {
         SubprocessJsonRunner.Outcome.StartFailed =>
             FdtdSMatrixResult.Fail($"Could not start Docker: {run.StartError}", missingDependency: "docker"),
         SubprocessJsonRunner.Outcome.Cancelled => FdtdSMatrixResult.Fail("FDTD solve was cancelled."),
         SubprocessJsonRunner.Outcome.TimedOut => FdtdSMatrixResult.Fail("FDTD solver timed out."),
-        _ => FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr),
+        _ => FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr, request, MeepSolverLabel),
     };
 
     /// <summary>

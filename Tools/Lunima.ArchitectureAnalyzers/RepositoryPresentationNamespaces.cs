@@ -26,6 +26,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Controls.Canvas.SegmentShiftHandles", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.GdsImport", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Handlers", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.FieldView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Help", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.HelpAnimations", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.HelpAnimations.Isa", RepositoryModules.Presentation);
@@ -111,6 +112,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Canvas.ViewSettings", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.ComponentRegistry.RegistryBrowser", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.ComponentSettings", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.ComponentSettings.FieldView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.ComponentSettings.InstanceOverride", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Components.AddCustomComponent", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Converters", RepositoryModules.Presentation);

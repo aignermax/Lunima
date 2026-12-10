@@ -1,0 +1,66 @@
+using CAP.Avalonia.ViewModels.ComponentSettings.FieldView;
+using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.FieldView;
+
+namespace CAP.Avalonia.ViewModels.ComponentSettings;
+
+/// <summary>
+/// Field-view half of the dialog: keeps the light field of the last FDTD run next to
+/// its S-matrix. A run's field is budget-checked and stored per user (never inside the
+/// design); reopening the dialog shows the stored field of this S-matrix scope again.
+/// </summary>
+public partial class ComponentSettingsDialogViewModel
+{
+    private readonly FdtdFieldStore? _fieldStore;
+
+    /// <summary>Heat map, animation and physics check of the component's light field.</summary>
+    public FdtdFieldViewModel FieldView { get; } = new();
+
+    /// <summary>Shows the field stored for the configured S-matrix scope, if any.</summary>
+    private Task LoadStoredFieldAsync()
+    {
+        if (_fieldStore == null || string.IsNullOrEmpty(_smatrixKey))
+            return FieldView.ShowAsync(null, null);
+
+        var field = _fieldStore.TryLoad(_smatrixKey, out var error);
+        if (error != null)
+            _errorConsole?.LogWarning(error);
+        return FieldView.ShowAsync(field, FdtdFieldPowerCheck.EvaluateStored(field?.PortPower));
+    }
+
+    /// <summary>
+    /// Stamps the run's |S21|² onto the field, stores it within the size budget and shows
+    /// it. A field that cannot be stored is still shown for this session, never dropped silently.
+    /// </summary>
+    private async Task ShowRunFieldAsync(FdtdSMatrixResult result)
+    {
+        if (result.FieldError != null)
+            _errorConsole?.LogWarning($"FDTD field capture for '{_displayName}' failed: {result.FieldError}");
+        if (result.Field is not { } field)
+            return;
+
+        var check = FdtdFieldPowerCheck.Evaluate(field.PortPower, result);
+        var stamped = StampSMatrix(field, check);
+        int? bytes = null;
+        if (_fieldStore != null && !string.IsNullOrEmpty(_smatrixKey))
+        {
+            try
+            {
+                (stamped, var size) = await Task.Run(() => _fieldStore.Save(_smatrixKey, stamped));
+                bytes = size;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                _errorConsole?.LogWarning($"FDTD field for '{_displayName}' was not stored: {ex.Message}");
+            }
+        }
+        await FieldView.ShowAsync(stamped, check, bytes);
+    }
+
+    private static FdtdFieldData StampSMatrix(FdtdFieldData field, FdtdFieldPowerCheckResult? check)
+    {
+        if (check == null || field.PortPower == null)
+            return field;
+        return field with { PortPower = field.PortPower with { SMatrixTransmission = check.SMatrixTransmission } };
+    }
+}

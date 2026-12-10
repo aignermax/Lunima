@@ -41,6 +41,7 @@ public static class FdtdJsonContract
             is_3d = req.Is3D,
             ymargin = req.YMargin,
             xmargin = req.XMargin,
+            capture_field = req.CaptureField,
         };
         return JsonSerializer.Serialize(obj);
     }
@@ -49,7 +50,12 @@ public static class FdtdJsonContract
     /// Parses the JSON the script writes on stdout. Robust against log chatter
     /// before the result. Surfaces solver failures with their raw stderr.
     /// </summary>
-    public static FdtdSMatrixResult ParseOutput(string stdout, string stderr = "")
+    /// <param name="stdout">Solver stdout.</param>
+    /// <param name="stderr">Solver stderr, attached to failures.</param>
+    /// <param name="request">The request the run solved; its geometry becomes the outline of a captured field.</param>
+    /// <param name="solverLabel">Origin label stored on a captured field, e.g. "Meep".</param>
+    public static FdtdSMatrixResult ParseOutput(
+        string stdout, string stderr = "", FdtdSMatrixRequest? request = null, string solverLabel = "")
     {
         if (string.IsNullOrWhiteSpace(stdout))
             return FdtdSMatrixResult.Fail("FDTD solver produced no output.", rawStderr: stderr);
@@ -77,14 +83,20 @@ public static class FdtdJsonContract
                 return FdtdSMatrixResult.Fail(error ?? "Unknown FDTD solver error", diagnostics, missing);
             }
 
+            var is3D = root.TryGetProperty("is_3d", out var td) && td.GetBoolean();
+            var field = FdtdFieldJsonContract.TryRead(root,
+                request?.Polygons ?? Array.Empty<FdtdPolygon>(),
+                $"{solverLabel} {(is3D ? "3D" : "2D")}".Trim(), out var fieldError);
             return new FdtdSMatrixResult
             {
                 Success = true,
-                Is3D = root.TryGetProperty("is_3d", out var td) && td.GetBoolean(),
+                Is3D = is3D,
                 Ports = ReadStringArray(root, "ports"),
                 Wavelengths = ReadDoubleArray(root, "wavelengths"),
                 Entries = ReadEntries(root),
                 EnergySumPerInput = ReadEnergy(root),
+                Field = field,
+                FieldError = fieldError,
             };
         }
         catch (Exception ex)

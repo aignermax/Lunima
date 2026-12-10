@@ -7,6 +7,7 @@
         xmlns:solvers="using:CAP.Avalonia.ViewModels.Solvers"
         xmlns:edit="using:AvaloniaEdit"
         xmlns:controls="using:CAP.Avalonia.Controls"
+        xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
         xmlns:loc="using:CAP.Avalonia.Services.Localization"
         x:Class="CAP.Avalonia.Views.ComponentSettingsDialog"
         x:Name="DialogRoot"
@@ -127,6 +128,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+
+                <!-- Light field of the last FDTD run: shown where the run is started (#1682). -->
+                <fv:FdtdFieldPanel DataContext="{Binding FieldView}"/>
 
             </StackPanel>
         </ScrollViewer>

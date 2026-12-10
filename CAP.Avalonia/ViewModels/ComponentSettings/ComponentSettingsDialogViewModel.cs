@@ -10,6 +10,7 @@ using CAP.Avalonia.Services.Lifetime;
 using CAP.Avalonia.Services.Notifications;
 using CAP_Core.Export;
 using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.FieldView;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -104,8 +105,10 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         Services.Solvers.IDockerSetupDialogService? dockerSetupDialog = null,
         Solvers.FdtdBackendSelectionViewModel? backendSelection = null,
         Func<Task<Library.ComponentTemplate?>>? resetToPdkOriginal = null,
-        ApplicationWorkCoordinator? applicationWork = null)
+        ApplicationWorkCoordinator? applicationWork = null,
+        FdtdFieldStore? fieldStore = null)
     {
+        _fieldStore = fieldStore;
         _fileDialogService = fileDialogService;
         _errorConsole = errorConsole;
         _portMappingDialog = portMappingDialog;
@@ -162,6 +165,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         SolverStatus = string.Empty;
         RefreshEntries(notifyChanged: false);
         RefreshEffectiveEntries();
+        _ = _work.RunAsync(_ => LoadStoredFieldAsync());
         OnPropertyChanged(nameof(CanRecalculate));
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
     }

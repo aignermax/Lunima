@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FieldView"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FieldView.FdtdFieldPanel"
+             x:DataType="vm:FdtdFieldViewModel">
+
+    <!-- Light field of the component's last FDTD run (#1682): |E|² heat map per swept
+         wavelength, play/pause time animation, both over the waveguide outline, and the
+         physics check of the field against |S21|² of the same run. -->
+
+    <StackPanel Spacing="8" IsVisible="{Binding HasField}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="label" Text="{loc:Localize FieldView.Title}" VerticalAlignment="Center"/>
+            <controls:HelpFlyoutButton Title="{loc:Localize FieldView.HelpTitle}" VerticalAlignment="Center">
+                <controls:HelpFlyoutButton.HelpContent>
+                    <fv:FdtdFieldHelpFlyout/>
+                </controls:HelpFlyoutButton.HelpContent>
+            </controls:HelpFlyoutButton>
+        </StackPanel>
+
+        <WrapPanel Orientation="Horizontal">
+            <Button Content="{loc:Localize FieldView.HeatMap}" Command="{Binding ShowHeatMapCommand}"
+                    Margin="0,0,8,4" ToolTip.Tip="{loc:Localize FieldView.HeatMapTip}"/>
+            <ComboBox ItemsSource="{Binding WavelengthLabels}" SelectedIndex="{Binding SelectedWavelengthIndex}"
+                      MinWidth="110" Margin="0,0,8,4" VerticalAlignment="Center"
+                      ToolTip.Tip="{loc:Localize FieldView.WavelengthTip}"/>
+            <Button Classes="primary" Content="{Binding PlayPauseLabel}" Command="{Binding TogglePlayCommand}"
+                    IsVisible="{Binding HasAnimation}" Margin="0,0,8,4"
+                    ToolTip.Tip="{loc:Localize FieldView.PlayTip}"/>
+            <TextBlock Classes="caption mono" Text="{Binding FrameText}" VerticalAlignment="Center" Margin="0,0,0,4"/>
+        </WrapPanel>
+
+        <Border Classes="card" Padding="0" Height="300" ClipToBounds="True">
+            <fv:FdtdFieldCanvas Field="{Binding Field}" Image="{Binding CurrentImage}"/>
+        </Border>
+
+        <TextBlock Classes="caption" Text="{Binding SourceText}" TextWrapping="Wrap"/>
+        <TextBlock Classes="caption success" Text="{Binding PowerCheckText}" TextWrapping="Wrap">
+            <TextBlock.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasPowerCheck"/>
+                    <Binding Path="PowerCheckAgrees"/>
+                </MultiBinding>
+            </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Classes="caption warning" Text="{Binding PowerCheckText}" TextWrapping="Wrap">
+            <TextBlock.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasPowerCheck"/>
+                    <Binding Path="!PowerCheckAgrees"/>
+                </MultiBinding>
+            </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Classes="caption warning" Text="{Binding NonFundamentalText}" TextWrapping="Wrap"
+                   IsVisible="{Binding HasNonFundamentalNote}"/>
+    </StackPanel>
+</UserControl>

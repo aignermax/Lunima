@@ -58,4 +58,11 @@ public class FdtdSMatrixRequest
     /// memory-safe value. Meep is CPU-only; there is no GPU acceleration.
     /// </summary>
     public int Cores { get; init; }
+
+    /// <summary>
+    /// When true, the solver also records the light field of the first port's excitation
+    /// (heat map, time snapshots, port flux) for the field view. Costs a little run time
+    /// and memory; the S-matrix is unaffected.
+    /// </summary>
+    public bool CaptureField { get; init; }
 }

@@ -249,6 +249,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] Mode solver dialog opens from Tools and runs against the configured Python environment. `(auto: Solvers/ModeSolver/ModeSolverViewModelTests)`
 - [ ] Mode-probe flyout shows effective index and mode profile for a clicked waveguide; the header (?) help explains n_eff, n_g, MFD and fiber coupling with the guided-crest animation. `(auto: UI/Issue1486ModeProbeHelpFlyoutScreenshotTests)`
 - [ ] FDTD backend selection dialog lists available environments and toggles Tidy3D settings. `(manual)`
+- [ ] After a Meep recalculation in the component settings dialog, "Light field (FDTD)" shows the |E|² heat map on the outline, the wavelength picker swaps it, Play animates the field, the physics-check line agrees with |S21|², and reopening the dialog shows the stored field again (the design file does not grow). `(auto: Solvers/Fdtd/FieldView/FdtdFieldViewModelTests, UI/Issue1682FieldViewScreenshotTests; manual: real Docker run)`
 - [ ] Docker setup dialog detects or installs a Python/Nazca environment. `(manual)`
 - [ ] Python environment manager installs/updates interpreters and the Nazca package. `(auto: PythonEnvironmentManager/PythonEnvironmentManagerViewModelTests)`
 
