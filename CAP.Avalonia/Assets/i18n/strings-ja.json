@@ -2576,7 +2576,7 @@
   "FieldView.Volume.Slice": "{0} = {1:0.00} µm · {2} · {3:0} nm",
   "FieldView.Volume.InCore": " · コア内",
   "FieldView.Volume.ViewMode": "3D 表示:",
-  "FieldView.Volume.ViewModeTip": "ボリュームは各視線上の最大値を、等値面は選んだレベルの陰影付き面を表示します。",
+  "FieldView.Volume.ViewModeTip": "ボリュームは各視線上の最大値を、等値面は選んだレベルのシェーディングされた面を表示します。",
   "FieldView.Volume.ModeVolume": "ボリューム",
   "FieldView.Volume.ModeIso": "等値面",
   "FieldView.Volume.IsoLevel": "レベル:",
