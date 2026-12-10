@@ -7,7 +7,22 @@ namespace CAP_DataAccess.Persistence.NativeDesign;
 public static class NativeDesignCodec
 {
     /// <summary>Parses the native document without performing I/O or mutating the active design.</summary>
-    public static DesignFileData? Parse(string json) => JsonSerializer.Deserialize<DesignFileData>(json);
+    /// <exception cref="InvalidDataException">
+    /// A saved model description (amplifier, photodetector) fails its own validation.
+    /// </exception>
+    public static DesignFileData? Parse(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<DesignFileData>(json);
+        }
+        catch (Exception error) when (error is ArgumentException || error.InnerException is ArgumentException)
+        {
+            var cause = error as ArgumentException ?? (ArgumentException)error.InnerException!;
+            throw new InvalidDataException(
+                $"The design file contains an invalid model description: {cause.Message}", error);
+        }
+    }
 
     /// <summary>
     /// Builds the DesignMetadata for the current save, preserving the Created date from the

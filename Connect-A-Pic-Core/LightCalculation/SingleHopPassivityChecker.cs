@@ -51,11 +51,18 @@ public static class SingleHopPassivityChecker
         if (context?.PinOwnerNames is not { } owners)
             return;
 
-        foreach (var (name, indices) in GroupPinIndicesByOwner(singleHopMatrix, owners, context.PinOwnerInstanceIds))
+        foreach (var (name, instanceId, indices) in GroupPinIndicesByOwner(singleHopMatrix, owners, context.PinOwnerInstanceIds))
         {
             double sigmaMax = LargestSingularValue(singleHopMatrix.SMat, indices);
             if (sigmaMax <= 1.0 + TransitiveSMatrixCalculator.PassivityTolerance)
                 continue;
+
+            if (instanceId is { } id && context.DeclaredFieldGainByInstance is { } declared
+                && declared.TryGetValue(id, out var maxFieldGain))
+            {
+                ThrowIfAboveDeclaredGain(name, sigmaMax, maxFieldGain, context);
+                continue;
+            }
 
             double excessPercent = (sigmaMax - 1.0) * 100.0;
             if (sigmaMax <= 1.0 + MeasuredDataNoiseBand)
@@ -81,6 +88,30 @@ public static class SingleHopPassivityChecker
     }
 
     /// <summary>
+    /// A declared gain element (amplifier) may amplify up to its declared field gain; above
+    /// that bound its S-parameter data contradicts its own declaration.
+    /// </summary>
+    private static void ThrowIfAboveDeclaredGain(
+        string name, double sigmaMax, double maxFieldGain, TransitiveClosureContext context)
+    {
+        if (sigmaMax <= maxFieldGain * (1.0 + TransitiveSMatrixCalculator.PassivityTolerance))
+            return;
+        double excessPercent = (sigmaMax / maxFieldGain - 1.0) * 100.0;
+        string declaredDb = (20 * Math.Log10(maxFieldGain)).ToString("F2", CultureInfo.InvariantCulture);
+        throw new NonConvergentCircuitException(
+            $"Component '{name}' S-matrix exceeds its declared amplifier gain ({declaredDb} dB) by " +
+            $"{excessPercent.ToString("F1", CultureInfo.InvariantCulture)}%{WavelengthClause(context)} — " +
+            "check its S-parameter data or its amplifier description. For a group, the declared " +
+            "gain is the product of the amplifiers inside it; an amplifier inside a feedback loop " +
+            "of the group can legitimately exceed that conservative bound (known limitation, see " +
+            "docs/PDK_AMPLIFIER.md).",
+            NonConvergentCircuitKind.NonPassiveComponent,
+            componentName: name,
+            wavelengthNm: context.WavelengthNm,
+            excessPercent: excessPercent);
+    }
+
+    /// <summary>
     /// Validates every single-hop entry the per-owner block check does NOT cover:
     /// connection weights between two components and entries touching a pin without an
     /// owner (finding [2] — e.g. a negative effective loss from a bad PDK value or
@@ -99,7 +130,8 @@ public static class SingleHopPassivityChecker
 
             bool fromOwned = owners.TryGetValue(reversePinRef[col], out var fromName);
             bool toOwned = owners.TryGetValue(reversePinRef[row], out var toName);
-            if (fromOwned && toOwned && SameOwnerInstance(reversePinRef[col], reversePinRef[row], owners, context.PinOwnerInstanceIds))
+            if (fromOwned && toOwned && SameOwnerInstance(reversePinRef[col], reversePinRef[row], owners, context.PinOwnerInstanceIds)
+                && !IsConnectionIntoDeclaredBlock(reversePinRef[row], context))
                 continue; // same-instance entry: covered (more strictly) by the block SVD.
 
             double excessPercent = (value.Magnitude - 1.0) * 100.0;
@@ -113,6 +145,16 @@ public static class SingleHopPassivityChecker
                 excessPercent: excessPercent);
         }
     }
+
+    /// <summary>
+    /// A declared gain block's SVD bound is its amplifier gain, which must not cover a
+    /// self-connection (an entry written INTO one of its in-flow pins): connections never
+    /// amplify, so such an entry keeps the strict |t| ≤ 1 check.
+    /// </summary>
+    private static bool IsConnectionIntoDeclaredBlock(Guid targetPin, TransitiveClosureContext context) =>
+        context.InFlowPinIds is { } inFlows && inFlows.Contains(targetPin)
+        && context.PinOwnerInstanceIds is { } instances && instances.TryGetValue(targetPin, out var instance)
+        && context.DeclaredFieldGainByInstance is { } declared && declared.ContainsKey(instance);
 
     /// <summary>
     /// Whether two pins belong to the same component instance — by instance id when
@@ -144,8 +186,9 @@ public static class SingleHopPassivityChecker
     /// are NOT unique (two instances of one component share a name; merging their
     /// pins would pull inter-instance connection weights into the block SVD and
     /// inflate σ_max past the noise band, falsely aborting a passive circuit).
-    /// The returned name (for messages) is the display name.</summary>
-    private static List<(string Name, List<int> Indices)> GroupPinIndicesByOwner(
+    /// The returned name (for messages) is the display name; the instance id is null
+    /// for name-grouped (legacy) pins.</summary>
+    private static List<(string Name, Guid? InstanceId, List<int> Indices)> GroupPinIndicesByOwner(
         SMatrix singleHopMatrix,
         IReadOnlyDictionary<Guid, string> owners,
         IReadOnlyDictionary<Guid, Guid>? ownerInstances)
@@ -169,8 +212,8 @@ public static class SingleHopPassivityChecker
                 indices.Add(index);
             }
         }
-        var result = byInstance.Values.Select(e => (e.Name, e.Indices)).ToList();
-        result.AddRange(byName.Select(kv => (kv.Key, kv.Value)));
+        var result = byInstance.Select(kv => (kv.Value.Name, (Guid?)kv.Key, kv.Value.Indices)).ToList();
+        result.AddRange(byName.Select(kv => (kv.Key, (Guid?)null, kv.Value)));
         return result;
     }
 
