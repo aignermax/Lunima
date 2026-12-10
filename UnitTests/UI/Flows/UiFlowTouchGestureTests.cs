@@ -13,7 +13,8 @@ namespace UnitTests.UI.Flows;
 /// <summary>
 /// Touch on the canvas through the real input pipeline (simulated fingers, PointerType.Touch):
 /// tap selects, a drag on a component moves it, a drag on empty canvas pans, two fingers pan and
-/// pinch-zoom around their centre, a long press opens the context menu — and the mouse keeps its
+/// pinch-zoom around their centre, a long press opens the context menu, a double-tap-drag draws a
+/// selection box — and the mouse keeps its
 /// desktop meaning (a left drag on empty canvas is still a box select, not a pan).
 /// </summary>
 [Trait("Category", "UiFlows")]
@@ -249,6 +250,40 @@ public class UiFlowTouchGestureTests
 
         host.Vm.Canvas.PanX.ShouldBe(panX, "a mouse drag keeps its desktop meaning");
         host.Vm.Canvas.Selection.SelectedComponents.ShouldContain(component);
+    }
+
+    [AvaloniaFact]
+    public void DoubleTapDragOnEmptyCanvas_BoxSelectsBothComponents_WithoutPanning()
+    {
+        using var host = new UiFlowTestHost();
+        var (canvas, first) = PlaceOne(host);
+        ArmPlacement(host);
+        UiInput.ClickAt(host.Window, CanvasPoint(host, canvas, 320, 150));
+        UiInput.PressKey(host.Window, Key.S);
+        UiInput.ClickAt(host.Window, CanvasPoint(host, canvas, 700, 420));
+        var second = host.Vm.Canvas.Components.Single(c => c != first);
+        host.Vm.Canvas.Selection.SelectedComponents.ShouldBeEmpty();
+        var (panX, panY) = (host.Vm.Canvas.PanX, host.Vm.Canvas.PanY);
+        var from = CanvasPoint(host, canvas, 60, 60);
+        var to = CanvasPoint(host, canvas, Math.Max(first.X + first.Width, second.X + second.Width) + 40,
+            Math.Max(first.Y + first.Height, second.Y + second.Height) + 40);
+
+        UiTouch.Tap(host.Window, from);
+        var finger = UiTouch.NewFinger();
+        UiTouch.Down(host.Window, finger, from);
+        for (var i = 1; i <= 6; i++)
+        {
+            UiTouch.Move(host.Window, finger, UiTouch.Lerp(from, to, i / 6.0));
+            if (i == 3)
+                host.Vm.Canvas.Selection.IsBoxSelecting.ShouldBeTrue("the box is drawn while the finger drags");
+        }
+        UiTouch.Up(host.Window, finger, to);
+
+        host.Vm.Canvas.Selection.IsBoxSelecting.ShouldBeFalse();
+        host.Vm.Canvas.Selection.SelectedComponents.ShouldBe([first, second], ignoreOrder: true);
+        host.Vm.Canvas.PanX.ShouldBe(panX, "a double-tap-drag selects instead of panning");
+        host.Vm.Canvas.PanY.ShouldBe(panY);
+        canvas.TouchGestures.IsIdle.ShouldBeTrue();
     }
 
     private static (DesignCanvas Canvas, ComponentViewModel Component) PlaceOne(UiFlowTestHost host)

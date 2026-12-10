@@ -6,7 +6,9 @@ namespace CAP.Avalonia.Controls.Canvas.TouchGestures;
 /// Turns raw touch points into canvas gestures. A first finger is held back until it either
 /// lifts inside the tap slop (a tap: the canvas replays it as a click), leaves the slop (a drag:
 /// the canvas hands it to its gesture recognizers or pans) or stays put for the long-press time
-/// (context menu). A second finger before the drag is decided starts a two-finger pan and pinch
+/// (context menu). A press that follows a tap within <see cref="DoubleTapMilliseconds"/> and
+/// <see cref="DoubleTapSlopPixels"/> and then drags draws a selection box (double-tap-drag); lifted
+/// without moving it stays a second tap. A second finger before the drag is decided starts a two-finger pan and pinch
 /// zoom; a second finger during a component drag is ignored so the drag cannot be torn apart.
 /// Pure state machine: no timers, no Avalonia input types, deterministic under test.
 /// </summary>
@@ -17,6 +19,12 @@ public sealed class TouchGestureController
 
     /// <summary>How long a still finger must rest before the context menu opens.</summary>
     public const ulong LongPressMilliseconds = 500;
+
+    /// <summary>Longest time from a tap's press to the next press that still makes a double tap.</summary>
+    public const ulong DoubleTapMilliseconds = 500;
+
+    /// <summary>Screen distance the second press of a double tap may land from the first tap.</summary>
+    public const double DoubleTapSlopPixels = 30.0;
 
     private enum Phase { Idle, Pending, Forwarded, Panning, Pinching, LongPressed }
 
@@ -31,6 +39,10 @@ public sealed class TouchGestureController
     private CanvasViewport _pinchStartViewport;
     private Point _pinchStartCentroid;
     private double _pinchStartSpread;
+    private bool _hasLastTap;
+    private Point _lastTapPoint;
+    private ulong _lastTapTime;
+    private bool _isSecondTap;
 
     /// <summary>True when no touch gesture is in progress.</summary>
     public bool IsIdle => _phase == Phase.Idle;
@@ -40,6 +52,9 @@ public sealed class TouchGestureController
 
     /// <summary>True while two fingers pan and zoom the canvas.</summary>
     public bool IsPinching => _phase == Phase.Pinching;
+
+    /// <summary>True while the held press is the second press of a double tap.</summary>
+    public bool IsSecondTap => _isSecondTap && _phase == Phase.Pending;
 
     /// <summary>A finger touched down at <paramref name="point"/>.</summary>
     /// <param name="id">Pointer id, unique per finger while it is down.</param>
@@ -52,6 +67,8 @@ public sealed class TouchGestureController
         if (_phase == Phase.Idle)
         {
             (_primaryId, _pressPoint, _pressTime, _phase) = (id, point, timestamp, Phase.Pending);
+            _isSecondTap = FollowsTap(point, timestamp);
+            _hasLastTap = false;
             return TouchDecision.Of(TouchDecisionKind.ArmLongPress);
         }
         if (_phase is Phase.Pending or Phase.Panning)
@@ -80,7 +97,7 @@ public sealed class TouchGestureController
         if (!_fingers.Remove(id)) return TouchDecision.None;
         var decision = _phase switch
         {
-            Phase.Pending when id == _primaryId => Finish(TouchDecisionKind.Tap),
+            Phase.Pending when id == _primaryId => FinishTap(),
             Phase.Forwarded when id == _primaryId => Finish(TouchDecisionKind.ForwardRelease),
             Phase.LongPressed when id == _primaryId => Finish(TouchDecisionKind.None),
             Phase.Pinching when id == _pinchA || id == _pinchB => ContinueWithOneFinger(),
@@ -123,11 +140,31 @@ public sealed class TouchGestureController
         return wasForwarded ? TouchDecision.Of(TouchDecisionKind.CancelForwarded) : TouchDecision.None;
     }
 
-    /// <summary>Forgets every finger and returns to idle.</summary>
+    /// <summary>Forgets every finger and any earlier tap, and returns to idle.</summary>
     public void Reset()
     {
+        _hasLastTap = false;
+        ClearFingers();
+    }
+
+    private void ClearFingers()
+    {
         _fingers.Clear();
+        _isSecondTap = false;
         _phase = Phase.Idle;
+    }
+
+    private bool FollowsTap(Point point, ulong timestamp) =>
+        _hasLastTap && timestamp >= _lastTapTime && timestamp - _lastTapTime <= DoubleTapMilliseconds
+        && PinchZoomMath.Distance(point, _lastTapPoint) <= DoubleTapSlopPixels;
+
+    /// <summary>A lone tap may start a double tap; the second tap of one is used up.</summary>
+    private TouchDecision FinishTap()
+    {
+        var startsDoubleTap = !_isSecondTap;
+        ClearFingers();
+        (_hasLastTap, _lastTapPoint, _lastTapTime) = (startsDoubleTap, _pressPoint, _pressTime);
+        return TouchDecision.Of(TouchDecisionKind.Tap);
     }
 
     private TouchDecision LeaveSlop(Point point)
@@ -135,7 +172,7 @@ public sealed class TouchGestureController
         if (PinchZoomMath.Distance(point, _pressPoint) <= TapSlopPixels)
             return TouchDecision.None;
         _phase = Phase.Forwarded;
-        return TouchDecision.Of(TouchDecisionKind.BeginDrag);
+        return TouchDecision.Of(_isSecondTap ? TouchDecisionKind.BeginBoxSelect : TouchDecisionKind.BeginDrag);
     }
 
     private TouchDecision PanTo(Point point)

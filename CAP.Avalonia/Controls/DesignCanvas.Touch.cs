@@ -11,7 +11,8 @@ namespace CAP.Avalonia.Controls;
 /// Touch input of the canvas: <see cref="TouchGestureController"/> decides, this part acts. A tap
 /// or a drag that a canvas gesture takes (component, handle, pin) replays the held press through
 /// the same recognizer chain as the mouse, so touch selects and moves exactly like a click; a drag
-/// on empty canvas pans, two fingers pan and pinch-zoom, a long press opens the context menu.
+/// on empty canvas pans, two fingers pan and pinch-zoom, a long press opens the context menu, and
+/// a double-tap-drag (tap, then press again and drag) draws a selection box.
 /// Mouse and pen never reach this code.
 /// </summary>
 public partial class DesignCanvas
@@ -57,6 +58,10 @@ public partial class DesignCanvas
             case TouchDecisionKind.BeginDrag:
                 StopLongPress();
                 BeginTouchDrag(e, point);
+                break;
+            case TouchDecisionKind.BeginBoxSelect:
+                StopLongPress();
+                BeginTouchBoxSelect(e, point);
                 break;
             case TouchDecisionKind.Forward:
                 DispatchMove(e);
@@ -120,6 +125,35 @@ public partial class DesignCanvas
             return;
         }
         DispatchMove(move);
+    }
+
+    /// <summary>
+    /// The second press of a double tap started to drag: it draws a selection box from the held
+    /// press, like a mouse box select, even over a component. Outside Select mode (or in the gate
+    /// view) the drag behaves like any other one-finger drag.
+    /// </summary>
+    private void BeginTouchBoxSelect(PointerEventArgs move, Point point)
+    {
+        if (_heldTouchPress is not { } press || !StartSelectionBox(press))
+        {
+            BeginTouchDrag(move, point);
+            return;
+        }
+        _heldTouchPress = null;
+        DispatchMove(move);
+    }
+
+    private bool StartSelectionBox(PointerPressedEventArgs press)
+    {
+        var box = _gestureRecognizers.OfType<SelectionBoxGestureRecognizer>().FirstOrDefault();
+        if (ViewModel is not { } vm || box == null || MainViewModel?.GateView is { IsShown: true })
+            return false;
+        var pressPoint = press.GetPosition(this);
+        if (!box.BeginBox(ScreenToCanvas(pressPoint), vm, MainViewModel))
+            return false;
+        _interactionState.LastPointerPosition = pressPoint;
+        _activeGesture = box;
+        return true;
     }
 
     private bool DragManipulates(PointerPressedEventArgs press)
