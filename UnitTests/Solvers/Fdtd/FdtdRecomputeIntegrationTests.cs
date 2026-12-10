@@ -58,7 +58,7 @@ public class FdtdRecomputeIntegrationTests
         }
 
         var buildContext = Directory.GetParent(Path.GetDirectoryName(dockerfile)!)!.FullName; // scripts/
-        var fdtd = new DockerFdtdSMatrixService("lunima-meep:2", dockerfile, buildContext);
+        var fdtd = new DockerFdtdSMatrixService("lunima-meep:3", dockerfile, buildContext);
 
         // Real SiEPIC DC 2-1 component (its pins are "port 1".."port 4").
         var templates = TestPdkLoader.LoadFromPdk("siepic-ebeam-pdk.json");

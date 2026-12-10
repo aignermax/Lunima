@@ -2551,5 +2551,18 @@
   "FieldView.HelpHeatMapCaption": "|E|²: wo Licht war",
   "FieldView.HelpBody1": "Die Heatmap zeigt, wie stark das Licht (|E|²) bei der gewählten Wellenlänge ist, über dem Wellenleiter-Umriss.",
   "FieldView.HelpBody2": "Abspielen zeigt das aufgezeichnete Feld über die Zeit: Ein Puls tritt am angeregten Port ein und verlässt die Ausgänge.",
-  "FieldView.HelpBody3": "Licht außerhalb des Umrisses wird abgestrahlt oder reflektiert: ein Zeichen für Biegeverluste oder einen zu nahen Rand."
+  "FieldView.HelpBody3": "Licht außerhalb des Umrisses wird abgestrahlt oder reflektiert: ein Zeichen für Biegeverluste oder einen zu nahen Rand.",
+  "CompSettings.FdtdModeLabel": "Simulation:",
+  "CompSettings.FdtdMode2D": "2D (schnell, Näherung)",
+  "CompSettings.FdtdMode3D": "3D (genau)",
+  "CompSettings.FdtdMode2DTip": "Simuliert nur die Chip-Ebene: Minuten statt Stunden, gut für Trends. Überschätzt den Abstrahlverlust in Biegungen etwa 10- bis 20-fach.",
+  "CompSettings.FdtdMode3DTip": "Simuliert den 220-nm-Siliziumkern in SiO2-Mantel vollständig in 3D: belastbare Verluste, aber Stunden Laufzeit und Gigabytes Speicher.",
+  "CompSettings.RunEstimate": "Schätzung ({0}, {1} Kerne): {2} Laufzeit, {3} Speicher.",
+  "CompSettings.RunEstimateTight": "Belegt etwa {0} % der {1} Speicher dieses Rechners, und Docker Desktop hat womöglich weniger. Der Lauf kann den Rechner bremsen oder abbrechen.",
+  "CompSettings.RunEstimateExceeds": "Nicht gestartet: braucht {0} Speicher, mehr als dieser Rechner hat ({1}). Nutze 2D oder vereinfache die Komponente.",
+  "CompSettings.RunEstimateUnderMinute": "unter 1 min",
+  "CompSettings.RunProgressTip": "Geschätzter Fortschritt aus Laufzeit und Schätzung.",
+  "CompSettings.CancelRun": "Lauf abbrechen",
+  "CompSettings.DimensionalityTagTip": "Aus einem 2D- oder 3D-FDTD-Lauf. 2D überschätzt Biegeverluste, vergleiche daher nur Gleiches mit Gleichem.",
+  "CompSettings.FdtdModeTip": "2D ist schnell und gut für Trends; 3D ist langsam, liefert aber belastbare Verluste. Jedes Ergebnis behält seine 2D/3D-Kennung."
 }

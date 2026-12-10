@@ -195,6 +195,10 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper.DTOs
 
         [JsonPropertyName("sourceTimestampUtc")]
         public string? SourceTimestampUtc { get; set; }
+
+        // "2D" or "3D" for an FDTD-computed matrix; absent for imported or PDK data.
+        [JsonPropertyName("dimensionality")]
+        public string? Dimensionality { get; set; }
     }
 
     public class WavelengthSMatrixEntry

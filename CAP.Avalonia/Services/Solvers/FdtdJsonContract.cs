@@ -42,6 +42,14 @@ public static class FdtdJsonContract
             ymargin = req.YMargin,
             xmargin = req.XMargin,
             capture_field = req.CaptureField,
+            stack_3d = new
+            {
+                core_height = req.Stack3D.CoreHeightUm,
+                core_index = req.Stack3D.CoreIndex,
+                cladding_index = req.Stack3D.CladdingIndex,
+                vertical_padding = req.Stack3D.VerticalPaddingUm,
+                pml = req.Stack3D.PmlUm,
+            },
         };
         return JsonSerializer.Serialize(obj);
     }

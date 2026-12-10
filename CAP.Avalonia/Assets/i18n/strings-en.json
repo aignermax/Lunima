@@ -2551,5 +2551,18 @@
   "FieldView.HelpHeatMapCaption": "|E|²: where light was",
   "FieldView.HelpBody1": "The heat map shows how strong the light is (|E|²) at the chosen wavelength, drawn over the waveguide outline.",
   "FieldView.HelpBody2": "Play runs the recorded field over time: a pulse enters at the excited port and leaves through the outputs.",
-  "FieldView.HelpBody3": "Light outside the outline is radiated or reflected: a sign of bend loss, or of a boundary that is too close."
+  "FieldView.HelpBody3": "Light outside the outline is radiated or reflected: a sign of bend loss, or of a boundary that is too close.",
+  "CompSettings.FdtdModeLabel": "Simulation:",
+  "CompSettings.FdtdMode2D": "2D (fast, approximate)",
+  "CompSettings.FdtdMode3D": "3D (accurate)",
+  "CompSettings.FdtdMode2DTip": "Simulates the chip plane only: minutes instead of hours, good for trends. Overestimates bend radiation loss roughly 10-20x.",
+  "CompSettings.FdtdMode3DTip": "Simulates the 220 nm silicon core in SiO2 cladding in full 3D: losses you can trust, but hours of run time and gigabytes of memory.",
+  "CompSettings.RunEstimate": "Estimate ({0}, {1} cores): {2} run time, {3} memory.",
+  "CompSettings.RunEstimateTight": "Uses about {0}% of this machine's {1} memory, and Docker Desktop may be limited to less. The run may slow the machine down or fail.",
+  "CompSettings.RunEstimateExceeds": "Not started: needs {0} memory, more than this machine can provide ({1}). Use 2D or simplify the component.",
+  "CompSettings.RunEstimateUnderMinute": "under 1 min",
+  "CompSettings.RunProgressTip": "Estimated progress, from the elapsed time and the run estimate.",
+  "CompSettings.CancelRun": "Cancel run",
+  "CompSettings.DimensionalityTagTip": "Computed by a 2D or a 3D FDTD run. 2D overestimates bend loss, so compare like with like.",
+  "CompSettings.FdtdModeTip": "2D is fast and good for trends; 3D is slow but gives losses you can trust. Each result keeps its 2D/3D tag."
 }

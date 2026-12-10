@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Library;
+using CAP_Core.Solvers.Fdtd.RunPlanning;
 using CAP_DataAccess.Persistence.PIR;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,8 +39,9 @@ public partial class ComponentSettingsDialogViewModel
             return;
         }
 
+        var dimensionality = FdtdDimensionalityTag.Resolve(data.Dimensionality, data.SourceNote);
         foreach (var kvp in data.Wavelengths.OrderBy(k => k.Key))
-            SMatrixEntries.Add(new SMatrixEntryViewModel(kvp.Key, kvp.Value, data.SourceNote));
+            SMatrixEntries.Add(new SMatrixEntryViewModel(kvp.Key, kvp.Value, data.SourceNote, dimensionality));
 
         HasSMatrices = SMatrixEntries.Count > 0;
         if (notifyChanged)

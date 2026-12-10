@@ -1,0 +1,59 @@
+namespace CAP_Core.Solvers.Fdtd.RunPlanning;
+
+/// <summary>
+/// What determines the cost of an FDTD run: the geometry's footprint, the port count
+/// (one simulation per excited port), the mesh and the dimensionality.
+/// </summary>
+public sealed record FdtdRunFootprint
+{
+    /// <summary>Geometry extent along x in µm, margins excluded.</summary>
+    public double WidthUm { get; init; }
+
+    /// <summary>Geometry extent along y in µm, margins excluded.</summary>
+    public double HeightUm { get; init; }
+
+    /// <summary>Number of ports; the solver excites each one in its own simulation.</summary>
+    public int PortCount { get; init; } = 1;
+
+    /// <summary>Mesh resolution in pixels per µm.</summary>
+    public int Resolution { get; init; } = 20;
+
+    /// <summary>Lateral padding added on both sides along x in µm.</summary>
+    public double XMarginUm { get; init; } = 2.0;
+
+    /// <summary>Lateral padding added on both sides along y in µm.</summary>
+    public double YMarginUm { get; init; } = 2.0;
+
+    /// <summary>2D or 3D.</summary>
+    public FdtdDimensionality Dimensionality { get; init; }
+
+    /// <summary>Whether the run also records the 3D field volume for the field viewer.</summary>
+    public bool CapturesFieldVolume { get; init; }
+
+    /// <summary>Vertical stack of a 3D run.</summary>
+    public Fdtd3DStack Stack { get; init; } = Fdtd3DStack.Default;
+
+    /// <summary>
+    /// Footprint of <paramref name="request"/>: the bounding box of its polygons and ports.
+    /// </summary>
+    public static FdtdRunFootprint FromRequest(FdtdSMatrixRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var xs = request.Polygons.SelectMany(p => p.Points).Select(p => p.X)
+            .Concat(request.Ports.Select(p => p.X)).ToList();
+        var ys = request.Polygons.SelectMany(p => p.Points).Select(p => p.Y)
+            .Concat(request.Ports.Select(p => p.Y)).ToList();
+        return new FdtdRunFootprint
+        {
+            WidthUm = xs.Count == 0 ? 0 : xs.Max() - xs.Min(),
+            HeightUm = ys.Count == 0 ? 0 : ys.Max() - ys.Min(),
+            PortCount = Math.Max(1, request.Ports.Count),
+            Resolution = request.Resolution,
+            XMarginUm = request.XMargin,
+            YMarginUm = request.YMargin,
+            Dimensionality = request.Is3D ? FdtdDimensionality.ThreeD : FdtdDimensionality.TwoD,
+            CapturesFieldVolume = request.Is3D && request.CaptureField,
+            Stack = request.Stack3D,
+        };
+    }
+}

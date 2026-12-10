@@ -1,3 +1,5 @@
+using CAP_Core.Solvers.Fdtd.RunPlanning;
+
 namespace CAP_Core.Solvers.Fdtd;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace CAP_Core.Solvers.Fdtd;
 /// ports and simulation settings. Consumed by <see cref="IFdtdSMatrixService"/>
 /// and serialised to the JSON contract of <c>scripts/fdtd_sparams.py</c>.
 /// </summary>
-public class FdtdSMatrixRequest
+public record FdtdSMatrixRequest
 {
     /// <summary>
     /// Absolute host path to the component's exported GDS file. Optional when
@@ -65,4 +67,21 @@ public class FdtdSMatrixRequest
     /// and memory; the S-matrix is unaffected.
     /// </summary>
     public bool CaptureField { get; init; }
+
+    /// <summary>Vertical layer stack of a 3D run; ignored in 2D.</summary>
+    public Fdtd3DStack Stack3D { get; init; } = Fdtd3DStack.Default;
+
+    /// <summary>
+    /// Wall time after which the run is stopped, or null for the service default. Set from
+    /// the run estimate so a long 3D run is not cut off by a timeout sized for 2D.
+    /// </summary>
+    public TimeSpan? Timeout { get; init; }
+
+    /// <summary>Copy of this request with the given dimensionality.</summary>
+    public FdtdSMatrixRequest WithDimensionality(FdtdDimensionality dimensionality)
+        => this with { Is3D = dimensionality == FdtdDimensionality.ThreeD };
+
+    /// <summary>Copy of this request with a run timeout.</summary>
+    public FdtdSMatrixRequest WithTimeout(TimeSpan timeout)
+        => this with { Timeout = timeout };
 }

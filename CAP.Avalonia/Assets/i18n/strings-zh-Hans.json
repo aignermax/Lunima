@@ -2551,5 +2551,18 @@
   "FieldView.HelpHeatMapCaption": "|E|²：光经过的位置",
   "FieldView.HelpBody1": "热图显示所选波长下的光强 (|E|²)，叠加在波导轮廓上。",
   "FieldView.HelpBody2": "播放按时间显示记录的场：脉冲从激励端口进入，从输出端口离开。",
-  "FieldView.HelpBody3": "轮廓外的光是辐射或反射光：表明存在弯曲损耗或边界过近。"
+  "FieldView.HelpBody3": "轮廓外的光是辐射或反射光：表明存在弯曲损耗或边界过近。",
+  "CompSettings.FdtdModeLabel": "仿真:",
+  "CompSettings.FdtdMode2D": "2D(快速,近似)",
+  "CompSettings.FdtdMode3D": "3D(精确)",
+  "CompSettings.FdtdMode2DTip": "仅仿真芯片平面:几分钟而非几小时,适合看趋势。弯曲辐射损耗约高估 10–20 倍。",
+  "CompSettings.FdtdMode3DTip": "在 SiO2 包层中对 220 nm 硅芯进行完整 3D 仿真:损耗可信,但需要数小时和数 GB 内存。",
+  "CompSettings.RunEstimate": "估算({0},{1} 核):运行时间 {2},内存 {3}。",
+  "CompSettings.RunEstimateTight": "约占本机 {1} 内存的 {0}%,Docker Desktop 的限额可能更低。运行可能拖慢电脑或失败。",
+  "CompSettings.RunEstimateExceeds": "未启动:需要 {0} 内存,超出本机可用量({1})。请使用 2D 或简化组件。",
+  "CompSettings.RunEstimateUnderMinute": "不到 1 分钟",
+  "CompSettings.RunProgressTip": "根据已用时间和估算得出的预计进度。",
+  "CompSettings.CancelRun": "取消运行",
+  "CompSettings.DimensionalityTagTip": "由 2D 或 3D FDTD 运行计算。2D 会高估弯曲损耗,请只比较同类结果。",
+  "CompSettings.FdtdModeTip": "2D 速度快,适合看趋势;3D 较慢,但损耗可信。每个结果都保留其 2D/3D 标记。"
 }

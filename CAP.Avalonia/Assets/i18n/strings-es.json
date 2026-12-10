@@ -2551,5 +2551,18 @@
   "FieldView.HelpHeatMapCaption": "|E|²: dónde estuvo la luz",
   "FieldView.HelpBody1": "El mapa de calor muestra la intensidad de la luz (|E|²) a la longitud de onda elegida, sobre el contorno de la guía.",
   "FieldView.HelpBody2": "Reproducir muestra el campo registrado en el tiempo: un pulso entra por el puerto excitado y sale por las salidas.",
-  "FieldView.HelpBody3": "La luz fuera del contorno se irradia o se refleja: indica pérdidas por curvatura o un borde demasiado cercano."
+  "FieldView.HelpBody3": "La luz fuera del contorno se irradia o se refleja: indica pérdidas por curvatura o un borde demasiado cercano.",
+  "CompSettings.FdtdModeLabel": "Simulación:",
+  "CompSettings.FdtdMode2D": "2D (rápida, aproximada)",
+  "CompSettings.FdtdMode3D": "3D (precisa)",
+  "CompSettings.FdtdMode2DTip": "Simula solo el plano del chip: minutos en lugar de horas, útil para tendencias. Sobrestima la pérdida por radiación en curvas unas 10-20 veces.",
+  "CompSettings.FdtdMode3DTip": "Simula en 3D el núcleo de silicio de 220 nm con revestimiento de SiO2: pérdidas fiables, pero horas de cálculo y gigabytes de memoria.",
+  "CompSettings.RunEstimate": "Estimación ({0}, {1} núcleos): {2} de cálculo, {3} de memoria.",
+  "CompSettings.RunEstimateTight": "Usa cerca del {0} % de los {1} de memoria de este equipo, y Docker Desktop puede tener menos. La ejecución puede ralentizar el equipo o fallar.",
+  "CompSettings.RunEstimateExceeds": "No iniciada: necesita {0} de memoria, más de lo que este equipo ofrece ({1}). Usa 2D o simplifica el componente.",
+  "CompSettings.RunEstimateUnderMinute": "menos de 1 min",
+  "CompSettings.RunProgressTip": "Progreso estimado a partir del tiempo transcurrido y la estimación.",
+  "CompSettings.CancelRun": "Cancelar ejecución",
+  "CompSettings.DimensionalityTagTip": "Calculado con una ejecución FDTD 2D o 3D. La 2D sobrestima la pérdida en curvas; compara resultados del mismo tipo.",
+  "CompSettings.FdtdModeTip": "2D es rápida y útil para tendencias; 3D es lenta pero da pérdidas fiables. Cada resultado conserva su etiqueta 2D/3D."
 }

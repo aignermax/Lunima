@@ -167,6 +167,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         RefreshEffectiveEntries();
         _ = _work.RunAsync(_ => LoadStoredFieldAsync());
         OnPropertyChanged(nameof(CanRecalculate));
+        RefreshRunEstimate();
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
     }
 
