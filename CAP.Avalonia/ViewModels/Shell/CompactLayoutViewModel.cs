@@ -5,10 +5,11 @@ using CommunityToolkit.Mvvm.Input;
 namespace CAP.Avalonia.ViewModels.Shell;
 
 /// <summary>
-/// Layout of the editor on phones and tablets. On a narrow or low viewport (a phone in landscape)
-/// the side panels collapse so the canvas gets the space; toolbar toggles bring one of them back at
-/// a time. Once a finger has touched the app the toolbar uses touch-sized targets. A desktop window
-/// only switches when touch input was seen, so mouse users keep the familiar layout at any size.
+/// Layout of the editor on phones and tablets. In the web app a narrow or low viewport (a phone in
+/// landscape) collapses the side panels so the canvas gets the space; toolbar toggles bring one of
+/// them back at a time. While touch is in use the toolbar uses touch-sized targets; the next mouse
+/// input restores the desktop size. The desktop app never collapses its panels (touch laptops are
+/// often under 600 DIP high), touch there only enlarges the targets.
 /// </summary>
 public partial class CompactLayoutViewModel : ObservableObject
 {
@@ -21,13 +22,24 @@ public partial class CompactLayoutViewModel : ObservableObject
     /// <summary>Toolbar button size (DIP) once touch is used: a comfortable fingertip target.</summary>
     public const double TouchToolbarButtonSize = 40;
 
-    private readonly bool _isBrowserHost;
-    private bool _touchSeen;
+    private bool _isBrowserHost;
+    private bool _touchInUse;
     private Size _viewport;
 
     /// <summary>Creates the layout state.</summary>
-    /// <param name="isBrowserHost">The web app collapses on narrow viewports even before the first touch.</param>
+    /// <param name="isBrowserHost">Only the web app collapses its panels on narrow viewports.</param>
     public CompactLayoutViewModel(bool isBrowserHost) => _isBrowserHost = isBrowserHost;
+
+    /// <summary>The host is the web app (tests set it to render the web layout on the desktop).</summary>
+    public bool IsBrowserHost
+    {
+        get => _isBrowserHost;
+        set
+        {
+            _isBrowserHost = value;
+            Recompute();
+        }
+    }
 
     /// <summary>The side panels are collapsed and opened on demand.</summary>
     [ObservableProperty]
@@ -65,13 +77,11 @@ public partial class CompactLayoutViewModel : ObservableObject
         Recompute();
     }
 
-    /// <summary>A finger touched the app: switch to touch-sized targets (and allow the compact layout).</summary>
-    public void NoteTouchInput()
-    {
-        if (_touchSeen) return;
-        _touchSeen = true;
-        Recompute();
-    }
+    /// <summary>A finger touched the app: switch to touch-sized targets.</summary>
+    public void NoteTouchInput() => SetTouchInUse(true);
+
+    /// <summary>The mouse was used: back to desktop-sized targets (outside the compact layout).</summary>
+    public void NoteMouseInput() => SetTouchInUse(false);
 
     /// <summary>A library template was picked: in the compact layout give the canvas back for placing it.</summary>
     public void CloseLibraryAfterPick()
@@ -95,9 +105,16 @@ public partial class CompactLayoutViewModel : ObservableObject
         if (IsPropertiesOpen) IsLibraryOpen = false;
     }
 
+    private void SetTouchInUse(bool inUse)
+    {
+        if (_touchInUse == inUse) return;
+        _touchInUse = inUse;
+        Recompute();
+    }
+
     private void Recompute()
     {
-        IsCompact = (_isBrowserHost || _touchSeen) && IsNarrow(_viewport);
-        IsTouchMode = _touchSeen || IsCompact;
+        IsCompact = _isBrowserHost && IsNarrow(_viewport);
+        IsTouchMode = _touchInUse || IsCompact;
     }
 }

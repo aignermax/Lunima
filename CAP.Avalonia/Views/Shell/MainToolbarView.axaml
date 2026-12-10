@@ -113,10 +113,12 @@
 
                     <!-- View -->
                     <Button Classes="toolbar" Command="{Binding ZoomOutCommand}"
+                            IsVisible="{Binding !CompactLayout.IsCompact}"
                             ToolTip.Tip="{loc:Localize Toolbar.ZoomOutTip}">
                         <controls:Icon Data="{StaticResource Icon.ZoomOut}"/>
                     </Button>
                     <Button Classes="toolbar" Command="{Binding ZoomInCommand}"
+                            IsVisible="{Binding !CompactLayout.IsCompact}"
                             ToolTip.Tip="{loc:Localize Toolbar.ZoomInTip}">
                         <controls:Icon Data="{StaticResource Icon.ZoomIn}"/>
                     </Button>

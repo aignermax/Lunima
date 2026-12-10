@@ -165,6 +165,79 @@ public class UiFlowTouchGestureTests
     }
 
     [AvaloniaFact]
+    public void PlaceMode_DragPansWithoutPlacing_TapPlaces()
+    {
+        using var host = new UiFlowTestHost();
+        var (canvas, _) = PlaceOne(host);
+        ArmPlacement(host);
+        var panX = host.Vm.Canvas.PanX;
+        var from = CanvasPoint(host, canvas, 500, 350);
+
+        UiTouch.Drag(host.Window, from, from + new Point(-90, 0));
+
+        host.Vm.Canvas.Components.Count.ShouldBe(1, "a drag only moves the view");
+        host.Vm.Canvas.PanX.ShouldBe(panX - 90, 1e-6);
+        host.Vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.PlaceComponent);
+
+        UiTouch.Tap(host.Window, CanvasPoint(host, canvas, 500, 350));
+        host.Vm.Canvas.Components.Count.ShouldBe(2, "a tap places like a click");
+    }
+
+    [AvaloniaFact]
+    public void DeleteMode_DragOverAComponentPans_TapDeletes()
+    {
+        using var host = new UiFlowTestHost();
+        var (canvas, component) = PlaceOne(host);
+        host.Vm.CanvasInteraction.CurrentMode = InteractionMode.Delete;
+        UiInput.RunJobs();
+        var panX = host.Vm.Canvas.PanX;
+        var from = CenterOf(host, canvas, component);
+
+        UiTouch.Drag(host.Window, from, from + new Point(60, 0));
+
+        host.Vm.Canvas.Components.ShouldContain(component, "a drag deletes nothing");
+        host.Vm.Canvas.PanX.ShouldBe(panX + 60, 1e-6);
+
+        UiTouch.Tap(host.Window, CenterOf(host, canvas, component));
+        host.Vm.Canvas.Components.ShouldNotContain(component, "a tap deletes like a click");
+    }
+
+    [AvaloniaFact]
+    public void AvaloniaHoldingWhileAFingerIsDown_DoesNotOpenTheMenu()
+    {
+        using var host = new UiFlowTestHost();
+        var (canvas, component) = PlaceOne(host);
+        var finger = UiTouch.NewFinger();
+        var point = CenterOf(host, canvas, component);
+        UiTouch.Down(host.Window, finger, point);
+
+        var request = new Avalonia.Controls.ContextRequestedEventArgs();
+        canvas.RaiseEvent(request);
+        UiInput.RunJobs();
+
+        request.Handled.ShouldBeTrue("the touch controller owns the long press");
+        canvas.ContextMenu!.IsOpen.ShouldBeFalse();
+        UiTouch.Up(host.Window, finger, point);
+
+        var penOrKeyboard = new Avalonia.Controls.ContextRequestedEventArgs();
+        canvas.RaiseEvent(penOrKeyboard);
+        UiInput.RunJobs();
+        canvas.ContextMenu.IsOpen.ShouldBeTrue("without a finger down the request opens the menu as before");
+        canvas.ContextMenu.Close();
+    }
+
+    private static void ArmPlacement(UiFlowTestHost host)
+    {
+        var vm = host.Vm;
+        var template = vm.LeftPanel.AllTemplates.Single(t => t.PdkSource == PdkName && t.Name == ComponentName);
+        var library = host.LibraryListBox;
+        library.ScrollIntoView(template);
+        UiInput.RunJobs();
+        UiInput.Click(host.Window, (Avalonia.Controls.ListBoxItem)library.ContainerFromItem(template)!, relX: 0.35);
+        vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.PlaceComponent);
+    }
+
+    [AvaloniaFact]
     public void MouseLeftDragOnEmptyCanvas_StillBoxSelects_AndDoesNotPan()
     {
         using var host = new UiFlowTestHost();

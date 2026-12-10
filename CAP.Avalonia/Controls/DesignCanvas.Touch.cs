@@ -101,14 +101,17 @@ public partial class DesignCanvas
     }
 
     /// <summary>
-    /// The finger left the tap slop: replay the held press through the recognizer chain. Only the
-    /// selection box (or nothing) taking it means empty canvas — then the finger pans instead.
+    /// The finger left the tap slop. Only a drag the mouse would use to manipulate something (Select
+    /// mode: component, handle, crossing; Connect mode: a pin) replays the held press through the
+    /// recognizer chain. Everywhere else — empty canvas, or a mode whose press acts at once (place,
+    /// delete, probe, cut, pick output) — the finger pans and the press never reaches the canvas.
     /// </summary>
     private void BeginTouchDrag(PointerEventArgs move, Point point)
     {
-        if (_heldTouchPress is { } press)
-            ReplayPress(press);
+        var press = _heldTouchPress;
         _heldTouchPress = null;
+        if (press != null && DragManipulates(press))
+            ReplayPress(press);
         if (_activeGesture is null or SelectionBoxGestureRecognizer)
         {
             _activeGesture?.Cancel();
@@ -117,6 +120,19 @@ public partial class DesignCanvas
             return;
         }
         DispatchMove(move);
+    }
+
+    private bool DragManipulates(PointerPressedEventArgs press)
+    {
+        if (ViewModel is not { } vm) return false;
+        if (MainViewModel?.GateView is { IsShown: true }) return true;
+        return MainViewModel?.CanvasInteraction.CurrentMode switch
+        {
+            ViewModels.Panels.InteractionMode.Select => true,
+            ViewModels.Panels.InteractionMode.Connect =>
+                DesignCanvasHitTesting.HitTestPin(ScreenToCanvas(press.GetPosition(this)), vm, Zoom) != null,
+            _ => false,
+        };
     }
 
     /// <summary>Replays a held press like a mouse that first hovered there, then pressed.</summary>
@@ -186,6 +202,19 @@ public partial class DesignCanvas
     }
 
     private void StopLongPress() => _longPressTimer?.Stop();
+
+    /// <summary>Drops any touch gesture in progress (the canvas left the visual tree).</summary>
+    private void ResetTouch()
+    {
+        _touch.Reset();
+        EndTouchGesture();
+    }
+
+    /// <summary>
+    /// True while a finger is down: Avalonia's own press-and-hold would open the menu for it, but
+    /// for touch the controller owns the long press (it knows a pinch is not a hold). Pen keeps it.
+    /// </summary>
+    private bool IsTouchContextRequest => !_touch.IsIdle;
 
     private void EndTouchGesture()
     {

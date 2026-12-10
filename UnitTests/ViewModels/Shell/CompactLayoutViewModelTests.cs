@@ -49,16 +49,42 @@ public class CompactLayoutViewModelTests
     }
 
     [Fact]
-    public void FirstTouch_EnablesTouchTargets_AndTheCompactLayoutWhenNarrow()
+    public void Desktop_TouchOnALowTouchLaptop_OnlyEnlargesTargets_NeverCollapses()
     {
         var layout = new CompactLayoutViewModel(isBrowserHost: false);
-        layout.UpdateViewport(Desktop);
+        layout.UpdateViewport(new Size(1093, 560)); // 1366 x 768 at 125 %
 
         layout.NoteTouchInput();
-        layout.IsTouchMode.ShouldBeTrue();
-        layout.IsCompact.ShouldBeFalse();
 
+        layout.IsTouchMode.ShouldBeTrue();
+        layout.IsCompact.ShouldBeFalse("the desktop app keeps its panes");
+        layout.ShowLibraryPanel.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void MouseAfterTouch_RestoresDesktopTargets_ButNotInsideTheCompactLayout()
+    {
+        var desktop = new CompactLayoutViewModel(isBrowserHost: false);
+        desktop.UpdateViewport(Desktop);
+        desktop.NoteTouchInput();
+        desktop.NoteMouseInput();
+        desktop.IsTouchMode.ShouldBeFalse();
+
+        var phone = new CompactLayoutViewModel(isBrowserHost: true);
+        phone.UpdateViewport(PhoneLandscape);
+        phone.NoteTouchInput();
+        phone.NoteMouseInput();
+        phone.IsTouchMode.ShouldBeTrue("the phone layout keeps fingertip targets");
+    }
+
+    [Fact]
+    public void IsBrowserHost_CanBeSetLater_AndRecomputes()
+    {
+        var layout = new CompactLayoutViewModel(isBrowserHost: false);
         layout.UpdateViewport(PhoneLandscape);
+
+        layout.IsBrowserHost = true;
+
         layout.IsCompact.ShouldBeTrue();
     }
 

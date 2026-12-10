@@ -140,9 +140,6 @@ public partial class DesignCanvas : Control
         // Select the component under the cursor when the context menu opens, so the menu acts on the
         // right-clicked element. Tunnel phase runs before the menu evaluates its command CanExecute.
         AddHandler(ContextRequestedEvent, OnContextRequested, RoutingStrategies.Tunnel);
-        // Touch long-press opens the menu through TouchGestureController, which knows whether
-        // the finger is still undecided; Avalonia's own holding gesture would open it mid-pinch.
-        global::Avalonia.Input.Gestures.SetIsHoldingEnabled(this, false);
     }
 
     /// <inheritdoc/>
@@ -158,6 +155,7 @@ public partial class DesignCanvas : Control
         base.OnDetachedFromVisualTree(e);
         LocalizationService.Instance.PropertyChanged -= OnLocalizationChanged;
         _gateConnectionGesture?.Cancel();
+        ResetTouch();
     }
 
     // Redraw the code-drawn HUD (mode indicator, status line) in the newly chosen language.
@@ -363,6 +361,11 @@ public partial class DesignCanvas : Control
     /// </summary>
     private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
     {
+        if (IsTouchContextRequest)
+        {
+            e.Handled = true;
+            return;
+        }
         var mainVm = MainViewModel;
         if (mainVm == null) return;
         if (!e.TryGetPosition(this, out var screenPoint)) return;

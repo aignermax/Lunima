@@ -44,6 +44,10 @@ public class WebMobileLayoutScreenshotTests
         run.IsEffectivelyVisible.ShouldBeTrue("Run (the demo's key action) is pinned on a phone");
         AssertOnScreen(win, run, "pinned Run button");
         Named(win, "OpenInDesktopButton").IsVisible.ShouldBeFalse("there is no desktop app on a phone");
+        UiInput.Descendants<Border>(win).First(b => b.Classes.Contains("dockFrame")).IsVisible
+            .ShouldBeFalse("the error console bar folds away on a phone");
+        Toolbar(win).GetVisualDescendants().OfType<Button>().Single(b => b.Command == host.Vm.ZoomInCommand)
+            .IsVisible.ShouldBeFalse("pinch replaces the zoom buttons on a phone");
         ((Button)run).Command.ShouldBeSameAs(((Button)Named(win, "RunSimulationButton")).Command);
         Capture(win, "01-phone-844x390.png");
 
@@ -89,6 +93,14 @@ public class WebMobileLayoutScreenshotTests
         AssertTouchSizedToolbar(win);
         AssertOnScreen(win, StatusBar(win), "status bar");
         Capture(win, "04-tablet-1180x820.png");
+
+        win.MouseMove(UiInput.PointIn(win, Canvas(win), 0.5, 0.5));
+        win.MouseDown(UiInput.PointIn(win, Canvas(win), 0.97, 0.9), Avalonia.Input.MouseButton.Left,
+            Avalonia.Input.RawInputModifiers.LeftMouseButton);
+        win.MouseUp(UiInput.PointIn(win, Canvas(win), 0.97, 0.9), Avalonia.Input.MouseButton.Left);
+        UiInput.RunJobs();
+        host.Vm.CompactLayout.IsTouchMode.ShouldBeFalse("a mouse click brings the desktop target size back");
+        Named(win, "SelectModeButton").Bounds.Height.ShouldBeLessThan(MinTouchTarget);
     }
 
     [AvaloniaFact]
@@ -129,6 +141,7 @@ public class WebMobileLayoutScreenshotTests
     private static async Task StageAsync(UiFlowTestHost host, double width, double height)
     {
         var win = host.Window;
+        host.Vm.CompactLayout.IsBrowserHost = true; // the web app's layout, rendered on the desktop host
         await ShowcaseCircuit.BuildChipAsync(host.Vm);
         win.Width = width;
         win.Height = height;

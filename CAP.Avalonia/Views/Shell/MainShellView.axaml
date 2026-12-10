@@ -131,7 +131,8 @@
         </Border>
 
         <!-- ══ Error console (collapsible, F12) ═════════════════════════════════ -->
-        <Border DockPanel.Dock="Bottom" Classes="dockFrame">
+        <!-- Not on a phone: the height belongs to the canvas (errors still reach the browser console). -->
+        <Border DockPanel.Dock="Bottom" Classes="dockFrame" IsVisible="{Binding !CompactLayout.IsCompact}">
             <StackPanel>
                 <DockPanel Classes="dockHeader">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2"

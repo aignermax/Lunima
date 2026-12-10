@@ -9,7 +9,7 @@ using CAP.Avalonia.ViewModels.Shell;
 namespace CAP.Avalonia.Views.Shell;
 
 /// <summary>
-/// Feeds the shell's size and the first touch into <see cref="CompactLayoutViewModel"/> and applies
+/// Feeds the shell's size and the current input kind (touch or mouse) into <see cref="CompactLayoutViewModel"/> and applies
 /// its touch mode to the toolbar button size resource. Picking a library template in the compact
 /// layout closes the library so the canvas is free for placing it.
 /// </summary>
@@ -41,6 +41,8 @@ internal sealed class ShellTouchLayout
     {
         if (e.Pointer.Type == PointerType.Touch)
             _vm.CompactLayout.NoteTouchInput();
+        else if (e.Pointer.Type == PointerType.Mouse)
+            _vm.CompactLayout.NoteMouseInput();
     }
 
     private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)
