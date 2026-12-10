@@ -123,7 +123,7 @@ public class LogicGateSignalNameBadgeRenderTests
         canvas.AddComponent(group);
         canvas.LogicGateStates.ShowStates(new[]
         {
-            new LogicGateBadgeState("T0H2SUM", "Y", true, "S0"),
+            new LogicGateBadgeState(group.Identifier, "Y", true, "S0", "T0H2SUM"),
         });
         var bounds = ComponentGroupRenderer.CalculateGroupBounds(group);
 
@@ -159,8 +159,8 @@ public class LogicGateSignalNameBadgeRenderTests
         canvas.AddComponent(group);
         canvas.LogicGateStates.ShowStates(new[]
         {
-            new LogicGateBadgeState("G", "Y", false),
-            new LogicGateBadgeState("G", "A", true, "A0"),
+            new LogicGateBadgeState(group.Identifier, "Y", false, Label: "G"),
+            new LogicGateBadgeState(group.Identifier, "A", true, "A0", "G"),
         });
         var bounds = ComponentGroupRenderer.CalculateGroupBounds(group);
 

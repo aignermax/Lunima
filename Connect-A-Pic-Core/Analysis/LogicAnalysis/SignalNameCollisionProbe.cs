@@ -26,7 +26,8 @@ public enum SignalCollisionKind
 /// from the gate groups' persisted <see cref="TruthTablePinAssignment"/>s — the same
 /// source <see cref="LogicNetworkBuilder"/> validates, without triggering a build.
 /// Naming follows the builder's exact rules: a signal-named pin takes its signal,
-/// an unnamed pin keeps its raw <c>&lt;gate&gt;.&lt;pin&gt;</c> name. Groups without
+/// an unnamed pin keeps its raw <c>&lt;gateLabel&gt;.&lt;pin&gt;</c> name, with the gate
+/// labels <see cref="LogicGateCollector"/> gives (a repeated name reads <c>NAND#2</c>). Groups without
 /// a persisted assignment are not gates and contribute no names.
 /// </summary>
 public static class SignalNameCollisionProbe
@@ -58,8 +59,8 @@ public static class SignalNameCollisionProbe
 
         var outputTaps = new Dictionary<string, List<(ComponentGroup Group, string Pin)>>();
         var inputs = new HashSet<string>();
-        foreach (var group in gateGroups)
-            CollectNames(group, outputTaps, inputs);
+        foreach (var gate in LogicGateCollector.Collect(gateGroups))
+            CollectNames(gate, outputTaps, inputs);
 
         if (isInput)
             return outputTaps.ContainsKey(candidate)
@@ -76,21 +77,19 @@ public static class SignalNameCollisionProbe
 
     /// <summary>Registers one group's effective input and output tap names the way the builder derives them.</summary>
     private static void CollectNames(
-        ComponentGroup group,
+        LogicGateRef gate,
         IDictionary<string, List<(ComponentGroup Group, string Pin)>> outputTaps,
         ISet<string> inputs)
     {
-        var assignment = group.TruthTablePinAssignment;
-        if (assignment == null)
-            return;
+        var assignment = gate.Group.TruthTablePinAssignment!;
         foreach (var pin in assignment.InputPinNames)
-            inputs.Add(SignalOrRaw(assignment.InputSignalNames, pin, group.GroupName));
+            inputs.Add(SignalOrRaw(assignment.InputSignalNames, pin, gate.Label));
         foreach (var pin in assignment.OutputPinNames)
         {
-            var tapName = SignalOrRaw(assignment.OutputSignalNames, pin, group.GroupName);
+            var tapName = SignalOrRaw(assignment.OutputSignalNames, pin, gate.Label);
             if (!outputTaps.TryGetValue(tapName, out var taps))
                 outputTaps[tapName] = taps = new List<(ComponentGroup, string)>();
-            taps.Add((group, pin));
+            taps.Add((gate.Group, pin));
         }
     }
 

@@ -44,7 +44,7 @@ public class LogicGateNestedOverlayTests
 
         var placements = LogicGateStateBadgeRenderer.ComputePlacements(canvas);
 
-        placements.SelectMany(p => p.Badges).Select(b => b.GroupName).Distinct()
+        placements.SelectMany(p => p.Badges).Select(b => b.GateId).Distinct()
             .ShouldBe(_fixture.Network.Gates.Keys, ignoreOrder: true,
                 customMessage: "every network gate — nested registers included — carries its badges");
         placements.SelectMany(p => p.Badges).Count().ShouldBe(canvas.LogicGateStates.Badges.Count,
@@ -57,7 +57,7 @@ public class LogicGateNestedOverlayTests
             .Select(tap => (tap.GateId, tap.PinName)).ToList();
         var outputBadges = placements.SelectMany(p => p.Badges)
             .Where(b => !b.HasSignalName || _fixture.Network.OutputPinNames.Contains(b.SignalName))
-            .Select(b => (b.GroupName, b.PinName)).ToList();
+            .Select(b => (b.GateId, b.PinName)).ToList();
         outputBadges.ShouldBe(tapPins, ignoreOrder: true,
             customMessage: "exactly one badge placement per gate output tap of the assembled network");
 
@@ -78,12 +78,13 @@ public class LogicGateNestedOverlayTests
 
         var markers = LogicGateRegisterMarkerRenderer.ComputeMarkers(canvas);
 
-        markers.Select(m => m.GateId).ShouldBe(NestedRegisterIds, ignoreOrder: true,
+        markers.Select(m => _fixture.Network.GateLabelOf(m.GateId)).ShouldBe(NestedRegisterIds, ignoreOrder: true,
             customMessage: "the eight register bits nested inside the cell instances carry the 'R' marker");
         foreach (var (gateId, bounds) in markers)
         {
-            bounds.ShouldBe(ComponentGroupRenderer.CalculateGroupBounds(FindGroupByPath(canvas, gateId)),
-                $"the marker of '{gateId}' sits on the nested group's own absolute bounds");
+            var label = _fixture.Network.GateLabelOf(gateId);
+            bounds.ShouldBe(ComponentGroupRenderer.CalculateGroupBounds(FindGroupByPath(canvas, label)),
+                $"the marker of '{label}' sits on the nested group's own absolute bounds");
         }
     }
 

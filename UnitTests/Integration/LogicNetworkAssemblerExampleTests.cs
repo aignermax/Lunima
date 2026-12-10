@@ -87,7 +87,7 @@ public class LogicNetworkAssemblerExampleTests : IDisposable
         var network = await new LogicNetworkAssembler().AssembleAsync(
             new Component[] { nand, plain }, Array.Empty<WaveguideConnection>(), WavelengthNm);
 
-        network.Gates.Keys.ShouldBe(new[] { NandGateId },
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { NandGateId },
             "the group without a persisted assignment is not a gate");
         foreach (var a in new[] { false, true })
         foreach (var b in new[] { false, true })

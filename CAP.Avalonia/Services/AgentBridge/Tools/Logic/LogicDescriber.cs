@@ -26,11 +26,11 @@ public static class LogicDescriber
         Outputs = detailed || network.OutputPinNames.Count <= ListLimit ? network.OutputPinNames : null,
         GateCount = network.Gates.Count,
         Gates = detailed || network.Gates.Count <= ListLimit
-            ? network.Gates.Select(g => new { Id = g.Key, Inputs = g.Value.InputPinNames, Outputs = g.Value.OutputPinNames }).ToList()
+            ? network.Gates.Select(g => new { Id = network.GateLabelOf(g.Key), Inputs = g.Value.InputPinNames, Outputs = g.Value.OutputPinNames }).ToList()
             : null,
         Registers = Registers(network),
         CriticalPathPs = Math.Round(network.CriticalPathDelayPicoseconds, 2),
-        CriticalPath = network.CriticalPathGateIds,
+        CriticalPath = network.CriticalPathGateIds.Select(network.GateLabelOf).ToList(),
         FanOutWarnings = network.FanOutWarnings.Select(w => w.ToString()).ToList(),
     };
 
@@ -46,7 +46,7 @@ public static class LogicDescriber
 
     /// <summary>Committed register outputs as <c>gate.pin</c> → bit.</summary>
     public static IReadOnlyDictionary<string, int> Registers(LogicNetworkEvaluator network) =>
-        network.RegisterState.ToDictionary(r => $"{r.Key.GateId}.{r.Key.PinName}", r => r.Value ? 1 : 0);
+        network.RegisterState.ToDictionary(r => network.FormatPin(r.Key), r => r.Value ? 1 : 0);
 
     /// <summary>Bits as 0/1 in the given order.</summary>
     public static IReadOnlyDictionary<string, int> Bits(IEnumerable<string> names, IReadOnlyDictionary<string, bool> bits) =>

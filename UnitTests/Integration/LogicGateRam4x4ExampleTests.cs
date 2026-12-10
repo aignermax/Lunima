@@ -79,7 +79,7 @@ public class LogicGateRam4x4ExampleTests
             customMessage: "the signal names merge the unconnected pins into the address, LOAD and data inputs (#1025)");
         foreach (var tap in ReadTaps)
             _fixture.Network.OutputPinNames.ShouldContain(tap);
-        _fixture.Network.RegisterState.Keys.ShouldBe(RegisterRefs, ignoreOrder: true,
+        _fixture.Network.ByLabel(_fixture.Network.RegisterState.Keys).ShouldBe(RegisterRefs, ignoreOrder: true,
             customMessage: "the sixteen register bits hidden inside the four cell instances are committed register state");
     }
 

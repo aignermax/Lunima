@@ -130,7 +130,7 @@ public class LogicGateCounter2BitExampleTests
                 .Concat(CopyNames.SelectMany(name => new[] { $"{name}.Y1", $"{name}.Y2" })),
             ignoreOrder: true,
             customMessage: "five named taps replace the raw gate-pin names; the copy gates stay readable as raw taps");
-        _fixture.Network.RegisterState.Keys.ShouldBe(
+        _fixture.Network.ByLabel(_fixture.Network.RegisterState.Keys).ShouldBe(
             new[] { new LogicPinRef("Q0", "Y"), new LogicPinRef("Q1", "Y") }, ignoreOrder: true,
             customMessage: "both stages power up as state elements, committed outputs cleared");
     }

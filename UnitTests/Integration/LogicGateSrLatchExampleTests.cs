@@ -93,7 +93,7 @@ public class LogicGateSrLatchExampleTests : IClassFixture<LogicGateSrLatchExampl
             customMessage: "the signal names merge the set/reset pins into one toggle each (issue #1025)");
         _fixture.Network.OutputPinNames.ShouldBe(new[] { QTap, QBarTap }, ignoreOrder: true,
             customMessage: "the named outputs replace the raw gate-pin taps");
-        _fixture.Network.RegisterState.Keys.ShouldBe(
+        _fixture.Network.ByLabel(_fixture.Network.RegisterState.Keys).ShouldBe(
             new[] { new LogicPinRef("NANDQ", "Y"), new LogicPinRef("NANDQB", "Y") }, ignoreOrder: true,
             customMessage: "both gates power up with their committed output cleared");
     }

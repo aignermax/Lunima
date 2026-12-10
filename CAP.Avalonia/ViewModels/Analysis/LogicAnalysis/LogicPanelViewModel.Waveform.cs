@@ -74,13 +74,13 @@ public partial class LogicPanelViewModel
             coveredPins.Add(pin);
         }
         foreach (var pin in _network!.RegisterState.Keys
-                     .OrderBy(pin => pin.GateId, StringComparer.Ordinal)
+                     .OrderBy(pin => _network.GateLabelOf(pin.GateId), StringComparer.Ordinal)
                      .ThenBy(pin => pin.PinName, StringComparer.Ordinal))
         {
             if (coveredPins.Contains(pin))
                 continue;
             lanes.Add(new LogicWaveformLaneSource(
-                $"{pin.GateId}.{pin.PinName}", pin, _network.RegisterState[pin]));
+                _network.FormatPin(pin), pin, _network.RegisterState[pin]));
         }
         return lanes;
     }
