@@ -2585,5 +2585,9 @@
   "CompSettings.SourceDefinition": "组件定义 — {0}",
   "CompSettings.SourcePdk": "PDK 默认 S 矩阵",
   "CompSettings.RowPdk": "PDK 默认",
-  "CompSettings.RowOverride": "覆盖已启用"
+  "CompSettings.RowOverride": "覆盖已启用",
+  "FieldView.NoTimeData": "此结果未记录时间数据。",
+  "FieldView.Tidy3dPowerBasis": "端口功率：功率归一化的 Tidy3D 模态振幅；用于检查与 S 参数的一致性，并非独立验证。总通量不可用。",
+  "FieldView.Unavailable": "场数据不可用。S 参数仍可使用；详情请查看错误控制台。",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

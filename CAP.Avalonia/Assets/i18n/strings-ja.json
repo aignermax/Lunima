@@ -2585,5 +2585,9 @@
   "CompSettings.SourceDefinition": "コンポーネント定義 — {0}",
   "CompSettings.SourcePdk": "PDK標準S行列",
   "CompSettings.RowPdk": "PDK標準",
-  "CompSettings.RowOverride": "オーバーライド有効"
+  "CompSettings.RowOverride": "オーバーライド有効",
+  "FieldView.NoTimeData": "この結果には時間データが記録されていません。",
+  "FieldView.Tidy3dPowerBasis": "ポート電力：電力正規化されたTidy3Dモード振幅。Sパラメータとの整合性確認であり、独立した検証ではありません。全フラックスは利用できません。",
+  "FieldView.Unavailable": "電界データを利用できません。Sパラメータは使用できます。詳細はエラーコンソールをご覧ください。",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

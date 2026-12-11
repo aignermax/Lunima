@@ -140,6 +140,8 @@
                 </Button.Flyout>
             </Button>
         </StackPanel>
+        <TextBlock Classes="caption warning" Text="{loc:Localize FieldView.Unavailable}"
+                   IsVisible="{Binding FieldView.IsUnavailable}" TextWrapping="Wrap"/>
         <fv:FdtdFieldPanel DataContext="{Binding FieldView}"/>
     </StackPanel>
 </UserControl>

@@ -1,0 +1,18 @@
+[
+  {
+    "file": "00-credit-confirmation.png",
+    "caption": "The existing confirmation shows the estimate including field monitoring, using a fixture backend."
+  },
+  {
+    "file": "01-field-1500nm.png",
+    "caption": "Synthetic Tidy3D field at 1500 nm with mode-power consistency check."
+  },
+  {
+    "file": "02-field-1600nm.png",
+    "caption": "Selecting 1600 nm changes the heat map; time data remains absent."
+  },
+  {
+    "file": "03-field-unavailable.png",
+    "caption": "Optional field extraction failed while the S-parameters remain usable."
+  }
+]

@@ -2585,5 +2585,9 @@
   "CompSettings.SourceDefinition": "Component definition — {0}",
   "CompSettings.SourcePdk": "PDK default S-matrix",
   "CompSettings.RowPdk": "PDK Default",
-  "CompSettings.RowOverride": "Override active"
+  "CompSettings.RowOverride": "Override active",
+  "FieldView.NoTimeData": "No time data recorded for this result.",
+  "FieldView.Tidy3dPowerBasis": "Port power: power-normalized Tidy3D mode amplitudes; consistency with S-parameters, not independent validation. Total flux is unavailable.",
+  "FieldView.Unavailable": "Field unavailable. S-parameters remain usable; see the error console for details.",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

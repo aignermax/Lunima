@@ -2585,5 +2585,9 @@
   "CompSettings.SourceDefinition": "Komponentendefinition — {0}",
   "CompSettings.SourcePdk": "PDK-Standard-S-Matrix",
   "CompSettings.RowPdk": "PDK-Standard",
-  "CompSettings.RowOverride": "Überschreibung aktiv"
+  "CompSettings.RowOverride": "Überschreibung aktiv",
+  "FieldView.NoTimeData": "Für dieses Ergebnis wurden keine Zeitdaten aufgezeichnet.",
+  "FieldView.Tidy3dPowerBasis": "Portleistung: leistungsnormierte Tidy3D-Modenamplituden; Konsistenz mit S-Parametern, keine unabhängige Validierung. Gesamtfluss nicht verfügbar.",
+  "FieldView.Unavailable": "Feld nicht verfügbar. S-Parameter bleiben nutzbar; Details stehen in der Fehlerkonsole.",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

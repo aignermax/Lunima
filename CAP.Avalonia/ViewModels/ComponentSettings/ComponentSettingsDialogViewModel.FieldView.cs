@@ -39,6 +39,7 @@ public partial class ComponentSettingsDialogViewModel
         if (result.Field is not { } field)
         {
             await DiscardFieldAsync();
+            FieldView.IsUnavailable = result.FieldError != null;
             return;
         }
 

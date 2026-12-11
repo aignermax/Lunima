@@ -2585,5 +2585,9 @@
   "CompSettings.SourceDefinition": "Definición del componente — {0}",
   "CompSettings.SourcePdk": "Matriz S predeterminada del PDK",
   "CompSettings.RowPdk": "Predeterminado del PDK",
-  "CompSettings.RowOverride": "Sustitución activa"
+  "CompSettings.RowOverride": "Sustitución activa",
+  "FieldView.NoTimeData": "No se registraron datos temporales para este resultado.",
+  "FieldView.Tidy3dPowerBasis": "Potencia de puerto: amplitudes modales Tidy3D normalizadas en potencia; coherencia con parámetros S, no validación independiente. Flujo total no disponible.",
+  "FieldView.Unavailable": "Campo no disponible. Los parámetros S siguen disponibles; consulte la consola de errores.",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }
