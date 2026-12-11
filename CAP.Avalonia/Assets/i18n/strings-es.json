@@ -2560,6 +2560,8 @@
   "FieldView.HelpBody1": "El mapa de calor muestra la intensidad de la luz (|E|²) a la longitud de onda elegida, sobre el contorno de la guía.",
   "FieldView.HelpBody2": "Reproducir muestra el campo registrado en el tiempo: un pulso entra por el puerto excitado y sale por las salidas.",
   "FieldView.HelpBody3": "La luz fuera del contorno se irradia o se refleja: indica pérdidas por curvatura o un borde demasiado cercano.",
+  "CompSettings.FdtdModeTidy3D": "3D (Tidy3D siempre simula en 3D)",
+  "CompSettings.FdtdModeTidy3DTip": "3D incluye el confinamiento vertical para mayor precisión que la aproximación 2D. Las simulaciones en la nube consumen FlexCredits; revisa la estimación antes de enviarlas.",
   "CompSettings.FdtdModeLabel": "Simulación:",
   "CompSettings.FdtdMode2D": "2D (rápida, aproximada)",
   "CompSettings.FdtdMode3D": "3D (más precisa)",
