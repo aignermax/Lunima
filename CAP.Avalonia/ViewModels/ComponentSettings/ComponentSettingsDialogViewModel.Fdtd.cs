@@ -81,7 +81,10 @@ public partial class ComponentSettingsDialogViewModel
     private void OnBackendSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(FdtdBackendSelectionViewModel.IsCurrentBackendUnavailable))
+        {
             RecalculateSMatrixCommand.NotifyCanExecuteChanged();
+            PreviewSetupCommand.NotifyCanExecuteChanged();
+        }
         if (e.PropertyName is nameof(FdtdBackendSelectionViewModel.CurrentSolverLabel))
         {
             OnPropertyChanged(nameof(RecalculateButtonLabel));
@@ -105,6 +108,7 @@ public partial class ComponentSettingsDialogViewModel
 
     partial void OnIsComputingChanged(bool value)
     {
+        PreviewSetupCommand.NotifyCanExecuteChanged();
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
         LoadFromFileCommand.NotifyCanExecuteChanged();
         CancelRunCommand.NotifyCanExecuteChanged();

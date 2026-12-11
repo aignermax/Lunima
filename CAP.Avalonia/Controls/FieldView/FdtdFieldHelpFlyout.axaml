@@ -22,6 +22,6 @@
         </Grid>
         <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FieldView.HelpBody1}"/>
         <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FieldView.HelpBody2}"/>
-        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FieldView.HelpBody3}"/>
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize FdtdSetup.Help}"/>
     </StackPanel>
 </UserControl>

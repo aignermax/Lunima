@@ -10,6 +10,8 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ## Component FDTD entry points
 
+- [ ] **auto/manual** “Check setup” in both FDTD hosts builds a cancellable Meep 2D/3D or local Tidy3D preview, without stepping or cloud upload. Cell/PML, actual source direction and labelled port planes align with geometry; the field overlay defaults on and can be hidden. Cell size includes PML; proximity hints use the free-space centre wavelength and full plane spans. (`FdtdSetupTests`, `FdtdSetupCommandTests`, `Issue1755FdtdSetupScreenshotTests`, `scripts/tests/test_fdtd_setup.py`; manual: real installed Meep/Tidy3D and native Windows/macOS/Linux)
+
 - [ ] Right-click a SiEPIC Y-Branch and a user Nazca raw-code component: the editor shows the same 2D/3D selector, memory estimate/block, progress/cancel and field view as instance settings. 2D stays the default; computed definitions require Save changes. `(auto: Issue1739FdtdSurfaceTests, EditorSMatrixFlowTests)`
 - [ ] Cancel an active run: the solver stops, its Docker container disappears, and the previous S-matrix remains unchanged. `(auto: Issue1739FdtdSurfaceTests, Issue1739DockerCancellationTests; manual: real Docker cleanup on each supported OS)`
 - [ ] Both component windows continue to share one FDTD request/solve/progress/cancel implementation. `(auto: Issue1739SingleFdtdPipelineTests)`

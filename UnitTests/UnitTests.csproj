@@ -16,6 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="Solvers\Fdtd\Setup\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\docs\benchmarks\bend-reference\comparison.csv"
              Link="BendReference\comparison.csv" CopyToOutputDirectory="PreserveNewest" />

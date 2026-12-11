@@ -88,6 +88,13 @@ public partial class ComponentSettingsDialogViewModel
     /// </summary>
     public void RefreshRunEstimate()
     {
+        FieldView.ClearPreview();
+        PreviewSetupCommand.NotifyCanExecuteChanged();
+        ReestimateRun();
+    }
+
+    private void ReestimateRun()
+    {
         OnPropertyChanged(nameof(ShowModeSelector));
         OnPropertyChanged(nameof(ShowFixed3DMode));
         if ((_liveComponent == null && _definitionTarget == null) || !ShowModeSelector)
@@ -120,7 +127,7 @@ public partial class ComponentSettingsDialogViewModel
         if (_memoryBudget == null || _memoryBudget.IsEngineLimit)
             return;
         await _memoryBudget.ResolveAsync().ConfigureAwait(true);
-        RefreshRunEstimate();
+        ReestimateRun();
     }
 
     /// <summary>

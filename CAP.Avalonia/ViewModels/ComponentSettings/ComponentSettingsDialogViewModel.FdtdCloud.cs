@@ -36,6 +36,7 @@ public partial class ComponentSettingsDialogViewModel
 
     partial void OnIsAwaitingCloudConfirmationChanged(bool value)
     {
+        PreviewSetupCommand.NotifyCanExecuteChanged();
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
         LoadFromFileCommand.NotifyCanExecuteChanged();
     }

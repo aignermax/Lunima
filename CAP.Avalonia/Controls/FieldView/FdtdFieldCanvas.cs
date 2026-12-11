@@ -7,6 +7,8 @@ using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 using CAP.Avalonia.ViewModels.ComponentSettings.FieldView;
 using CAP_Core.Solvers.Fdtd.FieldView;
+using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.Setup;
 
 namespace CAP.Avalonia.Controls.FieldView;
 
@@ -26,6 +28,22 @@ public class FdtdFieldCanvas : Control
     public static readonly StyledProperty<FdtdFieldImage?> ImageProperty =
         AvaloniaProperty.Register<FdtdFieldCanvas, FdtdFieldImage?>(nameof(Image));
 
+    /// <summary>Solver setup shown over the field or alone before a run.</summary>
+    public static readonly StyledProperty<FdtdSetup?> SetupProperty =
+        AvaloniaProperty.Register<FdtdFieldCanvas, FdtdSetup?>(nameof(Setup));
+    /// <summary>Whether to display setup annotations.</summary>
+    public static readonly StyledProperty<bool> ShowSetupProperty =
+        AvaloniaProperty.Register<FdtdFieldCanvas, bool>(nameof(ShowSetup), true);
+    /// <summary>Component outline for a preview without field samples.</summary>
+    public static readonly StyledProperty<IReadOnlyList<FdtdPolygon>?> PreviewOutlineProperty =
+        AvaloniaProperty.Register<FdtdFieldCanvas, IReadOnlyList<FdtdPolygon>?>(nameof(PreviewOutline));
+    /// <summary>Solver setup.</summary>
+    public FdtdSetup? Setup { get => GetValue(SetupProperty); set => SetValue(SetupProperty, value); }
+    /// <summary>Setup visibility.</summary>
+    public bool ShowSetup { get => GetValue(ShowSetupProperty); set => SetValue(ShowSetupProperty, value); }
+    /// <summary>Preview geometry.</summary>
+    public IReadOnlyList<FdtdPolygon>? PreviewOutline { get => GetValue(PreviewOutlineProperty); set => SetValue(PreviewOutlineProperty, value); }
+
     private static readonly IPen OutlinePen = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(200, 230, 230, 240)), 1.2);
     private static readonly IBrush BackgroundBrush = new ImmutableSolidColorBrush(Color.FromRgb(8, 8, 16));
 
@@ -33,7 +51,7 @@ public class FdtdFieldCanvas : Control
 
     static FdtdFieldCanvas()
     {
-        AffectsRender<FdtdFieldCanvas>(FieldProperty, ImageProperty);
+        AffectsRender<FdtdFieldCanvas>(FieldProperty, ImageProperty, SetupProperty, ShowSetupProperty, PreviewOutlineProperty);
     }
 
     /// <summary>Field whose extent and outline define the drawing.</summary>
@@ -55,22 +73,22 @@ public class FdtdFieldCanvas : Control
     {
         base.Render(context);
         context.FillRectangle(BackgroundBrush, new Rect(Bounds.Size));
-        if (Field is not { } field)
-            return;
-
-        var transform = FdtdFieldViewTransform.Fit(field, Bounds.Width, Bounds.Height);
-        var (left, top) = transform.ToView(field.MinX, field.MaxY);
-        var (right, bottom) = transform.ToView(field.MaxX, field.MinY);
-        var target = new Rect(left, top, right - left, bottom - top);
-
-        if (Image is { } image && UpdateBitmap(image) is { } bitmap)
+        var field = Field;
+        var setup = Setup ?? field?.Setup;
+        if (field == null && setup == null) return;
+        var transform = setup != null && (ShowSetup || field == null)
+            ? FdtdFieldViewTransform.Fit(setup.CellMin[0], setup.CellMin[1], setup.CellMax[0], setup.CellMax[1], Bounds.Width, Bounds.Height)
+            : FdtdFieldViewTransform.Fit(field!, Bounds.Width, Bounds.Height);
+        if (field != null && Image is { } image && UpdateBitmap(image) is { } bitmap)
         {
+            var (left, top) = transform.ToView(field.MinX, field.MaxY);
+            var (right, bottom) = transform.ToView(field.MaxX, field.MinY);
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
-                context.DrawImage(bitmap, new Rect(0, 0, image.Width, image.Height), target);
+                context.DrawImage(bitmap, new Rect(0, 0, image.Width, image.Height), new Rect(left, top, right - left, bottom - top));
         }
-
-        foreach (var polygon in field.Outline)
+        foreach (var polygon in field?.Outline ?? PreviewOutline ?? Array.Empty<FdtdPolygon>())
             DrawOutline(context, transform, polygon);
+        if (ShowSetup && setup != null) FdtdSetupDrawing.Draw(context, transform, setup);
     }
 
     private static void DrawOutline(DrawingContext context, FdtdFieldViewTransform transform, CAP_Core.Solvers.Fdtd.FdtdPolygon polygon)
