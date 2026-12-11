@@ -83,19 +83,25 @@ public partial class ComponentSettingsDialogViewModel
     /// Re-estimates the next run from the component's footprint, before any geometry is
     /// rendered, so the estimate is visible as soon as the mode changes.
     /// </summary>
-    private void RefreshRunEstimate()
+    public void RefreshRunEstimate()
     {
         OnPropertyChanged(nameof(ShowModeSelector));
-        if (_liveComponent == null || !ShowModeSelector)
+        if ((_liveComponent == null && _definitionTarget == null) || !ShowModeSelector)
+        {
+            ClearRunEstimate();
+            return;
+        }
+        var footprint = _definitionTarget?.GetFootprint();
+        if (_definitionTarget != null && footprint == null)
         {
             ClearRunEstimate();
             return;
         }
         ShowRunEstimate(EstimateFor(new FdtdRunFootprint
         {
-            WidthUm = _liveComponent.WidthMicrometers,
-            HeightUm = _liveComponent.HeightMicrometers,
-            PortCount = Math.Max(1, _liveComponent.PhysicalPins.Count),
+            WidthUm = footprint?.WidthUm ?? _liveComponent!.WidthMicrometers,
+            HeightUm = footprint?.HeightUm ?? _liveComponent!.HeightMicrometers,
+            PortCount = footprint?.PortCount ?? Math.Max(1, _liveComponent!.PhysicalPins.Count),
             Dimensionality = SelectedDimensionality,
             Resolution = FdtdResolutionPolicy.For(SelectedDimensionality),
         }));

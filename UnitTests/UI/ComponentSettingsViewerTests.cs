@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.AddCustomComponent;
 using CAP.Avalonia.Services.Localization;
@@ -54,6 +55,7 @@ public sealed class ComponentSettingsViewerTests
             owner.Show();
             await hosts.Editors.ShowAsync(editorVm);
             var editor = owner.OwnedWindows.OfType<NewComponentWindow>().ShouldHaveSingleItem();
+            Capture(editor, "01-editor.png");
             await editorVm.ShowStoredSMatrices!(template.PdkSource, template.Name);
             Dispatcher.UIThread.RunJobs();
             var viewer = editor.OwnedWindows.OfType<ComponentSettingsDialog>().ShouldHaveSingleItem();
@@ -62,7 +64,7 @@ public sealed class ComponentSettingsViewerTests
             var vm = viewer.DataContext.ShouldBeOfType<ComponentSettingsDialogViewModel>();
             vm.SourceSummary.ShouldBe("Komponentendefinition — FDTD Meep 2D");
             vm.ExportSMatrixCommand.CanExecute(null).ShouldBeTrue();
-            Capture(viewer, "definition-de.png");
+            Capture(viewer, "02-definition-de.png");
             viewer.WindowState = WindowState.Minimized;
             await editorVm.ShowStoredSMatrices!(template.PdkSource, template.Name);
             editor.OwnedWindows.OfType<ComponentSettingsDialog>().ShouldHaveSingleItem().ShouldBeSameAs(viewer);
@@ -75,7 +77,7 @@ public sealed class ComponentSettingsViewerTests
                 vm.Configure("key", "key", template.Name, new(), effectiveSMatrices: component.WaveLengthToSMatrixMap,
                     effectivePins: component.GetAllPins(), template: template);
                 vm.SourceSummary.ShouldBe(string.Format(LocalizationService.Instance.Translate("CompSettings.SourceDefinition"), "FDTD Meep 2D"));
-                Capture(viewer, $"definition-{language}.png");
+                Capture(viewer, $"{Array.IndexOf(new[] { "en", "es", "ja", "zh-Hans" }, language) + 3:00}-definition-{language}.png");
             }
             LocalizationService.Instance.SetLanguage("en");
             var overrides = new Dictionary<string, CAP_DataAccess.Persistence.PIR.ComponentSMatrixData>
@@ -88,10 +90,19 @@ public sealed class ComponentSettingsViewerTests
             };
             vm.Configure("key", "key", template.Name, overrides, effectiveSMatrices: component.WaveLengthToSMatrixMap,
                 effectivePins: component.GetAllPins(), template: template);
-            Capture(viewer, "override-en.png");
+            Capture(viewer, "07-override-en.png");
+            AssertStoredProvenanceLayout(viewer, overrides["key"].SourceNote!);
+            viewer.Width = 400;
+            overrides["key"].SourceNote = "FDTD Tidy3D Cloud 3D - measured coupler with a complete, inspectable source description";
+            vm.Configure("key", "key", template.Name, overrides, effectiveSMatrices: component.WaveLengthToSMatrixMap,
+                effectivePins: component.GetAllPins(), template: template);
+            Capture(viewer, "08-narrow-provenance.png");
+            AssertStoredProvenanceLayout(viewer, overrides["key"].SourceNote!);
+            viewer.Width = 620;
             vm.Configure("key", "key", template.Name, new(), effectiveSMatrices: component.WaveLengthToSMatrixMap,
                 effectivePins: component.GetAllPins());
-            Capture(viewer, "pdk-en.png");
+            Capture(viewer, "09-pdk-en.png");
+            await ComponentSettingsViewerRoundtrip.VerifyAsync(viewer, template);
             await vm.StopAsync();
             viewer.Close();
             await editorVm.StopAsync();
@@ -106,7 +117,21 @@ public sealed class ComponentSettingsViewerTests
         }
     }
 
-    private static void Capture(Window window, string name)
+    private static void AssertStoredProvenanceLayout(Window window, string source)
+    {
+        window.UpdateLayout();
+        var text = window.GetVisualDescendants().OfType<TextBlock>()
+            .Single(t => t.Text == source && Avalonia.Controls.Grid.GetRow(t) == 1);
+        var grid = text.Parent.ShouldBeOfType<Avalonia.Controls.Grid>();
+        text.TextWrapping.ShouldBe(Avalonia.Media.TextWrapping.Wrap);
+        text.Bounds.Width.ShouldBeGreaterThan(300);
+        text.Bounds.Right.ShouldBeLessThanOrEqualTo(grid.Bounds.Width);
+        var dimensions = grid.Children.OfType<TextBlock>().Single(t => Avalonia.Controls.Grid.GetColumn(t) == 1);
+        text.Bounds.Top.ShouldBeGreaterThanOrEqualTo(dimensions.Bounds.Bottom);
+        text.Bounds.Height.ShouldBeGreaterThanOrEqualTo(text.TextLayout.Height);
+    }
+
+    internal static void Capture(Window window, string name)
     {
         var root = Environment.GetEnvironmentVariable("UI_SHOT_DIR");
         if (string.IsNullOrEmpty(root)) return;

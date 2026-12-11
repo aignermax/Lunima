@@ -142,6 +142,12 @@ public partial class NewComponentViewModel
         _loadedCode = Code;
         _loadedBackend = SelectedBackend;
         _loadedPdkFilePath = SelectedCustomPdk?.FilePath;
+        _definitionFootprint = new CAP_Core.Solvers.Fdtd.RunPlanning.FdtdRunFootprint
+        {
+            WidthUm = template.WidthMicrometers, HeightUm = template.HeightMicrometers,
+            PortCount = Math.Max(1, template.PinDefinitions.Length)
+        };
+        FdtdRun.RefreshRunEstimate();
         IsEditMode = true;
         return true;
     }

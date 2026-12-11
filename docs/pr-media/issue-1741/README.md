@@ -1,29 +1,40 @@
 # Issue #1741 evidence
 
-Captured from the production Avalonia dialog by `ComponentSettingsViewerTests` on Windows with `UI_SHOT_DIR=docs/pr-media`. The test opens the viewer through the editor's wired action and asserts editor ownership, activation, and minimized-window reuse. Synthetic matrix fixtures avoid running a solver or accessing hardware.
+The production Avalonia viewer is opened through the editor action and checked for editor ownership, activation, and minimized-window reuse. Synthetic matrix fixtures exercise accepted and rejected overrides, export via the real `.smatrix` writer, import through the catalog, and equality with the target component's simulation matrix. No solver or hardware is used.
 
-The focused component-settings, composition, importer, format and architecture tests pass: 169 passed, zero failed or skipped. Removing the ownership, definition-header and provenance-preservation fixes produces eight assertion failures; restoring them restores the passing result.
+Stored and effective source labels have bounded wrapping rows, including at the minimum 400 px width. The shared `FdtdRunPanel` is retained; export stays in the viewer footer and requires a file dialog.
 
-Reproduce with:
+Reproduce the walkthrough:
 
 ```powershell
-$env:UI_SHOT_DIR = 'docs/pr-media'
-py scripts/run_tests.py --filter 'FullyQualifiedName~UnitTests.ComponentSettings|FullyQualifiedName~ComponentSettingsViewerTests|FullyQualifiedName~ComponentSettingsCompositionTests|FullyQualifiedName~SMatrixFileTests|FullyQualifiedName~SParameterImportBoundaryTests|FullyQualifiedName~SParameterImporterTests' --timeout 300 --lock-timeout 60
+$env:UI_SHOT_DIR = Join-Path (Get-Location) 'artifacts/ui-screenshots'
+py scripts/run_tests.py ComponentSettingsViewerTests
 ```
 
-These headless captures verify layout and application activation state, not native desktop stacking on every platform. Linux/macOS manual activation checks remain in the release checklist. No live FDTD run was performed.
+The manifest and step-ordered PNGs are also copied here for direct PR embedding. Headless checks establish application ownership/activation and layout, not native desktop stacking on every OS. Native Windows/Linux/macOS activation and live FDTD remain unverified. Customer automation is disabled; this is implementation evidence, not independent customer acceptance.
 
-PR #1748 (#1739) also touches the settings view model and dialog. Preserve the writer injection and export action when integrating its shared FDTD panel.
+![The component editor exposes its stored S-matrices.](01-editor.png)
 
-## Definition-level result, all five languages
+![The German viewer opens with definition provenance and export.](02-definition-de.png)
 
-![German definition source and export](definition-de.png)
-![English definition source and export](definition-en.png)
-![Spanish definition source and export](definition-es.png)
-![Japanese definition source and export](definition-ja.png)
-![Chinese definition source and export](definition-zh-Hans.png)
+![The English viewer identifies the definition source.](03-definition-en.png)
 
-## Instance override and PDK default
+![The Spanish viewer identifies the definition source.](04-definition-es.png)
 
-![Instance override source and export](override-en.png)
-![PDK default source and export](pdk-en.png)
+![The Japanese viewer identifies the definition source.](05-definition-ja.png)
+
+![The Chinese viewer identifies the definition source.](06-definition-zh-Hans.png)
+
+![The stored override source occupies its own readable row.](07-override-en.png)
+
+![Long provenance wraps within a 400-pixel viewer.](08-narrow-provenance.png)
+
+![A component without stored provenance identifies the PDK default.](09-pdk-en.png)
+
+![The accepted override changes only the matching wavelength.](10-accepted-override.png)
+
+![Export and reimport preserve the accepted matrix and source.](11-accepted-reimported.png)
+
+![Rejected port names leave the effective definition matrix unchanged.](12-rejected-override.png)
+
+![Export and reimport preserve the definition matrix after rejection.](13-rejected-reimported.png)

@@ -71,6 +71,7 @@
   "Analysis.Circuit.ConnectionGain": "La conexión {0} tiene ganancia ({1} % por encima de la unidad) a {2} nm — un circuito pasivo no puede amplificar. Revise los datos de pérdida de la conexión o el ajuste de la instancia.",
   "Analysis.Circuit.EnergyFabricated": "El circuito simulado emitiría un {0} % más de luz de la inyectada a {1} nm — la matriz S de un componente no es física. Revise los datos de parámetros S de los componentes implicados.",
   "Analysis.Circuit.NonPassiveComponent": "La matriz S del componente '{0}' excede la pasividad en un {1} % a {2} nm — revise sus datos de parámetros S o su interpolación.",
+  "Analysis.Circuit.DeclaredGainNonConvergence": "No se encontró un estado estacionario convergente para este circuito con ganancia declarada. No hay un resultado estacionario válido. Es posible que haya realimentación láser; reduzca la ganancia o aumente las pérdidas del bucle antes de volver a simular.",
   "Analysis.Circuit.ResonantLoop": "Este circuito no tiene estado estacionario a {1} nm — bucle de realimentación: {0}. La luz circulante nunca se estabiliza; añada pérdidas al bucle o desintonice la longitud de onda.",
   "Analysis.Circuit.ResonantLoopUnnamed": "Este circuito no tiene estado estacionario a {0} nm — un bucle de realimentación sin pérdidas está exactamente en resonancia. La luz circulante nunca se estabiliza; añada pérdidas al bucle o desintonice la longitud de onda.",
   "Analysis.Common.ExportCancelled": "Exportación cancelada",

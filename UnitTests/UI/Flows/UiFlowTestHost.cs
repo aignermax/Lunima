@@ -46,7 +46,8 @@ internal sealed class UiFlowTestHost : IDisposable
     public UiFlowTestHost(CAP.Avalonia.Controls.Canvas.ComponentPreview.GdsPreviewRenderService? previewService = null,
         CAP.Avalonia.ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
         UserPreferencesService? preferences = null,
-        Func<Task>? retireApplicationAsync = null)
+        Func<Task>? retireApplicationAsync = null,
+        CAP_Core.Solvers.Fdtd.IFdtdSMatrixService? fdtd = null)
     {
         // Flow tests look up buttons/tooltips by their English literals; the process-global
         // localization singleton follows the OS display language, so pin English for the
@@ -71,7 +72,7 @@ internal sealed class UiFlowTestHost : IDisposable
             errorConsole: new ErrorConsoleService(),
             addCustomComponentDeps: new AddCustomComponentDependencies(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
                 new ComponentGeometryExtractor(StubRenderer(), StubRenderer()),
-                Fdtd: null, UserPdkStore))
+                Fdtd: fdtd, UserPdkStore))
         {
             UserPdkStartupRootOverride = UserPdkRoot,
         };

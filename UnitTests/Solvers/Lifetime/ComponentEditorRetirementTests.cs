@@ -21,14 +21,17 @@ public sealed class ComponentEditorRetirementTests
         try
         {
             await fixture.Barrier.AwaitStartAsync(running);
+            model.IsBusy.ShouldBeTrue();
             stopping = model.StopAsync();
             await fixture.Barrier.AssertDrainingAsync(stopping);
+            model.IsBusy.ShouldBeTrue("retirement must drain the active work before clearing busy state");
         }
         finally { await fixture.Barrier.FinishAsync(running, stopping); }
         if (stage == "preview") model.HasPreview.ShouldBeFalse();
         model.HasSMatrix.ShouldBeFalse();
         model.IsAwaitingCloudConfirmation.ShouldBeFalse();
         model.IsBusy.ShouldBeFalse();
+        model.FdtdRun.IsComputing.ShouldBeFalse();
     }
 
     [AvaloniaFact]

@@ -14,6 +14,20 @@ namespace UnitTests.ComponentSettings;
 
 public sealed class ComponentSettingsExportTests
 {
+    [Fact]
+    public async Task Export_WithoutFileDialog_IsDisabledForDefinitionRuns()
+    {
+        await using var vm = new ComponentSettingsDialogViewModel(
+            global::UnitTests.Helpers.SParameterImportTestCatalog.Create(), null, matrixWriter: new SMatrixFile());
+        var component = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
+        vm.Configure("key", "key", "Test", new(), effectiveSMatrices: component.WaveLengthToSMatrixMap,
+            effectivePins: component.GetAllPins());
+        vm.HasEffectiveEntries.ShouldBeTrue();
+        vm.ExportSMatrixCommand.CanExecute(null).ShouldBeFalse();
+        await vm.ExportSMatrixCommand.ExecuteAsync(null);
+        vm.StatusText.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

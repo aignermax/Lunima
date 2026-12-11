@@ -45,6 +45,24 @@ public class GdsPreviewLayerStyleTests
     }
 
     [Fact]
+    public void InDrawOrder_keepsALoneFootprintPolygon_soThePreviewIsNeverEmpty()
+    {
+        var result = Cell(Rect(OutlineLayer, 0, 0, 100, 10));
+
+        GdsPreviewLayerStyle.InDrawOrder(result).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void NazcaDefaultInterconnectLayer_isDrawnAsWaveguideCore()
+    {
+        const int nazcaDefault = GdsPreviewLayerRoles.NazcaDefaultInterconnectLayer;
+        var lonelyStraight = Cell(Rect(nazcaDefault, 0, 0, 100, 10));
+
+        GdsPreviewLayerStyle.InDrawOrder(lonelyStraight).ShouldHaveSingleItem().Layer.ShouldBe(nazcaDefault);
+        GdsPreviewLayerStyle.BrushFor(nazcaDefault).ShouldBeSameAs(GdsPreviewLayerStyle.BrushFor(1));
+    }
+
+    [Fact]
     public void BrushFor_givesCoreLayersTheSameBrushAndOtherLayersADifferentOne()
     {
         GdsPreviewLayerStyle.BrushFor(1).ShouldBeSameAs(GdsPreviewLayerStyle.BrushFor(ShallowCoreLayer));

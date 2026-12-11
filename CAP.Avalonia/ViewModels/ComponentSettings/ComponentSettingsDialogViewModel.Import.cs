@@ -7,12 +7,12 @@ namespace CAP.Avalonia.ViewModels.ComponentSettings;
 
 public partial class ComponentSettingsDialogViewModel
 {
-    private bool CanExportSMatrix => _matrixWriter != null && HasCurrentConfiguration && HasEffectiveEntries;
+    private bool CanExportSMatrix => _matrixWriter != null && _fileDialogService != null && HasCurrentConfiguration && HasEffectiveEntries;
 
     [RelayCommand(CanExecute = nameof(CanExportSMatrix))]
     private Task ExportSMatrix() => _work.RunAsync(async stop =>
     {
-        if (!CanExportSMatrix) return;
+        if (!CanExportSMatrix || _fileDialogService == null) return;
         using var operation = new ComponentSettingsOperation(_work, _document, _documentIdentity, stop);
         try
         {
