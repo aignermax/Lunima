@@ -45,6 +45,7 @@ internal sealed class PersistentAnalysisDocumentBinding
             Configure(() => _analysis.Eye.Configure(_canvas));
             Configure(() => _analysis.MonteCarlo.Configure(_canvas));
             Configure(() => _analysis.Optimization.ConfigureForCanvas(_canvas));
+            Configure(() => _analysis.FabCheck.Configure(_canvas));
             Configure(() => _compression.Configure(_canvas));
             if (errors.Count == 0 && _canvas.Document.IsCurrentIdentity(identity))
                 _identity = identity;

@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.Analysis.FabCheck"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:panels="using:CAP.Avalonia.Views.Panels"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Panels.FabCheckPanel"
+             x:DataType="vm:FabCheckViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="12" Spacing="10">
+            <WrapPanel>
+                <StackPanel Width="145" Margin="0,0,12,8">
+                    <TextBlock Text="{loc:Localize FabCheck.Wavelength}" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding Wavelength}"/>
+                </StackPanel>
+                <StackPanel Width="145" Margin="0,0,12,8">
+                    <TextBlock Text="{loc:Localize FabCheck.Input}" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding InputPower}"/>
+                </StackPanel>
+                <StackPanel Width="145" Margin="0,0,12,8">
+                    <TextBlock Text="{loc:Localize FabCheck.Bias}" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding BiasPower}"/>
+                </StackPanel>
+                <StackPanel Width="160" Margin="0,0,12,8">
+                    <TextBlock Text="{loc:Localize FabCheck.Reference}" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding ReferencePower}"/>
+                </StackPanel>
+                <Button Content="{loc:Localize FabCheck.Run}" Command="{Binding RunCommand}" Margin="0,14,8,8"/>
+                <Button Content="{loc:Localize FabCheck.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" Margin="0,14,8,8"/>
+                <Button Content="{loc:Localize FabCheck.Export}" Command="{Binding ExportCommand}" Margin="0,14,8,8"/>
+                <controls:HelpFlyoutButton Title="{loc:Localize FabCheck.Title}" Margin="0,14,0,8">
+                    <controls:HelpFlyoutButton.HelpContent><panels:FabCheckHelp/></controls:HelpFlyoutButton.HelpContent>
+                </controls:HelpFlyoutButton>
+            </WrapPanel>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4"/>
+            <TextBlock Text="{Binding Status}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Text="{loc:Localize FabCheck.Limitation}" Foreground="{DynamicResource Brush.Warning}" TextWrapping="Wrap"/>
+            <StackPanel IsVisible="{Binding HasResult}" Spacing="8">
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap"/>
+                <Expander Header="{loc:Localize FabCheck.Assumptions}">
+                    <SelectableTextBlock Text="{Binding Assumptions}" TextWrapping="Wrap"/>
+                </Expander>
+                <Grid ColumnDefinitions="3*,70,120,120,140,2*" Margin="4,4,4,0">
+                    <TextBlock Text="{loc:Localize FabCheck.Output}"/>
+                    <TextBlock Grid.Column="1" Text="{loc:Localize FabCheck.Depth}"/>
+                    <TextBlock Grid.Column="2" Text="{loc:Localize FabCheck.Zero}"/>
+                    <TextBlock Grid.Column="3" Text="{loc:Localize FabCheck.One}"/>
+                    <TextBlock Grid.Column="4" Text="{loc:Localize FabCheck.Threshold}" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Column="5" Text="{loc:Localize FabCheck.Cause}"/>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FabCheckMarginRow">
+                            <Border BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Padding="4,6">
+                                <Grid ColumnDefinitions="3*,70,120,120,140,2*">
+                                    <TextBlock Text="{Binding Output}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Depth}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Zero}"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding One}"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Threshold}"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Cause}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

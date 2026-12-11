@@ -22,6 +22,9 @@
                     PointerReleased="ResizeGrip_PointerReleased"/>
 
             <DockPanel Classes="dockHeader">
+                <Button x:Name="OpenFabCheckButton" DockPanel.Dock="Right" Classes="compact ghost"
+                        Content="{loc:Localize FabCheck.Title}" Margin="0,0,8,0"
+                        Command="{Binding BottomPanel.Analysis.OpenFabCheckCommand}"/>
                 <!-- Overflow: the workspace shows only its tabs; experts can show every tab. -->
                 <Button x:Name="DockOverflowButton" DockPanel.Dock="Right" Classes="ghost icon"
                         Margin="0,0,4,0" VerticalAlignment="Center"
@@ -326,6 +329,10 @@
                             <ScrollViewer Classes="tabPage" VerticalScrollBarVisibility="Disabled">
                                 <panels:LogicPanel/>
                             </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="{loc:Localize FabCheck.Title}"
+                                 IsVisible="{Binding BottomPanel.Analysis.Tabs.FabCheck}">
+                            <panels:FabCheckPanel DataContext="{Binding BottomPanel.Analysis.FabCheck}"/>
                         </TabItem>
                     </TabControl>
                 </StackPanel>

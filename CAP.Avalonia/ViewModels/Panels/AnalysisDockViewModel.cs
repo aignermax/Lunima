@@ -14,6 +14,11 @@ namespace CAP.Avalonia.ViewModels.Panels;
 /// <summary>Bottom analysis dock: collapsible host for the Transient, Eye/BER and Spectrum tabs (#570/#535/#816).</summary>
 public partial class AnalysisDockViewModel : ObservableObject
 {
+    /// <summary>Passive whole-design report and JSON export.</summary>
+    public Analysis.FabCheck.FabCheckViewModel FabCheck { get; }
+
+    [RelayCommand]
+    private void OpenFabCheck() => Open(AnalysisDockTab.FabCheck);
     /// <summary>Transient (time-domain) analysis tab.</summary>
     public TimeDomainViewModel Transient { get; }
 
@@ -87,7 +92,8 @@ public partial class AnalysisDockViewModel : ObservableObject
     public AnalysisDockViewModel(
         TimeDomainViewModel transient, EyeDiagramViewModel eye,
         WavelengthSpectrumViewModel spectrum, AnalysisOutputPanelViewModel output,
-        MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization)
+        MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization,
+        Analysis.FabCheck.FabCheckViewModel? fabCheck = null)
     {
         Transient = transient;
         Eye = eye;
@@ -95,6 +101,7 @@ public partial class AnalysisDockViewModel : ObservableObject
         Output = output;
         MonteCarlo = monteCarlo;
         Optimization = optimization;
+        FabCheck = fabCheck ?? new Analysis.FabCheck.FabCheckViewModel();
         Readiness = new AnalysisReadinessViewModel(output);
     }
 
@@ -108,6 +115,7 @@ public partial class AnalysisDockViewModel : ObservableObject
         MonteCarlo.Configure(canvas);
         Optimization.ConfigureForCanvas(canvas);
         Readiness.Configure(canvas);
+        FabCheck.Configure(canvas);
     }
 
     /// <summary>Opens the dock on the Transient tab (called when Run is invoked in Transient mode).</summary>
