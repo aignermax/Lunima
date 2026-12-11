@@ -39,6 +39,8 @@ public sealed class McpHttpServer : IDisposable, IAsyncDisposable
     /// <summary>Callback diagnostics from the latest shutdown; they do not prevent restart.</summary>
     public Exception? LastCancellationError { get; private set; }
 
+    internal event EventHandler<Exception>? UnexpectedStopped;
+
     /// <summary>Whether the listener is currently accepting connections.</summary>
     public bool IsRunning { get { lock (_lifecycle) return _session != null; } }
 
@@ -130,24 +132,24 @@ public sealed class McpHttpServer : IDisposable, IAsyncDisposable
     private async Task AcceptLoopAsync(McpServerSession session)
     {
         var token = session.Cancellation.Token;
-        while (!session.IsStopping && !token.IsCancellationRequested)
+        try
         {
-            TcpClient client;
-            try
+            while (!session.IsStopping && !token.IsCancellationRequested)
             {
-                client = await _accept(session.Listener, token);
+                var client = await _accept(session.Listener, token);
+                session.Track(() => ServeConnectionAsync(client, token));
             }
-            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
+        }
+        catch (Exception error)
+        {
+            lock (_lifecycle)
             {
-                return;
+                if (session.IsStopping || !ReferenceEquals(_session, session)) return;
+                // Drain owns this accept task; awaiting it here would deadlock.
+                _ = StopAsync();
             }
-            catch (InvalidOperationException) when (session.IsStopping)
-            {
-                // TcpListener reports a stopped listener this way when Stop
-                // wins between our loop check and AcceptTcpClientAsync.
-                return;
-            }
-            session.Track(() => ServeConnectionAsync(client, token));
+            try { UnexpectedStopped?.Invoke(this, error); }
+            catch (Exception notificationError) { ReportCancellationError(notificationError); }
         }
     }
 
