@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CAP.Avalonia.Controls.Canvas.ComponentPreview;
 using CAP.Avalonia.Services.Localization;
+using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.Views.Shell;
 using CAP_Core.Export;
 using CAP_Core.Export.Contracts;
@@ -83,10 +84,31 @@ public class Issue1743PreviewHintScreenshotTests
             vm.PreviewFailureHint.EditableComponents.ShouldBeEmpty();
             pane.FindControl<Button>("PreviewPythonSettingsButton")!.IsEffectivelyVisible.ShouldBeFalse();
             Capture("03-unknown.png");
+            vm.PreviewFailureHint.EditableComponents = Enumerable.Range(1, 20)
+                .Select(index => new ComponentTemplate { Name = $"Component {index:00}" }).ToArray();
+            vm.PreviewFailureHint.Count = 20;
+            window.Height = 480;
+            window.UpdateLayout();
+            var actions = pane.FindControl<ScrollViewer>("PreviewRepairActionsScroll").ShouldNotBeNull();
+            actions.Bounds.Height.ShouldBeInRange(1, 160);
+            actions.Extent.Height.ShouldBeGreaterThan(actions.Viewport.Height);
+            var library = pane.FindControl<ScrollViewer>("ComponentLibraryScroll").ShouldNotBeNull();
+            library.Bounds.Height.ShouldBeGreaterThan(100);
+            var lastEdit = actions.GetVisualDescendants().OfType<Button>().Single(button =>
+                ReferenceEquals(button.CommandParameter, vm.PreviewFailureHint.EditableComponents.Last()));
+            lastEdit.BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            actions.Offset.Y.ShouldBeGreaterThan(0);
+            var lastPosition = lastEdit.TranslatePoint(default, actions).ShouldNotBeNull();
+            lastPosition.Y.ShouldBeGreaterThanOrEqualTo(0);
+            (lastPosition.Y + lastEdit.Bounds.Height).ShouldBeLessThanOrEqualTo(actions.Bounds.Height);
+            Capture("04-many-definitions.png");
             ScreenshotArtifacts.WriteText(Path.Combine(dir, "manifest.json"),
                 "[{\"file\":\"01-definition.png\",\"caption\":\"Definition error: edit the affected component.\"}," +
                 "{\"file\":\"02-mixed.png\",\"caption\":\"Two failures: environment setup and component editing.\"}," +
-                "{\"file\":\"03-unknown.png\",\"caption\":\"Unknown failure: console only.\"}]");
+                "{\"file\":\"03-unknown.png\",\"caption\":\"Unknown failure: console only.\"}," +
+                "{\"file\":\"04-many-definitions.png\",\"caption\":\"Twenty repair actions remain scrollable above the library.\"}]");
         }
         finally
         {
@@ -104,7 +126,7 @@ public class Issue1743PreviewHintScreenshotTests
 
         void Capture(string file)
         {
-            using var bitmap = new RenderTargetBitmap(new PixelSize(370, 780));
+            using var bitmap = new RenderTargetBitmap(new PixelSize(370, (int)window.Height));
             bitmap.Render(pane);
             ScreenshotArtifacts.SavePng(bitmap, Path.Combine(dir, file)).Length.ShouldBeGreaterThan(1000);
         }

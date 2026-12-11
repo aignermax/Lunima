@@ -142,7 +142,9 @@
                             IsVisible="{Binding PreviewFailureHint.ShowPythonEnvironments}"
                             Content="{loc:Localize Settings.Section.PythonEnvironments}"
                             Command="{Binding PreviewFailureHint.OpenPythonEnvironmentsCommand}"/>
-                    <ItemsControl ItemsSource="{Binding PreviewFailureHint.EditableComponents}">
+                    <ScrollViewer x:Name="PreviewRepairActionsScroll" MaxHeight="160"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                     <ItemsControl ItemsSource="{Binding PreviewFailureHint.EditableComponents}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vmLib:ComponentTemplate">
                                 <StackPanel>
@@ -154,7 +156,8 @@
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                     </ItemsControl>
+                    </ScrollViewer>
                    </StackPanel>
                   </StackPanel>
                 </StackPanel>
