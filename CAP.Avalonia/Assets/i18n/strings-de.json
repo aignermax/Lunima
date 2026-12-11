@@ -2559,6 +2559,8 @@
   "FieldView.HelpBody1": "Die Heatmap zeigt, wie stark das Licht (|E|²) bei der gewählten Wellenlänge ist, über dem Wellenleiter-Umriss.",
   "FieldView.HelpBody2": "Abspielen zeigt das aufgezeichnete Feld über die Zeit: Ein Puls tritt am angeregten Port ein und verlässt die Ausgänge.",
   "FieldView.HelpBody3": "Licht außerhalb des Umrisses wird abgestrahlt oder reflektiert: ein Zeichen für Biegeverluste oder einen zu nahen Rand.",
+  "CompSettings.FdtdModeTidy3D": "3D (Tidy3D rechnet immer in 3D)",
+  "CompSettings.FdtdModeTidy3DTip": "3D berücksichtigt die vertikale Lichtführung und ist genauer als die 2D-Näherung. Cloud-Läufe verbrauchen FlexCredits; prüfe die Schätzung vor dem Absenden.",
   "CompSettings.FdtdModeLabel": "Simulation:",
   "CompSettings.FdtdMode2D": "2D (schnell, Näherung)",
   "CompSettings.FdtdMode3D": "3D (genauer)",

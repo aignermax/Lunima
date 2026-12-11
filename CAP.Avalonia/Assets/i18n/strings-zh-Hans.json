@@ -2559,6 +2559,8 @@
   "FieldView.HelpBody1": "热图显示所选波长下的光强 (|E|²)，叠加在波导轮廓上。",
   "FieldView.HelpBody2": "播放按时间显示记录的场：脉冲从激励端口进入，从输出端口离开。",
   "FieldView.HelpBody3": "轮廓外的光是辐射或反射光：表明存在弯曲损耗或边界过近。",
+  "CompSettings.FdtdModeTidy3D": "3D（Tidy3D 始终使用 3D 仿真）",
+  "CompSettings.FdtdModeTidy3DTip": "3D 考虑垂直方向的光场约束，比 2D 近似更精确。云端仿真消耗 FlexCredits；请在提交前查看费用估算。",
   "CompSettings.FdtdModeLabel": "仿真:",
   "CompSettings.FdtdMode2D": "2D(快速,近似)",
   "CompSettings.FdtdMode3D": "3D(更精确)",

@@ -2559,6 +2559,8 @@
   "FieldView.HelpBody1": "ヒートマップは選択した波長での光の強さ (|E|²) を導波路の輪郭の上に表示します。",
   "FieldView.HelpBody2": "再生すると記録した場を時間順に表示します。パルスが励起ポートから入り、出力から出ていきます。",
   "FieldView.HelpBody3": "輪郭の外の光は放射または反射された光で、曲げ損失や境界が近すぎることを示します。",
+  "CompSettings.FdtdModeTidy3D": "3D（Tidy3D は常に 3D でシミュレーション）",
+  "CompSettings.FdtdModeTidy3DTip": "3D は垂直方向の光の閉じ込めを考慮し、2D 近似より高い精度を提供します。クラウド実行には FlexCredits を消費します。送信前に見積もりを確認してください。",
   "CompSettings.FdtdModeLabel": "シミュレーション:",
   "CompSettings.FdtdMode2D": "2D(高速・近似)",
   "CompSettings.FdtdMode3D": "3D(より高精度)",

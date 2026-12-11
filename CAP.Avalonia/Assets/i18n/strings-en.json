@@ -2559,6 +2559,8 @@
   "FieldView.HelpBody1": "The heat map shows how strong the light is (|E|²) at the chosen wavelength, drawn over the waveguide outline.",
   "FieldView.HelpBody2": "Play runs the recorded field over time: a pulse enters at the excited port and leaves through the outputs.",
   "FieldView.HelpBody3": "Light outside the outline is radiated or reflected: a sign of bend loss, or of a boundary that is too close.",
+  "CompSettings.FdtdModeTidy3D": "3D (Tidy3D always simulates in 3D)",
+  "CompSettings.FdtdModeTidy3DTip": "3D includes vertical confinement for greater accuracy than the 2D approximation. Cloud runs consume FlexCredits; review the estimate before submitting.",
   "CompSettings.FdtdModeLabel": "Simulation:",
   "CompSettings.FdtdMode2D": "2D (fast, approximate)",
   "CompSettings.FdtdMode3D": "3D (more accurate)",

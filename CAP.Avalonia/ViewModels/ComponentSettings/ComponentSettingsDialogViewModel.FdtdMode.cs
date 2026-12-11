@@ -59,6 +59,9 @@ public partial class ComponentSettingsDialogViewModel
     /// <summary>The mode selector applies to the local Meep backend; the cloud backend always runs 3D.</summary>
     public bool ShowModeSelector => CanRecalculate && ActiveFdtdService is not IFdtdCostEstimator;
 
+    /// <summary>Shows the fixed 3D mode for the cloud backend.</summary>
+    public bool ShowFixed3DMode => CanRecalculate && ActiveFdtdService is IFdtdCostEstimator;
+
     /// <summary>True when a warning or blocking note belongs under the estimate.</summary>
     public bool HasRunEstimateWarning => !string.IsNullOrEmpty(RunEstimateWarning);
 
@@ -86,6 +89,7 @@ public partial class ComponentSettingsDialogViewModel
     private void RefreshRunEstimate()
     {
         OnPropertyChanged(nameof(ShowModeSelector));
+        OnPropertyChanged(nameof(ShowFixed3DMode));
         if (_liveComponent == null || !ShowModeSelector)
         {
             ClearRunEstimate();
