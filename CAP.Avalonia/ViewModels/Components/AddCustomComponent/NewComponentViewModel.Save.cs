@@ -4,8 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using CAP.Avalonia.Services.AddCustomComponent;
 using CAP.Avalonia.Services.Localization;
-using CAP.Avalonia.Services.Solvers;
-using CAP_Core.Solvers.Fdtd;
 using CAP_DataAccess.Components.ComponentDraftMapper.DTOs;
 using CAP_DataAccess.Persistence.PIR;
 using CommunityToolkit.Mvvm.Input;
@@ -22,108 +20,6 @@ public partial class NewComponentViewModel
     {
         SaveCommand.NotifyCanExecuteChanged();
         ComputeSMatrixCommand.NotifyCanExecuteChanged();
-    }
-
-    [RelayCommand(CanExecute = nameof(CanRunCompute))]
-    private Task ComputeSMatrix() => _work.RunAsync(ComputeSMatrixCoreAsync);
-
-    private async Task ComputeSMatrixCoreAsync(CancellationToken stop)
-    {
-        if (IsBusy) return;
-        if (SelectedProcess is null)
-        {
-            StatusText = LocalizationService.Instance.Translate("NewComp.SelectPdkBeforeCompute");
-            return;
-        }
-        var service = ActiveFdtdService;
-        if (service is null)
-        {
-            StatusText = LocalizationService.Instance.Translate("NewComp.FdtdNotConfigured");
-            return;
-        }
-
-        IsBusy = true;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        _computeCts = cancellation;
-        var ct = cancellation.Token;
-        try
-        {
-            // Render the geometry ourselves when no preview exists yet, like Save does;
-            // a render failure leaves its reason in StatusText and computes nothing.
-            if (!await EnsurePreviewAsync(ct) || _lastPreview is not { Success: true } preview)
-            {
-                return;
-            }
-
-            var availability = BackendSelection != null
-                ? await BackendSelection.CheckAvailabilityAsync(ct)
-                : await service.CheckAvailabilityAsync(ct);
-            _work.ThrowIfStopping();
-            ct.ThrowIfCancellationRequested();
-            if (!availability.IsAvailable)
-            {
-                _computedModel = null;
-                StatusText = availability.Message;
-                return;
-            }
-
-            var portNames = preview.Pins.Select(p => p.Name).ToList();
-            var request = ComponentFdtdRequestFactory.BuildFromPreview(preview.Raw, portNames);
-
-            // Cloud backends cost credits: estimate first and wait for an explicit
-            // confirmation. The solve continues via ConfirmCloudSubmitCommand.
-            if (service is IFdtdCostEstimator estimator)
-            {
-                await PrepareCloudConfirmationAsync(estimator, request, ct);
-                return;
-            }
-
-            await ExecuteSolveAsync(service, request, ct);
-        }
-        catch (OperationCanceledException)
-        {
-            if (_work.IsStopping) return;
-            _computedModel = null;
-            StatusText = LocalizationService.Instance.Translate("NewComp.SMatrixComputationCancelled");
-        }
-        finally
-        {
-            IsBusy = false;
-            if (ReferenceEquals(_computeCts, cancellation)) _computeCts = null;
-            if (!_work.IsStopping) RefreshSMatrixEntries();
-        }
-    }
-
-    /// <summary>
-    /// Runs the solver and stores the result as the pending S-matrix — the shared
-    /// tail of both the local path and the confirmed cloud path.
-    /// </summary>
-    /// <param name="provenanceLabel">
-    /// Solver label captured at estimate time for a confirmed cloud run — the
-    /// provenance note must name the backend the run was estimated/submitted on,
-    /// not whatever is selected by the time it finishes. Null = use the live label.
-    /// </param>
-    private async Task ExecuteSolveAsync(
-        IFdtdSMatrixService service, FdtdSMatrixRequest request, CancellationToken ct,
-        string? provenanceLabel = null)
-    {
-        var result = await RunSolveWithLiveStatusAsync(service, request, ct);
-        _work.ThrowIfStopping();
-        ct.ThrowIfCancellationRequested();
-        if (!result.Success)
-        {
-            _computedModel = null;
-            StatusText = result.Error ?? LocalizationService.Instance.Translate("NewComp.FdtdSolveFailed");
-            return;
-        }
-
-        var note = string.Format(
-            LocalizationService.Instance.Translate("CompSettings.FdtdProvenance"),
-            provenanceLabel ?? SolverLabel, result.Is3D ? "3D" : "2D");
-        _computedModel = FdtdSMatrixConverter.ToComponentSMatrixData(result, note);
-        StatusText = string.Format(
-            LocalizationService.Instance.Translate("NewComp.SMatrixComputed"),
-            result.Wavelengths.Count, SaveButtonLabel);
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]

@@ -47,7 +47,8 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     private bool HasCurrentConfiguration => !_work.IsStopping
         && (_document == null || _documentIdentity is { } identity && _document.IsCurrentIdentity(identity))
         && (_liveComponent == null || _isComponentPresent?.Invoke(_liveComponent) != false);
-    private readonly IFileDialogService _fileDialogService;
+    private readonly IFileDialogService? _fileDialogService;
+    private readonly FdtdDefinitionTarget? _definitionTarget;
     private readonly ErrorConsoleService? _errorConsole;
     private readonly ISParameterImportCatalog _importCatalog;
     private readonly IPortMappingDialogService? _portMappingDialog;
@@ -96,7 +97,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     /// </param>
     public ComponentSettingsDialogViewModel(
         ISParameterImportCatalog importCatalog,
-        IFileDialogService fileDialogService,
+        IFileDialogService? fileDialogService,
         ErrorConsoleService? errorConsole = null,
         IPortMappingDialogService? portMappingDialog = null,
         IFdtdSMatrixService? fdtdService = null,
@@ -107,8 +108,10 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         Func<Task<Library.ComponentTemplate?>>? resetToPdkOriginal = null,
         ApplicationWorkCoordinator? applicationWork = null,
         FdtdFieldStore? fieldStore = null,
-        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null)
+        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null,
+        FdtdDefinitionTarget? definitionTarget = null)
     {
+        _definitionTarget = definitionTarget;
         _fieldStore = fieldStore;
         _memoryBudget = memoryBudget;
         if (memoryBudget != null)
@@ -178,14 +181,14 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
 
     // Importing while a cloud run awaits cost confirmation would replace the stored
     // matrix underneath the pending submit — gate the button like the recompute one.
-    private bool CanRunLoadFromFile => HasCurrentConfiguration && !IsComputing && !IsImporting && !IsAwaitingCloudConfirmation;
+    private bool CanRunLoadFromFile => HasCurrentConfiguration && _fileDialogService != null && !IsComputing && !IsImporting && !IsAwaitingCloudConfirmation;
 
     [RelayCommand(CanExecute = nameof(CanRunLoadFromFile))]
     private Task LoadFromFile() => _work.RunAsync(LoadFromFileCoreAsync);
 
     private async Task LoadFromFileCoreAsync(CancellationToken stop)
     {
-        if (_storedSMatrices == null || !CanRunLoadFromFile)
+        if (_storedSMatrices == null || _fileDialogService == null || !CanRunLoadFromFile)
             return;
         ComponentSettingsOperation? operation = null;
         IsImporting = true;

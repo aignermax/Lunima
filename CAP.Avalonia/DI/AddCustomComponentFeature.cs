@@ -34,7 +34,8 @@ internal static class AddCustomComponentFeature
             sp.GetService<CAP_Core.ErrorConsoleService>(),
             sp.GetService<FdtdBackendRegistry>(),
             sp.GetService<IUrlLauncher>(),
-            sp.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>()));
+            sp.GetRequiredService<Services.Lifetime.ApplicationWorkCoordinator>(),
+            sp.GetRequiredService<CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget>()));
         return services;
     }
 }

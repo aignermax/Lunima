@@ -82,9 +82,14 @@ public class Issue1654NazcaTimeoutScreenshotTests
     private static void Capture(Window window, string dir, string file, string caption, List<ManifestEntry> manifest)
     {
         window.Show();
-        Dispatcher.UIThread.RunJobs();
         try
         {
+            // Headless layout and composition need explicit frames before capture.
+            for (var frame = 0; frame < 5; frame++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            }
             var bitmap = window.CaptureRenderedFrame();
             bitmap.ShouldNotBeNull($"render miss for {file}");
             using (bitmap)

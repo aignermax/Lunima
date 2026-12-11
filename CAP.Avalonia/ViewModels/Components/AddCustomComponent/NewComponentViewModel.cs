@@ -26,13 +26,14 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
     private async Task RetireAsync()
     {
         var work = _work.StopAsync();
-        ClearPendingCloudJob();
+        var fdtdWork = FdtdRun.StopAsync();
         SaveCommand.NotifyCanExecuteChanged();
         ComputeSMatrixCommand.NotifyCanExecuteChanged();
-        if (BackendSelection != null) BackendSelection.PropertyChanged -= OnBackendSelectionChanged;
-        try { await Task.WhenAll(work, BackendSelection?.StopAsync() ?? Task.CompletedTask); }
+        FdtdRun.PropertyChanged -= OnFdtdRunChanged;
+        try { await Task.WhenAll(work, fdtdWork, BackendSelection?.StopAsync() ?? Task.CompletedTask); }
         finally
         {
+            IsBusy = false;
             PreviewBitmap?.Dispose();
             PreviewBitmap = null;
             _lastPreview = null;
@@ -104,7 +105,8 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         CAP_Core.ErrorConsoleService? errorConsole = null,
         Services.Solvers.FdtdBackendRegistry? fdtdBackendRegistry = null,
         Services.IUrlLauncher? urlLauncher = null,
-        Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null)
+        Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null,
+        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null)
     {
         _sMatrixImporters = importCatalog ?? throw new ArgumentNullException(nameof(importCatalog));
         _extractor = extractor;
@@ -113,7 +115,7 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         _errorConsole = errorConsole;
         Processes = processes;
         _work.RegisterWith(applicationWork, StopAsync);
-        InitFdtdBackendSelection(fdtdBackendRegistry, urlLauncher, applicationWork);
+        InitFdtdBackendSelection(fdtdBackendRegistry, urlLauncher, applicationWork, memoryBudget);
 
         RefreshPdkChoices();
         if (AvailableCustomPdks.Count > 0)
@@ -149,6 +151,7 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
 
     private void InvalidatePreview()
     {
+        InvalidateFdtdDefinition();
         _lastPreview = null;
         HasPreview = false;
         PreviewBitmap = null;
@@ -209,6 +212,11 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         cancellation.Token.ThrowIfCancellationRequested();
         _lastPreview = result;
         HasPreview = result.Success;
+        _definitionFootprint = result.Success ? new CAP_Core.Solvers.Fdtd.RunPlanning.FdtdRunFootprint
+        {
+            WidthUm = result.WidthUm, HeightUm = result.HeightUm, PortCount = result.Pins.Count
+        } : null;
+        FdtdRun.RefreshRunEstimate();
         PreviewBitmap = result.Success
             ? PreviewBitmapFactory.FromResult(result.Raw, PreviewBitmapPixels)
             : null;
