@@ -17,7 +17,7 @@ public class MeepImageProvisioningTests
         var tag = context.Tag();
         var calls = new List<string[]>();
         var runner = Runner(calls, args => Result(args[0] == "image" && args[1] == "inspect" && !present ? 1 : 0));
-        var service = new DockerFdtdSMatrixService(tag, "Dockerfile", "scripts", processRunner: runner.Object);
+        var service = new DockerFdtdSMatrixService(null, context.Dockerfile, context.BuildContext, processRunner: runner.Object);
 
         (await service.EnsureImageAsync()).ShouldBeNull();
 
@@ -25,7 +25,7 @@ public class MeepImageProvisioningTests
         var builds = calls.Where(args => args[0] == "build").ToArray();
         builds.Length.ShouldBe(present ? 0 : 1);
         if (!present)
-            builds[0].ShouldBe(new[] { "build", "--platform", "linux/amd64", "-f", "Dockerfile", "-t", tag, "scripts" });
+            builds[0].ShouldBe(new[] { "build", "--platform", "linux/amd64", "-f", context.Dockerfile, "-t", tag, context.BuildContext });
         else calls.Count.ShouldBe(1);
     }
 
@@ -69,6 +69,27 @@ public class MeepImageProvisioningTests
         (result == null).ShouldBe(failure != "build");
         calls.ShouldNotContain(args => args[0] == "image" && args[1] == "rm");
         if (failure == "build") calls.ShouldNotContain(args => args[0] == "image" && args[1] == "ls");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MissingBuildFilesDoNotPreventConstructionAndReturnSolverFailure(bool missingDirectory)
+    {
+        using var context = new MeepImageIdentityTests();
+        var buildContext = missingDirectory ? Path.Combine(context.BuildContext, "missing") : context.BuildContext;
+        File.Delete(Path.Combine(context.BuildContext, MeepImageIdentity.CopiedScripts[0]));
+        var calls = new List<string[]>();
+        var runner = Runner(calls, _ => Result(0));
+
+        var service = new DockerFdtdSMatrixService(null, Path.Combine(buildContext, "Dockerfile"),
+            buildContext, processRunner: runner.Object);
+        var result = await service.EnsureImageAsync();
+
+        result.ShouldNotBeNull();
+        result.Success.ShouldBeFalse();
+        result.Error.ShouldContain("Could not read the FDTD image build files");
+        calls.ShouldBeEmpty();
     }
 
     private static Mock<ISolverProcessRunner> Runner(List<string[]> calls, Func<string[], SubprocessJsonRunner.RunResult> respond)

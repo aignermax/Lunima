@@ -7,7 +7,8 @@ namespace UnitTests.Solvers.Fdtd;
 public sealed class MeepImageIdentityTests : IDisposable
 {
     private readonly string _context = Path.Combine(Path.GetTempPath(), "meep-identity-" + Guid.NewGuid().ToString("N"));
-    private string Dockerfile => Path.Combine(_context, "Dockerfile");
+    internal string Dockerfile => Path.Combine(_context, "Dockerfile");
+    internal string BuildContext => _context;
 
     public MeepImageIdentityTests()
     {
