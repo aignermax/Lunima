@@ -18,7 +18,6 @@
                        TextWrapping="Wrap" VerticalAlignment="Center"/>
         </Grid>
 
-        <!-- Hint when the selected backend can't run yet (Docker down / no API key). -->
         <Border Classes="card" Background="{DynamicResource Brush.Warning.Subtle}" Padding="12,8"
                 IsVisible="{Binding BackendSelection.HasAvailabilityHint, FallbackValue=False}">
             <StackPanel Spacing="4"
@@ -53,7 +52,6 @@
             </StackPanel>
         </Border>
 
-        <!-- Estimate the cost before starting a run. -->
         <StackPanel Spacing="4" IsVisible="{Binding ShowModeSelector}">
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Classes="label" VerticalAlignment="Center"
@@ -74,7 +72,6 @@
                        IsVisible="{Binding HasRunEstimateWarning}"/>
         </StackPanel>
 
-        <!-- Running solve: estimated progress and a cancel that keeps the stored S-matrix. -->
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsComputing}">
             <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
                          Value="{Binding RunProgress}"
@@ -85,7 +82,6 @@
                     Command="{Binding CancelRunCommand}"/>
         </Grid>
 
-        <!-- Split button: recalculate with the selected backend; the chevron picks the backend. -->
         <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding CanRecalculate}">
             <Button Classes="primary" Content="{Binding RecalculateButtonLabel}"
                     Command="{Binding RecalculateSMatrixCommand}"/>
