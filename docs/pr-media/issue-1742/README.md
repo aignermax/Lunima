@@ -31,3 +31,12 @@ headless regressions fail; restoring the implementation returned all 24 tests to
 green. `dotnet build UnitTests/UnitTests.csproj --no-restore --nologo -v q -m:1`
 completed with zero errors and 536 warnings. Source-size and diff whitespace
 checks passed. All .NET runs used the shared test lock and a 300-second timeout.
+
+Review follow-up: the full-suite font coverage check found two new tooltip
+characters (`慮`, `虑`) missing from the browser's CJK subset. Rebuilt it with
+`scripts/web/build_cjk_font.py`, fonttools 4.61.1, and the upstream
+[Noto Sans CJK JP Regular 2.004 font](https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf).
+The license is unchanged. `dotnet build -m:1 -v:q` passed, and the reproduction
+filter above extended with `FullyQualifiedName~CjkWebFontCoverageTests` passed
+all 25 tests (zero skipped). Both checks used the shared test lock. The full
+suite is left to the automatic reviewer rerun; native macOS/Linux were not run.
