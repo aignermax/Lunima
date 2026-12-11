@@ -295,7 +295,8 @@ namespace CAP_Core.LightCalculation
             if (requireConvergence && !converged)
                 throw new NonConvergentCircuitException(
                     "No converged steady state was found for this circuit with declared gain. " +
-                    "Possible lasing feedback loop: reduce gain or increase loop loss before simulating again.");
+                    "Possible lasing feedback loop: reduce gain or increase loop loss before simulating again.",
+                    NonConvergentCircuitKind.DeclaredGainNonConvergence);
             return ConvertToDictWithGuids(inputAfterSteps);
         }
 

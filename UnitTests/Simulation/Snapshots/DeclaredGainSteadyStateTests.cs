@@ -28,6 +28,7 @@ public sealed class DeclaredGainSteadyStateTests
             () => Solve(components, wires, snapshotSolver));
         error.Message.ShouldContain("lasing");
         error.Message.ShouldContain("steady state");
+        error.Kind.ShouldBe(NonConvergentCircuitKind.DeclaredGainNonConvergence);
     }
 
     [Theory]
@@ -69,6 +70,29 @@ public sealed class DeclaredGainSteadyStateTests
             .WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
+    /// <summary>Stopping a declared-gain solve must not turn cancellation into a physics failure.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeclaredGainCancellation_ReturnsEmptyWithoutNonConvergenceFailure(bool cancelBeforeStart)
+    {
+        var id = Guid.NewGuid();
+        var matrix = new SMatrix([id], new());
+        matrix.SetValues(new() { [(id, id)] = 1.5 });
+        var input = MathNet.Numerics.LinearAlgebra.Vector<Complex>.Build.Dense(1, Complex.One);
+        using var stop = new CancellationTokenSource();
+        if (cancelBeforeStart) stop.Cancel();
+        var running = matrix.CalcFieldAtPinsAfterStepsAsync(input, int.MaxValue, stop, requireConvergence: true);
+        if (!cancelBeforeStart)
+        {
+            await Task.Delay(20);
+            running.IsCompleted.ShouldBeFalse();
+            stop.Cancel();
+        }
+        var result = await running.WaitAsync(TimeSpan.FromSeconds(10));
+        result.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(0.75, false)]
     [InlineData(0.25, true)]
@@ -97,7 +121,7 @@ public sealed class DeclaredGainSteadyStateTests
         canvas.PowerFlowVisualizer.CurrentResult.ShouldNotBeNull();
     }
 
-    private static (Component[] Components, WaveguideConnection[] Wires) Circuit(double loss)
+    internal static (Component[] Components, WaveguideConnection[] Wires) Circuit(double loss)
     {
         // Synthetic small-signal coefficients: field round-trip gain is 2 * loss.
         var injection = CreateComponent(3, (0, 2, Complex.One), (1, 2, Complex.One));

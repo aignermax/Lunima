@@ -121,4 +121,29 @@ public class NonConvergentCircuitMessageFormatterTests : IDisposable
 
         message.ShouldContain("core message only");
     }
+
+    /// <summary>The declared-gain diagnostic needs no wavelength to avoid the English fallback.</summary>
+    [Theory]
+    [InlineData("en", "No converged steady state")]
+    [InlineData("de", "kein konvergierter stationärer Zustand")]
+    [InlineData("es", "No se encontró un estado estacionario")]
+    [InlineData("ja", "収束した定常状態")]
+    [InlineData("zh-Hans", "未找到收敛的稳态")]
+    public async Task Format_DeclaredGainFailure_UsesSelectedLanguage(string language, string expected)
+    {
+        LocalizationService.Instance.SetLanguage(language);
+        var id = Guid.NewGuid();
+        var matrix = new SMatrix([id], new());
+        matrix.SetValues(new() { [(id, id)] = 1.5 });
+        var input = MathNet.Numerics.LinearAlgebra.Vector<System.Numerics.Complex>.Build.Dense(1, System.Numerics.Complex.One);
+        using var stop = new CancellationTokenSource();
+        var error = await Should.ThrowAsync<NonConvergentCircuitException>(() =>
+            matrix.CalcFieldAtPinsAfterStepsAsync(input, 3, stop, requireConvergence: true));
+
+        error.WavelengthNm.ShouldBeNull();
+        var message = NonConvergentCircuitMessageFormatter.Format(error);
+        message.ShouldContain(expected);
+        message.ShouldNotContain(error.Message);
+        if (language != "en") message.ShouldNotContain("No converged steady state");
+    }
 }
