@@ -24,28 +24,27 @@
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="24" Spacing="16">
 
-                <Border Classes="empty-state"
-                        IsVisible="{Binding HasSMatrices, Converter={x:Static BoolConverters.Not}}">
+                <Border Classes="empty-state">
                     <StackPanel Spacing="8" HorizontalAlignment="Center">
                         <controls:Icon Data="{StaticResource Icon.Table}" Size="24"
                                        Foreground="{DynamicResource Brush.Text.Tertiary}"/>
                         <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
                                    MaxWidth="420" TextWrapping="Wrap"
-                                   Text="{loc:Localize ComponentSettings.NoCustomSMatrix}"/>
+                                   Text="{Binding SourceSummary}"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Effective S-matrix: what the simulation actually uses -->
                 <StackPanel Spacing="8" IsVisible="{Binding HasEffectiveEntries}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Spacing="8">
                         <TextBlock Classes="label" Text="{loc:Localize ComponentSettings.EffectiveSMatrix}"
                                    VerticalAlignment="Center"/>
                         <TextBlock Classes="caption success" Text="{Binding EffectiveProvenanceText}"
-                                   VerticalAlignment="Center"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"
                                    IsVisible="{Binding EffectiveProvenanceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <Button Classes="danger" Content="{loc:Localize CompSettings.ResetToPdkOriginal}"
                                 Command="{Binding ResetToPdkOriginalCommand}"
-                                VerticalAlignment="Center"
+                                VerticalAlignment="Center" HorizontalAlignment="Left"
                                 IsVisible="{Binding CanResetToPdkOriginal}"/>
                     </StackPanel>
                     <Border Classes="card" Padding="12,8" MaxHeight="160">
@@ -228,11 +227,15 @@
                             Command="{Binding CancelRunCommand}"/>
                 </Grid>
 
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <Button Content="{loc:Localize ComponentSettings.LoadFromFile}"
-                            Command="{Binding LoadFromFileCommand}"
-                            ToolTip.Tip="{loc:Localize ComponentSettings.LoadTip}"
-                            IsEnabled="{Binding IsImporting, Converter={x:Static BoolConverters.Not}}"/>
+                <StackPanel Spacing="8" HorizontalAlignment="Right">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="{loc:Localize CompSettings.Export}"
+                                Command="{Binding ExportSMatrixCommand}"/>
+                        <Button Content="{loc:Localize ComponentSettings.LoadFromFile}"
+                                Command="{Binding LoadFromFileCommand}"
+                                ToolTip.Tip="{loc:Localize ComponentSettings.LoadTip}"
+                                IsEnabled="{Binding IsImporting, Converter={x:Static BoolConverters.Not}}"/>
+                    </StackPanel>
                     <!-- Split button: recalculate with the selected backend; the chevron picks the backend. -->
                     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding CanRecalculate}">
                         <Button Classes="primary" Content="{Binding RecalculateButtonLabel}"

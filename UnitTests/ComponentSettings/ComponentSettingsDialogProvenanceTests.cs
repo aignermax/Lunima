@@ -15,6 +15,19 @@ public class ComponentSettingsDialogProvenanceTests
     public ComponentSettingsDialogProvenanceTests() =>
         LocalizationService.Instance.SetLanguage(SupportedLanguage.English.Code);
 
+    [Theory]
+    [InlineData("FDTD Meep 2D")]
+    [InlineData("FDTD Meep 3D")]
+    [InlineData("FDTD Tidy3D Cloud 2D")]
+    [InlineData("Lumerical SiEPIC — measured.sparam")]
+    public void DefinitionSource_IsShownInHeaderAndRows(string source)
+    {
+        var vm = NewDialog(TemplateFor(DraftWithProvenance(source)), new());
+        vm.HasSMatrices.ShouldBeFalse();
+        vm.SourceSummary.ShouldBe($"Component definition — {source}");
+        vm.EffectiveEntries.ShouldAllBe(row => row.SourceTag == vm.SourceSummary);
+    }
+
     private static PdkComponentDraft DraftWithProvenance(string? sourceNote) => new()
     {
         Name = "My Comp",
@@ -82,6 +95,7 @@ public class ComponentSettingsDialogProvenanceTests
             new Dictionary<string, ComponentSMatrixData>());
 
         vm.EffectiveProvenanceText.ShouldBeEmpty();
+        vm.SourceSummary.ShouldBe("PDK default S-matrix");
         vm.CanResetToPdkOriginal.ShouldBeFalse();
     }
 
@@ -102,6 +116,7 @@ public class ComponentSettingsDialogProvenanceTests
         var vm = NewDialog(TemplateFor(DraftWithProvenance("FDTD Tidy3D Cloud 2D")), store);
 
         vm.EffectiveProvenanceText.ShouldContain("FDTD Meep 2D");
+        vm.SourceSummary.ShouldBe("Override active — FDTD Meep 2D");
     }
 
     [Fact]
@@ -137,6 +152,7 @@ public class ComponentSettingsDialogProvenanceTests
         vm.EffectiveProvenanceText.ShouldBeEmpty();
         vm.CanResetToPdkOriginal.ShouldBeFalse();
         vm.StatusText.ShouldContain("restored");
+        vm.SourceSummary.ShouldBe("PDK default S-matrix");
         vm.EffectiveEntries.ShouldNotBeEmpty("the section rebuilds from the restored template");
     }
 

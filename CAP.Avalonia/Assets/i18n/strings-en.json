@@ -2573,5 +2573,14 @@
   "CompSettings.DimensionalityTagTip": "Computed by a 2D or a 3D FDTD run. 2D overestimates bend loss, so compare like with like.",
   "CompSettings.FdtdModeTip": "2D is fast and approximate; 3D is slower and more accurate. Each result keeps its 2D/3D tag.",
   "CompSettings.RunAccuracy3D": "3D, more accurate: resolution {0} px/µm, about {1} % from the converged value.",
-  "CompSettings.RunAccuracy2D": "2D approximation: no vertical confinement, bend radiation loss comes out too high."
+  "CompSettings.RunAccuracy2D": "2D approximation: no vertical confinement, bend radiation loss comes out too high.",
+  "CompSettings.Export": "Export S-matrix…",
+  "CompSettings.Exported": "S-matrix exported.",
+  "CompSettings.ExportFailed": "S-matrix export failed: {0}",
+  "CompSettings.ExportFieldDependent": "A field-dependent model cannot be exported as a fixed S-matrix.",
+  "CompSettings.SourceOverride": "Override active — {0}",
+  "CompSettings.SourceDefinition": "Component definition — {0}",
+  "CompSettings.SourcePdk": "PDK default S-matrix",
+  "CompSettings.RowPdk": "PDK Default",
+  "CompSettings.RowOverride": "Override active"
 }

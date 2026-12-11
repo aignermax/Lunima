@@ -2573,5 +2573,14 @@
   "CompSettings.DimensionalityTagTip": "Aus einem 2D- oder 3D-FDTD-Lauf. 2D überschätzt Biegeverluste, vergleiche daher nur Gleiches mit Gleichem.",
   "CompSettings.FdtdModeTip": "2D ist schnell und approximativ; 3D ist langsamer und genauer. Jedes Ergebnis behält seine 2D/3D-Kennung.",
   "CompSettings.RunAccuracy3D": "3D, genauer: Auflösung {0} px/µm, etwa {1} % vom konvergierten Wert.",
-  "CompSettings.RunAccuracy2D": "2D-Näherung: ohne vertikale Führung fällt der Abstrahlverlust in Biegungen zu hoch aus."
+  "CompSettings.RunAccuracy2D": "2D-Näherung: ohne vertikale Führung fällt der Abstrahlverlust in Biegungen zu hoch aus.",
+  "CompSettings.Export": "S-Matrix exportieren…",
+  "CompSettings.Exported": "S-Matrix exportiert.",
+  "CompSettings.ExportFailed": "S-Matrix-Export fehlgeschlagen: {0}",
+  "CompSettings.ExportFieldDependent": "Ein feldabhängiges Modell kann nicht als feste S-Matrix exportiert werden.",
+  "CompSettings.SourceOverride": "Überschreibung aktiv — {0}",
+  "CompSettings.SourceDefinition": "Komponentendefinition — {0}",
+  "CompSettings.SourcePdk": "PDK-Standard-S-Matrix",
+  "CompSettings.RowPdk": "PDK-Standard",
+  "CompSettings.RowOverride": "Überschreibung aktiv"
 }

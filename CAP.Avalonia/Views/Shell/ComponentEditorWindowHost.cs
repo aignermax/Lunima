@@ -114,7 +114,7 @@ internal sealed class ComponentEditorWindowHost(
         {
             var template = _library.AllTemplates
                 .FirstOrDefault(t => t.Name == compName && t.PdkSource == pdkName);
-            _settings.Show($"{pdkName}::{compName}", compName, null, template);
+            _settings.Show($"{pdkName}::{compName}", compName, null, template, window);
             return System.Threading.Tasks.Task.CompletedTask;
         };
         // Confirm before overwriting an existing component name in the target PDK

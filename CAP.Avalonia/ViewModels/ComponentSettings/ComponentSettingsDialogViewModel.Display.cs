@@ -24,6 +24,10 @@ public partial class ComponentSettingsDialogViewModel
     [ObservableProperty]
     private bool _canResetToPdkOriginal;
 
+    /// <summary>Describes the effective matrix's source layer, including definition-level results.</summary>
+    [ObservableProperty]
+    private string _sourceSummary = string.Empty;
+
     private void RefreshEntries(bool notifyChanged)
     {
         SMatrixEntries.Clear();
@@ -54,16 +58,24 @@ public partial class ComponentSettingsDialogViewModel
     private void RefreshEffectiveEntries()
     {
         EffectiveEntries.Clear();
+        ComponentSMatrixData? overrideData = null;
+        _storedSMatrices?.TryGetValue(_smatrixKey, out overrideData);
+        var hasOverrides = overrideData?.Wavelengths.Count > 0;
+        var provenance = hasOverrides ? overrideData!.SourceNote : _draftSourceNote;
+        var key = hasOverrides ? "CompSettings.SourceOverride"
+            : !string.IsNullOrWhiteSpace(_draftSourceNote) ? "CompSettings.SourceDefinition"
+            : "CompSettings.SourcePdk";
+        SourceSummary = string.Format(LocalizationService.Instance.Translate(key), provenance ?? "").TrimEnd(' ', '—');
+        ExportSMatrixCommand.NotifyCanExecuteChanged();
         if (_effectiveSMatrices == null || _effectivePins == null)
         {
             HasEffectiveEntries = false;
+            ExportSMatrixCommand.NotifyCanExecuteChanged();
             EffectiveProvenanceText = string.Empty;
             CanResetToPdkOriginal = false;
             return;
         }
 
-        ComponentSMatrixData? overrideData = null;
-        _storedSMatrices?.TryGetValue(_smatrixKey, out overrideData);
         foreach (var kvp in _effectiveSMatrices.OrderBy(k => k.Key))
         {
             // A wavelength is "overridden" iff the active store has an entry
@@ -73,17 +85,22 @@ public partial class ComponentSettingsDialogViewModel
                 overrideData != null &&
                 overrideData.Wavelengths.ContainsKey(kvp.Key.ToString(CultureInfo.InvariantCulture));
 
-            EffectiveEntries.Add(new EffectiveSMatrixEntryViewModel(
-                kvp.Key, kvp.Value, _effectivePins, isOverridden,
-                isOverridden ? overrideData!.SourceNote : null));
+            EffectiveEntries.Add(isOverridden
+                ? new EffectiveSMatrixEntryViewModel(kvp.Key, overrideData!.Wavelengths[kvp.Key.ToString(CultureInfo.InvariantCulture)], overrideData.SourceNote)
+                : new EffectiveSMatrixEntryViewModel(kvp.Key, kvp.Value, _effectivePins, false, _draftSourceNote));
         }
+        if (overrideData != null)
+            foreach (var (wavelength, entry) in overrideData.Wavelengths)
+                if (int.TryParse(wavelength, NumberStyles.None, CultureInfo.InvariantCulture, out var nm)
+                    && !_effectiveSMatrices.ContainsKey(nm))
+                    EffectiveEntries.Add(new EffectiveSMatrixEntryViewModel(nm, entry, overrideData.SourceNote));
 
         HasEffectiveEntries = EffectiveEntries.Count > 0;
+        ExportSMatrixCommand.NotifyCanExecuteChanged();
 
         // The matrix is user-sourced when an override store entry carries a note
         // (per-instance/template override) or the underlying draft does (computed/
         // imported into a user PDK) — a bundled original has no note to show.
-        var provenance = overrideData?.SourceNote ?? _draftSourceNote;
         EffectiveProvenanceText = HasEffectiveEntries && !string.IsNullOrWhiteSpace(provenance)
             ? string.Format(LocalizationService.Instance.Translate("CompSettings.EffectiveSource"), provenance)
             : string.Empty;
@@ -105,6 +122,7 @@ public partial class ComponentSettingsDialogViewModel
             return;
 
         _draftSourceNote = fresh.SourceDraft?.SMatrix?.SourceNote;
+        _draftDimensionality = fresh.SourceDraft?.SMatrix?.Dimensionality;
         var tempInstance = ComponentTemplates.CreateFromTemplate(fresh, 0, 0);
         _effectiveSMatrices = tempInstance.WaveLengthToSMatrixMap;
         _effectivePins = tempInstance.PhysicalPins

@@ -2573,5 +2573,14 @@
   "CompSettings.DimensionalityTagTip": "2Dまたは3DのFDTD計算による結果です。2Dは曲げ損失を過大評価するため、同じ種類同士で比較してください。",
   "CompSettings.FdtdModeTip": "2Dは高速で近似、3Dは低速でより高精度です。各結果には2D/3Dのタグが付きます。",
   "CompSettings.RunAccuracy3D": "3D、より高精度:{0} px/µm、収束値から約{1} %。",
-  "CompSettings.RunAccuracy2D": "2D近似:垂直方向の閉じ込めがないため、曲げの放射損失が大きく出ます。"
+  "CompSettings.RunAccuracy2D": "2D近似:垂直方向の閉じ込めがないため、曲げの放射損失が大きく出ます。",
+  "CompSettings.Export": "S行列をエクスポート…",
+  "CompSettings.Exported": "S行列をエクスポートしました。",
+  "CompSettings.ExportFailed": "S行列のエクスポートに失敗しました: {0}",
+  "CompSettings.ExportFieldDependent": "場に依存するモデルは固定S行列としてエクスポートできません。",
+  "CompSettings.SourceOverride": "オーバーライド有効 — {0}",
+  "CompSettings.SourceDefinition": "コンポーネント定義 — {0}",
+  "CompSettings.SourcePdk": "PDK標準S行列",
+  "CompSettings.RowPdk": "PDK標準",
+  "CompSettings.RowOverride": "オーバーライド有効"
 }

@@ -37,6 +37,8 @@ internal static class CoreServicesExtensions
         services.AddSingleton<CAP_Contracts.Logger.IDiagnosticSink>(sp => sp.GetRequiredService<CAP_Core.ErrorConsoleService>());
         services.AddSingleton<CAP_DataAccess.Import.ISParameterImporter, CAP_DataAccess.Import.LumericalSParameterImporter>();
         services.AddSingleton<CAP_DataAccess.Import.ISParameterImporter, CAP_DataAccess.Import.TouchstoneImporter>();
+        services.AddSingleton<CAP_DataAccess.Import.ISParameterImporter, CAP_DataAccess.Import.SMatrixFile>();
+        services.AddSingleton<CAP_DataAccess.Import.ISMatrixFileWriter, CAP_DataAccess.Import.SMatrixFile>();
         services.AddSingleton<CAP_DataAccess.Import.SParameterImportCatalog>();
         services.AddSingleton<CAP_DataAccess.Import.ISParameterImportCatalog>(sp =>
             sp.GetRequiredService<CAP_DataAccess.Import.SParameterImportCatalog>());

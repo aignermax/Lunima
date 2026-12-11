@@ -19,10 +19,11 @@ internal sealed class ComponentSettingsDialogFactory(
     CAP.Avalonia.Services.Solvers.FdtdBackendRegistry? fdtdBackendRegistry, IUrlLauncher? urlLauncher,
     Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null,
     CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore? fieldStore = null,
-    CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null)
+    CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null,
+    CAP_DataAccess.Import.ISMatrixFileWriter? matrixWriter = null)
 {
     public (ComponentSettingsDialogViewModel Dialog, FdtdBackendSelectionViewModel? Backend) Create(
-        Func<Task<ComponentTemplate?>>? resetToPdkOriginal, Action openSolverSettings)
+        Func<Task<ComponentTemplate?>>? resetToPdkOriginal, Action openSolverSettings, Window? dialogOwner = null)
     {
         // FDTD "Recalculate S-matrix": wire the solver service and a factory that
         // renders the component's geometry/pins into an FDTD request. Both are
@@ -52,7 +53,7 @@ internal sealed class ComponentSettingsDialogFactory(
 
         var dialogVm = new ComponentSettingsDialogViewModel(
             importCatalog,
-            new FileDialogService(owner),
+            new FileDialogService(dialogOwner ?? owner),
             errorConsole,
             portMappingDialog: portMappingDialog,
             fdtdService: fdtdService,
@@ -63,7 +64,8 @@ internal sealed class ComponentSettingsDialogFactory(
             resetToPdkOriginal: resetToPdkOriginal,
             applicationWork: applicationWork,
             fieldStore: fieldStore,
-            memoryBudget: memoryBudget);
+            memoryBudget: memoryBudget,
+            matrixWriter: matrixWriter);
 
         return (dialogVm, backendSelection);
     }

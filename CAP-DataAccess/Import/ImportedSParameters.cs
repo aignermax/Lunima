@@ -8,6 +8,12 @@ namespace CAP_DataAccess.Import;
 /// </summary>
 public class ImportedSParameters
 {
+    /// <summary>Metadata key for provenance retained by native file exchange.</summary>
+    public const string SourceNoteMetadataKey = "Lunima.SourceNote";
+
+    /// <summary>Metadata key for the original solver dimensionality.</summary>
+    public const string DimensionalityMetadataKey = "Lunima.Dimensionality";
+
     /// <summary>Detected tool/format used to produce this data (e.g. "Lumerical SiEPIC", "Touchstone S2P").</summary>
     public string SourceFormat { get; set; } = string.Empty;
 

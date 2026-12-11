@@ -50,6 +50,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     private readonly IFileDialogService _fileDialogService;
     private readonly ErrorConsoleService? _errorConsole;
     private readonly ISParameterImportCatalog _importCatalog;
+    private readonly ISMatrixFileWriter? _matrixWriter;
     private readonly IPortMappingDialogService? _portMappingDialog;
     private readonly INotificationService? _notificationService;
 
@@ -65,6 +66,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     private Func<ComponentSMatrixData, bool>? _propagateToTemplate;
     private readonly Func<Task<Library.ComponentTemplate?>>? _resetToPdkOriginal;
     private string? _draftSourceNote;
+    private string? _draftDimensionality;
 
     [ObservableProperty]
     private string _title = LocalizationService.Instance.Translate("CompSettings.DefaultTitle");
@@ -107,8 +109,10 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         Func<Task<Library.ComponentTemplate?>>? resetToPdkOriginal = null,
         ApplicationWorkCoordinator? applicationWork = null,
         FdtdFieldStore? fieldStore = null,
-        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null)
+        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null,
+        ISMatrixFileWriter? matrixWriter = null)
     {
+        _matrixWriter = matrixWriter;
         _fieldStore = fieldStore;
         _memoryBudget = memoryBudget;
         if (memoryBudget != null)
@@ -144,7 +148,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         Func<Component, bool>? isComponentPresent = null)
     {
         if (_work.IsStopping) return;
-        if (IsComputing || IsImporting || IsAwaitingCloudConfirmation)
+        if (IsComputing || IsImporting || IsAwaitingCloudConfirmation || ExportSMatrixCommand.IsRunning)
             throw new InvalidOperationException("A component operation must finish before replacing its target.");
         var identity = document?.CaptureIdentity();
         _document = document;
@@ -161,6 +165,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         _effectivePins = effectivePins;
         _availablePinNames = availablePinNames;
         _draftSourceNote = template?.SourceDraft?.SMatrix?.SourceNote;
+        _draftDimensionality = template?.SourceDraft?.SMatrix?.Dimensionality;
         Title = isUserGlobalScope
             ? string.Format(LocalizationService.Instance.Translate("CompSettings.TitleGlobal"), displayName)
             : string.Format(LocalizationService.Instance.Translate("CompSettings.TitleScoped"), displayName);
@@ -197,7 +202,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
             // their real task finishes, then reject obsolete results before the next step.
             path = await _fileDialogService.ShowOpenFileDialogAsync(
                 LocalizationService.Instance.Translate("CompSettings.SelectSParamFileTitle"),
-                "S-Parameter Files|*.sparam;*.dat;*.txt;*.s1p;*.s2p;*.s3p;*.s4p;*.sNp|All Files|*.*");
+                "S-Parameter Files|*.smatrix;*.sparam;*.dat;*.txt;*.s1p;*.s2p;*.s3p;*.s4p;*.sNp|All Files|*.*");
             operation.ThrowIfObsolete(stop);
             if (path == null) return;
             var importer = await _importCatalog.FindAsync(path,
