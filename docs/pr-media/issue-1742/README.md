@@ -40,3 +40,13 @@ The license is unchanged. `dotnet build -m:1 -v:q` passed, and the reproduction
 filter above extended with `FullyQualifiedName~CjkWebFontCoverageTests` passed
 all 25 tests (zero skipped). Both checks used the shared test lock. The full
 suite is left to the automatic reviewer rerun; native macOS/Linux were not run.
+
+Retirement-test follow-up: the reviewer run failed because the hint retirement
+test required an asynchronous cancellation callback within 250 ms. It now awaits
+the callback signal with a 30-second deadlock guard, then verifies that both
+retirement and the pending hide remain incomplete until the test releases them.
+`dotnet build -m:1` passed with zero errors (461 warnings). The test helper passed
+all 44 selected tests (zero skipped), using the reproduction filter plus
+`CjkWebFontCoverageTests`, `ShellHelperRetirementTests`, `ShellWorkRetirementTests`,
+`ShellWorkConcurrencyTests`, and `RunShortcutHintTests`, with the shared lock and
+a 300-second timeout. The full suite remains for the automatic reviewer rerun.
