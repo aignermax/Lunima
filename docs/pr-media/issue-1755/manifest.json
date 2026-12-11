@@ -1,0 +1,38 @@
+[
+  {
+    "file": "01-initial.png",
+    "caption": "Aufbau pr\u00FCfen ist vor dem ersten Solverlauf erreichbar."
+  },
+  {
+    "file": "02-busy.png",
+    "caption": "Der Aufbau wird erstellt und kann abgebrochen werden."
+  },
+  {
+    "file": "03-meep-preview.png",
+    "caption": "Die Meep-Vorschau zeigt Quelle, Monitore und PML \u00FCber der Geometrie."
+  },
+  {
+    "file": "04-meep-3d-preview.png",
+    "caption": "Die 3D-Vorschau zeigt den Aufbau auf der Kernebene."
+  },
+  {
+    "file": "05-meep-field.png",
+    "caption": "Das Meep-Feld und der Aufbau verwenden dieselben Koordinaten."
+  },
+  {
+    "file": "06-overlay-hidden.png",
+    "caption": "Aufbau anzeigen blendet die Annotationen f\u00FCr eine klare Feldansicht aus."
+  },
+  {
+    "file": "07-tidy3d-preview.png",
+    "caption": "Die lokale Tidy3D-Vorschau zeigt Quelle, Monitore und PML ohne Cloud-Auftrag."
+  },
+  {
+    "file": "08-cancelled.png",
+    "caption": "Nach dem Abbruch bleibt die letzte erfolgreiche Vorschau sichtbar."
+  },
+  {
+    "file": "09-unavailable.png",
+    "caption": "Ein fehlgeschlagener Aufbau wird direkt im bestehenden Run-Panel erkl\u00E4rt."
+  }
+]
