@@ -149,7 +149,75 @@ Analysis — structured results instead of a canvas overlay:
 | `sweep_spectrum` | Wavelength sweep `start_nm`..`end_nm`: per output the transmission (dB) per sample, maximum/minimum with wavelength, extinction ratio and free spectral range |
 | `validate_design` | The Checks tab: DRC-lite per PDK process (width, spacing, bend radius), overlaps, unconnected pins, chip bounds, PDK/process compatibility, chiplet interfaces, die assembly. Each finding with severity (`problem`/`hint`), kind, position and wire; `min_severity=problem` skips hints |
 | `power_budget` | Read-only source-to-receiver path margins, itemized component/waveguide/chiplet losses and model provenance. `required_margin_db` defaults to 3; `minimum_transmission` defaults to 1e-8. See the response schema below |
+| `cascade_check` | Read-only stage-2 passive logic verdict: failure depth, weakest output, compact per-gate margins, causes, coverage and explicit launch/bias/reference assumptions. See below. |
 | `optimize` | Tune parameters (`[{id, parameter, min, max}]`) server-side for `{maximize: out}`, `{minimize: out}` or `{maximize_ratio: [a, b]}` — coarse scan plus golden-section per parameter, repeated `rounds` times; the best values are applied as one undo step |
+
+### `cascade_check` stage-2 verdict
+
+Runs `PassiveLogicReportSnapshot` on the open design, without changing its gates,
+routes or normalized simulation. Capture occurs on the document owner; evaluation
+runs off-thread with document cancellation. Requires passive linear models and
+feed-forward **logic**; the core solves optical feedback exactly. Registers,
+nonlinear models, invalid topology, and empty designs return `isError: true` with
+an explanation, never a successful partial verdict. Document retirement returns
+a cancellation tool error. Request/transport cancellation retains the bridge's
+existing cancellation contract: the request is cancelled and no verdict is published.
+
+All inputs are optional. `wavelength_nm` is a positive integer (default 1550).
+`input_power_mw` is the high-state power independently launched at **each physical
+primary port** (default 1); low-state power is 0. `bias_power_mw` applies independently
+to every bias (default 1). All fields have zero phase. Named-signal copies share a
+Boolean bit, not a split power budget. These explicit experiment settings do not
+inherit canvas laser settings. `reference_power_mw` (positive, default 1) scales
+the stored normalized thresholds; it is **not measured receiver sensitivity**.
+Receiver selection and dBm inputs are not supported in this slice.
+
+Optional `primary_inputs` entries override high-state power by exact
+`gate_id`, `pin_name`, and `power_mw`; unspecified ports retain `input_power_mw`.
+Names are those returned in `primary_inputs[].pin` (nested gate IDs use `/`).
+Negative/nonfinite powers, unknown ports, duplicate overrides and unknown arguments
+are errors. At most 512 overrides are accepted.
+
+The operational bound is 64 exhaustive named-signal combinations. Larger experiments
+are rejected, not sampled. The reply reports `evaluated_combinations`,
+`possible_combinations` (decimal string to preserve arbitrary integer precision),
+`exhaustive`, `sampling`, defaults and every resolved primary/bias field and power.
+`outputs` has one compact entry per gate output: pin, depth, normalized/absolute
+threshold, expected-zero/one power ranges, worst margins and `dominant_cause`.
+Causes come directly from core controls; `unknown/mixed` is preserved.
+Per-vector details and coefficient lists are omitted, not sampled.
+Responses exceeding 512000 characters return a tool error instead of truncation.
+These are adapter resource limits, not physical thresholds.
+
+All model quantities carry `source` and `assumption`; currently these experiments
+use `generic` models, with no foundry qualification. Margins use
+`{value, state, source, assumption}`: finite values are JSON numbers, while
+`positive_infinity`, `negative_infinity` and `undefined` have `value: null`.
+A missing expected class is a null `zero` or `one`, never a fabricated margin.
+`first_failure_depth: null` means no failure in evaluated coverage, not hardware
+signoff. There is no gain or level restoration.
+
+Example call for the unchanged shipped **Logic Gate Full Adder**:
+
+```json
+{"name":"cascade_check","arguments":{"wavelength_nm":1550,"input_power_mw":0.25,"bias_power_mw":1,"reference_power_mw":2}}
+```
+
+For a synthetic unit-transmission gate `G` with input `X`, output `Y` and stored
+threshold 0.5, this call puts the high output exactly on its 1 mW threshold:
+
+```json
+{"name":"cascade_check","arguments":{"input_power_mw":0,"reference_power_mw":2,"primary_inputs":[{"gate_id":"G","pin_name":"X","power_mw":1}]}}
+```
+
+Response excerpt (remaining fields described above are also present):
+
+```json
+{"source":"generic","exhaustive":true,"sampling":"none","weakest_output":{"gate_id":"G","pin_name":"Y"},"weakest_margin_db":{"value":0,"state":"finite","source":"generic","assumption":"10 log10(P/T) for expected one; 10 log10(T/P) for expected zero. Exact zero retains infinity."},"first_failure_depth":null}
+```
+
+The equality fixture and Full Adder registry integration test compare against the
+core API. Equality passes an expected one; an expected zero at equality fails.
 
 ### `power_budget` response schema
 
