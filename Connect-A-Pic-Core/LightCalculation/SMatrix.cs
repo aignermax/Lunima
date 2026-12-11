@@ -168,11 +168,13 @@ namespace CAP_Core.LightCalculation
         ///   L2-norm threshold; iteration stops when ‖field_n − field_{n-1}‖₂ &lt; epsilon.
         ///   Defaults to <see cref="DefaultConvergenceEpsilon"/> (1e-9).
         /// </param>
+        /// <param name="requireConvergence">Reject the last iterate when declared gain requires a converged steady state.</param>
         public async Task<Dictionary<Guid, Complex>> CalcFieldAtPinsAfterStepsAsync(
             MathNet.Numerics.LinearAlgebra.Vector<Complex> inputVector,
             int maxIterations,
             CancellationTokenSource cancellation,
-            double convergenceEpsilon = DefaultConvergenceEpsilon)
+            double convergenceEpsilon = DefaultConvergenceEpsilon,
+            bool requireConvergence = false)
         {
             if (maxIterations < 1) return new Dictionary<Guid, Complex>();
 
@@ -185,7 +187,7 @@ namespace CAP_Core.LightCalculation
                 // slowly converging ring spent its time waiting on thread switches. The single
                 // await below still resumes on the caller's context, as callers expect.
                 return await Task.Run(
-                    () => IterateToConvergenceAsync(inputVector, maxIterations, convergenceEpsilon, cancellation.Token),
+                    () => IterateToConvergenceAsync(inputVector, maxIterations, convergenceEpsilon, cancellation.Token, requireConvergence),
                     cancellation.Token);
             }
             catch (OperationCanceledException)
@@ -272,7 +274,7 @@ namespace CAP_Core.LightCalculation
             MathNet.Numerics.LinearAlgebra.Vector<Complex> inputVector,
             int maxIterations,
             double convergenceEpsilon,
-            CancellationToken token)
+            CancellationToken token, bool requireConvergence)
         {
             var inputAfterSteps = SMat * inputVector + inputVector;
             var converged = false;
@@ -289,6 +291,11 @@ namespace CAP_Core.LightCalculation
                 double delta = (inputAfterSteps - previousField).L2Norm();
                 converged = delta < convergenceEpsilon;
             }
+            if (requireConvergence) token.ThrowIfCancellationRequested();
+            if (requireConvergence && !converged)
+                throw new NonConvergentCircuitException(
+                    "No converged steady state was found for this circuit with declared gain. " +
+                    "Possible lasing feedback loop: reduce gain or increase loop loss before simulating again.");
             return ConvertToDictWithGuids(inputAfterSteps);
         }
 
