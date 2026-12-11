@@ -31,7 +31,31 @@ public static class LogicDescriber
         Registers = Registers(network),
         CriticalPathPs = Math.Round(network.CriticalPathDelayPicoseconds, 2),
         CriticalPath = network.CriticalPathGateIds.Select(network.GateLabelOf).ToList(),
-        FanOutWarnings = network.FanOutWarnings.Select(w => w.ToString()).ToList(),
+        FanOutWarnings = network.FanOutWarnings.Select(FanOutWarning).ToList(),
+    };
+
+    /// <summary>
+    /// One fan-out site as structured data: the driver, its loads and the per-branch level
+    /// verdict against each load's threshold. <c>split_loss_db</c> is null when a link passes no
+    /// light at all, because JSON has no infinity.
+    /// </summary>
+    public static object FanOutWarning(LogicFanOutWarning warning) => new
+    {
+        Driver = warning.DriverDisplayName,
+        IsNetworkInput = warning.IsNetworkInputSignal,
+        Link = warning.LinkDisplayName,
+        LoadCount = warning.LoadCount,
+        DriverPowerOne = Math.Round(warning.Levels.DriverPowerOne, 4),
+        BranchPower = Math.Round(warning.Levels.BranchPower, 4),
+        SplitLossDb = double.IsFinite(warning.Levels.SplitLossDb)
+            ? Math.Round(warning.Levels.SplitLossDb, 2)
+            : (double?)null,
+        Branches = warning.Levels.Branches.Select(b => new
+        {
+            Load = b.LoadName,
+            Threshold = Math.Round(b.Threshold, 4),
+            b.ReadsAsOne,
+        }).ToList(),
     };
 
     /// <summary>
