@@ -33,7 +33,6 @@ def isolated_environment(host, config):
 
 
 def run():
-    # Acquire the repository lock before allocating Docker resources or starting a build.
     with run_tests.test_lock(LOCK_TIMEOUT), tempfile.TemporaryDirectory(prefix="lunima-docker-config-") as config:
         token = uuid.uuid4().hex
         name = "lunima-provisioning-daemon-" + token
