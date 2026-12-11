@@ -15,6 +15,28 @@ namespace CAP.Avalonia.ViewModels.Logic.GateView.Layout;
 public sealed record GateSymbolPlacement(
     GateViewNode Node, Rect Body, IReadOnlyList<Point> InputPins, IReadOnlyList<Point> OutputPins)
 {
+    private const double BubbleShare = 0.075;
+    private const double CurvedBackInset = 0.42;
+
+    /// <summary>Depth of the curved OR back, as a share of body height.</summary>
+    public const double OrBackDepthShare = 0.22;
+
+    /// <summary>Radius of an output inversion bubble, or zero for non-inverting gates.</summary>
+    public double BubbleRadius => Node.Kind is GateSymbolKind.Not or GateSymbolKind.Nand
+        or GateSymbolKind.Nor or GateSymbolKind.Xnor ? Body.Height * BubbleShare : 0;
+
+    /// <summary>Centre of the inversion bubble for an output.</summary>
+    public Point OutputBubbleCenter(int index) => new(Body.Right + BubbleRadius, OutputPins[index].Y);
+
+    /// <summary>Body-side endpoint of a terminal's visible stub.</summary>
+    public Point StubEnd(bool output, int index)
+    {
+        if (output) return new Point(Body.Right + 2 * BubbleRadius, OutputPins[index].Y);
+        var inset = Node.Kind is GateSymbolKind.Or or GateSymbolKind.Nor or GateSymbolKind.Xor or GateSymbolKind.Xnor
+            ? Body.Height * OrBackDepthShare * CurvedBackInset : 0;
+        return new Point(Body.Left + inset, InputPins[index].Y);
+    }
+
     /// <summary>Length of the pin stubs left and right of the body.</summary>
     public double StubLength => GateSymbolGeometry.StubLengthFor(Body.Height);
 
