@@ -1,0 +1,70 @@
+[
+  {
+    "file": "01-siepic-2d.png",
+    "caption": "The existing window shows the fast 2D mode and its estimated cost."
+  },
+  {
+    "file": "02-siepic-3d.png",
+    "caption": "Selecting 3D updates the estimate before starting."
+  },
+  {
+    "file": "03-siepic-blocked.png",
+    "caption": "Insufficient memory blocks the run with an explanation."
+  },
+  {
+    "file": "04-siepic-running.png",
+    "caption": "The running solve shows progress and a visible cancel button."
+  },
+  {
+    "file": "05-siepic-field.png",
+    "caption": "The completed 2D run displays its light field and animation controls."
+  },
+  {
+    "file": "06-siepic-cancelled.png",
+    "caption": "Cancellation preserves the previous result and field."
+  },
+  {
+    "file": "07-nazca-2d.png",
+    "caption": "The existing window shows the fast 2D mode and its estimated cost."
+  },
+  {
+    "file": "08-nazca-3d.png",
+    "caption": "Selecting 3D updates the estimate before starting."
+  },
+  {
+    "file": "09-nazca-blocked.png",
+    "caption": "Insufficient memory blocks the run with an explanation."
+  },
+  {
+    "file": "10-nazca-running.png",
+    "caption": "The running solve shows progress and a visible cancel button."
+  },
+  {
+    "file": "11-nazca-field.png",
+    "caption": "The completed 2D run displays its light field and animation controls."
+  },
+  {
+    "file": "12-nazca-cancelled.png",
+    "caption": "Cancellation preserves the previous result and field."
+  },
+  {
+    "file": "13-settings-2d.png",
+    "caption": "The existing window shows the fast 2D mode and its estimated cost."
+  },
+  {
+    "file": "14-settings-3d.png",
+    "caption": "Selecting 3D updates the estimate before starting."
+  },
+  {
+    "file": "15-settings-blocked.png",
+    "caption": "Insufficient memory blocks the run with an explanation."
+  },
+  {
+    "file": "16-settings-running.png",
+    "caption": "The running solve shows progress and a visible cancel button."
+  },
+  {
+    "file": "17-settings-field.png",
+    "caption": "The completed 2D run displays its light field and animation controls."
+  }
+]
