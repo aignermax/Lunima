@@ -133,8 +133,11 @@ public class ComponentFdtdRequestFactory
     }
 
     /// <summary>
-    /// Keeps only polygons on the optical layer (falls back to all layers when
-    /// none match, so a PDK that puts its guide on another layer still renders).
+    /// Selects the polygons the solver simulates as the waveguide core: those on the optical
+    /// layer, or every polygon when none is on it (a user's Nazca cell drawn on Nazca's default
+    /// layer, or a PDK that puts its guide elsewhere). The selection is moved onto the optical
+    /// layer because the Meep bridge gives material only to that layer; keeping the drawn
+    /// layer number would show the outline yet simulate empty cladding.
     /// </summary>
     internal static IReadOnlyList<FdtdPolygon> BuildPolygons(
         IReadOnlyList<NazcaPreviewPolygon> polygons, int siliconLayer)
@@ -143,7 +146,7 @@ public class ComponentFdtdRequestFactory
         var source = onLayer.Count > 0 ? onLayer : polygons;
         return source.Select(p => new FdtdPolygon
         {
-            Layer = p.Layer,
+            Layer = siliconLayer,
             Points = p.Vertices.Select(v => new FdtdPoint(v.X, v.Y)).ToList(),
         }).ToList();
     }
