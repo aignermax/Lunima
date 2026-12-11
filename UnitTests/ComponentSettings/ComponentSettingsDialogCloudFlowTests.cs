@@ -96,6 +96,30 @@ public class ComponentSettingsDialogCloudFlowTests : IDisposable
             },
             new UserPreferencesService(_prefsPath)));
 
+    /// <summary>Switching backends updates both mutually exclusive mode presentations.</summary>
+    [Fact]
+    public void BackendSwitch_UpdatesFixedModeAndSelector()
+    {
+        var meep = new Mock<IFdtdSMatrixService>();
+        var selection = NewSelection(meep.Object, ReadyCloudService().Object);
+        selection.SelectedBackend = FdtdBackendType.MeepDocker;
+        var (vm, _) = NewDialog(meep.Object, selection);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.ShowModeSelector.ShouldBeTrue();
+        vm.ShowFixed3DMode.ShouldBeFalse();
+        selection.SelectedBackend = FdtdBackendType.Tidy3D;
+        vm.ShowModeSelector.ShouldBeFalse();
+        vm.ShowFixed3DMode.ShouldBeTrue();
+        changed.ShouldContain(nameof(vm.ShowFixed3DMode));
+        changed.Clear();
+        selection.SelectedBackend = FdtdBackendType.MeepDocker;
+        vm.ShowModeSelector.ShouldBeTrue();
+        vm.ShowFixed3DMode.ShouldBeFalse();
+        changed.ShouldContain(nameof(vm.ShowFixed3DMode));
+    }
+
     [Fact]
     public async Task Recalculate_WithCloudBackend_PausesForConfirmationWithoutSolving()
     {
@@ -201,6 +225,8 @@ public class ComponentSettingsDialogCloudFlowTests : IDisposable
 
         store.ShouldContainKey("comp");
         store["comp"].SourceNote.ShouldBe("FDTD Tidy3D 3D");
+        store["comp"].Dimensionality.ShouldBe("3D");
+        vm.SMatrixEntries.ShouldAllBe(e => e.DimensionalityTag == "3D");
         tidy3d.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         meep.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -223,6 +249,8 @@ public class ComponentSettingsDialogCloudFlowTests : IDisposable
         vm.RecalculateSMatrixCommand.CanExecute(null).ShouldBeFalse();
         selection.AvailabilityHint.ShouldContain("API key");
         selection.ShowMissingKeyLink.ShouldBeTrue();
+        vm.ShowFixed3DMode.ShouldBeTrue();
+        vm.ShowModeSelector.ShouldBeFalse();
 
         // Key entered → the backend reports ready → the button comes back.
         tidy3d.Setup(s => s.CheckAvailabilityAsync(It.IsAny<CancellationToken>()))
@@ -322,6 +350,8 @@ public class ComponentSettingsDialogCloudFlowTests : IDisposable
 
         store.ShouldContainKey("comp");
         store["comp"].SourceNote.ShouldBe("FDTD Tidy3D 3D");
+        store["comp"].Dimensionality.ShouldBe("3D");
+        vm.SMatrixEntries.ShouldAllBe(e => e.DimensionalityTag == "3D");
     }
 
     [Fact]
