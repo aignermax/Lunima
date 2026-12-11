@@ -8,6 +8,12 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
+## Component FDTD entry points
+
+- [ ] Right-click a SiEPIC Y-Branch and a user Nazca raw-code component: the editor shows the same 2D/3D selector, memory estimate/block, progress/cancel and field view as instance settings. 2D stays the default; computed definitions require Save changes. `(auto: Issue1739FdtdSurfaceTests, EditorSMatrixFlowTests)`
+- [ ] Cancel an active run: the solver stops, its Docker container disappears, and the previous S-matrix remains unchanged. `(auto: Issue1739FdtdSurfaceTests, Issue1739DockerCancellationTests; manual: real Docker cleanup on each supported OS)`
+- [ ] Both component windows continue to share one FDTD request/solve/progress/cancel implementation. `(auto: Issue1739SingleFdtdPipelineTests)`
+
 ## How to use at release time
 
 - [ ] Fresh profile: the first desktop start prepares managed Python and the same preview/export packages as Settings in the background, with an unobtrusive progress indicator. Editing remains available; failure exposes Retry and details; only full health activates the environment and refreshes previews. Reopening retries a failed setup, explicit external interpreters remain unchanged, and exit cancels owned setup processes. `(auto: PythonStartupTests, PythonStartupJourneyTests, ManagedPythonProvisionerTests, UvBootstrapperTests; manual: fresh-machine online download on supported OSes)`

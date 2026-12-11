@@ -49,14 +49,15 @@ public partial class ComponentSettingsDialogViewModel
     /// service + geometry factory present and a live component is configured).
     /// </summary>
     public bool CanRecalculate =>
-        ActiveFdtdService != null && _fdtdRequestFactory != null && _liveComponent != null;
+        ActiveFdtdService != null && (_definitionTarget != null || _fdtdRequestFactory != null && _liveComponent != null);
 
     /// <summary>True when a backend picker is wired (drives the split-button ▼ part).</summary>
     public bool HasBackendSelection => BackendSelection != null;
 
     private bool CanRunRecalculate =>
         HasCurrentConfiguration && CanRecalculate && !IsComputing && !IsImporting && !IsAwaitingCloudConfirmation
-        && BackendSelection?.IsCurrentBackendUnavailable != true && !IsRunEstimateBlocking;
+        && BackendSelection?.IsCurrentBackendUnavailable != true && !IsRunEstimateBlocking
+        && _definitionTarget?.CanRun() != false;
 
     /// <summary>The solver behind the current backend selection (or the fixed fallback service).</summary>
     private IFdtdSMatrixService? ActiveFdtdService => BackendSelection?.CurrentService ?? _fdtdService;
@@ -128,7 +129,7 @@ public partial class ComponentSettingsDialogViewModel
     {
         if (!HasCurrentConfiguration) return;
         var service = ActiveFdtdService;
-        if (service == null || _fdtdRequestFactory == null || _liveComponent == null || _storedSMatrices == null)
+        if (service == null || !CanRecalculate || _storedSMatrices == null)
         {
             // Trips only when the dialog was never Configure()d — never fail silently.
             SolverStatus = LocalizationService.Instance.Translate("CompSettings.FdtdNotAvailable");
@@ -177,7 +178,9 @@ public partial class ComponentSettingsDialogViewModel
             FdtdSMatrixRequest? request;
             try
             {
-                request = await _fdtdRequestFactory(_liveComponent, operation.Token);
+                request = _definitionTarget != null
+                    ? await _definitionTarget.BuildRequest(operation.Token)
+                    : await _fdtdRequestFactory!(_liveComponent!, operation.Token);
                 operation.ThrowIfObsolete(cancellation.Token);
             }
             catch (InvalidOperationException ex)
@@ -274,6 +277,13 @@ public partial class ComponentSettingsDialogViewModel
             provenanceLabel ?? SolverLabel, result.Is3D ? "3D" : "2D");
         var data = FdtdSMatrixConverter.ToComponentSMatrixData(result, note);
         _storedSMatrices![_smatrixKey] = data;
+        if (_definitionTarget != null)
+        {
+            _definitionTarget.StoreResult(data);
+            RefreshEntries(notifyChanged: true);
+            SolverStatus = StatusText;
+            return;
+        }
 
         var applyResult = SMatrixOverrideApplicator.Apply(_liveComponent!, data, _errorConsole);
         var staleNm = FindStaleWavelengths(_liveComponent!, data);
@@ -321,7 +331,7 @@ public partial class ComponentSettingsDialogViewModel
             : LocalizationService.Instance.Translate("CompSettings.FdtdRunBaseMessage");
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        timer.Tick += (_, _) =>
+        void RefreshStatus()
         {
             if (!active || !operation.CanPublish(caller) || ct.IsCancellationRequested) return;
             UpdateRunProgress(stopwatch.Elapsed);
@@ -332,13 +342,16 @@ public partial class ComponentSettingsDialogViewModel
                 : string.Format(
                     LocalizationService.Instance.Translate("CompSettings.FdtdRunning"),
                     stopwatch.Elapsed.ToString(@"m\:ss"), lastLine);
-        };
+        }
+        timer.Tick += (_, _) => RefreshStatus();
         SolverStatus = $"{baseMsg}…";
         timer.Start();
 
         var progress = new Progress<string>(line =>
         {
-            if (active && operation.CanPublish(caller) && !ct.IsCancellationRequested) lastLine = Shorten(line);
+            if (!active || !operation.CanPublish(caller) || ct.IsCancellationRequested) return;
+            lastLine = Shorten(line);
+            RefreshStatus();
         });
         try
         {
