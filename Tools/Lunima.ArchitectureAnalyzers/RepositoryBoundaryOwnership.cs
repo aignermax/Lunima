@@ -56,6 +56,7 @@ internal static class RepositoryBoundaryOwnership
         yield return new("CAP_Core.Export.PdkResolution.PdkResolutionResult", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.PdkResolution.PdkResolutionReport", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Import.ISParameterImporter", RepositoryModules.Contracts);
+        yield return new("CAP_DataAccess.Import.ISMatrixFileWriter", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Import.SParameterImportException", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Import.ImportedSParameters", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Components.AddCustomComponent.UserPdkInfo", RepositoryModules.Contracts);

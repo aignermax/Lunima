@@ -24,28 +24,27 @@
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="24" Spacing="16">
 
-                <Border Classes="empty-state"
-                        IsVisible="{Binding HasSMatrices, Converter={x:Static BoolConverters.Not}}">
+                <Border Classes="empty-state">
                     <StackPanel Spacing="8" HorizontalAlignment="Center">
                         <controls:Icon Data="{StaticResource Icon.Table}" Size="24"
                                        Foreground="{DynamicResource Brush.Text.Tertiary}"/>
                         <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
                                    MaxWidth="420" TextWrapping="Wrap"
-                                   Text="{loc:Localize ComponentSettings.NoCustomSMatrix}"/>
+                                   Text="{Binding SourceSummary}"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Effective S-matrix: what the simulation actually uses -->
                 <StackPanel Spacing="8" IsVisible="{Binding HasEffectiveEntries}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Spacing="8">
                         <TextBlock Classes="label" Text="{loc:Localize ComponentSettings.EffectiveSMatrix}"
                                    VerticalAlignment="Center"/>
                         <TextBlock Classes="caption success" Text="{Binding EffectiveProvenanceText}"
-                                   VerticalAlignment="Center"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"
                                    IsVisible="{Binding EffectiveProvenanceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <Button Classes="danger" Content="{loc:Localize CompSettings.ResetToPdkOriginal}"
                                 Command="{Binding ResetToPdkOriginalCommand}"
-                                VerticalAlignment="Center"
+                                VerticalAlignment="Center" HorizontalAlignment="Left"
                                 IsVisible="{Binding CanResetToPdkOriginal}"/>
                     </StackPanel>
                     <Border Classes="card" Padding="12,8" MaxHeight="160">
@@ -54,9 +53,7 @@
                             <ItemsControl ItemsSource="{Binding EffectiveEntries}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:EffectiveSMatrixEntryViewModel">
-                                        <!-- Last column Auto: the source tag carries provenance
-                                             (e.g. "Override active — FDTD Meep 2D") and must not clip. -->
-                                        <Grid ColumnDefinitions="80,60,*,Auto" Margin="0,2">
+                                        <Grid ColumnDefinitions="80,60,*" RowDefinitions="Auto,Auto" Margin="0,2">
                                             <TextBlock Grid.Column="0" Text="{Binding WavelengthLabel}"
                                                        VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Dimensions}"
@@ -66,14 +63,14 @@
                                                        TextTrimming="CharacterEllipsis"
                                                        VerticalAlignment="Center"/>
                                             <!-- Two rows toggled by IsOverridden: compiled bindings can't set Foreground from a binding here. -->
-                                            <TextBlock Grid.Column="3" Classes="caption warning strong"
+                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" TextWrapping="Wrap" Classes="caption warning strong"
                                                        Text="{Binding SourceTag}"
-                                                       VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" Margin="0,4,0,2"
                                                        IsVisible="{Binding IsOverridden}"
                                                        ToolTip.Tip="{loc:Localize ComponentSettings.OverriddenTip}"/>
-                                            <TextBlock Grid.Column="3" Classes="caption"
+                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" TextWrapping="Wrap" Classes="caption"
                                                        Text="{Binding SourceTag}"
-                                                       VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" Margin="0,4,0,2"
                                                        IsVisible="{Binding !IsOverridden}"
                                                        ToolTip.Tip="{loc:Localize ComponentSettings.PdkDefaultTip}"/>
                                         </Grid>
@@ -97,7 +94,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:SMatrixEntryViewModel">
                                 <Border Classes="card" Padding="12,8" Margin="0,0,0,8">
-                                    <Grid ColumnDefinitions="110,80,*,36">
+                                    <Grid ColumnDefinitions="110,80,*,36" RowDefinitions="Auto,Auto">
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <TextBlock Classes="strong" Text="{Binding WavelengthLabel}"/>
@@ -108,16 +105,18 @@
                                                     <TextBlock Text="{Binding DimensionalityTag}"/>
                                                 </Border>
                                             </StackPanel>
-                                            <TextBlock Classes="caption" Text="{Binding SourceNote}"
-                                                       IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
+
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="caption"
+                                                   Text="{Binding SourceNote}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
                                         <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Dimensions}"
                                                    VerticalAlignment="Center"/>
 
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                             <TextBlock Classes="caption mono success" Text="{Binding MagnitudePreview}"
-                                                       TextWrapping="NoWrap"/>
+                                                       TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Classes="caption" Text="{Binding PortNamesDisplay}"
                                                        TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
@@ -152,6 +151,8 @@
                            IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Content="{loc:Localize CompSettings.Export}"
+                            Command="{Binding ExportSMatrixCommand}"/>
                     <Button Content="{loc:Localize ComponentSettings.LoadFromFile}"
                             Command="{Binding LoadFromFileCommand}"
                             ToolTip.Tip="{loc:Localize ComponentSettings.LoadTip}"

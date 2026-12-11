@@ -11,9 +11,10 @@ internal static class DefaultMainWindowComposition
         return new ComponentEditorHostFactory((owner, errors) =>
         {
             var imports = new SParameterImportCatalog(
-                [new LumericalSParameterImporter(), new TouchstoneImporter()], errors);
+                [new LumericalSParameterImporter(), new TouchstoneImporter(), new SMatrixFile()], errors);
             return new ComponentSettingsDialogFactory(
-                imports, owner, errors, null, null, null, null, null, null, null, null);
+                imports, owner, errors, null, null, null, null, null, null, null, null,
+                matrixWriter: new SMatrixFile());
         });
     }
 

@@ -28,6 +28,9 @@ public sealed class SParameterImportBoundaryTests
             .ShouldBeSameAs(configured.Single(value => value.SupportedExtensions.Contains(".sparam")));
         (await catalog.FindAsync("virtual.s2p", SParameterImportDetection.ExtensionOnly))
             .ShouldBeSameAs(configured.Single(value => value.SupportedExtensions.Contains(".s2p")));
+        (await catalog.FindAsync("virtual.smatrix", SParameterImportDetection.ExtensionOnly))
+            .ShouldBeSameAs(configured.Single(value => value.SupportedExtensions.Contains(".smatrix")));
+        provider.GetRequiredService<ISMatrixFileWriter>().ShouldBeOfType<SMatrixFile>();
     }
 
     [Theory]

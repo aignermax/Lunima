@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Linq;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Library;
@@ -23,6 +22,10 @@ public partial class ComponentSettingsDialogViewModel
     /// <summary>True when the shown draft matrix is user-sourced and a bundled original can be restored.</summary>
     [ObservableProperty]
     private bool _canResetToPdkOriginal;
+
+    /// <summary>Describes the effective matrix's source layer, including definition-level results.</summary>
+    [ObservableProperty]
+    private string _sourceSummary = string.Empty;
 
     private void RefreshEntries(bool notifyChanged)
     {
@@ -54,36 +57,39 @@ public partial class ComponentSettingsDialogViewModel
     private void RefreshEffectiveEntries()
     {
         EffectiveEntries.Clear();
+        ComponentSMatrixData? overrideData = null;
+        _storedSMatrices?.TryGetValue(_smatrixKey, out overrideData);
+        var resolved = EffectiveSMatrixResolution.Resolve(_liveComponent, _effectiveSMatrices,
+            _effectivePins, _availablePinNames, overrideData);
+        var hasOverrides = resolved.OverriddenWavelengths.Count > 0;
+        var provenance = hasOverrides ? overrideData!.SourceNote : _draftSourceNote;
+        var key = hasOverrides ? "CompSettings.SourceOverride"
+            : !string.IsNullOrWhiteSpace(_draftSourceNote) ? "CompSettings.SourceDefinition"
+            : "CompSettings.SourcePdk";
+        SourceSummary = string.Format(LocalizationService.Instance.Translate(key), provenance ?? "").TrimEnd(' ', '—');
+        ExportSMatrixCommand.NotifyCanExecuteChanged();
         if (_effectiveSMatrices == null || _effectivePins == null)
         {
             HasEffectiveEntries = false;
+            ExportSMatrixCommand.NotifyCanExecuteChanged();
             EffectiveProvenanceText = string.Empty;
             CanResetToPdkOriginal = false;
             return;
         }
 
-        ComponentSMatrixData? overrideData = null;
-        _storedSMatrices?.TryGetValue(_smatrixKey, out overrideData);
-        foreach (var kvp in _effectiveSMatrices.OrderBy(k => k.Key))
+        foreach (var kvp in resolved.Matrices.OrderBy(k => k.Key))
         {
-            // A wavelength is "overridden" iff the active store has an entry
-            // with the same wavelength key — a wavelength present in the
-            // PDK default but not in the override is still PDK-driven.
-            bool isOverridden =
-                overrideData != null &&
-                overrideData.Wavelengths.ContainsKey(kvp.Key.ToString(CultureInfo.InvariantCulture));
-
-            EffectiveEntries.Add(new EffectiveSMatrixEntryViewModel(
-                kvp.Key, kvp.Value, _effectivePins, isOverridden,
-                isOverridden ? overrideData!.SourceNote : null));
+            bool isOverridden = resolved.OverriddenWavelengths.Contains(kvp.Key);
+            EffectiveEntries.Add(new EffectiveSMatrixEntryViewModel(kvp.Key, kvp.Value, _effectivePins,
+                isOverridden, isOverridden ? overrideData!.SourceNote : _draftSourceNote));
         }
 
         HasEffectiveEntries = EffectiveEntries.Count > 0;
+        ExportSMatrixCommand.NotifyCanExecuteChanged();
 
         // The matrix is user-sourced when an override store entry carries a note
         // (per-instance/template override) or the underlying draft does (computed/
         // imported into a user PDK) — a bundled original has no note to show.
-        var provenance = overrideData?.SourceNote ?? _draftSourceNote;
         EffectiveProvenanceText = HasEffectiveEntries && !string.IsNullOrWhiteSpace(provenance)
             ? string.Format(LocalizationService.Instance.Translate("CompSettings.EffectiveSource"), provenance)
             : string.Empty;
@@ -105,6 +111,7 @@ public partial class ComponentSettingsDialogViewModel
             return;
 
         _draftSourceNote = fresh.SourceDraft?.SMatrix?.SourceNote;
+        _draftDimensionality = fresh.SourceDraft?.SMatrix?.Dimensionality;
         var tempInstance = ComponentTemplates.CreateFromTemplate(fresh, 0, 0);
         _effectiveSMatrices = tempInstance.WaveLengthToSMatrixMap;
         _effectivePins = tempInstance.PhysicalPins

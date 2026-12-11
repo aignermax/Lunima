@@ -2576,5 +2576,14 @@
   "CompSettings.DimensionalityTagTip": "Calculado con una ejecución FDTD 2D o 3D. La 2D sobrestima la pérdida en curvas; compara resultados del mismo tipo.",
   "CompSettings.FdtdModeTip": "2D es rápida y aproximada; 3D es más lenta y más precisa. Cada resultado conserva su etiqueta 2D/3D.",
   "CompSettings.RunAccuracy3D": "3D, más precisa: resolución {0} px/µm, a un {1} % aproximado del valor convergido.",
-  "CompSettings.RunAccuracy2D": "Aproximación 2D: sin confinamiento vertical, la pérdida por radiación en curvas sale demasiado alta."
+  "CompSettings.RunAccuracy2D": "Aproximación 2D: sin confinamiento vertical, la pérdida por radiación en curvas sale demasiado alta.",
+  "CompSettings.Export": "Exportar matriz S…",
+  "CompSettings.Exported": "Matriz S exportada.",
+  "CompSettings.ExportFailed": "Error al exportar la matriz S: {0}",
+  "CompSettings.ExportFieldDependent": "Un modelo dependiente del campo no puede exportarse como matriz S fija.",
+  "CompSettings.SourceOverride": "Sustitución activa — {0}",
+  "CompSettings.SourceDefinition": "Definición del componente — {0}",
+  "CompSettings.SourcePdk": "Matriz S predeterminada del PDK",
+  "CompSettings.RowPdk": "Predeterminado del PDK",
+  "CompSettings.RowOverride": "Sustitución activa"
 }

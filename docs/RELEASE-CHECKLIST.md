@@ -29,6 +29,12 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ---
 
+## Component S-matrix viewer
+
+- [ ] Stored-row provenance wraps across the card without touching Size, including at 400 px width; accepted and rejected overrides export and reimport the matrix actually used with honest provenance. Export stays outside the shared FDTD panel and is disabled without a file dialog. `(auto: ComponentSettingsViewerTests, ComponentSettingsExportTests)`
+
+- [ ] **auto/manual** From Edit Component, open stored S-matrices: viewer belongs to the editor and activates; definition/override/PDK sources agree. Export `.smatrix`, reload, and compare values, ports and provenance (`ComponentSettingsViewerTests`, `ComponentSettingsExportTests`, `ComponentSettingsDialogProvenanceTests`). Check Windows, Linux and macOS window activation.
+
 ## Receiver noise and absolute power
 
 - [ ] **auto** A disconnected noisy laser cannot alter the receiver's eye/Q or Monte Carlo eye height; connected-source RIN affects both (`ReceiverRinCaptureTests`).
