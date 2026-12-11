@@ -71,6 +71,7 @@
   "Analysis.Circuit.ConnectionGain": "连接 {0} 存在增益（在 {2} nm 处超出 1 达 {1} %）— 无源电路不能放大。请检查该连接的损耗数据或实例覆盖值。",
   "Analysis.Circuit.EnergyFabricated": "仿真电路在 {1} nm 处输出的光将比注入的多 {0}% — 某个组件的 S 矩阵不符合物理规律。请检查相关组件的 S 参数数据。",
   "Analysis.Circuit.NonPassiveComponent": "组件 '{0}' 的 S 矩阵在 {2} nm 处超出无源性 {1}% — 请检查其 S 参数数据/插值。",
+  "Analysis.Circuit.DeclaredGainNonConvergence": "对于此声明了增益的电路，未找到收敛的稳态，因此没有有效的稳态结果。可能存在导致激光振荡的反馈；请降低增益或增加环路损耗后重新仿真。",
   "Analysis.Circuit.ResonantLoop": "该电路在 {1} nm 处没有稳态 — 反馈回路：{0}。环路中的光永不稳定；请为回路增加损耗或调离该波长。",
   "Analysis.Circuit.ResonantLoopUnnamed": "该电路在 {0} nm 处没有稳态 — 一个无损耗反馈回路恰好处于共振。环路中的光永不稳定；请为回路增加损耗或调离该波长。",
   "Analysis.Common.ExportCancelled": "已取消导出",

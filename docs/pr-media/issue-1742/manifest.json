@@ -1,0 +1,26 @@
+[
+  {
+    "file": "01-settings-tidy3d.png",
+    "caption": "The settings host shows Tidy3D as fixed 3D."
+  },
+  {
+    "file": "02-settings-meep.png",
+    "caption": "The settings host restores Meep\u0027s editable mode and estimate."
+  },
+  {
+    "file": "03-settings-tidy3d.png",
+    "caption": "The settings host shows Tidy3D as fixed 3D."
+  },
+  {
+    "file": "04-definition-tidy3d.png",
+    "caption": "The definition host shows Tidy3D as fixed 3D."
+  },
+  {
+    "file": "05-definition-meep.png",
+    "caption": "The definition host restores Meep\u0027s editable mode and estimate."
+  },
+  {
+    "file": "06-definition-tidy3d.png",
+    "caption": "The definition host shows Tidy3D as fixed 3D."
+  }
+]

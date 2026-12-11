@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings"
+    xmlns:solvers="using:CAP.Avalonia.ViewModels.Solvers"
+    xmlns:controls="using:CAP.Avalonia.Controls"
+    xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
+    xmlns:loc="using:CAP.Avalonia.Services.Localization"
+    x:Class="CAP.Avalonia.Controls.FdtdRunPanel"
+    x:DataType="vm:ComponentSettingsDialogViewModel">
+    <StackPanel Spacing="8">
+        <!-- Grid (not StackPanel): a star column bounds text width so long messages wrap. -->
+        <Grid ColumnDefinitions="Auto,*"
+              IsVisible="{Binding SolverStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <controls:Icon Grid.Column="0" Data="{StaticResource Icon.Clock}" Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding IsComputing}"/>
+            <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding SolverStatus}"
+                       TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Border Classes="card" Background="{DynamicResource Brush.Warning.Subtle}" Padding="12,8"
+                IsVisible="{Binding BackendSelection.HasAvailabilityHint, FallbackValue=False}">
+            <StackPanel Spacing="4"
+                        DataContext="{Binding BackendSelection}"
+                        x:DataType="solvers:FdtdBackendSelectionViewModel">
+                <TextBlock Classes="warning" Text="{Binding AvailabilityHint}" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <Button Classes="link" Content="{loc:Localize CompSettings.Tidy3dGetKeyLink}"
+                            Command="{Binding OpenTidy3dPortalCommand}"
+                            HorizontalAlignment="Left"
+                            IsVisible="{Binding ShowMissingKeyLink}"/>
+                    <Button Classes="link" Content="{loc:Localize CompSettings.OpenTidy3dSettings}"
+                            Command="{Binding OpenTidy3dSettingsCommand}"
+                            HorizontalAlignment="Left"
+                            IsVisible="{Binding ShowOpenSettingsLink}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Cloud cost confirmation: Tidy3D runs consume credits, so nothing is
+             submitted until the user reviews the estimate and confirms. -->
+        <Border Classes="card" Background="{DynamicResource Brush.Warning.Subtle}" Padding="12,8"
+                IsVisible="{Binding IsAwaitingCloudConfirmation}">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="warning" Text="{Binding CloudCostText}" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{loc:Localize CompSettings.CloudSubmit}"
+                            Command="{Binding ConfirmCloudSubmitCommand}"/>
+                    <Button Classes="ghost" Content="{loc:Localize Common.Cancel}"
+                            Command="{Binding CancelCloudSubmitCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <StackPanel x:Name="Fixed3DModeLine" Orientation="Horizontal" Spacing="12"
+                    IsVisible="{Binding ShowFixed3DMode}"
+                    ToolTip.Tip="{loc:Localize CompSettings.FdtdModeTidy3DTip}">
+            <TextBlock Classes="label" VerticalAlignment="Center"
+                       Text="{loc:Localize CompSettings.FdtdModeLabel}"/>
+            <TextBlock Text="{loc:Localize CompSettings.FdtdModeTidy3D}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <StackPanel x:Name="ModeSelectorPanel" Spacing="4" IsVisible="{Binding ShowModeSelector}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Classes="label" VerticalAlignment="Center"
+                           Text="{loc:Localize CompSettings.FdtdModeLabel}"/>
+                <!-- One SelectedIndex binding (0 = 2D, 1 = 3D): no pair of inverse radio bindings to ping-pong. -->
+                <ComboBox SelectedIndex="{Binding ModeIndex}" MinWidth="200"
+                          IsEnabled="{Binding !IsComputing}"
+                          ToolTip.Tip="{loc:Localize CompSettings.FdtdModeTip}">
+                    <ComboBoxItem Content="{loc:Localize CompSettings.FdtdMode2D}"
+                                  ToolTip.Tip="{loc:Localize CompSettings.FdtdMode2DTip}"/>
+                    <ComboBoxItem Content="{loc:Localize CompSettings.FdtdMode3D}"
+                                  ToolTip.Tip="{loc:Localize CompSettings.FdtdMode3DTip}"/>
+                </ComboBox>
+            </StackPanel>
+            <TextBlock Classes="caption" Text="{Binding RunEstimateText}" TextWrapping="Wrap"/>
+            <TextBlock Classes="caption" Text="{Binding RunAccuracyText}" TextWrapping="Wrap"/>
+            <TextBlock Classes="caption warning" Text="{Binding RunEstimateWarning}" TextWrapping="Wrap"
+                       IsVisible="{Binding HasRunEstimateWarning}"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsComputing}">
+            <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
+                         Value="{Binding RunProgress}"
+                         IsVisible="{Binding HasRunProgress}"
+                         ToolTip.Tip="{loc:Localize CompSettings.RunProgressTip}"/>
+            <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
+                    Content="{loc:Localize CompSettings.CancelRun}"
+                    Command="{Binding CancelRunCommand}"/>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding CanRecalculate}">
+            <Button Classes="primary" Content="{Binding RecalculateButtonLabel}"
+                    Command="{Binding RecalculateSMatrixCommand}"/>
+            <Button Classes="primary"
+                    IsVisible="{Binding HasBackendSelection}"
+                    ToolTip.Tip="{loc:Localize CompSettings.BackendPickerTip}">
+                <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsComputing" Converter="{x:Static BoolConverters.Not}"/>
+                        <Binding Path="IsAwaitingCloudConfirmation" Converter="{x:Static BoolConverters.Not}"/>
+                    </MultiBinding>
+                </Button.IsEnabled>
+                <controls:Icon Data="{StaticResource Icon.ChevronDown}" Size="12"/>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel MinWidth="280" Margin="6" Spacing="4">
+                            <TextBlock Classes="label" Margin="0,0,0,4"
+                                       Text="{loc:Localize CompSettings.ChooseFdtdBackend}"/>
+                            <ItemsControl ItemsSource="{Binding BackendSelection.BackendItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="solvers:FdtdBackendItemViewModel">
+                                        <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left"
+                                                Margin="0,2"
+                                                Command="{Binding SelectCommand}">
+                                            <Grid ColumnDefinitions="22,*">
+                                                <TextBlock Grid.Column="0" Classes="success"
+                                                           Text="{Binding SelectionMark}"
+                                                           VerticalAlignment="Top"/>
+                                                <StackPanel Grid.Column="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{Binding Icon}"/>
+                                                        <TextBlock Classes="strong"
+                                                                   Foreground="{DynamicResource Brush.Text.Primary}"
+                                                                   Text="{Binding Name}"
+                                                                   VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Classes="caption" Text="{Binding Description}"
+                                                               TextWrapping="Wrap" MaxWidth="230"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </StackPanel>
+        <fv:FdtdFieldPanel DataContext="{Binding FieldView}"/>
+    </StackPanel>
+</UserControl>

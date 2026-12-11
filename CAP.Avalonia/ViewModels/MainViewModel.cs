@@ -948,7 +948,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
             // already-localized guard message instead of a raw exception string.
             var message = Analysis.NonConvergentCircuitMessageFormatter.Format(ex);
             ReportSimulationFailure(message, isLiveRun);
-            BottomPanel.ErrorConsole.Log($"Simulation blocked: {message}", CAP_Contracts.Logger.LogLevel.Error, ex);
+            if (ex.Kind == CAP_Core.LightCalculation.NonConvergentCircuitKind.DeclaredGainNonConvergence)
+                BottomPanel.ErrorConsole.Log(message);
+            else
+                BottomPanel.ErrorConsole.Log($"Simulation blocked: {message}", CAP_Contracts.Logger.LogLevel.Error, ex);
         }
         catch (Exception ex)
         {

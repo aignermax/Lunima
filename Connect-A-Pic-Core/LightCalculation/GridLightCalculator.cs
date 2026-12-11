@@ -47,7 +47,10 @@ namespace CAP_Core.LightCalculation
                                  .ToConcurrentBag();
             var inputVector = UsedInputConverter.ToVectorOfFields(usedInputs, SystemSMatrix);
 
-            var fieldsAtPins = await SystemSMatrix.CalcFieldAtPinsAfterStepsAsync(inputVector, stepCount, cancelToken) ?? new Dictionary<Guid, Complex>();
+            var requireConvergence = Grid.TileManager.GetAllComponents()
+                .Any(component => DeclaredGainCollector.DeclaredFieldGain(component) != null);
+            var fieldsAtPins = await SystemSMatrix.CalcFieldAtPinsAfterStepsAsync(inputVector, stepCount, cancelToken,
+                requireConvergence: requireConvergence) ?? new Dictionary<Guid, Complex>();
             return fieldsAtPins;
         }
     }

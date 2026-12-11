@@ -15,13 +15,18 @@ public static class SimulationSnapshotCapture
         var componentIds = ImmutableArray.CreateBuilder<Guid>();
         var matrices = ImmutableArray.CreateBuilder<ComponentMatrixSnapshot>();
         var frozenPaths = new List<FrozenWaveguidePath>();
-        foreach (var component in components) Visit(component, componentIds, matrices, frozenPaths);
+        bool hasDeclaredGain = false;
+        foreach (var component in components)
+        {
+            hasDeclaredGain |= DeclaredGainCollector.DeclaredFieldGain(component) != null;
+            Visit(component, componentIds, matrices, frozenPaths);
+        }
         var wires = connections.ToArray();
         var connectionIds = wires.Select(wire => wire.Id).Concat(frozenPaths.Select(path => path.PathId)).ToImmutableArray();
         var transfers = SimulationTransferCapture.Capture(wires, frozenPaths,
             sourceValues.Select(source => source.WavelengthNm).Distinct(), coherentPropagationPhase);
         return new SimulationInputSnapshot(componentIds.ToImmutable(), connectionIds,
-            matrices.ToImmutable(), sourceValues, transfers, combineIncoherently);
+            matrices.ToImmutable(), sourceValues, transfers, combineIncoherently, hasDeclaredGain);
     }
 
     private static void Visit(Component component, ImmutableArray<Guid>.Builder ids,

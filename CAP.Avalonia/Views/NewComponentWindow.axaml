@@ -31,7 +31,7 @@
                 </Border>
 
                 <!-- Target: PDK, process, name -->
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="12" IsEnabled="{Binding !IsBusy}">
                     <Grid ColumnDefinitions="*,16,*">
                         <StackPanel Grid.Column="0" Spacing="4">
                             <TextBlock Classes="label" Text="PDK"/>
@@ -59,7 +59,7 @@
                 </StackPanel>
 
                 <!-- Structure: code, backend, preview -->
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="8" IsEnabled="{Binding !IsBusy}">
                     <Grid ColumnDefinitions="*,Auto,Auto">
                         <TextBlock Grid.Column="0" Classes="label" Text="{loc:Localize NewComponent.StructureLabel}"
                                    VerticalAlignment="Center"/>
@@ -119,58 +119,6 @@
                     <TextBlock Classes="label" Text="S-matrix"/>
 
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <!-- Split button: compute with the selected backend; the chevron picks the backend. -->
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button Content="{Binding ComputeButtonLabel}" Command="{Binding ComputeSMatrixCommand}"
-                                   
-                                    ToolTip.Tip="{loc:Localize NewComponent.ComputeTip}"/>
-                            <Button
-                                    IsVisible="{Binding HasBackendSelection}"
-                                    ToolTip.Tip="{loc:Localize CompSettings.BackendPickerTip}">
-                                <Button.IsEnabled>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="IsBusy" Converter="{x:Static BoolConverters.Not}"/>
-                                        <Binding Path="IsAwaitingCloudConfirmation" Converter="{x:Static BoolConverters.Not}"/>
-                                    </MultiBinding>
-                                </Button.IsEnabled>
-                                <controls:Icon Data="{StaticResource Icon.ChevronDown}" Size="12"/>
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft">
-                                        <StackPanel MinWidth="280" Margin="6" Spacing="4">
-                                            <TextBlock Classes="label" Margin="0,0,0,4"
-                                                       Text="{loc:Localize CompSettings.ChooseFdtdBackend}"/>
-                                            <ItemsControl ItemsSource="{Binding BackendSelection.BackendItems}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="solvers:FdtdBackendItemViewModel">
-                                                        <Button Classes="ghost" HorizontalAlignment="Stretch"
-                                                                HorizontalContentAlignment="Left"
-                                                                Margin="0,2"
-                                                                Command="{Binding SelectCommand}">
-                                                            <Grid ColumnDefinitions="22,*">
-                                                                <TextBlock Grid.Column="0" Classes="success"
-                                                                           Text="{Binding SelectionMark}"
-                                                                           VerticalAlignment="Top"/>
-                                                                <StackPanel Grid.Column="1">
-                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                                        <TextBlock Text="{Binding Icon}"/>
-                                                                        <TextBlock Classes="strong"
-                                                                                   Foreground="{DynamicResource Brush.Text.Primary}"
-                                                                                   Text="{Binding Name}"
-                                                                                   VerticalAlignment="Center"/>
-                                                                    </StackPanel>
-                                                                    <TextBlock Classes="caption" Text="{Binding Description}"
-                                                                               TextWrapping="Wrap" MaxWidth="230"/>
-                                                                </StackPanel>
-                                                            </Grid>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </StackPanel>
                         <Button Content="{loc:Localize NewComponent.LoadFromFile}"
                                 Command="{Binding LoadSMatrixFromFileCommand}"
                                 ToolTip.Tip="{loc:Localize NewComponent.LoadSMatrixTip}"/>
@@ -179,44 +127,19 @@
                                 ToolTip.Tip="{loc:Localize NewComponent.ShowStoredSMatricesTip}"/>
                     </StackPanel>
 
-                    <!-- Hint when the selected backend can't run yet (Docker down / no API key). -->
-                    <Border Classes="card" Background="{DynamicResource Brush.Warning.Subtle}" Padding="12,8"
-                            IsVisible="{Binding BackendSelection.HasAvailabilityHint, FallbackValue=False}">
-                        <StackPanel Spacing="4"
-                                    DataContext="{Binding BackendSelection}"
-                                    x:DataType="solvers:FdtdBackendSelectionViewModel">
-                            <TextBlock Classes="warning" Text="{Binding AvailabilityHint}" TextWrapping="Wrap"/>
-                            <StackPanel Orientation="Horizontal" Spacing="16">
-                                <Button Classes="link" Content="{loc:Localize CompSettings.Tidy3dGetKeyLink}"
-                                        Command="{Binding OpenTidy3dPortalCommand}"
-                                        HorizontalAlignment="Left"
-                                        IsVisible="{Binding ShowMissingKeyLink}"/>
-                                <Button Classes="link" Content="{loc:Localize CompSettings.OpenTidy3dSettings}"
-                                        Command="{Binding OpenTidy3dSettingsCommand}"
-                                        HorizontalAlignment="Left"
-                                        IsVisible="{Binding ShowOpenSettingsLink}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                    <controls:FdtdRunPanel DataContext="{Binding FdtdRun}"/>
 
-                    <!-- Cloud cost confirmation: Tidy3D runs consume credits, so nothing is
-                         submitted until the user reviews the estimate and confirms. -->
-                    <Border Classes="card" Background="{DynamicResource Brush.Warning.Subtle}" Padding="12,8"
-                            IsVisible="{Binding IsAwaitingCloudConfirmation}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="warning" Text="{Binding CloudCostText}" TextWrapping="Wrap"/>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="{loc:Localize CompSettings.CloudSubmit}"
-                                        Command="{Binding ConfirmCloudSubmitCommand}"/>
-                                <Button Classes="ghost" Content="{loc:Localize Common.Cancel}"
-                                        Command="{Binding CancelCloudSubmitCommand}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4"/>
+                    <ProgressBar IsIndeterminate="True" Height="4">
+                        <ProgressBar.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="IsBusy"/>
+                                <Binding Path="FdtdRun.IsComputing" Converter="{x:Static BoolConverters.Not}"/>
+                            </MultiBinding>
+                        </ProgressBar.IsVisible>
+                    </ProgressBar>
                     <!-- SelectableTextBlock so error messages can be copied. -->
                     <SelectableTextBlock Classes="secondary" Text="{Binding StatusText}" TextWrapping="Wrap"
+                                         IsVisible="{Binding ShowEditorStatus}"
                                          SelectionBrush="{DynamicResource Brush.Accent.Subtle}"/>
 
                     <Expander Header="{loc:Localize NewComponent.SMatrixData}" IsExpanded="False"
@@ -228,7 +151,12 @@
                                     <Border Classes="card" Padding="12,8" Margin="0,4,0,0">
                                         <Grid ColumnDefinitions="110,80,*">
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Classes="strong" Text="{Binding WavelengthLabel}"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Classes="strong" Text="{Binding WavelengthLabel}"/>
+                                                    <Border Classes="chip accent" IsVisible="{Binding HasDimensionalityTag}">
+                                                        <TextBlock Text="{Binding DimensionalityTag}"/>
+                                                    </Border>
+                                                </StackPanel>
                                                 <TextBlock Classes="caption" Text="{Binding SourceNote}"
                                                            IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                             </StackPanel>

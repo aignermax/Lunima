@@ -1,3 +1,10 @@
+using System.Text.Json;
+using Avalonia.VisualTree;
+using CAP.Avalonia.Controls;
+using CAP.Avalonia.ViewModels.Components.AddCustomComponent;
+using CAP.Avalonia.ViewModels.Library;
+using CAP.Avalonia.Views.Shell;
+using UnitTests.UI.Flows;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -21,9 +28,9 @@ namespace UnitTests.UI;
 [Trait("Category", "UiScreenshots")]
 public class Issue1742FdtdModeScreenshotTests
 {
-    /// <summary>The fixed cloud mode remains visible when switching backends in an open dialog.</summary>
+    /// <summary>Both hosts keep the fixed cloud mode and restore the editable local mode when switching backends.</summary>
     [AvaloniaFact]
-    public void BackendSwitch_ShowsCorrectModeLine()
+    public async Task BackendSwitch_ShowsCorrectModeLine()
     {
         var previousLanguage = LocalizationService.Instance.ActiveLanguageCode;
         var preferencesPath = Path.Combine(Path.GetTempPath(), $"fdtd-mode-{Guid.NewGuid():N}.json");
@@ -33,12 +40,13 @@ public class Issue1742FdtdModeScreenshotTests
         foreach (var service in new[] { meep, cloud })
             service.Setup(s => s.CheckAvailabilityAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(FdtdAvailability.Available("ready"));
-        var selection = new FdtdBackendSelectionViewModel(new FdtdBackendRegistry(
+        var registry = new FdtdBackendRegistry(
             new Dictionary<FdtdBackendType, IFdtdSMatrixService>
             {
                 [FdtdBackendType.MeepDocker] = meep.Object,
                 [FdtdBackendType.Tidy3D] = cloud.Object,
-            }, new UserPreferencesService(preferencesPath)));
+            }, new UserPreferencesService(preferencesPath));
+        using var selection = new FdtdBackendSelectionViewModel(registry);
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(), fdtdService: meep.Object,
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(null),
@@ -52,25 +60,28 @@ public class Issue1742FdtdModeScreenshotTests
         {
             LocalizationService.Instance.SetLanguage("de");
             dialog.Show();
-            var fixedLine = dialog.FindControl<StackPanel>("Fixed3DModeLine")!;
-            var selector = dialog.FindControl<StackPanel>("ModeSelectorPanel")!;
-            foreach (var backend in new[] { FdtdBackendType.Tidy3D, FdtdBackendType.MeepDocker, FdtdBackendType.Tidy3D })
+            CheckJourney(dialog, vm, selection, "settings");
+            using var host = new UiFlowTestHost(fdtd: meep.Object, fdtdRegistry: registry);
+            LocalizationService.Instance.SetLanguage("de");
+            var template = host.Vm.LeftPanel.AllTemplates.Single(t => t.Name == "Y-Branch 1550");
+            var componentToEdit = ComponentTemplates.CreateFromTemplate(template, 0, 0);
+            var placed = host.Vm.Canvas.AddComponent(componentToEdit, template.Name, template.PdkSource);
+            ShellComponentEditing.OpenEditorOrSettings(placed, componentToEdit, host.Vm, null);
+            Dispatcher.UIThread.RunJobs();
+            var window = host.Window.OwnedWindows.OfType<NewComponentWindow>().Single();
+            window.Width = 740;
+            window.Height = 1000;
+            var editor = (NewComponentViewModel)window.DataContext!;
+            try
             {
-                selection.SelectedBackend = backend;
-                Dispatcher.UIThread.RunJobs();
-                var isCloud = backend == FdtdBackendType.Tidy3D;
-                fixedLine.IsVisible.ShouldBe(isCloud);
-                selector.IsVisible.ShouldBe(!isCloud);
-                if (isCloud)
-                {
-                    fixedLine.Children.OfType<TextBlock>().Last().Text.ShouldBe("3D (Tidy3D rechnet immer in 3D)");
-                    ToolTip.GetTip(fixedLine)!.ToString()!.ShouldContain("FlexCredits");
-                }
-                Capture(dialog, isCloud ? "tidy3d" : "meep");
+                CheckJourney(window, editor.FdtdRun, editor.BackendSelection!, "definition");
             }
+            finally { await editor.StopAsync(); window.Close(); }
+            WriteManifest();
         }
         finally
         {
+            await vm.StopAsync();
             dialog.Close();
             Dispatcher.UIThread.RunJobs();
             LocalizationService.Instance.SetLanguage(previousLanguage);
@@ -78,7 +89,45 @@ public class Issue1742FdtdModeScreenshotTests
         }
     }
 
-    private static void Capture(ComponentSettingsDialog dialog, string backend)
+    private readonly List<object> _shots = new();
+
+    private void CheckJourney(Window window, ComponentSettingsDialogViewModel vm,
+        FdtdBackendSelectionViewModel selection, string host)
+    {
+        var panel = window.GetVisualDescendants().OfType<FdtdRunPanel>().Single();
+        panel.DataContext.ShouldBeSameAs(vm);
+        var fixedLine = panel.FindControl<StackPanel>("Fixed3DModeLine")!;
+        var selector = panel.FindControl<StackPanel>("ModeSelectorPanel")!;
+        var combo = selector.GetVisualDescendants().OfType<ComboBox>().Single();
+        foreach (var backend in new[] { FdtdBackendType.Tidy3D, FdtdBackendType.MeepDocker, FdtdBackendType.Tidy3D })
+        {
+            selection.BackendItems.Single(i => i.Backend == backend).SelectCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            var isCloud = backend == FdtdBackendType.Tidy3D;
+            fixedLine.IsEffectivelyVisible.ShouldBe(isCloud);
+            selector.IsEffectivelyVisible.ShouldBe(!isCloud);
+            if (isCloud)
+            {
+                fixedLine.Children.OfType<TextBlock>().Last().Text.ShouldBe("3D (Tidy3D rechnet immer in 3D)");
+                ToolTip.GetTip(fixedLine)!.ToString()!.ShouldContain("FlexCredits");
+                vm.RunEstimateText.ShouldBeEmpty();
+            }
+            else
+            {
+                combo.IsEnabled.ShouldBeTrue();
+                combo.SelectedIndex = 1;
+                vm.Is3DMode.ShouldBeTrue();
+                vm.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
+                combo.SelectedIndex = 0;
+                vm.Is3DMode.ShouldBeFalse();
+            }
+            panel.BringIntoView();
+            Capture(window, $"{host}-{(isCloud ? "tidy3d" : "meep")}",
+                isCloud ? $"The {host} host shows Tidy3D as fixed 3D." : $"The {host} host restores Meep's editable mode and estimate.");
+        }
+    }
+
+    private void Capture(Window dialog, string name, string caption)
     {
         var root = Environment.GetEnvironmentVariable("UI_SHOT_DIR");
         if (string.IsNullOrEmpty(root)) return;
@@ -91,6 +140,16 @@ public class Issue1742FdtdModeScreenshotTests
         }
         using var bitmap = dialog.CaptureRenderedFrame();
         bitmap.ShouldNotBeNull();
-        ScreenshotArtifacts.SavePng(bitmap!, Path.Combine(directory, $"{backend}.png")).Length.ShouldBeGreaterThan(0);
+        var file = $"{_shots.Count + 1:00}-{name}.png";
+        ScreenshotArtifacts.SavePng(bitmap!, Path.Combine(directory, file)).Length.ShouldBeGreaterThan(0);
+        _shots.Add(new { file, caption });
+    }
+
+    private void WriteManifest()
+    {
+        var root = Environment.GetEnvironmentVariable("UI_SHOT_DIR");
+        if (!string.IsNullOrEmpty(root))
+            File.WriteAllText(Path.Combine(root, "issue-1742", "manifest.json"),
+                JsonSerializer.Serialize(_shots, new JsonSerializerOptions { WriteIndented = true }));
     }
 }

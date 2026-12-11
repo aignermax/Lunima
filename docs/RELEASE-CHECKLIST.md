@@ -8,7 +8,15 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
+## Component FDTD entry points
+
+- [ ] Right-click a SiEPIC Y-Branch and a user Nazca raw-code component: the editor shows the same 2D/3D selector, memory estimate/block, progress/cancel and field view as instance settings. 2D stays the default; computed definitions require Save changes. `(auto: Issue1739FdtdSurfaceTests, EditorSMatrixFlowTests)`
+- [ ] Cancel an active run: the solver stops, its Docker container disappears, and the previous S-matrix remains unchanged. `(auto: Issue1739FdtdSurfaceTests, Issue1739DockerCancellationTests; manual: real Docker cleanup on each supported OS)`
+- [ ] Both component windows continue to share one FDTD request/solve/progress/cancel implementation. `(auto: Issue1739SingleFdtdPipelineTests)`
+
 ## How to use at release time
+
+- [ ] **auto** Declared-gain steady-state non-convergence reports no valid result and possible lasing feedback, with gain/loss guidance in all five locales; English/German console text wraps without clipping and cancellation stays silent (`NonConvergentCircuitMessageFormatterTests`, `DeclaredGainSteadyStateTests`, `Issue1695DeclaredGainScreenshotTests`).
 
 - [ ] Fresh profile: the first desktop start prepares managed Python and the same preview/export packages as Settings in the background, with an unobtrusive progress indicator. Editing remains available; failure exposes Retry and details; only full health activates the environment and refreshes previews. Reopening retries a failed setup, explicit external interpreters remain unchanged, and exit cancels owned setup processes. `(auto: PythonStartupTests, PythonStartupJourneyTests, ManagedPythonProvisionerTests, UvBootstrapperTests; manual: fresh-machine online download on supported OSes)`
 - [ ] The status bar shows "Setting up Python components… n%" with a cancel button during first-start setup; a cancelled setup offers Resume and runs again on the next start; a failure chip opens the Python environments. A stale preference to a deleted interpreter no longer blocks setup; a selected interpreter without Nazca/gdsfactory stays selected and the bar offers "Use managed Python". The GDS export's interpreter search no longer persists what it finds. `(auto: PythonStartupRecoveryTests, PythonStartupPlannerTests, PythonSetupStatusBarJourneyTests, GdsExportContractFlowTests; manual: fresh Linux x64 profile)`
@@ -253,7 +261,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] FDTD backend selection dialog lists available environments and toggles Tidy3D settings. `(manual)`
 - [ ] After a Meep recalculation in the component settings dialog, "Light field (FDTD)" shows the |E|² heat map on the outline, the wavelength picker swaps it, Play animates the field, the physics-check line agrees with |S21|², and reopening the dialog shows the stored field again (the design file does not grow). `(auto: Solvers/Fdtd/FieldView/FdtdFieldViewModelTests, UI/Issue1682FieldViewScreenshotTests; manual: real Docker run)`
 - [ ] The component FDTD dialog offers "Simulation: 2D (fast, approximate) / 3D (accurate)", shows the run-time and memory estimate before the start, refuses a run that cannot fit in memory, shows progress with a working "Cancel run", and tags every stored S-matrix "2D" or "3D" (also after reloading the design). `(auto: ComponentSettings/ComponentSettingsDialogFdtdModeTests, Solvers/Fdtd/RunPlanning/*, UI/Issue1719FdtdModeScreenshotTests; manual: real 3D Docker run of a 90° bend)`
-- [ ] **auto** Component FDTD shows a fixed localized 3D line with accuracy/FlexCredits tooltip for Tidy3D; Meep retains the 2D/3D selector. Switching backends updates both, and cloud results retain their 3D tag (`ComponentSettingsDialogCloudFlowTests`, `Issue1742FdtdModeScreenshotTests`).
+- [ ] **auto** The shared FDTD panel in component settings and the definition editor shows a fixed localized 3D line with accuracy/FlexCredits tooltip for Tidy3D; Meep retains the 2D/3D selector. Switching backends updates both, and cloud results retain their 3D tag (`ComponentSettingsDialogCloudFlowTests`, `Issue1742FdtdModeScreenshotTests`).
 - [ ] Docker setup dialog detects or installs a Python/Nazca environment. `(manual)`
 - [ ] Python environment manager installs/updates interpreters and the Nazca package. `(auto: PythonEnvironmentManager/PythonEnvironmentManagerViewModelTests)`
 

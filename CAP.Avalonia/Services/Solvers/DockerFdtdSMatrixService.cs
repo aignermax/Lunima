@@ -59,6 +59,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     private const int ShmCeilingMb = 16384;
 
     private readonly ProcessLaunchFactory _launchFactory;
+    private readonly ISolverProcessRunner _processRunner;
     private readonly string _dockerExe;
     private readonly string _imageTag;
     private readonly string _dockerfilePath;
@@ -77,9 +78,10 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     public DockerFdtdSMatrixService(
         string imageTag, string dockerfilePath, string buildContext,
         string? dockerExecutable = null, TimeSpan? timeout = null,
-        ProcessLaunchFactory? launchFactory = null)
+        ProcessLaunchFactory? launchFactory = null, ISolverProcessRunner? processRunner = null)
     {
         _launchFactory = launchFactory ?? ProcessLaunchFactory.CreateDefault();
+        _processRunner = processRunner ?? new SolverProcessRunner();
         _imageTag = imageTag ?? throw new ArgumentNullException(nameof(imageTag));
         _dockerfilePath = dockerfilePath ?? throw new ArgumentNullException(nameof(dockerfilePath));
         _buildContext = buildContext ?? throw new ArgumentNullException(nameof(buildContext));
@@ -167,7 +169,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
             if (!_launchFactory.TryBuild(_dockerExe, runArgs, workingDir, null, out var si, out var launchError))
                 return FdtdSMatrixResult.Fail($"Could not start Docker: {launchError}", missingDependency: "docker");
 
-            var run = await SubprocessJsonRunner.RunAsync(si, string.Empty, request.Timeout ?? _timeout, ct,
+            var run = await _processRunner.RunAsync(si, string.Empty, request.Timeout ?? _timeout, ct,
                 onStderrLine: line => { if (IsProgressLine(line)) progress?.Report(CleanProgressLine(line)); });
             return MapRun(run, request);
         }
@@ -189,7 +191,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         var rmArgs = new[] { "rm", "-f", name };
         if (!_launchFactory.TryBuild(_dockerExe, rmArgs, null, null, out var si, out _))
             return;
-        try { await SubprocessJsonRunner.RunAsync(si, string.Empty, TimeSpan.FromSeconds(20), CancellationToken.None); }
+        try { await _processRunner.RunAsync(si, string.Empty, TimeSpan.FromSeconds(20), CancellationToken.None); }
         catch { /* best-effort */ }
     }
 
@@ -200,7 +202,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         if (!_launchFactory.TryBuild(_dockerExe, psArgs, null, null, out var list, out _))
             return;
         SubprocessJsonRunner.RunResult res;
-        try { res = await SubprocessJsonRunner.RunAsync(list, string.Empty, TimeSpan.FromSeconds(20), CancellationToken.None); }
+        try { res = await _processRunner.RunAsync(list, string.Empty, TimeSpan.FromSeconds(20), CancellationToken.None); }
         catch { return; }
 
         if (res.Outcome != SubprocessJsonRunner.Outcome.Completed) return;
@@ -268,7 +270,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         var inspectArgs = new[] { "image", "inspect", _imageTag };
         if (!_launchFactory.TryBuild(_dockerExe, inspectArgs, null, null, out var inspect, out var inspectErr))
             return FdtdSMatrixResult.Fail($"Could not start Docker: {inspectErr}", missingDependency: "docker");
-        var probe = await SubprocessJsonRunner.RunAsync(inspect, string.Empty, TimeSpan.FromSeconds(30), ct);
+        var probe = await _processRunner.RunAsync(inspect, string.Empty, TimeSpan.FromSeconds(30), ct);
 
         if (probe.Outcome == SubprocessJsonRunner.Outcome.StartFailed)
             return FdtdSMatrixResult.Fail($"Could not start Docker: {probe.StartError}", missingDependency: "docker");
@@ -286,7 +288,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         };
         if (!_launchFactory.TryBuild(_dockerExe, buildArgs, null, null, out var build, out var buildErr))
             return FdtdSMatrixResult.Fail($"Could not start Docker: {buildErr}", missingDependency: "docker");
-        var built = await SubprocessJsonRunner.RunAsync(build, string.Empty, BuildTimeout, ct);
+        var built = await _processRunner.RunAsync(build, string.Empty, BuildTimeout, ct);
 
         if (built.Outcome == SubprocessJsonRunner.Outcome.Completed && built.ExitCode == 0)
             return null;
@@ -341,7 +343,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
                 $"Docker is not installed (or not on PATH). FDTD needs Docker Desktop — install it from {DockerInstallUrl}, then retry.",
                 FdtdUnavailableReason.NotInstalled);
 
-        var run = await SubprocessJsonRunner.RunAsync(si, string.Empty, TimeSpan.FromSeconds(20), ct);
+        var run = await _processRunner.RunAsync(si, string.Empty, TimeSpan.FromSeconds(20), ct);
 
         if (run.Outcome == SubprocessJsonRunner.Outcome.StartFailed)
             return FdtdAvailability.Unavailable(
