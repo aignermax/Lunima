@@ -2,9 +2,9 @@ build_cmd = "dotnet build"
 # The shared helper excludes Slow/Heavy, bounds CPU concurrency and locks across
 # worktrees so QA participates in the same local test resource safeguards.
 # The broad QA selection needs more time than a focused local run.
-test_cmd = "python scripts/run_tests.py --timeout 1800 --lock-timeout 600"
+test_cmd = "python scripts/run_tests.py --timeout 1800 --lock-timeout 2100"
 ui_test_cmd = "dotnet test UnitTests/UnitTests.csproj --filter Category=UiScreenshots"
 tech_stack = ["csharp", "avalonia", "dotnet"]
 agents_enabled = ["coder", "reviewer", "qa", "pr-feedback"]
-command_timeout_sec = 2700
+command_timeout_sec = 4200
 qa_review_enabled = true

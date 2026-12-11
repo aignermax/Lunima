@@ -41,8 +41,11 @@ combined budget is 1500 seconds for local runs.
 
 Agent QA uses the same helper through `.agent.toml`. Keep that entry point so QA
 shares the worktree lock and CPU settings. Its broad selection uses an explicit
-1800-second execution budget and 600-second lock wait, within a 2700-second outer
-command timeout (including cleanup headroom). The local default remains 900 seconds.
+1800-second execution budget and 2100-second lock wait, within a 4200-second outer
+command timeout (including cleanup headroom). The lock wait accommodates one full
+QA run plus 300 seconds of cleanup headroom; multiple queued runs can still exceed
+that bounded wait. The local defaults remain 900 seconds for execution and 600
+seconds for the lock wait.
 The longer QA budget does not change test selection or turn timeouts into passes.
 Check this wiring and budget nesting with
 `python -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`.
