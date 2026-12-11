@@ -149,7 +149,7 @@ internal static class AgentBridgeFeatureExtensions
                 "Agent bridge cancellation callback failed after shutdown drained.", error)));
         services.AddSingleton(sp => new AgentBridgeHost(
             sp.GetRequiredService<CAP_Core.Preferences.IAgentBridgePreferences>(), sp.GetRequiredService<McpHttpServer>(),
-            error => sp.GetRequiredService<CAP_Core.ErrorConsoleService>().LogError("Agent bridge failed.", error)));
+            error => sp.GetRequiredService<CAP_Core.ErrorConsoleService>().LogError("Agent bridge failed", error)));
         services.AddSingleton<IAgentBridgeControl>(sp => sp.GetRequiredService<AgentBridgeHost>());
         services.AddSingleton(sp => new ClaudeCodeRegistrar(sp.GetRequiredService<CAP_Core.Export.ProcessLaunchFactory>()));
         services.AddSingleton<ClaudeCodeConnector>();
