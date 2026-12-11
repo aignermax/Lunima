@@ -16,6 +16,8 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ## How to use at release time
 
+- [ ] Library preview failures show a count and a console link, without duplicated diagnostics. Missing Python/Nazca/gdsfactory offers environment settings; definition errors offer the affected component editor; unknown errors offer only the console. Retry and definition changes clear stale counts. `(auto: PreviewFailureHintViewModelTests, Issue1743PreviewHintScreenshotTests; manual: native desktop on Windows/macOS/Linux)`
+
 - [ ] **auto** Declared-gain steady-state non-convergence reports no valid result and possible lasing feedback, with gain/loss guidance in all five locales; English/German console text wraps without clipping and cancellation stays silent (`NonConvergentCircuitMessageFormatterTests`, `DeclaredGainSteadyStateTests`, `Issue1695DeclaredGainScreenshotTests`).
 
 - [ ] Fresh profile: the first desktop start prepares managed Python and the same preview/export packages as Settings in the background, with an unobtrusive progress indicator. Editing remains available; failure exposes Retry and details; only full health activates the environment and refreshes previews. Reopening retries a failed setup, explicit external interpreters remain unchanged, and exit cancels owned setup processes. `(auto: PythonStartupTests, PythonStartupJourneyTests, ManagedPythonProvisionerTests, UvBootstrapperTests; manual: fresh-machine online download on supported OSes)`

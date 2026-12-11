@@ -135,17 +135,26 @@
                             IsVisible="{Binding GdsPreviewRenderService.HasUnavailablePreviews}">
                   <StackPanel IsVisible="{Binding !PythonStartup.IsRunning, FallbackValue=True}">
                    <StackPanel Spacing="4" IsVisible="{Binding !PythonStartup.HasError, FallbackValue=True}">
-                    <TextBlock Classes="caption" TextWrapping="Wrap"
-                               Text="{loc:Localize Preview.Unavailable}"
-                               ToolTip.Tip="{Binding GdsPreviewRenderService.PreviewFailureDetail}"/>
-                    <Button x:Name="PreviewPythonSettingsButton" Classes="link"
-                            HorizontalAlignment="Left"
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding PreviewFailureHint.Summary}"/>
+                    <Button x:Name="PreviewConsoleButton" Classes="link" HorizontalAlignment="Left"
+                            Content="{loc:Localize Preview.ConsoleDetails}" Command="{Binding PreviewFailureHint.OpenConsoleCommand}"/>
+                    <Button x:Name="PreviewPythonSettingsButton" Classes="link" HorizontalAlignment="Left"
+                            IsVisible="{Binding PreviewFailureHint.ShowPythonEnvironments}"
                             Content="{loc:Localize Settings.Section.PythonEnvironments}"
-                            Command="{Binding OpenPreviewPythonSettingsCommand}"/>
-                    <Expander Header="{loc:Localize Preview.ErrorDetails}">
-                        <TextBlock Classes="caption" TextWrapping="Wrap" MaxHeight="100"
-                                   Text="{Binding GdsPreviewRenderService.PreviewFailureDetail}"/>
-                    </Expander>
+                            Command="{Binding PreviewFailureHint.OpenPythonEnvironmentsCommand}"/>
+                    <ItemsControl ItemsSource="{Binding PreviewFailureHint.EditableComponents}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vmLib:ComponentTemplate">
+                                <StackPanel>
+                                    <TextBlock Classes="caption" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    <Button Classes="link" HorizontalAlignment="Left"
+                                            Content="{loc:Localize Preview.EditComponent}"
+                                            Command="{CompiledBinding $parent[UserControl].((vm:MainViewModel)DataContext).PreviewFailureHint.EditComponentCommand}"
+                                            CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                    </StackPanel>
                   </StackPanel>
                 </StackPanel>
