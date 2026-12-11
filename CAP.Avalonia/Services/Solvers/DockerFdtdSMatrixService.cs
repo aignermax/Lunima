@@ -291,7 +291,10 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         var built = await _processRunner.RunAsync(build, string.Empty, BuildTimeout, ct);
 
         if (built.Outcome == SubprocessJsonRunner.Outcome.Completed && built.ExitCode == 0)
+        {
+            await new MeepImageCleanup(_launchFactory, _processRunner, _dockerExe).RemoveObsoleteAsync(_imageTag, ct);
             return null;
+        }
         return FdtdSMatrixResult.Fail(
             $"Failed to provision FDTD image '{_imageTag}'. {built.Outcome}.", rawStderr: built.Stderr);
     }

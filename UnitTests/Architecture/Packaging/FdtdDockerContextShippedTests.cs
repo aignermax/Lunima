@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CAP.Avalonia.Services.Solvers;
 using Shouldly;
 using Xunit;
 
@@ -22,6 +23,8 @@ public class FdtdDockerContextShippedTests
         var manifest = DesktopContentManifest.Load(Path.Combine(RepositoryRoot, "CAP.Desktop", "CAP.Desktop.csproj"));
 
         sources.ShouldContain("fdtd_sparams.py", "the COPY scan found nothing; the guard must not pass vacuously");
+        sources.OrderBy(source => source).ShouldBe(MeepImageIdentity.CopiedScripts.OrderBy(source => source));
+        manifest.Ships("scripts/fdtd/Dockerfile").ShouldBeTrue();
         sources.Where(source => !manifest.Ships("scripts/" + source)).ShouldBeEmpty(
             "scripts/fdtd/Dockerfile COPYs these from the scripts/ build context, but CAP.Desktop.csproj does not publish them");
     }
