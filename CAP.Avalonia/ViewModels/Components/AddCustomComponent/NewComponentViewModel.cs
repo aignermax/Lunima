@@ -33,6 +33,7 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         try { await Task.WhenAll(work, fdtdWork, BackendSelection?.StopAsync() ?? Task.CompletedTask); }
         finally
         {
+            IsBusy = false;
             PreviewBitmap?.Dispose();
             PreviewBitmap = null;
             _lastPreview = null;
