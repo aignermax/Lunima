@@ -3,6 +3,7 @@ using System.Numerics;
 using CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation;
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
+using CAP_Core.LightCalculation;
 using CAP_Core.LightCalculation.Snapshots;
 
 namespace CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation;
@@ -18,7 +19,8 @@ public sealed class PassiveNetworkSnapshot
     internal sealed record Gate(string Id, Guid Instance, PassiveGateSnapshot Physics,
         ImmutableDictionary<string, Guid> Inputs, ImmutableDictionary<string, Guid> Biases,
         ImmutableDictionary<string, Guid> Outputs);
-    internal sealed record Edge(Guid From, Guid To, Complex Transfer);
+    internal sealed record Edge(Guid From, Guid To, Complex Transfer,
+        string? LossKind = null, double LossDb = 0, string? Description = null);
     internal sealed record Owner(string Name, Guid Instance);
     internal sealed record Intermediate(ComponentMatrixSnapshot Physics, ImmutableHashSet<(Guid, Guid)>? CrossingPaths);
 
@@ -29,6 +31,7 @@ public sealed class PassiveNetworkSnapshot
         ImmutableDictionary<Guid, string> WireNeighbors);
 
     private readonly Topology _topology;
+    internal Topology CapturedTopology => _topology;
     private readonly ImmutableDictionary<LogicPinRef, Guid> _inputs, _biases, _outputs;
 
     internal PassiveNetworkSnapshot(Topology topology)
@@ -71,6 +74,29 @@ public sealed class PassiveNetworkSnapshot
         var observable = incident.Keys.Concat(_outputs.Values).ToList();
         var fields = PassiveNetworkFieldSolver.Solve(network, incident, observable, _topology.Wavelength, token);
         return Publish(order, fields, token);
+    }
+
+    internal PreparedEvaluation Prepare(CancellationToken token)
+    {
+        var network = PassiveNetworkTransfers.Build(_topology, token);
+        var order = PassiveNetworkLogicOrder.Sort(_topology.Gates, network, WiredInputs(), token);
+        var sources = _inputs.Values.Concat(_biases.Values).ToDictionary(id => id, _ => Complex.Zero);
+        var observable = sources.Keys.Concat(_outputs.Values).ToArray();
+        var closure = PassiveNetworkFieldSolver.Prepare(network, sources, observable, _topology.Wavelength, token);
+        return new(this, order, closure);
+    }
+
+    /// <summary>One private exact closure reused across explicit launches of the same captured network.</summary>
+    internal sealed class PreparedEvaluation(PassiveNetworkSnapshot owner, IReadOnlyList<Gate> order, SMatrix closure)
+    {
+        internal PassiveNetworkResult Evaluate(IReadOnlyDictionary<LogicPinRef, Complex> primaryFields,
+            IReadOnlyDictionary<LogicPinRef, Complex> biasFields, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var incident = CopyFields(primaryFields, owner._inputs);
+            foreach (var pair in CopyFields(biasFields, owner._biases)) incident.Add(pair.Key, pair.Value);
+            return owner.Publish(order, PassiveNetworkFieldSolver.Apply(closure, incident, token), token);
+        }
     }
 
     private PassiveNetworkResult Publish(IEnumerable<Gate> order, Dictionary<Guid, Complex> fields,

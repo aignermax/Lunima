@@ -98,7 +98,10 @@ namespace CAP_Core.LightCalculation
 
             if (reset)
             {
-                SMat = Matrix<Complex>.Build.Sparse(size, size);
+                SMat = Matrix<Complex>.Build.SparseOfIndexed(size, size, transfers
+                    .Where(pair => PinReference.ContainsKey(pair.Key.PinIdInflow) && PinReference.ContainsKey(pair.Key.PinIdOutflow))
+                    .Select(pair => Tuple.Create(PinReference[pair.Key.PinIdOutflow], PinReference[pair.Key.PinIdInflow], pair.Value)));
+                return;
             }
 
             foreach (var relation in transfers.Keys)

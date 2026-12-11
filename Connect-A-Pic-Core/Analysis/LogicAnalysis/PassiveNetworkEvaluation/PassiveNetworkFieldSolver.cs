@@ -23,8 +23,14 @@ internal static class PassiveNetworkFieldSolver
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var fields = incident.ToDictionary(pair => pair.Key, pair => pair.Value);
-        if (incident.Count == 0) return fields;
+        return incident.Count == 0 ? new()
+            : Apply(Prepare(network, incident, observable, wavelength, token), incident, token);
+    }
+
+    internal static SMatrix Prepare(PassiveNetworkTransfers network, IReadOnlyDictionary<Guid, Complex> incident,
+        IReadOnlyCollection<Guid> observable, int wavelength, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         var closure = TransitiveSMatrixCalculator.Compute(SingleHop(network, incident), new TransitiveClosureContext
         {
             SourcePinIds = incident.Keys.ToList(),
@@ -34,6 +40,14 @@ internal static class PassiveNetworkFieldSolver
             WavelengthNm = wavelength,
         });
         token.ThrowIfCancellationRequested();
+        return closure;
+    }
+
+    internal static Dictionary<Guid, Complex> Apply(SMatrix closure,
+        IReadOnlyDictionary<Guid, Complex> incident, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var fields = incident.ToDictionary(pair => pair.Key, pair => pair.Value);
         foreach (var (source, field) in incident)
         {
             var column = closure.PinReference[source];

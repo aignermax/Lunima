@@ -37,10 +37,14 @@ Use `--timeout <seconds>` to change the overall timeout for a selected run.
 If another worktree holds the lock, the helper waits up to 600 seconds before
 reporting a lock timeout. Use `--lock-timeout <seconds>` to change that wait;
 the test execution timeout starts after the lock is acquired. The default
-combined budget is 1500 seconds, within agent QA's 1800-second command timeout.
+combined budget is 1500 seconds for local runs.
 
 Agent QA uses the same helper through `.agent.toml`. Keep that entry point so QA
-shares the worktree lock and CPU settings. Check this wiring with
+shares the worktree lock and CPU settings. Its broad selection uses an explicit
+1800-second execution budget and 600-second lock wait, within a 2700-second outer
+command timeout (including cleanup headroom). The local default remains 900 seconds.
+The longer QA budget does not change test selection or turn timeouts into passes.
+Check this wiring and budget nesting with
 `python -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`.
 The architecture workflow runs these checks on Windows, Linux and macOS,
 including lock contention, timeout reporting and release after process termination.

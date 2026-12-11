@@ -5,6 +5,7 @@ import io
 import json
 import os
 import pathlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,23 @@ SPEC.loader.exec_module(runner)
 class TestRunnerTests(unittest.TestCase):
     def test_qa_uses_the_constrained_shared_runner(self):
         config = tomllib.loads((RUNNER.parents[1] / ".agent.toml").read_text(encoding="utf-8"))
-        self.assertEqual("python scripts/run_tests.py", config["test_cmd"])
+        command = shlex.split(config["test_cmd"])
+        self.assertEqual(["python", "scripts/run_tests.py"], command[:2])
+        with mock.patch.object(runner, "test_lock") as lock, \
+                mock.patch.object(runner, "run", return_value=0) as run:
+            self.assertEqual(0, runner.main(command[2:]))
+        invocation, environment, timeout = run.call_args.args
+        self.assertEqual(runner.EXCLUSIONS, invocation[invocation.index("--filter") + 1])
+        self.assertEqual("2", environment["DOTNET_PROCESSOR_COUNT"])
+        self.assertEqual(1800, timeout)
+        self.assertEqual(600, lock.call_args.args[0])
+        self.assertGreaterEqual(config["command_timeout_sec"], timeout + lock.call_args.args[0] + 60)
+
+    def test_local_default_keeps_its_shorter_budget(self):
+        with mock.patch.object(runner, "test_lock"), \
+                mock.patch.object(runner, "run", return_value=0) as run:
+            self.assertEqual(0, runner.main([]))
+        self.assertEqual(900, run.call_args.args[2])
 
     def test_concurrent_run_is_rejected_before_launch_and_lock_is_released(self):
         with tempfile.TemporaryDirectory() as directory, \
