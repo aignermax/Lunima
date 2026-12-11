@@ -7,7 +7,7 @@ namespace CAP.Avalonia.ViewModels.ComponentSettings;
 
 public partial class ComponentSettingsDialogViewModel
 {
-    private bool CanExportSMatrix => _matrixWriter != null && HasCurrentConfiguration && (HasEffectiveEntries || HasSMatrices);
+    private bool CanExportSMatrix => _matrixWriter != null && HasCurrentConfiguration && HasEffectiveEntries;
 
     [RelayCommand(CanExecute = nameof(CanExportSMatrix))]
     private Task ExportSMatrix() => _work.RunAsync(async stop =>
@@ -18,17 +18,18 @@ public partial class ComponentSettingsDialogViewModel
         {
             CAP_DataAccess.Persistence.PIR.ComponentSMatrixData? overrides = null;
             _storedSMatrices?.TryGetValue(_smatrixKey, out overrides);
-            if (overrides?.Wavelengths.Count == 0) overrides = null;
-            if (_effectiveSMatrices?.Any(pair =>
-                    overrides?.Wavelengths.ContainsKey(pair.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)) != true
-                    && pair.Value.NonLinearConnections.Values.Any(c => c.IsInnerLoopFunction)) == true)
+            var resolved = EffectiveSMatrixResolution.Resolve(_liveComponent, _effectiveSMatrices,
+                _effectivePins, _availablePinNames, overrides);
+            var hasOverrides = resolved.OverriddenWavelengths.Count > 0;
+            if (resolved.Matrices.Values.Any(matrix =>
+                    matrix.NonLinearConnections.Values.Any(c => c.IsInnerLoopFunction)))
             {
                 StatusText = LocalizationService.Instance.Translate("CompSettings.ExportFieldDependent");
                 return;
             }
-            var snapshot = EffectiveSMatrixSnapshot.Capture(_effectiveSMatrices, _effectivePins, _availablePinNames,
-                overrides, overrides != null ? overrides.SourceNote : _draftSourceNote,
-                overrides != null ? overrides.Dimensionality : _draftDimensionality);
+            var snapshot = EffectiveSMatrixSnapshot.Capture(resolved.Matrices, _effectivePins, _availablePinNames,
+                hasOverrides ? overrides!.SourceNote : _draftSourceNote,
+                hasOverrides ? overrides!.Dimensionality : _draftDimensionality);
             var path = await _fileDialogService.ShowSaveFileDialogAsync(
                 LocalizationService.Instance.Translate("CompSettings.Export"), ISMatrixFileWriter.Extension,
                 "Lunima S-Matrix|*.smatrix");

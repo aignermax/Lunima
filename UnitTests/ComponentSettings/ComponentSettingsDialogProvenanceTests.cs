@@ -109,7 +109,7 @@ public class ComponentSettingsDialogProvenanceTests
                 SourceNote = "FDTD Meep 2D",
                 Wavelengths = new()
                 {
-                    ["1550"] = new SMatrixWavelengthEntry { Rows = 2, Cols = 2 }
+                    ["1550"] = new SMatrixWavelengthEntry { Rows = 2, Cols = 2, Real = [0, 0.8, 0.8, 0], Imag = [0, 0, 0, 0] }
                 }
             }
         };

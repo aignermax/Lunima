@@ -9,7 +9,7 @@ namespace CAP.Avalonia.ViewModels.ComponentSettings;
 internal static class EffectiveSMatrixSnapshot
 {
     internal static ComponentSMatrixData Capture(Dictionary<int, SMatrix>? matrices, IReadOnlyList<Pin>? pins,
-        IReadOnlyList<string>? names, ComponentSMatrixData? overrides, string? source, string? dimensionality)
+        IReadOnlyList<string>? names, string? source, string? dimensionality)
     {
         var data = new ComponentSMatrixData { SourceNote = source, Dimensionality = dimensionality };
         if (matrices != null && pins != null)
@@ -17,7 +17,6 @@ internal static class EffectiveSMatrixSnapshot
             foreach (var (wavelength, original) in matrices)
             {
                 var key = wavelength.ToString(CultureInfo.InvariantCulture);
-                if (overrides?.Wavelengths.ContainsKey(key) == true) continue;
                 var matrix = original.CreateEvaluatedSnapshot();
                 var entry = new SMatrixWavelengthEntry
                 {
@@ -34,13 +33,6 @@ internal static class EffectiveSMatrixSnapshot
                 data.Wavelengths[key] = entry;
             }
         }
-        if (overrides != null)
-            foreach (var (key, entry) in overrides.Wavelengths)
-            {
-                var copy = entry.Copy();
-                copy.PortNames ??= names?.ToList() ?? pins?.Select(p => p.Name).ToList();
-                data.Wavelengths[key] = copy;
-            }
         return data;
     }
 }

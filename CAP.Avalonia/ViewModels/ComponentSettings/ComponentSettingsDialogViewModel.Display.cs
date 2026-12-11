@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Linq;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Library;
@@ -60,7 +59,9 @@ public partial class ComponentSettingsDialogViewModel
         EffectiveEntries.Clear();
         ComponentSMatrixData? overrideData = null;
         _storedSMatrices?.TryGetValue(_smatrixKey, out overrideData);
-        var hasOverrides = overrideData?.Wavelengths.Count > 0;
+        var resolved = EffectiveSMatrixResolution.Resolve(_liveComponent, _effectiveSMatrices,
+            _effectivePins, _availablePinNames, overrideData);
+        var hasOverrides = resolved.OverriddenWavelengths.Count > 0;
         var provenance = hasOverrides ? overrideData!.SourceNote : _draftSourceNote;
         var key = hasOverrides ? "CompSettings.SourceOverride"
             : !string.IsNullOrWhiteSpace(_draftSourceNote) ? "CompSettings.SourceDefinition"
@@ -76,24 +77,12 @@ public partial class ComponentSettingsDialogViewModel
             return;
         }
 
-        foreach (var kvp in _effectiveSMatrices.OrderBy(k => k.Key))
+        foreach (var kvp in resolved.Matrices.OrderBy(k => k.Key))
         {
-            // A wavelength is "overridden" iff the active store has an entry
-            // with the same wavelength key — a wavelength present in the
-            // PDK default but not in the override is still PDK-driven.
-            bool isOverridden =
-                overrideData != null &&
-                overrideData.Wavelengths.ContainsKey(kvp.Key.ToString(CultureInfo.InvariantCulture));
-
-            EffectiveEntries.Add(isOverridden
-                ? new EffectiveSMatrixEntryViewModel(kvp.Key, overrideData!.Wavelengths[kvp.Key.ToString(CultureInfo.InvariantCulture)], overrideData.SourceNote)
-                : new EffectiveSMatrixEntryViewModel(kvp.Key, kvp.Value, _effectivePins, false, _draftSourceNote));
+            bool isOverridden = resolved.OverriddenWavelengths.Contains(kvp.Key);
+            EffectiveEntries.Add(new EffectiveSMatrixEntryViewModel(kvp.Key, kvp.Value, _effectivePins,
+                isOverridden, isOverridden ? overrideData!.SourceNote : _draftSourceNote));
         }
-        if (overrideData != null)
-            foreach (var (wavelength, entry) in overrideData.Wavelengths)
-                if (int.TryParse(wavelength, NumberStyles.None, CultureInfo.InvariantCulture, out var nm)
-                    && !_effectiveSMatrices.ContainsKey(nm))
-                    EffectiveEntries.Add(new EffectiveSMatrixEntryViewModel(nm, entry, overrideData.SourceNote));
 
         HasEffectiveEntries = EffectiveEntries.Count > 0;
         ExportSMatrixCommand.NotifyCanExecuteChanged();
