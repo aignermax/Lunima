@@ -46,8 +46,42 @@ public class MeepImageProvisioningTests
 
         (await service.EnsureImageAsync()).ShouldBeNull();
 
-        calls.Single(args => args is ["image", "rm", ..]).ShouldBe(new[] { "image", "rm", "sha256:old" });
+        calls.Single(args => args is ["image", "rm", ..]).ShouldBe(new[] { "image", "rm", "lunima-meep:3" });
         calls.FindIndex(args => args[0] == "build").ShouldBeLessThan(calls.FindIndex(args => args is ["image", "ls", ..]));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ObsoleteTagsSharingAnImageAreRemovedIndividuallyUnlessRunning(bool running)
+    {
+        const string tag = "lunima-meep:3-current";
+        var references = new HashSet<string> { "lunima-meep:3", "lunima-meep:3-old", "other:keep" };
+        var calls = new List<string[]>();
+        var runner = Runner(calls, args =>
+        {
+            if (args is ["image", "inspect", ..]) return Result(1);
+            if (args is ["image", "ls", ..])
+                return Result(0, $"{tag} sha256:current\n" +
+                    string.Join("\n", references.Select(reference => $"{reference} sha256:old")));
+            if (args is ["ps", "-q", "--filter", "ancestor=sha256:old"])
+                return Result(0, running ? "running-container\n" : "");
+            if (args is ["image", "rm", var reference])
+            {
+                calls[^2].ShouldBe(new[] { "ps", "-q", "--filter", "ancestor=sha256:old" });
+                return Result(references.Remove(reference) ? 0 : 1);
+            }
+            return Result(0);
+        });
+        var service = new DockerFdtdSMatrixService(tag, "Dockerfile", "scripts", processRunner: runner.Object);
+
+        (await service.EnsureImageAsync()).ShouldBeNull();
+
+        var removals = calls.Where(args => args is ["image", "rm", ..]).ToArray();
+        removals.Length.ShouldBe(running ? 0 : 2);
+        references.OrderBy(reference => reference).ToArray().ShouldBe(running
+            ? new[] { "lunima-meep:3", "lunima-meep:3-old", "other:keep" }
+            : new[] { "other:keep" });
     }
 
     [Theory]

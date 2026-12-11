@@ -24,8 +24,8 @@ internal sealed class MeepImageCleanup(ProcessLaunchFactory factory, ISolverProc
                     || currentIds.Contains(entry[1])) continue;
                 var running = await RunAsync(["ps", "-q", "--filter", $"ancestor={entry[1]}"], ct);
                 if (!Succeeded(running) || !string.IsNullOrWhiteSpace(running!.Value.Stdout)) continue;
-                // Removing by ID without force also lets Docker reject a container-start race.
-                await RunAsync(["image", "rm", entry[1]], ct);
+                // Removing only our tag preserves foreign references and supports multi-tag images.
+                await RunAsync(["image", "rm", entry[0]], ct);
             }
         }
         catch (Exception) when (!ct.IsCancellationRequested)
