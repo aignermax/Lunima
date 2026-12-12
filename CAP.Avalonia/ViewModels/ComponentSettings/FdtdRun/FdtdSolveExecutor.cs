@@ -34,6 +34,7 @@ internal sealed class FdtdSolveExecutor(
         if (!result.Success)
         {
             ReportFailure(result, caller);
+            run.SolverStatus = FdtdGeometryWarningText.Append(request, run.SolverStatus);
             return;
         }
 
@@ -43,7 +44,7 @@ internal sealed class FdtdSolveExecutor(
                 provenanceLabel ?? run.SolverLabel, result.Is3D ? "3D" : "2D");
             var data = FdtdSMatrixConverter.ToComponentSMatrixData(result, note);
             var outcome = Host.StoreResult(result, data, note);
-            run.SolverStatus = outcome.SolverStatus;
+            run.SolverStatus = FdtdGeometryWarningText.Append(request, outcome.SolverStatus);
             if (outcome.SuccessNotice != null)
                 notificationService?.ShowSuccess(outcome.SuccessNotice);
         });

@@ -28,16 +28,16 @@ internal sealed class FdtdLiveStatusRunner(IUiTicker ticker)
         {
             if (!active || !canPublish() || ct.IsCancellationRequested) return;
             elapsed(stopwatch.Elapsed);
-            report(lastLine == null
+            report(FdtdGeometryWarningText.Append(request, lastLine == null
                 ? string.Format(
                     LocalizationService.Instance.Translate("CompSettings.FdtdElapsed"),
                     baseMessage, stopwatch.Elapsed.ToString(@"m\:ss"))
                 : string.Format(
                     LocalizationService.Instance.Translate("CompSettings.FdtdRunning"),
-                    stopwatch.Elapsed.ToString(@"m\:ss"), lastLine));
+                    stopwatch.Elapsed.ToString(@"m\:ss"), lastLine)));
         }
 
-        report($"{baseMessage}…");
+        report(FdtdGeometryWarningText.Append(request, $"{baseMessage}…"));
         var heartbeat = ticker.Start(HeartbeatInterval, RefreshStatus);
         var progress = new Progress<string>(line =>
         {

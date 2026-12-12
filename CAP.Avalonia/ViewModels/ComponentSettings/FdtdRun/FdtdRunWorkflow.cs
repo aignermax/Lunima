@@ -107,23 +107,29 @@ internal sealed class FdtdRunWorkflow(
         if (request == null)
             return;
 
+        foreach (var warning in request.GeometryWarnings)
+            errorConsole?.LogWarning(FdtdGeometryWarningText.Format(warning));
+        run.SolverStatus = FdtdGeometryWarningText.Append(request, run.SolverStatus);
+
         // Cloud backends cost credits: estimate first and wait for an explicit
         // confirmation. The solve continues via the confirmation's submit command.
         if (service is IFdtdCostEstimator estimator)
         {
-            run.SolverStatus = string.Format(Translate("CompSettings.EstimatingCloudCost"), run.SolverLabel);
+            run.SolverStatus = FdtdGeometryWarningText.Append(request,
+                string.Format(Translate("CompSettings.EstimatingCloudCost"), run.SolverLabel));
             await run.Cloud.AwaitConfirmationAsync(estimator, request, operation, run.SolverLabel, caller);
-            run.SolverStatus = string.Format(Translate("CompSettings.CloudConfirmPrompt"), run.SolverLabel);
+            run.SolverStatus = FdtdGeometryWarningText.Append(request,
+                string.Format(Translate("CompSettings.CloudConfirmPrompt"), run.SolverLabel));
             return;
         }
 
-        request = run.Mode.PrepareLocalRun(request);
-        if (request == null)
+        var prepared = run.Mode.PrepareLocalRun(request);
+        if (prepared == null)
         {
-            run.SolverStatus = run.Mode.RunEstimateWarning;
+            run.SolverStatus = FdtdGeometryWarningText.Append(request, run.Mode.RunEstimateWarning);
             return;
         }
-        await solver.ExecuteAsync(service, request, operation, caller);
+        await solver.ExecuteAsync(service, prepared, operation, caller);
     }
 
     /// <summary>

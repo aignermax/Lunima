@@ -1,4 +1,5 @@
 {
+  "CompSettings.FdtdPortWidthFallback": "Warnung: Für FDTD-Port '{0}' fehlen eine deklarierte Breite und ein Kernpolygon am Pin; es werden {1} µm verwendet.",
   "FabCheck.Registers": "Register werden nicht unterstützt; Register entfernen oder eine zustandsbehaftete Simulation verwenden.",
   "FabCheck.Nonlinear": "Nichtlineare Modelle werden nicht unterstützt; für diese Prüfung ein passives lineares Modell verwenden.",
   "FabCheck.Evidence.None": "Keine",

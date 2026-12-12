@@ -1,4 +1,5 @@
 {
+  "CompSettings.FdtdPortWidthFallback": "警告: FDTD ポート '{0}' のピンには幅の指定もコアポリゴンもないため、{1} µm を使用します。",
   "FabCheck.Registers": "レジスタは未対応です。レジスタを除き、受動線形の順方向ゲートを使用してください。",
   "FabCheck.Nonlinear": "非線形モデルは未対応です。このチェックには受動線形モデルを使用してください。",
   "FabCheck.Evidence.None": "なし",

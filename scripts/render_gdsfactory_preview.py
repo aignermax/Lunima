@@ -20,6 +20,7 @@ gf.Component in module scope. A ``gf.gpdk.PDK.activate()`` is done first so
 plain layer tuples resolve without an explicit PDK.
 """
 import json
+import math
 import sys
 
 
@@ -70,11 +71,14 @@ def _extract(component):
     pins = []
     for p in component.ports:
         cx, cy = p.dcenter
+        # KFactory integer ports expose width in database units; dwidth is always µm.
+        width = getattr(p, "dwidth", getattr(p, "width", None))
         pins.append({
             "name": str(p.name),
             "x": float(cx),
             "y": float(cy),
             "angle": float(p.orientation),
+            "width": float(width) if width is not None and math.isfinite(width) and width > 0 else None,
         })
 
     return {
