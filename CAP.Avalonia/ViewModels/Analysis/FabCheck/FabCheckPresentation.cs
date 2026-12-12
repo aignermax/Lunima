@@ -43,7 +43,10 @@ public sealed record FabCheckMarginRow(string Output, int Depth, string Zero, st
         ? LocalizationService.Instance.Translate("FabCheck.Missing")
         : double.IsPositiveInfinity(level.WorstMarginDb.Value) ? "+∞"
         : double.IsNegativeInfinity(level.WorstMarginDb.Value) ? "−∞"
-        : level.WorstMarginDb.Value.ToString("G6", CultureInfo.CurrentCulture);
+        : level.WorstMarginDb.Value.ToString(MarginFormat, CultureInfo.CurrentCulture);
+
+    // One decimal is the resolution the verdict text uses; the exported JSON keeps full precision.
+    private const string MarginFormat = "+0.0;\u22120.0;0.0";
 }
 
 /// <summary>The weaker of an output's two logic levels: its margin and whether it is the logical 1.</summary>

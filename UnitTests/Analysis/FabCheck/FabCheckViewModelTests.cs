@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Services;
@@ -118,6 +119,26 @@ public sealed class FabCheckViewModelTests
         var snapshot = PassiveLogicReportSnapshot.Capture([Gate("G", 1)], [], 1550);
         var partial = await Run(snapshot, vectors: [snapshot.AllCombinations(2)[0]]);
         FabCheckMarginRow.From(partial.Outputs[0]).One.ShouldBe("Missing class");
+    }
+
+    [AvaloniaFact]
+    public async Task TableMarginsShowOneDecimalWithAnExplicitSign()
+    {
+        var snapshot = PassiveLogicReportSnapshot.Capture([Gate("G", 0.5)], [], 1550);
+        var output = (await Run(snapshot)).Outputs[0];
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var row = FabCheckMarginRow.From(output);
+            row.One.ShouldMatch(@"^[+\u2212]\d+\.\d$");
+            double.Parse(row.One.Replace('\u2212', '-'), CultureInfo.InvariantCulture)
+                .ShouldBe(output.One!.WorstMarginDb.Value, 0.05);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [AvaloniaFact]
