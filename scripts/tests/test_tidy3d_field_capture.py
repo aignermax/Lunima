@@ -28,7 +28,7 @@ class Simulation(NS):
 def modeler_fixture():
     wavelengths = np.array([1.5, 1.6])
     frequencies = capture.C_UM_PER_S / wavelengths
-    sim = Simulation(center=(2, 1, .2), size=(4, 2, 2.4), monitors=(),
+    sim = Simulation(center=(2, 1, .2), size=(4, 2, 2.4), monitors=(), run_time=20e-12, tmesh=np.linspace(0, 20e-12, 10001),
                      grid=NS(boundaries=NS(x=np.arange(1000), y=np.arange(500))))
     ports = [NS(name="in", direction="+"), NS(name="out", direction="-")]
     modeler = NS(ports=ports, freqs=frequencies, simulation=sim,
@@ -58,7 +58,7 @@ def converted_result(fail=False):
     def run(_, simulations, captured):
         captured["data"] = data
         return matrix
-    with patch.object(bridge, "_import_tidy3d", return_value=NS(FieldMonitor=lambda **kw: NS(**kw))), \
+    with patch.object(bridge, "_import_tidy3d", return_value=NS(FieldMonitor=lambda **kw: NS(**kw), FieldTimeMonitor=lambda **kw: NS(**kw))), \
             patch.object(bridge, "_build_modeler", return_value=(modeler, wavelengths)), \
             patch.object(bridge, "_run_modeler", side_effect=run), patch.object(bridge, "_emit") as emit, \
             patch.object(fdtd_setup, "tidy3d_setup", return_value=SETUP):
@@ -143,7 +143,7 @@ class Tidy3dFieldCaptureTests(unittest.TestCase):
             def run(self, path_dir):
                 return {"in": data}
         td = ModuleType("tidy3d")
-        td.FieldMonitor = lambda **kw: NS(**kw)
+        td.FieldMonitor = td.FieldTimeMonitor = lambda **kw: NS(**kw)
         td.web = NS(Batch=Batch, upload=lambda sim, **kw: uploaded.append(sim) or str(len(uploaded)),
                     estimate_cost=lambda task, **kw: 3 if task == "1" else 2, delete=lambda task: None)
         run = ModuleType("tidy3d.plugins.smatrix.run")
@@ -160,7 +160,12 @@ class Tidy3dFieldCaptureTests(unittest.TestCase):
         self.assertEqual(2, len(uploaded))
         first = batches[0]["in"].monitors[0]
         self.assertEqual(vars(uploaded[0].monitors[0]), vars(first))
-        self.assertEqual((7, 4, 1), first.interval_space)
+        self.assertEqual((11, 6, 1), first.interval_space)
+        self.assertEqual(2, len(batches[0]["in"].monitors))
+        time = batches[0]["in"].monitors[1]
+        self.assertEqual(vars(uploaded[0].monitors[1]), vars(time))
+        self.assertEqual(("Hz",), time.fields)
+        self.assertLessEqual(len(modeler.simulation.tmesh[::time.interval]), capture.MAX_FRAMES)
         self.assertEqual((2, 1, .2), first.center)
         self.assertEqual((), batches[0]["out"].monitors)
         self.assertEqual((), uploaded[1].monitors)

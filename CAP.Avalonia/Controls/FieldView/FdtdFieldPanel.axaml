@@ -31,8 +31,15 @@
             <Button Classes="primary" Content="{Binding PlayPauseLabel}" Command="{Binding TogglePlayCommand}"
                     IsVisible="{Binding HasAnimation}" Margin="0,0,8,4"
                     ToolTip.Tip="{loc:Localize FieldView.PlayTip}"/>
-            <TextBlock Classes="caption mono" Text="{Binding FrameText}" VerticalAlignment="Center" Margin="0,0,0,4"/>
+            <Button Content="{loc:Localize FieldView.Step}" Command="{Binding StepFrameCommand}"
+                    IsVisible="{Binding HasAnimation}" Margin="0,0,8,4"/>
         </WrapPanel>
+        <Slider Minimum="0" Maximum="{Binding LastFrameIndex}" Value="{Binding FrameIndex}"
+                TickFrequency="1" IsSnapToTickEnabled="True" IsVisible="{Binding HasAnimation}"
+                ToolTip.Tip="{loc:Localize FieldView.Seek}"/>
+        <TextBlock Classes="caption mono" Text="{Binding FrameText}" TextWrapping="Wrap"/>
+        <TextBlock Classes="caption" Text="{loc:Localize FieldView.TimeSampling}"
+                   IsVisible="{Binding HasAnimation}" TextWrapping="Wrap"/>
 
         <CheckBox Content="{loc:Localize FdtdSetup.Show}" IsChecked="{Binding ShowSetup}" IsVisible="{Binding HasSetup}"/>
         <Border Classes="card" Padding="0" Height="300" ClipToBounds="True">

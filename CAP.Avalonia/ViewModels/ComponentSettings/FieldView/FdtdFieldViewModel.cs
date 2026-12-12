@@ -77,7 +77,7 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>The field shown, or null when the component has none yet.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount), nameof(IsTidy3d))]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount), nameof(IsTidy3d), nameof(LastFrameIndex))]
     private FdtdFieldData? _field;
 
     /// <summary>Index into <see cref="WavelengthLabels"/> of the heat map shown.</summary>
@@ -139,6 +139,9 @@ public partial class FdtdFieldViewModel : ObservableObject
     /// <summary>Number of animation frames.</summary>
     public int FrameCount => Field?.Frames.Count ?? 0;
 
+    /// <summary>Last seekable frame index.</summary>
+    public int LastFrameIndex => Math.Max(0, FrameCount - 1);
+
     /// <summary>True when a physics-check sentence is shown.</summary>
     public bool HasPowerCheck => PowerCheckText.Length > 0;
 
@@ -179,8 +182,8 @@ public partial class FdtdFieldViewModel : ObservableObject
         FillWavelengths(field);
         SourceText = BuildSourceText(field, storedBytes);
         ApplyCheck(check);
-        ShowAnimation = false;
         FrameIndex = 0;
+        ShowAnimation = false;
         SelectedWavelengthIndex = field.Wavelengths.Count / 2;
         UpdateImage();
         await VolumeView.ShowAsync(field.Volume, field.Outline);
@@ -205,6 +208,15 @@ public partial class FdtdFieldViewModel : ObservableObject
         IsPlaying = !IsPlaying;
     }
 
+    [RelayCommand]
+    private void StepFrame()
+    {
+        if (!HasAnimation) return;
+        IsPlaying = false;
+        ShowAnimation = true;
+        FrameIndex = (FrameIndex + 1) % FrameCount;
+    }
+
     /// <summary>Shows the steady-state |E|² heat map (pauses the animation).</summary>
     [RelayCommand]
     private void ShowHeatMap()
@@ -224,7 +236,11 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     partial void OnShowAnimationChanged(bool value) => UpdateImage();
 
-    partial void OnFrameIndexChanged(int value) => UpdateImage();
+    partial void OnFrameIndexChanged(int value)
+    {
+        if (HasAnimation) ShowAnimation = true;
+        UpdateImage();
+    }
 
     partial void OnPowerCheckTextChanged(string value) => OnPropertyChanged(nameof(HasPowerCheck));
 
@@ -238,8 +254,15 @@ public partial class FdtdFieldViewModel : ObservableObject
         {
             var index = Math.Clamp(FrameIndex, 0, _frameImages.Count - 1);
             CurrentImage = _frameImages[index];
-            FrameText = string.Format(CultureInfo.CurrentCulture, Translate("FieldView.Frame"),
-                index + 1, _frameImages.Count, Field.SnapshotComponent);
+            const double secondsToPicoseconds = 1e12;
+            const double micrometresPerPicosecond = 299.792458;
+            var timePs = Field.FrameTimeUnit == "s"
+                ? Field.FrameTimes[index] * secondsToPicoseconds
+                : Field.FrameTimes[index] / micrometresPerPicosecond;
+            var quantity = Field.SnapshotComponent == "Hz"
+                ? Translate("FieldView.MagneticComponent") : Field.SnapshotComponent;
+            FrameText = string.Format(CultureInfo.CurrentCulture, Translate("FieldView.PhysicalFrame"),
+                index + 1, _frameImages.Count, quantity, timePs);
             return;
         }
         if (_intensityImages.Count == 0)
