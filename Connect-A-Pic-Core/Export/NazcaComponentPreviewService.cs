@@ -24,6 +24,8 @@ public class NazcaPreviewPin
     public double Y { get; init; }
     /// <summary>Pin angle in degrees.</summary>
     public double Angle { get; init; }
+    /// <summary>Declared waveguide width in µm, or null when the cell does not supply one.</summary>
+    public double? Width { get; init; }
     /// <summary>Stub far endpoint X (µm).</summary>
     public double StubX1 { get; init; }
     /// <summary>Stub far endpoint Y (µm).</summary>
@@ -385,6 +387,9 @@ public class NazcaComponentPreviewService : IPdkPreviewBackend
                 X      = p.TryGetProperty("x",      out var xp) ? xp.GetDouble() : 0,
                 Y      = p.TryGetProperty("y",      out var yp) ? yp.GetDouble() : 0,
                 Angle  = p.TryGetProperty("angle",  out var ap) ? ap.GetDouble() : 0,
+                Width = p.TryGetProperty("width", out var wp) && wp.ValueKind == JsonValueKind.Number
+                    && wp.TryGetDouble(out var width)
+                    && double.IsFinite(width) && width > 0 ? width : null,
                 StubX1 = p.TryGetProperty("stubX1", out var sx) ? sx.GetDouble() : 0,
                 StubY1 = p.TryGetProperty("stubY1", out var sy) ? sy.GetDouble() : 0,
             });
