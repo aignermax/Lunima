@@ -1,4 +1,4 @@
-"""3D settings of the FDTD bridge (fdtd_sparams.py); no Meep or gdsfactory needed."""
+"""Pure helpers of the FDTD bridge (fdtd_sparams.py): 3D settings and core geometry; no Meep or gdsfactory needed."""
 import importlib.util
 from pathlib import Path
 import unittest
@@ -41,3 +41,17 @@ class Stack3DSettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuidePolygonsTests(unittest.TestCase):
+    SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]]
+
+    def test_core_layer_polygons_become_vertex_lists(self):
+        polygons = [{"layer": 1, "points": self.SQUARE}]
+        self.assertEqual([[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]],
+                         bridge.guide_polygons(polygons, (1, 0)))
+
+    def test_geometry_on_another_layer_fails_instead_of_simulating_empty_cladding(self):
+        polygons = [{"layer": 1, "points": self.SQUARE}, {"layer": 1111, "points": self.SQUARE}]
+        with self.assertRaisesRegex(ValueError, "1111"):
+            bridge.guide_polygons(polygons, (1, 0))
