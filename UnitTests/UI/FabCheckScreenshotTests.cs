@@ -7,6 +7,7 @@ using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.AgentBridge.Headless;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Analysis.FabCheck;
+using CAP.Avalonia.ViewModels.Panels;
 using CAP.Avalonia.Views.Panels;
 using Shouldly;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,7 +33,7 @@ public sealed class FabCheckScreenshotTests
         var examples = new ExampleDesignsService(new FileExampleCatalog()).FindExamplesDirectory()!;
         await session.OpenDesignAsync(Path.Combine(examples, "Logic Gate Full Adder.lun"));
         var dock = session.Main.BottomPanel.Analysis;
-        dock.OpenFabCheckCommand.Execute(null);
+        dock.Open(AnalysisDockTab.FabCheck);
         dock.SetDockHeight(580);
         var vm = dock.FabCheck;
         await vm.RunCommand.ExecuteAsync(null);

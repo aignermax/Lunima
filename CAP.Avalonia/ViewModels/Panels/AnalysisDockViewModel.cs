@@ -17,8 +17,6 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// <summary>Passive whole-design report and JSON export.</summary>
     public Analysis.FabCheck.FabCheckViewModel FabCheck { get; }
 
-    [RelayCommand]
-    private void OpenFabCheck() => Open(AnalysisDockTab.FabCheck);
     /// <summary>Transient (time-domain) analysis tab.</summary>
     public TimeDomainViewModel Transient { get; }
 

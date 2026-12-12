@@ -35,7 +35,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 - [ ] **auto** `FabCheckAcceptanceTests`: load the shipped Full Adder through the desktop loader, open the dock entry, run explicit MCP defaults, compare the complete registered `cascade_check` payload, export and parse JSON. Expected first failure depth: 1; weakest output: H2N2.Y; coverage: 8/8.
 - [ ] **auto** `FabCheckViewModelTests` and `FabCheckLifetimeTests`: invalid powers/wavelength, unsupported registers/nonlinear models, the 64-combination bound, responsiveness, cancellation, document/input changes, retirement and delayed file-picker completion never publish/export stale success. Infinite margins and missing classes stay explicit.
-- [ ] **manual** Open Fab-Check from the bottom Analysis header in one click. Verify readable inputs, verdict, coverage, sourced assumptions, per-output margins, help animation and JSON export in all five UI languages. Confirm the explicit “not hardware signoff” limitation. Developer screenshots: [issue-1746](pr-media/issue-1746/README.md).
+- [ ] **manual** In the Logic and System workspaces, Fab-Check is a regular Analysis tab next to Logic (one click); other workspaces show it via “Show all tabs”. Verify readable inputs, verdict, coverage, sourced assumptions, per-output margins, help animation and JSON export in all five UI languages. Confirm the explicit “not hardware signoff” limitation. Developer screenshots: [issue-1746](pr-media/issue-1746/README.md).
 - [ ] **independent customer retry pending** When customer automation returns, retry the exact load/find/explain/export goal on the PR. Developer tests/screenshots are not independent acceptance or discoverability proof.
 
 ## Component S-matrix viewer

@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.AgentBridge.Headless;
 using CAP.Avalonia.ViewModels.Panels;
+using CAP.Avalonia.ViewModels.Workspaces;
 using CAP.Avalonia.Views.Panels;
 using CAP.Avalonia.Views.Shell;
 using Moq;
@@ -38,13 +39,16 @@ public sealed class FabCheckAcceptanceTests
             window.Show();
             try
             {
-                var button = view.FindControl<Button>("OpenFabCheckButton")!;
-                button.IsEffectivelyVisible.ShouldBeTrue();
-                button.Command.ShouldBeSameAs(dock.OpenFabCheckCommand);
-                button.Command!.Execute(null);
+                // Fab-Check is a regular Analysis tab of the Logic workspace: one click on its header.
+                session.Main.WorkspaceSwitch.SelectCommand.Execute(Workspace.Logic);
+                dock.IsVisible = true;
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                dock.IsVisible.ShouldBeTrue();
+                var tab = view.GetVisualDescendants().OfType<TabItem>().Single(t => t.Content is FabCheckPanel);
+                tab.IsEffectivelyVisible.ShouldBeTrue();
+                tab.IsSelected = true;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
                 dock.SelectedTabIndex.ShouldBe((int)AnalysisDockTab.FabCheck);
                 dock.Tabs.FabCheck.ShouldBeTrue();
                 view.GetVisualDescendants().OfType<FabCheckPanel>().ShouldContain(p => p.DataContext == dock.FabCheck);
