@@ -14,5 +14,18 @@ The Python Meep bridge test checks width arguments at a mocked `add_port`
 boundary. It does not validate real gplugins extension geometry or a live solver.
 Actual solver/physics acceptance and native desktop checks remain separate.
 
+`Issue1768PortWidthJourneyTests` checks application continuity separately from
+these screenshots: serialized 0.8 → 1.2 µm taper preview → production parser →
+instance request factory → real Tidy3D service serialization → local process
+fixture response → instance result application → native `.lun` save/reload.
+It checks mapped names and distinct widths in the child process's captured
+estimate/solve requests, all four complex matrix entries on the reloaded target,
+and an unchanged neighbouring instance. Declared widths, polygon-derived widths,
+and the missing-width German warning use the same host commands. The subprocess
+uses only Python's standard library; it does not run Tidy3D, Meep or gplugins.
+Run with `py scripts/run_tests.py Issue1768PortWidthJourneyTests` on Windows
+(`python3` on Linux/macOS). Replacing the factory's resolved widths with a fixed
+0.5 must fail the serialized-request assertions.
+
 Regenerate with `UI_SHOT_DIR=artifacts/ui-screenshots` and the repository test
 helper selecting `Issue1768PortWidthWarningTests`; `manifest.json` lists the steps.
