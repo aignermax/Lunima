@@ -13,17 +13,22 @@ namespace UnitTests.Solvers.Fdtd.Setup;
 public class FdtdSetupCommandTests
 {
     internal static ComponentSettingsDialogViewModel Create(Mock<IFdtdSMatrixService> service,
-        CAP.Avalonia.ViewModels.Solvers.FdtdBackendSelectionViewModel? selection = null)
+        CAP.Avalonia.ViewModels.Solvers.FdtdBackendSelectionViewModel? selection = null,
+        Action? whileBuildingRequest = null)
     {
         var field = FieldView.SyntheticFieldFactory.Bend();
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(), fdtdService: service.Object, backendSelection: selection,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new()
+            fdtdRequestFactory: (_, _) =>
             {
-                Polygons = field.Outline,
-                Ports = new[] { new FdtdPort { Name = "o1", X = 0, Y = 0, Orientation = 180, Width = .5 },
-                    new FdtdPort { Name = "o2", X = 2, Y = 2, Orientation = 90, Width = .5 } },
-            }));
+                whileBuildingRequest?.Invoke();
+                return Task.FromResult<FdtdSMatrixRequest?>(new()
+                {
+                    Polygons = field.Outline,
+                    Ports = new[] { new FdtdPort { Name = "o1", X = 0, Y = 0, Orientation = 180, Width = .5 },
+                        new FdtdPort { Name = "o2", X = 2, Y = 2, Orientation = 90, Width = .5 } },
+                });
+            });
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
         return vm;
@@ -72,6 +77,24 @@ public class FdtdSetupCommandTests
             vm.FieldView.ShowSetup.ShouldBeTrue();
             vm.IsAwaitingCloudConfirmation.ShouldBeFalse();
             vm.SMatrixEntries.ShouldBeEmpty();
+        }
+        finally { await vm.StopAsync(); }
+    }
+
+    [Fact]
+    public async Task RequestBuildThatRefreshesTheEstimate_StillPublishesThePreview()
+    {
+        var service = new Mock<IFdtdSMatrixService>(MockBehavior.Strict);
+        service.As<IFdtdSetupService>().Setup(s => s.PreviewSetupAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup() });
+        ComponentSettingsDialogViewModel? vm = null;
+        // The definition editor re-renders edited Nazca code while the request is built.
+        vm = Create(service, whileBuildingRequest: () => vm!.RefreshRunEstimate());
+        try
+        {
+            await vm.PreviewSetupCommand.ExecuteAsync(null);
+            vm.FieldView.HasSetup.ShouldBeTrue();
+            vm.FieldView.HasContent.ShouldBeTrue();
         }
         finally { await vm.StopAsync(); }
     }

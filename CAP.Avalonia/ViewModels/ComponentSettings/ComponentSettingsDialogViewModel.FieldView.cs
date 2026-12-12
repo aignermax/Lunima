@@ -35,7 +35,6 @@ public partial class ComponentSettingsDialogViewModel
         _recalcCts = cancellation;
         IsComputing = true;
         var label = SolverLabel;
-        var revision = FieldView.PreviewRevision;
         SolverStatus = LocalizationService.Instance.Translate("FdtdSetup.Building");
         try
         {
@@ -45,6 +44,9 @@ public partial class ComponentSettingsDialogViewModel
                 : await _fdtdRequestFactory!(_liveComponent!, operation.Token);
             operation.ThrowIfObsolete(cancellation.Token);
             if (request == null) throw new InvalidOperationException(LocalizationService.Instance.Translate("CompSettings.FdtdNotAvailable"));
+            // The definition editor re-renders stale geometry while building the request, which
+            // refreshes the estimate; only changes after this point make the preview obsolete.
+            var revision = FieldView.PreviewRevision;
             if (service is not IFdtdCostEstimator) request = request.WithDimensionality(SelectedDimensionality);
             var result = await Task.Run(() => service.PreviewSetupAsync(request, operation.Token), operation.Token);
             operation.ThrowIfObsolete(cancellation.Token);
