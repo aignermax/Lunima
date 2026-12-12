@@ -8,6 +8,8 @@ Time samples retain their actual seconds in `frame_times` with `frame_time_unit 
 
 ## Verification
 
+- Review fix: regenerated the bundled browser CJK font with `scripts/web/build_cjk_font.py` from Noto Sans CJK JP Regular 2.004 to include `帧` and `遗` from the playback translations. `dotnet build` and the focused font-coverage, time-pipeline and playback-screenshot run passed (16 tests) on Windows.
+- After the font fix, `py scripts/run_tests.py --timeout 1800` passed: **12,088 passed, 12 skipped, zero failures** in 11m 23s, with the default Slow/Heavy exclusions. `py scripts/check_source_size.py` and `git diff --check` also passed.
 - `dotnet build CAP.Desktop/CAP.Desktop.csproj --no-restore --nologo -v q -m:1` passed on Windows with .NET 10.
 - Scoped tests through `py scripts/run_tests.py --filter 'FullyQualifiedName~Tidy3dTimePipelineTests|FullyQualifiedName~Issue1758TimePlaybackScreenshotTests|FullyQualifiedName~Tidy3dFieldPipelineTests|FullyQualifiedName~FdtdFieldViewModelTests|FullyQualifiedName~FdtdFieldStorageTests|FullyQualifiedName~FdtdFieldJsonContractTests|FullyQualifiedName~FdtdSetupTests|FullyQualifiedName~LocalizationCompletenessTests|FullyQualifiedName~Issue1756Tidy3dFieldScreenshotTests' --timeout 900 --lock-timeout 60` passed **69 tests** covering parser/store round trips, play/step/seek, frame/time correspondence, shared geometry, static fallback, existing credit confirmation and localization.
 - `scripts/tests/test_tidy3d_field_capture.py`: seven synthetic tests passed; the optional installed-SDK test was skipped in the default Python environment. The fake modeler/web boundary asserts identical estimate/solve frequency **and time** monitors, one solve batch and no monitors on the second excitation.
