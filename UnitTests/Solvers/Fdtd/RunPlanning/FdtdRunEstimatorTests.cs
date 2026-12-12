@@ -133,11 +133,11 @@ public class FdtdRunEstimatorTests
         footprint.PortCount.ShouldBe(2);
         footprint.Resolution.ShouldBe(30);
         footprint.Dimensionality.ShouldBe(FdtdDimensionality.ThreeD);
-        footprint.CapturesFieldVolume.ShouldBeFalse("this field capture records 2D planes only");
+        footprint.CapturesFieldVolume.ShouldBeTrue("a 3D field capture records the volume");
     }
 
     [Fact]
-    public void Estimate_A3DFieldCapture_CostsNoVolumeMemory()
+    public void Estimate_A3DFieldCapture_ChargesTheVolumeAndItsPerRankReadout()
     {
         var request = new FdtdSMatrixRequest
         {
@@ -147,7 +147,39 @@ public class FdtdRunEstimatorTests
         var withField = FdtdRunEstimator.Estimate(FdtdRunFootprint.FromRequest(request with { CaptureField = true }), 4);
         var withoutField = FdtdRunEstimator.Estimate(FdtdRunFootprint.FromRequest(request), 4);
 
-        withField.MemoryBytes.ShouldBe(withoutField.MemoryBytes);
+        var voxels = (double)withoutField.Voxels;
+        var extra = withField.MemoryBytes - withoutField.MemoryBytes;
+        // DFT on the stepped half, plus one gathered component of the whole (mirrored) volume
+        // per rank and the master's reduction copies.
+        var expected = voxels * FdtdRunEstimator.FieldVolumeBytesPerVoxel
+                       + 2 * voxels * (FdtdRunEstimator.GatheredComponentBytesPerVoxel * 4
+                                       + FdtdRunEstimator.VolumeReductionBytesPerVoxel);
+        ((double)extra).ShouldBe(expected, expected * 1e-6);
+        withField.Duration.ShouldBe(withoutField.Duration);
+    }
+
+    [Fact]
+    public void Estimate_VolumeReadout_GrowsWithTheRankCount()
+    {
+        var footprint = ReferenceBend3D() with { CapturesFieldVolume = true };
+        var plain = ReferenceBend3D();
+
+        var extraOn4 = FdtdRunEstimator.Estimate(footprint, 4).MemoryBytes - FdtdRunEstimator.Estimate(plain, 4).MemoryBytes;
+        var extraOn8 = FdtdRunEstimator.Estimate(footprint, 8).MemoryBytes - FdtdRunEstimator.Estimate(plain, 8).MemoryBytes;
+
+        extraOn8.ShouldBeGreaterThan(extraOn4, "every rank receives the gathered component");
+    }
+
+    [Fact]
+    public void Estimate_2DFieldCapture_ChargesNoVolume()
+    {
+        var request = new FdtdSMatrixRequest
+        {
+            Polygons = new[] { new FdtdPolygon { Points = new[] { new FdtdPoint(0, 0), new FdtdPoint(2.25, 2.25) } } },
+            CaptureField = true,
+        };
+
+        FdtdRunFootprint.FromRequest(request).CapturesFieldVolume.ShouldBeFalse();
     }
 
     [Theory]

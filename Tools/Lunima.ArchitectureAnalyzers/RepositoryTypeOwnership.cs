@@ -117,6 +117,7 @@ internal static class RepositoryTypeOwnership
         yield return new("CAP.Avalonia.Services.ComponentRegistry.RegistryComponentDraftMapper", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.Solvers.FdtdJsonContract", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.Solvers.FdtdFieldJsonContract", RepositoryModules.Application);
+        yield return new("CAP.Avalonia.Services.Solvers.FdtdFieldVolumeJsonContract", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.Solvers.FdtdSetupJsonContract", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.Solvers.FdtdSMatrixConverter", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.Solvers.Tidy3dJsonContract", RepositoryModules.Application);

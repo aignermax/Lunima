@@ -32,20 +32,39 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
             return pdk;
         }
 
+        /// <summary>
+        /// Reads a PDK file without validating it, for a write that replaces or removes one
+        /// component and validates the result: a component stored invalid stays repairable.
+        /// </summary>
+        public PdkDraft LoadFromFileUnvalidated(string filePath)
+        {
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException($"PDK file not found: {filePath}");
+            }
+
+            var pdk = Deserialize(File.ReadAllText(filePath));
+            pdk.FilePath = filePath;
+            return pdk;
+        }
+
+        /// <summary>Applies the rules the library uses when it loads user PDKs.</summary>
+        /// <exception cref="PdkValidationException">Lists every problem found.</exception>
+        public void ValidateForEditing(PdkDraft pdk) => ValidatePdk(pdk, requireNazcaOffset: false);
+
         public PdkDraft LoadFromJson(string json)
             => LoadFromJson(json, requireNazcaOffset: true);
 
         private PdkDraft LoadFromJson(string json, bool requireNazcaOffset)
         {
-            var pdk = JsonSerializer.Deserialize<PdkDraft>(json, JsonOptions);
-            if (pdk == null)
-            {
-                throw new InvalidOperationException("Failed to deserialize PDK JSON");
-            }
-
+            var pdk = Deserialize(json);
             ValidatePdk(pdk, requireNazcaOffset);
             return pdk;
         }
+
+        private static PdkDraft Deserialize(string json) =>
+            JsonSerializer.Deserialize<PdkDraft>(json, JsonOptions)
+            ?? throw new InvalidOperationException("Failed to deserialize PDK JSON");
 
         public List<PdkDraft> LoadFromDirectory(string directoryPath)
         {

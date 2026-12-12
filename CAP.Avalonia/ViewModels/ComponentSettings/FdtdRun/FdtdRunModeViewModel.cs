@@ -86,6 +86,7 @@ public partial class FdtdRunModeViewModel : ObservableObject
         {
             Dimensionality = SelectedDimensionality,
             Resolution = FdtdResolutionPolicy.For(SelectedDimensionality),
+            CapturesFieldVolume = Is3DMode,
         }));
     }
 

@@ -12,7 +12,7 @@ public static class MeepImageIdentity
     public static IReadOnlyList<string> CopiedScripts { get; } = Array.AsReadOnly(new[]
     {
         "fdtd_sparams.py", "fdtd_z_mirror.py", "fdtd_field_capture.py", "fdtd_field_helpers.py",
-        "fdtd_setup.py"
+        "fdtd_setup.py", "fdtd_field_volume.py"
     });
 
     /// <summary>Computes a checkout-path and line-ending independent Docker tag.</summary>

@@ -121,6 +121,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         _matrixWriter = matrixWriter;
         _work.RegisterWith(applicationWork, StopAsync);
         FdtdRun = createFdtdRun?.Invoke(this) ?? new FdtdRunViewModel(this);
+        FdtdRun.FieldView.VolumeView.FileDialogService = fileDialogService;
         FdtdRun.PropertyChanged += OnFdtdRunChanged;
     }
 

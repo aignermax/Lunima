@@ -88,5 +88,7 @@
         </TextBlock>
         <TextBlock Classes="caption warning" Text="{Binding NonFundamentalText}" TextWrapping="Wrap"
                    IsVisible="{Binding HasNonFundamentalNote}"/>
+
+        <fv:FdtdVolumePanel DataContext="{Binding VolumeView}" Margin="0,8,0,0"/>
     </StackPanel>
 </UserControl>

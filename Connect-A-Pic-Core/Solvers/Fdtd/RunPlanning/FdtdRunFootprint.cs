@@ -28,8 +28,8 @@ public sealed record FdtdRunFootprint
     public FdtdDimensionality Dimensionality { get; init; }
 
     /// <summary>
-    /// Whether the run also records a 3D field volume. The field capture records only 2D
-    /// planes unless a request asks for a volume; the estimate charges a volume only then.
+    /// Whether the run also records a 3D field volume: a 3D run that captures its field
+    /// records the volume for the 3D field view. The estimate charges a volume only then.
     /// </summary>
     public bool CapturesFieldVolume { get; init; }
 
@@ -59,6 +59,7 @@ public sealed record FdtdRunFootprint
             YMarginUm = request.YMargin,
             Dimensionality = request.Is3D ? FdtdDimensionality.ThreeD : FdtdDimensionality.TwoD,
             Stack = request.Stack3D,
+            CapturesFieldVolume = request.Is3D && request.CaptureField,
         };
     }
 }

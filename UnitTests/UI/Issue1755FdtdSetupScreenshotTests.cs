@@ -72,7 +72,9 @@ public class Issue1755FdtdSetupScreenshotTests
             if (!cloud) Capture(window, "busy", "Der Aufbau wird erstellt und kann abgebrochen werden.");
             release.SetResult(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup(cloud ? "tidy3d" : "meep") });
             await task.WaitAsync(TimeSpan.FromSeconds(10));
-            var canvas = panel.GetVisualDescendants().OfType<FdtdFieldCanvas>().Single();
+            // The 3D section below the map has its own slice canvas; the setup overlay is on the map.
+            var canvas = panel.GetVisualDescendants().OfType<FdtdFieldCanvas>()
+                .Single(c => c.FindAncestorOfType<FdtdVolumePanel>() == null);
             canvas.Setup.ShouldBeSameAs(vm.FdtdRun.FieldView.Setup);
             canvas.PreviewOutline!.Count.ShouldBeGreaterThan(0);
             Capture(window, cloud ? "tidy3d-preview" : "meep-preview", cloud
