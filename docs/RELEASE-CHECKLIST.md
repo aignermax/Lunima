@@ -16,6 +16,8 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ## How to use at release time
 
+- [ ] Library preview failures show a count and a console link, without duplicated diagnostics. Missing Python/Nazca/gdsfactory offers environment settings; definition errors offer the affected component editor; unknown errors offer only the console. Retry and definition changes clear stale counts. `(auto: PreviewFailureHintViewModelTests, Issue1743PreviewHintScreenshotTests; manual: native desktop on Windows/macOS/Linux)`
+
 - [ ] **auto** Declared-gain steady-state non-convergence reports no valid result and possible lasing feedback, with gain/loss guidance in all five locales; English/German console text wraps without clipping and cancellation stays silent (`NonConvergentCircuitMessageFormatterTests`, `DeclaredGainSteadyStateTests`, `Issue1695DeclaredGainScreenshotTests`).
 
 - [ ] Fresh profile: the first desktop start prepares managed Python and the same preview/export packages as Settings in the background, with an unobtrusive progress indicator. Editing remains available; failure exposes Retry and details; only full health activates the environment and refreshes previews. Reopening retries a failed setup, explicit external interpreters remain unchanged, and exit cancels owned setup processes. `(auto: PythonStartupTests, PythonStartupJourneyTests, ManagedPythonProvisionerTests, UvBootstrapperTests; manual: fresh-machine online download on supported OSes)`
@@ -35,6 +37,12 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] **auto** `FabCheckViewModelTests` and `FabCheckLifetimeTests`: invalid powers/wavelength, unsupported registers/nonlinear models, the 64-combination bound, responsiveness, cancellation, document/input changes, retirement and delayed file-picker completion never publish/export stale success. Infinite margins and missing classes stay explicit.
 - [ ] **manual** Open Fab-Check from the bottom Analysis header in one click. Verify readable inputs, verdict, coverage, sourced assumptions, per-output margins, help animation and JSON export in all five UI languages. Confirm the explicit “not hardware signoff” limitation. Developer screenshots: [issue-1746](pr-media/issue-1746/README.md).
 - [ ] **independent customer retry pending** When customer automation returns, retry the exact load/find/explain/export goal on the PR. Developer tests/screenshots are not independent acceptance or discoverability proof.
+
+## Component S-matrix viewer
+
+- [ ] Stored-row provenance wraps across the card without touching Size, including at 400 px width; accepted and rejected overrides export and reimport the matrix actually used with honest provenance. Export stays outside the shared FDTD panel and is disabled without a file dialog. `(auto: ComponentSettingsViewerTests, ComponentSettingsExportTests)`
+
+- [ ] **auto/manual** From Edit Component, open stored S-matrices: viewer belongs to the editor and activates; definition/override/PDK sources agree. Export `.smatrix`, reload, and compare values, ports and provenance (`ComponentSettingsViewerTests`, `ComponentSettingsExportTests`, `ComponentSettingsDialogProvenanceTests`). Check Windows, Linux and macOS window activation.
 
 ## Receiver noise and absolute power
 
@@ -265,9 +273,11 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 - [ ] Mode solver dialog opens from Tools and runs against the configured Python environment. `(auto: Solvers/ModeSolver/ModeSolverViewModelTests)`
 - [ ] Mode-probe flyout shows effective index and mode profile for a clicked waveguide; the header (?) help explains n_eff, n_g, MFD and fiber coupling with the guided-crest animation. `(auto: UI/Issue1486ModeProbeHelpFlyoutScreenshotTests)`
+- [ ] Tidy3D static field: credit confirmation includes the first-port core-plane monitor; select two wavelengths, inspect normalized |E|², µm coordinates/source and mode-power consistency. Missing/malformed fields retain S-parameters and clear old field evidence; no time animation is offered. `(auto: Tidy3dFieldPipelineTests, Issue1756Tidy3dFieldScreenshotTests, scripts/tests/test_tidy3d_field_capture.py; manual: independent customer retry when automation resumes; fixtures do not validate live solver physics)`
 - [ ] FDTD backend selection dialog lists available environments and toggles Tidy3D settings. `(manual)`
 - [ ] After a Meep recalculation in the component settings dialog, "Light field (FDTD)" shows the |E|² heat map on the outline, the wavelength picker swaps it, Play animates the field, the physics-check line agrees with |S21|², and reopening the dialog shows the stored field again (the design file does not grow). `(auto: Solvers/Fdtd/FieldView/FdtdFieldViewModelTests, UI/Issue1682FieldViewScreenshotTests; manual: real Docker run)`
 - [ ] The component FDTD dialog offers "Simulation: 2D (fast, approximate) / 3D (accurate)", shows the run-time and memory estimate before the start, refuses a run that cannot fit in memory, shows progress with a working "Cancel run", and tags every stored S-matrix "2D" or "3D" (also after reloading the design). `(auto: ComponentSettings/ComponentSettingsDialogFdtdModeTests, Solvers/Fdtd/RunPlanning/*, UI/Issue1719FdtdModeScreenshotTests; manual: real 3D Docker run of a 90° bend)`
+- [ ] **auto** The shared FDTD panel in component settings and the definition editor shows a fixed localized 3D line with accuracy/FlexCredits tooltip for Tidy3D; Meep retains the 2D/3D selector. Switching backends updates both, and cloud results retain their 3D tag (`ComponentSettingsDialogCloudFlowTests`, `Issue1742FdtdModeScreenshotTests`).
 - [ ] Docker setup dialog detects or installs a Python/Nazca environment. `(manual)`
 - [ ] Python environment manager installs/updates interpreters and the Nazca package. `(auto: PythonEnvironmentManager/PythonEnvironmentManagerViewModelTests)`
 

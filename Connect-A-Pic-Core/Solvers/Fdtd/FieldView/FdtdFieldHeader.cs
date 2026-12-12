@@ -13,6 +13,7 @@ internal sealed class FdtdFieldHeader
     public double MaxX { get; set; }
     public double MaxY { get; set; }
     public bool Is3D { get; set; }
+    public double? SliceZ { get; set; }
     public string ExcitedPort { get; set; } = string.Empty;
     public string SnapshotComponent { get; set; } = string.Empty;
     public string SourceLabel { get; set; } = string.Empty;
@@ -53,6 +54,7 @@ internal sealed class FdtdFieldHeader
         MaxX = field.MaxX,
         MaxY = field.MaxY,
         Is3D = field.Is3D,
+        SliceZ = field.SliceZ,
         ExcitedPort = field.ExcitedPort,
         SnapshotComponent = field.SnapshotComponent,
         SourceLabel = field.SourceLabel,
@@ -75,6 +77,7 @@ internal sealed class FdtdFieldHeader
         MaxX = MaxX,
         MaxY = MaxY,
         Is3D = Is3D,
+        SliceZ = SliceZ,
         ExcitedPort = ExcitedPort,
         SnapshotComponent = SnapshotComponent,
         SourceLabel = SourceLabel,

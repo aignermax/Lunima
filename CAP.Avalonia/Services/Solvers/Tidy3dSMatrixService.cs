@@ -77,7 +77,7 @@ public class Tidy3dSMatrixService : IFdtdSMatrixService, IFdtdCostEstimator
             SubprocessJsonRunner.Outcome.TimedOut => FdtdSMatrixResult.Fail(
                 "Tidy3D solve timed out locally — the cloud batch may still be running " +
                 "and billed. Check the Tidy3D dashboard."),
-            _ => FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr),
+            _ => FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr, request, "Tidy3D"),
         };
     }
 

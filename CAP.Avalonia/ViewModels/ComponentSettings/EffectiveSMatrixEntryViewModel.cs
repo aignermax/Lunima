@@ -69,11 +69,24 @@ public class EffectiveSMatrixEntryViewModel
 
     private static string BuildSourceTag(bool isOverridden, string? overrideSourceNote)
     {
+        if (!isOverridden && !string.IsNullOrWhiteSpace(overrideSourceNote))
+            return string.Format(Services.Localization.LocalizationService.Instance.Translate("CompSettings.SourceDefinition"), overrideSourceNote);
         if (!isOverridden)
-            return "PDK Default";
+            return Services.Localization.LocalizationService.Instance.Translate("CompSettings.RowPdk");
         return string.IsNullOrWhiteSpace(overrideSourceNote)
-            ? "Override active"
-            : $"Override active — {overrideSourceNote}";
+            ? Services.Localization.LocalizationService.Instance.Translate("CompSettings.RowOverride")
+            : string.Format(Services.Localization.LocalizationService.Instance.Translate("CompSettings.SourceOverride"), overrideSourceNote);
+    }
+
+    /// <summary>Displays an effective stored override, including wavelengths absent from the definition.</summary>
+    public EffectiveSMatrixEntryViewModel(int wavelengthNm, CAP_DataAccess.Persistence.PIR.SMatrixWavelengthEntry entry,
+        string? sourceNote)
+    {
+        WavelengthLabel = $"{wavelengthNm} nm";
+        Dimensions = $"{entry.Rows} × {entry.Cols}";
+        IsOverridden = true;
+        SourceTag = BuildSourceTag(true, sourceNote);
+        MagnitudePreview = new SMatrixEntryViewModel(wavelengthNm.ToString(CultureInfo.InvariantCulture), entry, sourceNote).MagnitudePreview;
     }
 
     private static string BuildMagnitudePreview(SMatrix sMatrix, IReadOnlyList<Pin> pins)

@@ -61,13 +61,13 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     private readonly ProcessLaunchFactory _launchFactory;
     private readonly ISolverProcessRunner _processRunner;
     private readonly string _dockerExe;
-    private readonly string _imageTag;
+    private string? _imageTag;
     private readonly string _dockerfilePath;
     private readonly string _buildContext;
     private readonly TimeSpan _timeout;
 
     /// <summary>Initializes the service.</summary>
-    /// <param name="imageTag">Pinned image tag, e.g. "lunima-meep:3".</param>
+    /// <param name="imageTag">Pinned image tag, or null to hash the shipped context on first provisioning.</param>
     /// <param name="dockerfilePath">Path to the Dockerfile used to build the image.</param>
     /// <param name="buildContext">Docker build context (repo root, so the script can be COPYed).</param>
     /// <param name="dockerExecutable">Docker CLI override (default "docker").</param>
@@ -76,13 +76,13 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     ///     with a platform-aware PATH. Optional: production DI injects the shared singleton; tests and
     ///     non-DI construction fall back to a working default, so there is no test churn.</param>
     public DockerFdtdSMatrixService(
-        string imageTag, string dockerfilePath, string buildContext,
+        string? imageTag, string dockerfilePath, string buildContext,
         string? dockerExecutable = null, TimeSpan? timeout = null,
         ProcessLaunchFactory? launchFactory = null, ISolverProcessRunner? processRunner = null)
     {
         _launchFactory = launchFactory ?? ProcessLaunchFactory.CreateDefault();
         _processRunner = processRunner ?? new SolverProcessRunner();
-        _imageTag = imageTag ?? throw new ArgumentNullException(nameof(imageTag));
+        _imageTag = imageTag;
         _dockerfilePath = dockerfilePath ?? throw new ArgumentNullException(nameof(dockerfilePath));
         _buildContext = buildContext ?? throw new ArgumentNullException(nameof(buildContext));
         _dockerExe = _launchFactory.ResolveExecutable(dockerExecutable ?? "docker") ?? "docker";
@@ -267,6 +267,15 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     /// </summary>
     public async Task<FdtdSMatrixResult?> EnsureImageAsync(CancellationToken ct = default)
     {
+        try
+        {
+            _imageTag ??= MeepImageIdentity.ComputeTag(_dockerfilePath, _buildContext);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return FdtdSMatrixResult.Fail($"Could not read the FDTD image build files: {ex.Message}");
+        }
+
         var inspectArgs = new[] { "image", "inspect", _imageTag };
         if (!_launchFactory.TryBuild(_dockerExe, inspectArgs, null, null, out var inspect, out var inspectErr))
             return FdtdSMatrixResult.Fail($"Could not start Docker: {inspectErr}", missingDependency: "docker");
@@ -291,7 +300,10 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         var built = await _processRunner.RunAsync(build, string.Empty, BuildTimeout, ct);
 
         if (built.Outcome == SubprocessJsonRunner.Outcome.Completed && built.ExitCode == 0)
+        {
+            await new MeepImageCleanup(_launchFactory, _processRunner, _dockerExe).RemoveObsoleteAsync(_imageTag, ct);
             return null;
+        }
         return FdtdSMatrixResult.Fail(
             $"Failed to provision FDTD image '{_imageTag}'. {built.Outcome}.", rawStderr: built.Stderr);
     }

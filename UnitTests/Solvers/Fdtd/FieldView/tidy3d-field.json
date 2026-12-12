@@ -1,0 +1,88 @@
+{
+  "success": true,
+  "is_3d": true,
+  "ports": [
+    "in",
+    "out"
+  ],
+  "wavelengths": [
+    1.5,
+    1.6
+  ],
+  "s": {
+    "in@0,in@0": [
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.5,
+        0.0
+      ]
+    ],
+    "out@0,in@0": [
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.5,
+        0.0
+      ]
+    ],
+    "in@0,out@0": [
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.5,
+        0.0
+      ]
+    ],
+    "out@0,out@0": [
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.5,
+        0.0
+      ]
+    ]
+  },
+  "energy_sum_per_input": {
+    "in@0": 0.5,
+    "out@0": 0.5
+  },
+  "field": {
+    "width": 3,
+    "height": 3,
+    "x_min": 0.0,
+    "x_max": 4.0,
+    "y_min": -1.0,
+    "y_max": 3.0,
+    "slice_z": 0.2,
+    "excited_port": "in",
+    "snapshot_component": "",
+    "wavelengths": [
+      1.5,
+      1.6
+    ],
+    "intensity_f16": [
+      "ADyDOVo3nzkjN1M0QTj5NHox",
+      "DzPTNZc4ADaAOIg6ADi8OQA8"
+    ],
+    "frames_f16": [],
+    "frame_times": [],
+    "port_power": {
+      "input_port": "in",
+      "output_port": "out",
+      "wavelength": 1.6,
+      "input_flux": null,
+      "output_flux": null,
+      "input_mode_power": 4.0,
+      "output_mode_power": 1.0
+    }
+  }
+}

@@ -52,7 +52,15 @@
             </StackPanel>
         </Border>
 
-        <StackPanel Spacing="4" IsVisible="{Binding ShowModeSelector}">
+        <StackPanel x:Name="Fixed3DModeLine" Orientation="Horizontal" Spacing="12"
+                    IsVisible="{Binding ShowFixed3DMode}"
+                    ToolTip.Tip="{loc:Localize CompSettings.FdtdModeTidy3DTip}">
+            <TextBlock Classes="label" VerticalAlignment="Center"
+                       Text="{loc:Localize CompSettings.FdtdModeLabel}"/>
+            <TextBlock Text="{loc:Localize CompSettings.FdtdModeTidy3D}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <StackPanel x:Name="ModeSelectorPanel" Spacing="4" IsVisible="{Binding ShowModeSelector}">
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Classes="label" VerticalAlignment="Center"
                            Text="{loc:Localize CompSettings.FdtdModeLabel}"/>
@@ -132,6 +140,8 @@
                 </Button.Flyout>
             </Button>
         </StackPanel>
+        <TextBlock Classes="caption warning" Text="{loc:Localize FieldView.Unavailable}"
+                   IsVisible="{Binding FieldView.IsUnavailable}" TextWrapping="Wrap"/>
         <fv:FdtdFieldPanel DataContext="{Binding FieldView}"/>
     </StackPanel>
 </UserControl>

@@ -5,7 +5,7 @@ namespace CAP_Core.Solvers.Fdtd.FieldView;
 /// <summary>
 /// Outcome of comparing the field-derived port power with the S-matrix of the same run.
 /// </summary>
-/// <param name="FieldTransmission">P_out / P_in integrated from the field (Poynting flux).</param>
+/// <param name="FieldTransmission">Outgoing/incident fundamental-mode power ratio from the recorded field.</param>
 /// <param name="SMatrixTransmission">|S_out,in|² of the same run at the same wavelength.</param>
 /// <param name="Tolerance">Absolute tolerance the comparison used.</param>
 /// <param name="WavelengthUm">Wavelength of the comparison in µm.</param>
@@ -44,9 +44,10 @@ public sealed record FdtdFieldPowerCheckResult(
 /// Physics check of a field view: the fundamental-mode power that leaves the output
 /// port according to the recorded field must equal |S21|² of the same run, within
 /// max(<see cref="AbsoluteTolerance"/>, <see cref="RelativeTolerance"/> · |S21|²). The two
-/// numbers are computed independently: the field side overlaps the recorded output field
-/// with the recorded input field (the launched mode) without any mode solver, while
-/// |S21|² comes from the solver's eigenmode coefficients. A failure means the field and
+/// numbers use the backend's recorded port evidence. Meep overlaps the output field
+/// with the launched-mode profile; Tidy3D uses power-normalized modal amplitudes from
+/// the same monitors as its S-matrix (a consistency check, not independent validation).
+/// A failure means the field and
 /// the S-matrix disagree about how much light the fundamental mode carries through. Separately, <see cref="HasNonFundamentalPower"/> flags
 /// light that reaches the port outside the fundamental mode, which |S21|² ignores.
 /// </summary>

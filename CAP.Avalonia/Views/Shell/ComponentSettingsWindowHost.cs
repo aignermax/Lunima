@@ -20,7 +20,7 @@ internal sealed class ComponentSettingsWindowHost(
     private readonly ITemplateSMatrixStore? _userStore = userStore;
     private readonly Func<ComponentSettingsDialogFactory> _createDialogFactory = createDialogFactory;
     private readonly Action _openSolverSettings = openSolverSettings;
-    private readonly Dictionary<string, ComponentSettingsDialog> _openComponentSettingsDialogs = new();
+    private readonly Dictionary<(string Entity, Window Owner), ComponentSettingsDialog> _openComponentSettingsDialogs = new();
 
     /// <summary>
     /// Refreshes the 📊 user-global-override badges on every PDK template in the
@@ -53,10 +53,13 @@ internal sealed class ComponentSettingsWindowHost(
         string entityKey,
         string displayName,
         CAP_Core.Components.Core.Component? liveComponent,
-        ComponentTemplate? templateForDefaults = null)
+        ComponentTemplate? templateForDefaults = null, Window? openingWindow = null)
     {
-        if (_openComponentSettingsDialogs.TryGetValue(entityKey, out var existingDialog))
+        var dialogOwner = openingWindow ?? _owner;
+        var windowKey = (entityKey, dialogOwner);
+        if (_openComponentSettingsDialogs.TryGetValue(windowKey, out var existingDialog))
         {
+            existingDialog.WindowState = WindowState.Normal;
             existingDialog.Activate();
             return;
         }
@@ -76,7 +79,8 @@ internal sealed class ComponentSettingsWindowHost(
                     : null);
         }
 
-        var (dialogVm, backendSelection) = _createDialogFactory().Create(resetToPdkOriginal, _openSolverSettings);
+        var dialog = new ComponentSettingsDialog();
+        var (dialogVm, backendSelection) = _createDialogFactory().Create(resetToPdkOriginal, _openSolverSettings, dialog);
 
         bool isTemplateMode = liveComponent == null && _userStore != null;
         var store = isTemplateMode
@@ -180,17 +184,18 @@ internal sealed class ComponentSettingsWindowHost(
             propagateToTemplate: propagateToTemplate,
             template: templateForDefaults, document: document, isComponentPresent: isComponentPresent);
 
-        var dialog = new ComponentSettingsDialog { DataContext = dialogVm };
-        _openComponentSettingsDialogs[entityKey] = dialog;
+        dialog.DataContext = dialogVm;
+        _openComponentSettingsDialogs[windowKey] = dialog;
         dialog.Closed += (_, _) =>
         {
-            _openComponentSettingsDialogs.Remove(entityKey);
+            _openComponentSettingsDialogs.Remove(windowKey);
             // Release the picker's subscription to the singleton backend registry.
             backendSelection?.Dispose();
         };
         // Probe the selected backend upfront so a known-bad state (Docker down, no
         // API key) disables the run button and shows the hint before the first click.
         _ = dialogVm.RefreshBackendAvailabilityAsync();
-        dialog.Show(_owner);
+        dialog.Show(dialogOwner);
+        dialog.Activate();
     }
 }
