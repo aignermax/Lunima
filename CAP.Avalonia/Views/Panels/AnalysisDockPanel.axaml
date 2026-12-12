@@ -327,6 +327,10 @@
                                 <panels:LogicPanel/>
                             </ScrollViewer>
                         </TabItem>
+                        <TabItem Header="{loc:Localize FabCheck.Title}"
+                                 IsVisible="{Binding BottomPanel.Analysis.Tabs.FabCheck}">
+                            <panels:FabCheckPanel DataContext="{Binding BottomPanel.Analysis.FabCheck}"/>
+                        </TabItem>
                     </TabControl>
                 </StackPanel>
             </Border>

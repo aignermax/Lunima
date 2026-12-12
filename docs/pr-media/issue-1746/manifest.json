@@ -1,0 +1,38 @@
+[
+  {
+    "file": "01-full-adder.png",
+    "caption": "The Full Adder report identifies the first failing depth and weakest output."
+  },
+  {
+    "file": "02-inputs-de.png",
+    "caption": "Fab-Check inputs and report labels in de."
+  },
+  {
+    "file": "02-inputs-es.png",
+    "caption": "Fab-Check inputs and report labels in es."
+  },
+  {
+    "file": "02-inputs-ja.png",
+    "caption": "Fab-Check inputs and report labels in ja."
+  },
+  {
+    "file": "02-inputs-zh-Hans.png",
+    "caption": "Fab-Check inputs and report labels in zh-Hans."
+  },
+  {
+    "file": "03-unsupported.png",
+    "caption": "Registers require a different model; no previous verdict remains."
+  },
+  {
+    "file": "04-help.png",
+    "caption": "The help illustrates attenuation and explains the passive assumptions."
+  },
+  {
+    "file": "05-busy-cancel.png",
+    "caption": "A running check shows progress and an available Cancel action."
+  },
+  {
+    "file": "06-cancelled.png",
+    "caption": "Cancellation clears the result and leaves no exportable verdict."
+  }
+]

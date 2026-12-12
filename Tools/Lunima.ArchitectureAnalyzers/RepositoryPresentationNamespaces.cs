@@ -44,6 +44,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Selection", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AddCustomComponent", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.Analysis.FabCheck", RepositoryModules.Presentation);
         // The windowless agent host builds the production container and drives it: a composition root.
         yield return new("CAP.Avalonia.Services.AgentBridge.Headless", RepositoryModules.Composition);
         yield return new("CAP.Avalonia.Services.AgentBridge.Hosting", RepositoryModules.Infrastructure);
@@ -96,6 +97,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Analysis.AnalysisReadiness", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.CircuitOptimization", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.EyeDiagram", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Analysis.FabCheck", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.BusView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.MakeGate", RepositoryModules.Presentation);

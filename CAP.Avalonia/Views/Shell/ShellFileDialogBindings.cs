@@ -28,6 +28,7 @@ internal sealed class ShellFileDialogBindings : IDisposable
         _bindings.BindReference(() => right.RoutingDiagnostics.FileDialogService, value => right.RoutingDiagnostics.FileDialogService = value, dialogs);
         _bindings.BindReference(() => right.Netlist.FileDialogService, value => right.Netlist.FileDialogService = value, dialogs);
         _bindings.BindReference(() => bottom.Analysis.Transient.FileDialogService, value => bottom.Analysis.Transient.FileDialogService = value, dialogs);
+        _bindings.BindReference(() => bottom.Analysis.FabCheck.FileDialogService, value => bottom.Analysis.FabCheck.FileDialogService = value, dialogs);
         _bindings.BindReference(() => bottom.Analysis.Eye.FileDialogService, value => bottom.Analysis.Eye.FileDialogService = value, dialogs);
         _bindings.BindReference(() => bottom.Analysis.Spectrum.Overlay.FileDialogService, value => bottom.Analysis.Spectrum.Overlay.FileDialogService = value, dialogs);
     }
