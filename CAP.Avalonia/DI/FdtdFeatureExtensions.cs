@@ -27,7 +27,7 @@ internal static class FdtdFeatureExtensions
             var buildContext = Directory.GetParent(Path.GetDirectoryName(dockerfile)!)?.FullName
                                ?? AppDomain.CurrentDomain.BaseDirectory;
             return new DockerFdtdSMatrixService(
-                "lunima-meep:4", dockerfile, buildContext,
+                imageTag: null, dockerfile, buildContext,
                 launchFactory: sp.GetRequiredService<ProcessLaunchFactory>());
         });
         // The NewComponent editor goes through the registry picker too; the bare

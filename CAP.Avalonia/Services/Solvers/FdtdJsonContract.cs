@@ -97,6 +97,8 @@ public static class FdtdJsonContract
             var field = FdtdFieldJsonContract.TryRead(root,
                 request?.Polygons ?? Array.Empty<FdtdPolygon>(),
                 $"{solverLabel} {(is3D ? "3D" : "2D")}".Trim(), out var fieldError);
+            if (field == null && fieldError == null && request?.CaptureField == true)
+                fieldError = "Requested optional field was not returned.";
             var setup = FdtdSetupJsonContract.TryRead(root, out var setupError);
             if (field != null) field = field with { Setup = setup };
             return new FdtdSMatrixResult

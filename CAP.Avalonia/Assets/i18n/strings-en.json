@@ -43,6 +43,9 @@
   "PythonStartup.ResumeTip": "Resume the Python setup",
   "PythonStartup.StatusAlternative": "Use managed Python",
   "PythonStartup.AlternativeTip": "The selected Python interpreter cannot import Nazca or gdsfactory. Lunima's managed environment is ready: use it for previews and export.",
+  "Preview.UnavailableCount": "Unavailable component previews: {0}",
+  "Preview.ConsoleDetails": "Details in the error console",
+  "Preview.EditComponent": "Edit component",
   "Preview.Unavailable": "Some component previews are unavailable.",
   "Preview.ErrorDetails": "Error details",
   "AgentBridge.Prompt.Body": "Claude Code is installed. One click turns on Lunima's local agent bridge and registers it, so Claude can inspect and edit your open design — every edit is undoable.",
@@ -2599,5 +2602,9 @@
   "CompSettings.SourceDefinition": "Component definition — {0}",
   "CompSettings.SourcePdk": "PDK default S-matrix",
   "CompSettings.RowPdk": "PDK Default",
-  "CompSettings.RowOverride": "Override active"
+  "CompSettings.RowOverride": "Override active",
+  "FieldView.NoTimeData": "No time data recorded for this result.",
+  "FieldView.Tidy3dPowerBasis": "Port power: power-normalized Tidy3D mode amplitudes; consistency with S-parameters, not independent validation. Total flux is unavailable.",
+  "FieldView.Unavailable": "Field unavailable. S-parameters remain usable; see the error console for details.",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

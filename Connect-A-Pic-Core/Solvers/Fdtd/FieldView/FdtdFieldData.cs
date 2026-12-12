@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CAP_Core.Solvers.Fdtd.FieldView;
 
 /// <summary>
@@ -32,6 +34,9 @@ public sealed record FdtdFieldData
 
     /// <summary>Whether the run that produced the field was 3D (the slice is then the core plane).</summary>
     public bool Is3D { get; init; }
+
+    /// <summary>Recorded core-plane z coordinate in µm; null for legacy fields.</summary>
+    public double? SliceZ { get; init; }
 
     /// <summary>Port the source excited, e.g. "o1".</summary>
     public string ExcitedPort { get; init; } = string.Empty;
@@ -69,8 +74,18 @@ public sealed record FdtdFieldData
     /// </summary>
     public void Validate()
     {
-        if (Width <= 0 || Height <= 0)
+        if (Width <= 0 || Height <= 0 || (long)Width * Height > int.MaxValue)
             throw new InvalidDataException($"Field grid must be positive, got {Width}×{Height}.");
+        if (!new[] { MinX, MinY, MaxX, MaxY }.All(double.IsFinite)
+            || (SliceZ is { } z && !double.IsFinite(z))
+            || Wavelengths.Any(w => !double.IsFinite(w) || w <= 0)
+            || FrameTimes.Any(t => !double.IsFinite(t))
+            || Intensity.Concat(Frames).Any(m => m.Any(v => !float.IsFinite(v))))
+            throw new InvalidDataException("Field contains nonfinite or invalid values.");
+        if (PortPower is { } power && (!double.IsFinite(power.InputModePower)
+            || !double.IsFinite(power.OutputModePower) || power.InputModePower <= 0
+            || power.OutputModePower < 0 || !double.IsFinite(power.WavelengthUm)))
+            throw new InvalidDataException("Invalid field mode power.");
         if (!(MaxX > MinX) || !(MaxY > MinY))
             throw new InvalidDataException("Field extent is empty.");
         if (Intensity.Count != Wavelengths.Count)
@@ -93,14 +108,16 @@ public sealed record FdtdFieldData
 /// <param name="InputPort">Excited port.</param>
 /// <param name="OutputPort">Port whose transmitted power was measured.</param>
 /// <param name="WavelengthUm">Wavelength of the measurement in µm.</param>
-/// <param name="InputFlux">Net flux through the input port plane (into the device).</param>
-/// <param name="OutputFlux">Net flux through the output port plane (out of the device).</param>
+/// <param name="InputFlux">Net flux through the input port plane (into the device), or NaN when unmeasured.</param>
+/// <param name="OutputFlux">Net flux through the output port plane (out of the device), or NaN when unmeasured.</param>
 /// <param name="InputModePower">Norm of the field recorded across the input plane; that field is the
-/// launched fundamental mode, so this is its power (arbitrary units).</param>
+/// launched fundamental mode, or Tidy3D's incident power-normalized mode amplitude squared.</param>
 /// <param name="OutputModePower">Power of the output field in that same mode, from the overlap of the
-/// recorded output field with the input profile (same units). No mode solver is involved.</param>
+/// recorded output field with the input profile (same units), or the outgoing Tidy3D mode amplitude squared.</param>
 public sealed record FdtdFieldPortPower(
-    string InputPort, string OutputPort, double WavelengthUm, double InputFlux, double OutputFlux,
+    string InputPort, string OutputPort, double WavelengthUm,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowNamedFloatingPointLiterals)] double InputFlux,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowNamedFloatingPointLiterals)] double OutputFlux,
     double InputModePower, double OutputModePower)
 {
     /// <summary>
@@ -113,11 +130,13 @@ public sealed record FdtdFieldPortPower(
     /// Fundamental-mode transmission from the field — the quantity |S21|² describes —
     /// or NaN when the incoming mode power is not positive.
     /// </summary>
+    [JsonIgnore]
     public double Transmission => InputModePower > 0 ? OutputModePower / InputModePower : double.NaN;
 
     /// <summary>
     /// All light through the output plane relative to the input (higher-order modes and
     /// radiation crossing the plane included), or NaN when the input flux is not positive.
     /// </summary>
+    [JsonIgnore]
     public double TotalTransmission => InputFlux > 0 ? OutputFlux / InputFlux : double.NaN;
 }

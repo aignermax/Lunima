@@ -43,6 +43,9 @@
   "PythonStartup.ResumeTip": "Reanudar la configuración de Python",
   "PythonStartup.StatusAlternative": "Usar Python gestionado",
   "PythonStartup.AlternativeTip": "El intérprete de Python seleccionado no puede importar Nazca ni gdsfactory. El entorno gestionado de Lunima está listo: úselo para vistas previas y exportación.",
+  "Preview.UnavailableCount": "Vistas previas no disponibles: {0}",
+  "Preview.ConsoleDetails": "Detalles en la consola de errores",
+  "Preview.EditComponent": "Editar componente",
   "Preview.Unavailable": "Algunas vistas previas de componentes no están disponibles.",
   "Preview.ErrorDetails": "Detalles del error",
   "AgentBridge.Prompt.Body": "Claude Code está instalado. Un clic activa el puente de agentes local de Lunima y lo registra, para que Claude pueda inspeccionar y editar tu diseño abierto; cada edición se puede deshacer.",
@@ -2599,5 +2602,9 @@
   "CompSettings.SourceDefinition": "Definición del componente — {0}",
   "CompSettings.SourcePdk": "Matriz S predeterminada del PDK",
   "CompSettings.RowPdk": "Predeterminado del PDK",
-  "CompSettings.RowOverride": "Sustitución activa"
+  "CompSettings.RowOverride": "Sustitución activa",
+  "FieldView.NoTimeData": "No se registraron datos temporales para este resultado.",
+  "FieldView.Tidy3dPowerBasis": "Potencia de puerto: amplitudes modales Tidy3D normalizadas en potencia; coherencia con parámetros S, no validación independiente. Flujo total no disponible.",
+  "FieldView.Unavailable": "Campo no disponible. Los parámetros S siguen disponibles; consulte la consola de errores.",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

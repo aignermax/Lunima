@@ -82,9 +82,8 @@ def build_component(spec):
 
     c = gf.Component()
     if polygons:
-        for poly in polygons:
-            pts = [(float(x), float(y)) for x, y in poly["points"]]
-            c.add_polygon(pts, layer=(int(poly.get("layer", layer[0])), 0))
+        for pts in guide_polygons(polygons, layer):
+            c.add_polygon(pts, layer=layer)
     else:
         c << gf.import_gds(spec["gds_path"])
 
@@ -127,6 +126,22 @@ def stack_3d_settings(spec):
         "material_name_to_meep": {"si": core_index, "sio2": cladding_index},
         "layer_stack": core_layer_stack(core_height),
     }
+
+
+def guide_polygons(polygons, layer):
+    """Vertex lists of the polygons simulated as the waveguide core.
+
+    Only the core layer gets a material in the layer stack. A polygon on any other layer
+    would be drawn in Lunima's field view but simulated as empty cladding, so the run
+    fails loudly instead of returning a plausible-looking but meaningless S-matrix.
+    """
+    core = int(layer[0])
+    stray = sorted({int(p.get("layer", core)) for p in polygons} - {core})
+    if stray:
+        raise ValueError(
+            f"Geometry on layer(s) {stray} would not be simulated: only layer {core} "
+            "is the waveguide core in this run.")
+    return [[(float(x), float(y)) for x, y in p["points"]] for p in polygons]
 
 
 def core_layer_stack(core_height):

@@ -43,6 +43,9 @@
   "PythonStartup.ResumeTip": "继续 Python 设置",
   "PythonStartup.StatusAlternative": "使用托管 Python",
   "PythonStartup.AlternativeTip": "所选 Python 解释器无法导入 Nazca 或 gdsfactory。Lunima 的托管环境已就绪：将其用于预览和导出。",
+  "Preview.UnavailableCount": "不可用的元件预览：{0}",
+  "Preview.ConsoleDetails": "在错误控制台查看详情",
+  "Preview.EditComponent": "编辑元件",
   "Preview.Unavailable": "部分元件预览不可用。",
   "Preview.ErrorDetails": "错误详情",
   "AgentBridge.Prompt.Body": "已安装 Claude Code。一键开启 Lunima 的本地智能体桥接并完成注册，Claude 即可查看和编辑你打开的设计 — 每次编辑都可撤销。",
@@ -2599,5 +2602,9 @@
   "CompSettings.SourceDefinition": "组件定义 — {0}",
   "CompSettings.SourcePdk": "PDK 默认 S 矩阵",
   "CompSettings.RowPdk": "PDK 默认",
-  "CompSettings.RowOverride": "覆盖已启用"
+  "CompSettings.RowOverride": "覆盖已启用",
+  "FieldView.NoTimeData": "此结果未记录时间数据。",
+  "FieldView.Tidy3dPowerBasis": "端口功率：功率归一化的 Tidy3D 模态振幅；用于检查与 S 参数的一致性，并非独立验证。总通量不可用。",
+  "FieldView.Unavailable": "场数据不可用。S 参数仍可使用；详情请查看错误控制台。",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

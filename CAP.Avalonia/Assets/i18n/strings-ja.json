@@ -43,6 +43,9 @@
   "PythonStartup.ResumeTip": "Python のセットアップを再開",
   "PythonStartup.StatusAlternative": "管理された Python を使用",
   "PythonStartup.AlternativeTip": "選択した Python インタープリターは Nazca または gdsfactory をインポートできません。Lunima の管理環境の準備ができています。プレビューとエクスポートに使用してください。",
+  "Preview.UnavailableCount": "表示できない部品プレビュー: {0}",
+  "Preview.ConsoleDetails": "エラーコンソールで詳細を確認",
+  "Preview.EditComponent": "部品を編集",
   "Preview.Unavailable": "一部の部品プレビューを表示できません。",
   "Preview.ErrorDetails": "エラーの詳細",
   "AgentBridge.Prompt.Body": "Claude Code がインストールされています。ワンクリックで Lunima のローカルエージェントブリッジをオンにして登録し、Claude が開いている設計を調査・編集できるようにします。すべての編集は元に戻せます。",
@@ -2599,5 +2602,9 @@
   "CompSettings.SourceDefinition": "コンポーネント定義 — {0}",
   "CompSettings.SourcePdk": "PDK標準S行列",
   "CompSettings.RowPdk": "PDK標準",
-  "CompSettings.RowOverride": "オーバーライド有効"
+  "CompSettings.RowOverride": "オーバーライド有効",
+  "FieldView.NoTimeData": "この結果には時間データが記録されていません。",
+  "FieldView.Tidy3dPowerBasis": "ポート電力：電力正規化されたTidy3Dモード振幅。Sパラメータとの整合性確認であり、独立した検証ではありません。全フラックスは利用できません。",
+  "FieldView.Unavailable": "電界データを利用できません。Sパラメータは使用できます。詳細はエラーコンソールをご覧ください。",
+  "FieldView.SliceZ": " · z = {0:0.###} µm"
 }

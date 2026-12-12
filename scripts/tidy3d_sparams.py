@@ -306,14 +306,14 @@ def _poll_batch_progress(web, jobs, last_statuses, last_done):
     return statuses, done
 
 
-def _run_modeler(modeler):
+def _run_modeler(modeler, simulations=None, captured=None):
     """Runs the modeler's cloud batch, emitting LUNIMA_PROGRESS lines meanwhile.
 
     tidy3d 2.10's modeler.run() is a blocking Batch run whose own progress bars
     vanish with verbose=False, so we reproduce its exact two steps (see
     tidy3d.plugins.smatrix.run._run_local) around a pollable Batch handle. Any
-    API drift falls back to the plain blocking run: progress degrades to
-    silence, never a failed solve.
+    Without field capture, API drift may fall back to the plain blocking run.
+    Field capture must keep the monitor configuration the user approved.
     """
     import threading
 
@@ -321,11 +321,13 @@ def _run_modeler(modeler):
         from tidy3d import web
         from tidy3d.plugins.smatrix.run import compose_modeler_data_from_batch_data
 
-        batch = web.Batch(simulations=modeler.sim_dict, verbose=False)
+        batch = web.Batch(simulations=simulations if simulations is not None else modeler.sim_dict, verbose=False)
         # Force the jobs cached_property on THIS thread so the poller shares the
         # same Job objects the run thread uploads (never builds a second set).
         jobs = batch.jobs
     except Exception:
+        if captured is not None:
+            raise
         return modeler.run(verbose=False)
 
     outcome = {}
@@ -335,6 +337,12 @@ def _run_modeler(modeler):
             batch_data = batch.run(path_dir=".")
             outcome["smatrix"] = compose_modeler_data_from_batch_data(
                 modeler=modeler, batch_data=batch_data).smatrix()
+            if captured is not None:
+                try:
+                    key = modeler.get_task_name(port=modeler.ports[0], mode_index=0)
+                    captured["data"] = batch_data[key]
+                except Exception as exc:
+                    captured["error"] = str(exc)
         except Exception as exc:  # re-raised on the main thread below
             outcome["error"] = exc
 
@@ -360,16 +368,19 @@ def estimate(spec):
     td = _import_tidy3d()
     from tidy3d import web
     modeler, _ = _build_modeler(td, spec)
-    sims = list(modeler.sim_dict.values())
+    from tidy3d_field_capture import monitor_simulations
+    sims = list(monitor_simulations(td, modeler, spec.get("capture_field", True)).values())
     _progress("Uploading simulation for cost estimate…")
-    task_id = web.upload(sims[0], task_name="lunima-estimate", verbose=False)
-    try:
-        total = float(web.estimate_cost(task_id, verbose=False)) * len(sims)
-    finally:
+    total = 0.0
+    for sim in sims:
+        task_id = web.upload(sim, task_name="lunima-estimate", verbose=False)
         try:
-            web.delete(task_id)
-        except Exception:
-            pass
+            total += float(web.estimate_cost(task_id, verbose=False))
+        finally:
+            try:
+                web.delete(task_id)
+            except Exception:
+                pass
     _emit({"success": True, "estimated_credits": total, "simulation_count": len(sims)})
 
 
@@ -386,13 +397,17 @@ def solve(spec):
 
     modeler, lambdas = _build_modeler(td, spec)
     _progress(f"Submitting {len(modeler.ports)} simulation(s) to the Tidy3D cloud…")
+    from tidy3d_field_capture import monitor_simulations, field_payload
     from fdtd_setup import tidy3d_setup
     setup, setup_error = None, None
     try:
         setup = tidy3d_setup(modeler, sum(lambdas) / len(lambdas))
     except Exception as error:
         setup_error = str(error)
-    s_matrix = _run_modeler(modeler)
+    capture = spec.get("capture_field", True)
+    simulations = monitor_simulations(td, modeler, capture)
+    captured = {}
+    s_matrix = _run_modeler(modeler, simulations, captured if capture else None)
 
     port_names = [p.name for p in modeler.ports]
     s_out, energy_sum = {}, {}
@@ -408,7 +423,7 @@ def solve(spec):
                 abs(arr[len(arr) // 2]) ** 2
             )
 
-    _emit({
+    payload = {
         "success": True,
         "is_3d": True,  # Tidy3D always runs full 3D
         "ports": port_names,
@@ -417,7 +432,13 @@ def solve(spec):
         "wavelengths": [float(x) for x in lambdas],
         "s": s_out,
         "energy_sum_per_input": energy_sum,
-    })
+    }
+    if capture:
+        try:
+            payload["field"] = field_payload(captured["data"], modeler, lambdas, s_out)
+        except Exception as exc:
+            payload["field_error"] = f"Optional Tidy3D field unavailable: {captured.get('error', str(exc))}"
+    _emit(payload)
 
 
 def main():

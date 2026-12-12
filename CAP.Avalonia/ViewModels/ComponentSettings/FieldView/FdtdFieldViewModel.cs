@@ -68,9 +68,13 @@ public partial class FdtdFieldViewModel : ObservableObject
     private IReadOnlyList<FdtdFieldImage> _frameImages = Array.Empty<FdtdFieldImage>();
     private int _loadGeneration;
 
+    /// <summary>Optional field extraction failed while the S-parameters remain usable.</summary>
+    [ObservableProperty]
+    private bool _isUnavailable;
+
     /// <summary>The field shown, or null when the component has none yet.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount))]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount), nameof(IsTidy3d))]
     private FdtdFieldData? _field;
 
     /// <summary>Index into <see cref="WavelengthLabels"/> of the heat map shown.</summary>
@@ -120,7 +124,10 @@ public partial class FdtdFieldViewModel : ObservableObject
     /// <summary>True when a field is loaded.</summary>
     public bool HasField => Field != null;
 
-    /// <summary>True when the field has time snapshots to animate.</summary>
+    /// <summary>Whether the field uses the Tidy3D mode-power convention.</summary>
+    public bool IsTidy3d => Field?.SourceLabel == "Tidy3D 3D";
+
+    /// <summary>Whether time snapshots are available.</summary>
     public bool HasAnimation => Field?.Frames.Count > 0;
 
     /// <summary>Number of animation frames.</summary>
@@ -144,6 +151,7 @@ public partial class FdtdFieldViewModel : ObservableObject
     /// <param name="storedBytes">Size of the stored field file, or null when not stored.</param>
     public async Task ShowAsync(FdtdFieldData? field, FdtdFieldPowerCheckResult? check, int? storedBytes = null)
     {
+        IsUnavailable = false;
         var generation = ++_loadGeneration;
         IsPlaying = false;
         if (field == null)
@@ -266,6 +274,8 @@ public partial class FdtdFieldViewModel : ObservableObject
     {
         var text = string.Format(CultureInfo.CurrentCulture, Translate("FieldView.Source"),
             field.SourceLabel, field.ExcitedPort, field.Width, field.Height);
+        if (field.SliceZ is { } z)
+            text += string.Format(CultureInfo.CurrentCulture, Translate("FieldView.SliceZ"), z);
         return storedBytes is { } bytes
             ? text + string.Format(CultureInfo.CurrentCulture, Translate("FieldView.Stored"), Math.Max(1, bytes / 1024))
             : text;
