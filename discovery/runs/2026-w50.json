@@ -1,0 +1,19 @@
+{
+  "week": "2026-w50",
+  "stages_done": [
+    "prepare",
+    "scout",
+    "strategist",
+    "critic",
+    "apply"
+  ],
+  "pr": 1665,
+  "applied": {},
+  "created": [],
+  "summary": "This week's three indexed findings are E1: a research account of manual PIC-design limitations, an agent-layout study limited to structural validity, and an incumbent IPKISS-to-DRC/KLayout workflow. They motivate questions about automation but weaken the inference that agent generation proves trustworthy engineering or that verification needs a new tool hub. There is no indexed E2/E3 or usage analytics; the informal conversation relay, internal release findings and SDD pilot do not establish independent demand or adoption. The supplied critic's constraints are retained: no expanded foreign-layout inquiry, prototype, pilot preparation or restarted record-recovery allowance. Earlier protocols, evidence files and required product-context documents are absent from the supplied snapshot, so no new Decision Record, experiment, opportunity opening, outreach or spend is proposed; H0 remains unvalidated too.",
+  "critic_summary": "Build nothing new this week. I:returning-testers stands only as the existing parked #1610 inquiry: it warrants no new filing, contact, approval request or renewed record-recovery pass. The three current source quotations and their stated dates check out, but none establishes Lunima retention or demand; a study's limited validation scope is not an observed failure of Lunima. The main risk is mistaking friendly, assisted or self-reported reuse for independent productive adoption, while incumbent tools already offer credible design, verification and simulation alternatives. Drop any expansion into recruitment, demonstrations, installation support or recurring record-chasing; doing nothing is preferable until the existing protocol, applicable approval and usable task evidence are supplied.",
+  "notes": [
+    "created the discovery skeleton (10 files)",
+    "not filed (privacy): I:returning-testers — confidentiality marker „confidential“"
+  ]
+}
