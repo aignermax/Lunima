@@ -1,5 +1,6 @@
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Solvers.Fdtd;
 using CAP_Core.Solvers.Fdtd.Setup;
 using CAP_DataAccess.Persistence.PIR;
@@ -18,7 +19,7 @@ public class FdtdSetupCommandTests
     {
         var field = FieldView.SyntheticFieldFactory.Bend();
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: service.Object, backendSelection: selection,
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object, backendSelection: selection),
             fdtdRequestFactory: (_, _) =>
             {
                 whileBuildingRequest?.Invoke();
@@ -49,14 +50,14 @@ public class FdtdSetupCommandTests
         var vm = Create(service);
         try
         {
-            var task = vm.PreviewSetupCommand.ExecuteAsync(null);
+            var task = vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
             task.IsCompleted.ShouldBeFalse();
-            vm.IsComputing.ShouldBeTrue();
+            vm.FdtdRun.IsComputing.ShouldBeTrue();
             await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            vm.CancelRunCommand.Execute(null);
+            vm.FdtdRun.CancelRunCommand.Execute(null);
             await task.WaitAsync(TimeSpan.FromSeconds(10));
-            vm.IsComputing.ShouldBeFalse();
-            vm.FieldView.HasContent.ShouldBeFalse();
+            vm.FdtdRun.IsComputing.ShouldBeFalse();
+            vm.FdtdRun.FieldView.HasContent.ShouldBeFalse();
         }
         finally { await vm.StopAsync(); }
     }
@@ -71,11 +72,11 @@ public class FdtdSetupCommandTests
         var vm = Create(service);
         try
         {
-            await vm.PreviewSetupCommand.ExecuteAsync(null);
-            vm.FieldView.HasSetup.ShouldBeTrue();
-            vm.FieldView.HasField.ShouldBeFalse();
-            vm.FieldView.ShowSetup.ShouldBeTrue();
-            vm.IsAwaitingCloudConfirmation.ShouldBeFalse();
+            await vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasSetup.ShouldBeTrue();
+            vm.FdtdRun.FieldView.HasField.ShouldBeFalse();
+            vm.FdtdRun.FieldView.ShowSetup.ShouldBeTrue();
+            vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
             vm.SMatrixEntries.ShouldBeEmpty();
         }
         finally { await vm.StopAsync(); }
@@ -89,12 +90,12 @@ public class FdtdSetupCommandTests
             .ReturnsAsync(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup() });
         ComponentSettingsDialogViewModel? vm = null;
         // The definition editor re-renders edited Nazca code while the request is built.
-        vm = Create(service, whileBuildingRequest: () => vm!.RefreshRunEstimate());
+        vm = Create(service, whileBuildingRequest: () => vm!.FdtdRun.RefreshRunEstimate());
         try
         {
-            await vm.PreviewSetupCommand.ExecuteAsync(null);
-            vm.FieldView.HasSetup.ShouldBeTrue();
-            vm.FieldView.HasContent.ShouldBeTrue();
+            await vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasSetup.ShouldBeTrue();
+            vm.FdtdRun.FieldView.HasContent.ShouldBeTrue();
         }
         finally { await vm.StopAsync(); }
     }
@@ -110,15 +111,15 @@ public class FdtdSetupCommandTests
         var vm = Create(service);
         try
         {
-            var task = vm.PreviewSetupCommand.ExecuteAsync(null);
+            var task = vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
             await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            var busyStatus = vm.SolverStatus;
-            vm.Is3DMode = true;
+            var busyStatus = vm.FdtdRun.SolverStatus;
+            vm.FdtdRun.Mode.Is3DMode = true;
             result.SetResult(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup() });
             await task.WaitAsync(TimeSpan.FromSeconds(10));
-            vm.FieldView.HasContent.ShouldBeFalse();
-            vm.IsComputing.ShouldBeFalse();
-            vm.SolverStatus.ShouldNotBe(busyStatus);
+            vm.FdtdRun.FieldView.HasContent.ShouldBeFalse();
+            vm.FdtdRun.IsComputing.ShouldBeFalse();
+            vm.FdtdRun.SolverStatus.ShouldNotBe(busyStatus);
         }
         finally { await vm.StopAsync(); }
     }
@@ -134,12 +135,12 @@ public class FdtdSetupCommandTests
         var vm = Create(service);
         try
         {
-            await vm.PreviewSetupCommand.ExecuteAsync(null);
-            vm.FieldView.HasSetup.ShouldBeTrue();
-            vm.Is3DMode = true;
-            vm.FieldView.HasSetup.ShouldBeFalse();
-            await vm.PreviewSetupCommand.ExecuteAsync(null);
-            vm.FieldView.Setup!.Is3D.ShouldBeTrue();
+            await vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasSetup.ShouldBeTrue();
+            vm.FdtdRun.Mode.Is3DMode = true;
+            vm.FdtdRun.FieldView.HasSetup.ShouldBeFalse();
+            await vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.Setup!.Is3D.ShouldBeTrue();
             preview.Verify(s => s.PreviewSetupAsync(It.Is<FdtdSMatrixRequest>(r => r.Is3D && r.Resolution == 32),
                 It.IsAny<CancellationToken>()), Times.Once);
         }

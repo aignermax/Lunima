@@ -1,19 +1,26 @@
 using CAP_Core.Solvers.Fdtd;
 using CAP_Core.Solvers.Fdtd.RunPlanning;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 
-namespace CAP.Avalonia.ViewModels.ComponentSettings;
+namespace CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 
 /// <summary>
-/// 2D/3D half of the FDTD recompute: the user picks the mode per run, sees the predicted
-/// run time and memory before starting, watches the estimated progress and can cancel.
-/// A run whose memory estimate exceeds the machine is not started.
+/// 2D/3D choice of an FDTD run: the user picks the mode per run, sees the predicted run time
+/// and memory before starting and watches the estimated progress. A run whose memory
+/// estimate exceeds the machine is not started.
 /// </summary>
-public partial class ComponentSettingsDialogViewModel
+public partial class FdtdRunModeViewModel : ObservableObject
 {
-    private FdtdRunEstimate? _activeEstimate;
     private readonly FdtdMemoryBudget? _memoryBudget;
+    private FdtdRunEstimate? _activeEstimate;
+
+    /// <summary>Creates the mode state; <paramref name="memoryBudget"/> supplies the container's memory limit once known.</summary>
+    public FdtdRunModeViewModel(FdtdMemoryBudget? memoryBudget = null)
+    {
+        _memoryBudget = memoryBudget;
+        if (memoryBudget != null)
+            AvailableMemoryBytes = () => memoryBudget.AvailableBytes;
+    }
 
     /// <summary>True when the next local run simulates in 3D; false for the fast 2D approximation.</summary>
     [ObservableProperty]
@@ -56,114 +63,34 @@ public partial class ComponentSettingsDialogViewModel
     /// </summary>
     public Func<long> AvailableMemoryBytes { get; set; } = FdtdMemoryBudget.HostMemoryBytes;
 
-    /// <summary>The mode selector applies to the local Meep backend; the cloud backend always runs 3D.</summary>
-    public bool ShowModeSelector => CanRecalculate && ActiveFdtdService is not IFdtdCostEstimator;
-
-    /// <summary>Shows the fixed 3D mode for the cloud backend.</summary>
-    public bool ShowFixed3DMode => CanRecalculate && ActiveFdtdService is IFdtdCostEstimator;
-
     /// <summary>True when a warning or blocking note belongs under the estimate.</summary>
     public bool HasRunEstimateWarning => !string.IsNullOrEmpty(RunEstimateWarning);
 
-    private FdtdDimensionality SelectedDimensionality =>
+    /// <summary>Dimensionality of the next run.</summary>
+    public FdtdDimensionality SelectedDimensionality =>
         Is3DMode ? FdtdDimensionality.ThreeD : FdtdDimensionality.TwoD;
 
-    partial void OnIs3DModeChanged(bool value)
-    {
-        OnPropertyChanged(nameof(ModeIndex));
-        RefreshRunEstimate();
-    }
+    partial void OnIs3DModeChanged(bool value) => OnPropertyChanged(nameof(ModeIndex));
 
     partial void OnRunEstimateWarningChanged(string value) => OnPropertyChanged(nameof(HasRunEstimateWarning));
 
-    partial void OnIsRunEstimateBlockingChanged(bool value) => RecalculateSMatrixCommand.NotifyCanExecuteChanged();
-
-    /// <summary>Cancels the running solve; the stored S-matrix stays as it was.</summary>
-    [RelayCommand(CanExecute = nameof(IsComputing))]
-    private void CancelRun() => _recalcCts?.Cancel();
-
-    /// <summary>
-    /// Re-estimates the next run from the component's footprint, before any geometry is
-    /// rendered, so the estimate is visible as soon as the mode changes.
-    /// </summary>
-    public void RefreshRunEstimate()
+    /// <summary>Estimates the next run from a geometry footprint in the selected mode; null clears the estimate.</summary>
+    internal void Estimate(FdtdRunFootprint? footprint)
     {
-        FieldView.ClearPreview();
-        PreviewSetupCommand.NotifyCanExecuteChanged();
-        ReestimateRun();
-    }
-
-    private void ReestimateRun()
-    {
-        OnPropertyChanged(nameof(ShowModeSelector));
-        OnPropertyChanged(nameof(ShowFixed3DMode));
-        if ((_liveComponent == null && _definitionTarget == null) || !ShowModeSelector)
+        if (footprint == null)
         {
-            ClearRunEstimate();
+            Clear();
             return;
         }
-        var footprint = _definitionTarget?.GetFootprint();
-        if (_definitionTarget != null && footprint == null)
+        Show(EstimateFor(footprint with
         {
-            ClearRunEstimate();
-            return;
-        }
-        ShowRunEstimate(EstimateFor(new FdtdRunFootprint
-        {
-            WidthUm = footprint?.WidthUm ?? _liveComponent!.WidthMicrometers,
-            HeightUm = footprint?.HeightUm ?? _liveComponent!.HeightMicrometers,
-            PortCount = footprint?.PortCount ?? Math.Max(1, _liveComponent!.PhysicalPins.Count),
             Dimensionality = SelectedDimensionality,
             Resolution = FdtdResolutionPolicy.For(SelectedDimensionality),
         }));
     }
 
-    /// <summary>
-    /// Asks the container engine for its memory limit once, off the UI thread, and
-    /// re-estimates with it; until it answers the estimate uses the host's RAM.
-    /// </summary>
-    private async Task RefreshMemoryBudgetAsync()
-    {
-        if (_memoryBudget == null || _memoryBudget.IsEngineLimit)
-            return;
-        await _memoryBudget.ResolveAsync().ConfigureAwait(true);
-        ReestimateRun();
-    }
-
-    /// <summary>
-    /// Applies the selected mode to a local request, re-estimates it from the rendered
-    /// geometry and sizes its timeout. Returns null when the run must not start.
-    /// </summary>
-    private FdtdSMatrixRequest? PrepareLocalRun(FdtdSMatrixRequest request)
-    {
-        var moded = request.WithDimensionality(SelectedDimensionality);
-        var estimate = EstimateFor(FdtdRunFootprint.FromRequest(moded));
-        ShowRunEstimate(estimate);
-        if (IsRunEstimateBlocking)
-        {
-            SolverStatus = RunEstimateWarning;
-            return null;
-        }
-        _activeEstimate = estimate;
-        UpdateRunProgress(TimeSpan.Zero);
-        return moded.WithTimeout(estimate.Timeout(FdtdRankPlanner.DefaultSolveTimeout));
-    }
-
-    private static FdtdRunEstimate EstimateFor(FdtdRunFootprint footprint) =>
-        FdtdRunEstimator.Estimate(footprint,
-            FdtdRankPlanner.Resolve(footprint.Dimensionality == FdtdDimensionality.ThreeD, 0));
-
-    private void ShowRunEstimate(FdtdRunEstimate estimate)
-    {
-        var available = AvailableMemoryBytes();
-        var verdict = FdtdMemoryGuard.Judge(estimate, available);
-        RunEstimateText = FdtdRunEstimateText.Describe(estimate);
-        RunAccuracyText = FdtdRunEstimateText.Accuracy(estimate);
-        RunEstimateWarning = FdtdRunEstimateText.Warning(estimate, verdict, available);
-        IsRunEstimateBlocking = verdict == FdtdMemoryVerdict.Exceeds;
-    }
-
-    private void ClearRunEstimate()
+    /// <summary>Clears the estimate texts and the blocking verdict.</summary>
+    internal void Clear()
     {
         RunEstimateText = string.Empty;
         RunAccuracyText = string.Empty;
@@ -171,18 +98,61 @@ public partial class ComponentSettingsDialogViewModel
         IsRunEstimateBlocking = false;
     }
 
-    /// <summary>Updates the progress bar from the elapsed run time; called by the status heartbeat.</summary>
-    private void UpdateRunProgress(TimeSpan elapsed)
+    /// <summary>
+    /// Asks the container engine for its memory limit once, off the UI thread. True when the
+    /// answer arrived and the estimate should be refreshed with it.
+    /// </summary>
+    internal async Task<bool> ResolveMemoryBudgetAsync()
+    {
+        if (_memoryBudget == null || _memoryBudget.IsEngineLimit)
+            return false;
+        await _memoryBudget.ResolveAsync().ConfigureAwait(true);
+        return true;
+    }
+
+    /// <summary>
+    /// Applies the selected mode to a local request, re-estimates it from the rendered
+    /// geometry and sizes its timeout. Returns null when the run must not start.
+    /// </summary>
+    internal FdtdSMatrixRequest? PrepareLocalRun(FdtdSMatrixRequest request)
+    {
+        var moded = request.WithDimensionality(SelectedDimensionality);
+        var estimate = EstimateFor(FdtdRunFootprint.FromRequest(moded));
+        Show(estimate);
+        if (IsRunEstimateBlocking)
+            return null;
+        _activeEstimate = estimate;
+        UpdateProgress(TimeSpan.Zero);
+        return moded.WithTimeout(estimate.Timeout(FdtdRankPlanner.DefaultSolveTimeout));
+    }
+
+    /// <summary>Updates the progress bar from the elapsed run time.</summary>
+    internal void UpdateProgress(TimeSpan elapsed)
     {
         if (_activeEstimate == null) return;
         HasRunProgress = true;
         RunProgress = _activeEstimate.ProgressAfter(elapsed);
     }
 
-    private void EndRunProgress()
+    /// <summary>Hides the progress bar once the run ended.</summary>
+    internal void EndProgress()
     {
         _activeEstimate = null;
         HasRunProgress = false;
         RunProgress = 0;
+    }
+
+    private static FdtdRunEstimate EstimateFor(FdtdRunFootprint footprint) =>
+        FdtdRunEstimator.Estimate(footprint,
+            FdtdRankPlanner.Resolve(footprint.Dimensionality == FdtdDimensionality.ThreeD, 0));
+
+    private void Show(FdtdRunEstimate estimate)
+    {
+        var available = AvailableMemoryBytes();
+        var verdict = FdtdMemoryGuard.Judge(estimate, available);
+        RunEstimateText = FdtdRunEstimateText.Describe(estimate);
+        RunAccuracyText = FdtdRunEstimateText.Accuracy(estimate);
+        RunEstimateWarning = FdtdRunEstimateText.Warning(estimate, verdict, available);
+        IsRunEstimateBlocking = verdict == FdtdMemoryVerdict.Exceeds;
     }
 }

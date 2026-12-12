@@ -5,6 +5,7 @@ using CAP.Avalonia.Services.Notifications;
 using CAP_Core;
 using CAP.Avalonia.ViewModels.Components.AddCustomComponent;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Documents;
 using CAP_Core.Export;
 using CAP_Core.Solvers.Fdtd;
@@ -64,7 +65,7 @@ internal sealed class ComponentJobFixture
         Func<CAP_Core.Components.Core.Component, bool>? isComponentPresent = null)
     {
         var model = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(), Files.Object, errorConsole: errors,
-            notificationService: notifications, fdtdService: Solver.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: Solver.Object, errorConsole: errors, notificationService: notifications),
             fdtdRequestFactory: async (_, ct) =>
             {
                 await PauseAsync("geometry", ct);
@@ -83,20 +84,20 @@ internal sealed class ComponentJobFixture
         if (Stage == "preview") { await model.RunPreviewCommand.ExecuteAsync(null); return; }
         if (Cloud && Stage == "solve")
         {
-            await model.ComputeSMatrixCommand.ExecuteAsync(null);
-            await model.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+            await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            await model.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
         }
-        else await model.ComputeSMatrixCommand.ExecuteAsync(null);
+        else await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
     }
 
     public async Task StartAsync(ComponentSettingsDialogViewModel model)
     {
         if (Cloud && Stage == "solve")
         {
-            await model.RecalculateSMatrixCommand.ExecuteAsync(null);
-            await model.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+            await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            await model.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
         }
-        else await model.RecalculateSMatrixCommand.ExecuteAsync(null);
+        else await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
     }
 
     private static NazcaPreviewResult Geometry() => new()

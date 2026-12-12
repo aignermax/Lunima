@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Notifications;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Solvers;
 
@@ -56,15 +57,11 @@ internal sealed class ComponentSettingsDialogFactory(
             new FileDialogService(dialogOwner ?? owner),
             errorConsole,
             portMappingDialog: portMappingDialog,
-            fdtdService: fdtdService,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService, backendSelection, dockerSetupDialog,
+                fieldStore, memoryBudget, errorConsole, notificationService),
             fdtdRequestFactory: fdtdRequestFactory,
-            notificationService: notificationService,
-            dockerSetupDialog: dockerSetupDialog,
-            backendSelection: backendSelection,
             resetToPdkOriginal: resetToPdkOriginal,
             applicationWork: applicationWork,
-            fieldStore: fieldStore,
-            memoryBudget: memoryBudget,
             matrixWriter: matrixWriter);
 
         return (dialogVm, backendSelection);

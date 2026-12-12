@@ -81,7 +81,7 @@ public class NewComponentViewModelTests : IDisposable
             .ReturnsAsync(FdtdSMatrixResult.Fail("solver blew up"));
 
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
 
         vm.StatusText.ShouldContain("solver blew up");
@@ -148,7 +148,7 @@ public class NewComponentViewModelTests : IDisposable
             });
 
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         vm.StatusText.ShouldContain("computed");
 
         vm.Code = "import gdsfactory as gf\ncomponent = gf.components.mmi1x2()";

@@ -60,20 +60,20 @@ public class Issue1755FdtdSetupScreenshotTests
             { [cloud ? FdtdBackendType.Tidy3D : FdtdBackendType.MeepDocker] = service.Object },
             Mock.Of<IFdtdPreferences>()));
         var vm = FdtdSetupCommandTests.Create(service, selection);
-        var panel = new FdtdRunPanel { DataContext = vm, Margin = new global::Avalonia.Thickness(20) };
+        var panel = new FdtdRunPanel { DataContext = vm.FdtdRun, Margin = new global::Avalonia.Thickness(20) };
         var window = new Window { Width = 720, Height = 920, Content = panel };
         window.Show();
         try
         {
             if (!cloud) Capture(window, "initial", "Aufbau prüfen ist vor dem ersten Solverlauf erreichbar.");
-            var task = vm.PreviewSetupCommand.ExecuteAsync(null);
+            var task = vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
             task.IsCompleted.ShouldBeFalse();
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
             if (!cloud) Capture(window, "busy", "Der Aufbau wird erstellt und kann abgebrochen werden.");
             release.SetResult(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup(cloud ? "tidy3d" : "meep") });
             await task.WaitAsync(TimeSpan.FromSeconds(10));
             var canvas = panel.GetVisualDescendants().OfType<FdtdFieldCanvas>().Single();
-            canvas.Setup.ShouldBeSameAs(vm.FieldView.Setup);
+            canvas.Setup.ShouldBeSameAs(vm.FdtdRun.FieldView.Setup);
             canvas.PreviewOutline!.Count.ShouldBeGreaterThan(0);
             Capture(window, cloud ? "tidy3d-preview" : "meep-preview", cloud
                 ? "Die lokale Tidy3D-Vorschau zeigt Quelle, Monitore und PML ohne Cloud-Auftrag."
@@ -88,31 +88,31 @@ public class Issue1755FdtdSetupScreenshotTests
                         await Task.Delay(Timeout.Infinite, ct);
                         return new FdtdSMatrixResult();
                     });
-                task = vm.PreviewSetupCommand.ExecuteAsync(null);
+                task = vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
                 await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                vm.CancelRunCommand.Execute(null);
+                vm.FdtdRun.CancelRunCommand.Execute(null);
                 await task.WaitAsync(TimeSpan.FromSeconds(10));
-                vm.IsComputing.ShouldBeFalse();
+                vm.FdtdRun.IsComputing.ShouldBeFalse();
                 Capture(window, "cancelled", "Nach dem Abbruch bleibt die letzte erfolgreiche Vorschau sichtbar.");
                 service.As<IFdtdSetupService>().Setup(s => s.PreviewSetupAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<CancellationToken>()))
                     .ReturnsAsync(new FdtdSMatrixResult { Success = false });
-                await vm.PreviewSetupCommand.ExecuteAsync(null);
-                vm.IsComputing.ShouldBeFalse();
-                vm.FieldView.HasSetup.ShouldBeTrue();
+                await vm.FdtdRun.PreviewSetupCommand.ExecuteAsync(null);
+                vm.FdtdRun.IsComputing.ShouldBeFalse();
+                vm.FdtdRun.FieldView.HasSetup.ShouldBeTrue();
                 Capture(window, "unavailable", "Ein fehlgeschlagener Aufbau wird direkt im bestehenden Run-Panel erklärt.");
                 return;
             }
-            vm.Is3DMode = true;
-            vm.FieldView.ShowPreview(FdtdSetupTests.Setup("meep3d"), SyntheticFieldFactory.Bend().Outline, "Meep 3D");
+            vm.FdtdRun.Mode.Is3DMode = true;
+            vm.FdtdRun.FieldView.ShowPreview(FdtdSetupTests.Setup("meep3d"), SyntheticFieldFactory.Bend().Outline, "Meep 3D");
             Capture(window, "meep-3d-preview", "Die 3D-Vorschau zeigt den Aufbau auf der Kernebene.");
-            vm.Is3DMode = false;
-            vm.SolverStatus = string.Empty;
-            await vm.FieldView.ShowAsync(SyntheticFieldFactory.Bend() with { Setup = FdtdSetupTests.Setup() }, null);
+            vm.FdtdRun.Mode.Is3DMode = false;
+            vm.FdtdRun.SolverStatus = string.Empty;
+            await vm.FdtdRun.FieldView.ShowAsync(SyntheticFieldFactory.Bend() with { Setup = FdtdSetupTests.Setup() }, null);
             Capture(window, "meep-field", "Das Meep-Feld und der Aufbau verwenden dieselben Koordinaten.");
-            vm.FieldView.ShowSetup = false;
+            vm.FdtdRun.FieldView.ShowSetup = false;
             Dispatcher.UIThread.RunJobs();
             canvas.ShowSetup.ShouldBeFalse();
-            vm.FieldView.ShowSetupDetails.ShouldBeFalse();
+            vm.FdtdRun.FieldView.ShowSetupDetails.ShouldBeFalse();
             Capture(window, "overlay-hidden", "Aufbau anzeigen blendet die Annotationen für eine klare Feldansicht aus.");
         }
         finally { await vm.StopAsync(); window.Close(); }

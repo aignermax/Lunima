@@ -94,9 +94,9 @@ internal sealed class ComponentEditorWindowHost(
     private void WireNewComponentEditorHooks(NewComponentViewModel newComponentVm, NewComponentWindow window)
     {
         // Deep-link for the missing-key hint: opens Settings on the Tidy3D Cloud page.
-        if (newComponentVm.BackendSelection != null)
+        if (newComponentVm.FdtdRun.BackendSelection != null)
         {
-            newComponentVm.BackendSelection.OpenTidy3dSettingsPage = _openSolverSettings;
+            newComponentVm.FdtdRun.BackendSelection.OpenTidy3dSettingsPage = _openSolverSettings;
         }
         // Own-code mode's "Load from .py…" button (#custom-component-rawcode): the view model
         // only knows the file's already-read contents (PickPyFile's contract), never a path,

@@ -2,7 +2,7 @@ using System.Globalization;
 using CAP_Core.Solvers.Fdtd.RunPlanning;
 using CAP.Avalonia.Services.Localization;
 
-namespace CAP.Avalonia.ViewModels.ComponentSettings;
+namespace CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 
 /// <summary>Formats a run estimate and its memory verdict for the FDTD dialog.</summary>
 public static class FdtdRunEstimateText

@@ -7,19 +7,25 @@ using CAP_DataAccess.Persistence.PIR;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.Services.Lifetime;
-using CAP.Avalonia.Services.Notifications;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Export;
 using CAP_Core.Solvers.Fdtd;
-using CAP_Core.Solvers.Fdtd.FieldView;
+using CAP_Core.Solvers.Fdtd.RunPlanning;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CAP.Avalonia.ViewModels.ComponentSettings;
 
-public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsyncDisposable
+/// <summary>
+/// Edit Component window for a placed instance or a template: shows, imports, exports and
+/// deletes its S-matrices and hosts the shared FDTD run surface (<see cref="FdtdRun"/>)
+/// for the live component.
+/// </summary>
+public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsyncDisposable, IFdtdRunHost
 {
     /// <summary>Retires dialog work before its live-component or template owner is released.</summary>
     public Task StopAsync() => _retirement ??= RetireAsync();
+    /// <inheritdoc />
     public ValueTask DisposeAsync() => new(StopAsync());
     private readonly ShellWorkScope _work = new();
     private Task? _retirement;
@@ -27,10 +33,9 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     private async Task RetireAsync()
     {
         var work = _work.StopAsync();
-        ClearPendingCloudJob();
-        if (BackendSelection != null) BackendSelection.PropertyChanged -= OnBackendSelectionChanged;
-        RecalculateSMatrixCommand.NotifyCanExecuteChanged();
-        try { await work; }
+        var run = FdtdRun.StopAsync();
+        FdtdRun.PropertyChanged -= OnFdtdRunChanged;
+        try { await Task.WhenAll(work, run); }
         finally
         {
             _onChanged = null;
@@ -48,12 +53,11 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         && (_document == null || _documentIdentity is { } identity && _document.IsCurrentIdentity(identity))
         && (_liveComponent == null || _isComponentPresent?.Invoke(_liveComponent) != false);
     private readonly IFileDialogService? _fileDialogService;
-    private readonly FdtdDefinitionTarget? _definitionTarget;
     private readonly ErrorConsoleService? _errorConsole;
     private readonly ISParameterImportCatalog _importCatalog;
     private readonly ISMatrixFileWriter? _matrixWriter;
     private readonly IPortMappingDialogService? _portMappingDialog;
-    private readonly INotificationService? _notificationService;
+    private readonly Func<Component, CancellationToken, Task<FdtdSMatrixRequest?>>? _fdtdRequestFactory;
 
     private Dictionary<string, ComponentSMatrixData>? _storedSMatrices;
     private Component? _liveComponent;
@@ -92,46 +96,36 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
     /// Creates the dialog VM. All service parameters are optional so tests/legacy
     /// wiring can construct a file-import-only dialog.
     /// </summary>
-    /// <param name="backendSelection">
-    /// Shared FDTD backend picker shown in the recompute row. The CALLER owns its
-    /// disposal — MainWindow disposes it when the dialog closes; this dialog only
-    /// reads it and never unsubscribes its registry/localization handlers.
+    /// <param name="createFdtdRun">
+    /// Builds the FDTD run surface for this dialog as its host; null gives a surface
+    /// without solver, which hides the recompute controls.
     /// </param>
+    /// <param name="fdtdRequestFactory">Renders the live component's geometry into a solver request.</param>
     public ComponentSettingsDialogViewModel(
         ISParameterImportCatalog importCatalog,
         IFileDialogService? fileDialogService,
         ErrorConsoleService? errorConsole = null,
         IPortMappingDialogService? portMappingDialog = null,
-        IFdtdSMatrixService? fdtdService = null,
+        Func<IFdtdRunHost, FdtdRunViewModel>? createFdtdRun = null,
         Func<Component, CancellationToken, Task<FdtdSMatrixRequest?>>? fdtdRequestFactory = null,
-        INotificationService? notificationService = null,
-        Services.Solvers.IDockerSetupDialogService? dockerSetupDialog = null,
-        Solvers.FdtdBackendSelectionViewModel? backendSelection = null,
         Func<Task<Library.ComponentTemplate?>>? resetToPdkOriginal = null,
         ApplicationWorkCoordinator? applicationWork = null,
-        FdtdFieldStore? fieldStore = null,
-        CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null,
-        ISMatrixFileWriter? matrixWriter = null,
-        FdtdDefinitionTarget? definitionTarget = null)
+        ISMatrixFileWriter? matrixWriter = null)
     {
-        _matrixWriter = matrixWriter;
-        _definitionTarget = definitionTarget;
-        _fieldStore = fieldStore;
-        _memoryBudget = memoryBudget;
-        if (memoryBudget != null)
-            AvailableMemoryBytes = () => memoryBudget.AvailableBytes;
+        _importCatalog = importCatalog ?? throw new ArgumentNullException(nameof(importCatalog));
         _fileDialogService = fileDialogService;
         _errorConsole = errorConsole;
         _portMappingDialog = portMappingDialog;
-        _notificationService = notificationService;
-        _fdtdService = fdtdService;
         _fdtdRequestFactory = fdtdRequestFactory;
-        _dockerSetupDialog = dockerSetupDialog;
         _resetToPdkOriginal = resetToPdkOriginal;
+        _matrixWriter = matrixWriter;
         _work.RegisterWith(applicationWork, StopAsync);
-        SetBackendSelection(backendSelection);
-        _importCatalog = importCatalog ?? throw new ArgumentNullException(nameof(importCatalog));
+        FdtdRun = createFdtdRun?.Invoke(this) ?? new FdtdRunViewModel(this);
+        FdtdRun.PropertyChanged += OnFdtdRunChanged;
     }
+
+    /// <summary>FDTD recompute, mode, cloud confirmation and light field for the configured component.</summary>
+    public FdtdRunViewModel FdtdRun { get; }
 
     public void Configure(
         string entityKey,
@@ -151,7 +145,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         Func<Component, bool>? isComponentPresent = null)
     {
         if (_work.IsStopping) return;
-        if (IsComputing || IsImporting || IsAwaitingCloudConfirmation || ExportSMatrixCommand.IsRunning)
+        if (FdtdRun.IsBusy || IsImporting || ExportSMatrixCommand.IsRunning)
             throw new InvalidOperationException("A component operation must finish before replacing its target.");
         var identity = document?.CaptureIdentity();
         _document = document;
@@ -173,20 +167,14 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
             ? string.Format(LocalizationService.Instance.Translate("CompSettings.TitleGlobal"), displayName)
             : string.Format(LocalizationService.Instance.Translate("CompSettings.TitleScoped"), displayName);
         StatusText = string.Empty;
-
-        SolverStatus = string.Empty;
         RefreshEntries(notifyChanged: false);
         RefreshEffectiveEntries();
-        _ = _work.RunAsync(_ => LoadStoredFieldAsync());
-        OnPropertyChanged(nameof(CanRecalculate));
-        RefreshRunEstimate();
-        _ = RefreshMemoryBudgetAsync();
-        RecalculateSMatrixCommand.NotifyCanExecuteChanged();
+        FdtdRun.OnHostConfigured();
     }
 
     // Importing while a cloud run awaits cost confirmation would replace the stored
     // matrix underneath the pending submit — gate the button like the recompute one.
-    private bool CanRunLoadFromFile => HasCurrentConfiguration && _fileDialogService != null && !IsComputing && !IsImporting && !IsAwaitingCloudConfirmation;
+    private bool CanRunLoadFromFile => HasCurrentConfiguration && _fileDialogService != null && !FdtdRun.IsBusy && !IsImporting;
 
     [RelayCommand(CanExecute = nameof(CanRunLoadFromFile))]
     private Task LoadFromFile() => _work.RunAsync(LoadFromFileCoreAsync);
@@ -237,7 +225,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
                 RefreshEntries(notifyChanged: true);
             });
             if (committed)
-                await DiscardFieldAsync();
+                await FdtdRun.DiscardFieldAsync();
         }
         catch (OperationCanceledException) when (operation?.CanPublish(stop) != true) { }
         catch (Exception ex)
@@ -256,15 +244,19 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
 
     partial void OnIsImportingChanged(bool value)
     {
-        PreviewSetupCommand.NotifyCanExecuteChanged();
+        FdtdRun.RefreshCommandStates();
         LoadFromFileCommand.NotifyCanExecuteChanged();
-        RecalculateSMatrixCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnFdtdRunChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FdtdRunViewModel.IsBusy)) LoadFromFileCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]
     private void DeleteEntry(SMatrixEntryViewModel entry)
     {
-        if (!HasCurrentConfiguration || IsComputing || IsImporting || IsAwaitingCloudConfirmation) return;
+        if (!HasCurrentConfiguration || FdtdRun.IsBusy || IsImporting) return;
         if (_storedSMatrices == null || !_storedSMatrices.TryGetValue(_smatrixKey, out var data))
             return;
 
@@ -272,7 +264,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         if (data.Wavelengths.Count == 0)
         {
             _storedSMatrices.Remove(_smatrixKey);
-            _ = _work.RunAsync(_ => DiscardFieldAsync());
+            _ = _work.RunAsync(_ => FdtdRun.DiscardFieldAsync());
         }
 
         if (_liveComponent != null && int.TryParse(entry.WavelengthKey, out int wavelengthNm))
@@ -281,5 +273,49 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         StatusText = string.Format(
             LocalizationService.Instance.Translate("CompSettings.RemovedWavelength"), entry.WavelengthKey);
         RefreshEntries(notifyChanged: true);
+    }
+
+    string IFdtdRunHost.DisplayName => _displayName;
+    string IFdtdRunHost.FieldScopeKey => _smatrixKey;
+    CAP_Core.Documents.DocumentSession? IFdtdRunHost.Document => _document;
+    CAP_Core.Documents.DocumentIdentity? IFdtdRunHost.DocumentIdentity => _documentIdentity;
+    bool IFdtdRunHost.IsCurrent => HasCurrentConfiguration;
+    bool IFdtdRunHost.HasRunTarget => _fdtdRequestFactory != null && _liveComponent != null && _storedSMatrices != null;
+    bool IFdtdRunHost.IsHostBusy => IsImporting;
+
+    FdtdRunFootprint? IFdtdRunHost.GetFootprint() => _liveComponent is not { } live ? null : new FdtdRunFootprint
+    {
+        WidthUm = live.WidthMicrometers,
+        HeightUm = live.HeightMicrometers,
+        PortCount = Math.Max(1, live.PhysicalPins.Count),
+    };
+
+    Task<FdtdSMatrixRequest?> IFdtdRunHost.BuildRequestAsync(CancellationToken ct) =>
+        _fdtdRequestFactory!(_liveComponent!, ct);
+
+    /// <summary>
+    /// Stores the result as this scope's override and applies it to the live component. When the
+    /// instance geometry matches the template draft, the caller-provided sink promotes the result
+    /// to the template-scoped override so every instance of the type inherits it.
+    /// </summary>
+    FdtdRunCommit IFdtdRunHost.StoreResult(FdtdSMatrixResult result, ComponentSMatrixData data, string note)
+    {
+        _storedSMatrices![_smatrixKey] = data;
+        var applyResult = SMatrixOverrideApplicator.Apply(_liveComponent!, data, _errorConsole);
+        var staleNm = InstanceFdtdRunReport.FindStaleWavelengths(_liveComponent!, data);
+        if (staleNm.Count > 0)
+        {
+            _errorConsole?.LogWarning(
+                $"FDTD recompute for '{_displayName}' did not cover {staleNm.Count} previously defined " +
+                $"wavelength(s): {InstanceFdtdRunReport.FormatNm(staleNm)} — those entries keep their old (PDK-default) values.");
+        }
+        var propagated = _propagateToTemplate?.Invoke(data) == true;
+        var solverStatus = InstanceFdtdRunReport.SolverStatus(result, applyResult, propagated, staleNm);
+        StatusText = string.Format(LocalizationService.Instance.Translate(
+            propagated ? "CompSettings.RecomputedPropagated" : "CompSettings.Recomputed"), note);
+        var notice = string.Format(LocalizationService.Instance.Translate(
+            propagated ? "CompSettings.NotifyRecomputedPropagated" : "CompSettings.NotifyRecomputed"), _displayName, note);
+        RefreshEntries(notifyChanged: true);
+        return new FdtdRunCommit(solverStatus, notice);
     }
 }
