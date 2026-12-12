@@ -59,6 +59,9 @@ public partial class ComponentSettingsDialogViewModel
     /// <summary>The mode selector applies to the local Meep backend; the cloud backend always runs 3D.</summary>
     public bool ShowModeSelector => CanRecalculate && ActiveFdtdService is not IFdtdCostEstimator;
 
+    /// <summary>Shows the fixed 3D mode for the cloud backend.</summary>
+    public bool ShowFixed3DMode => CanRecalculate && ActiveFdtdService is IFdtdCostEstimator;
+
     /// <summary>True when a warning or blocking note belongs under the estimate.</summary>
     public bool HasRunEstimateWarning => !string.IsNullOrEmpty(RunEstimateWarning);
 
@@ -83,19 +86,33 @@ public partial class ComponentSettingsDialogViewModel
     /// Re-estimates the next run from the component's footprint, before any geometry is
     /// rendered, so the estimate is visible as soon as the mode changes.
     /// </summary>
-    private void RefreshRunEstimate()
+    public void RefreshRunEstimate()
+    {
+        FieldView.ClearPreview();
+        PreviewSetupCommand.NotifyCanExecuteChanged();
+        ReestimateRun();
+    }
+
+    private void ReestimateRun()
     {
         OnPropertyChanged(nameof(ShowModeSelector));
-        if (_liveComponent == null || !ShowModeSelector)
+        OnPropertyChanged(nameof(ShowFixed3DMode));
+        if ((_liveComponent == null && _definitionTarget == null) || !ShowModeSelector)
+        {
+            ClearRunEstimate();
+            return;
+        }
+        var footprint = _definitionTarget?.GetFootprint();
+        if (_definitionTarget != null && footprint == null)
         {
             ClearRunEstimate();
             return;
         }
         ShowRunEstimate(EstimateFor(new FdtdRunFootprint
         {
-            WidthUm = _liveComponent.WidthMicrometers,
-            HeightUm = _liveComponent.HeightMicrometers,
-            PortCount = Math.Max(1, _liveComponent.PhysicalPins.Count),
+            WidthUm = footprint?.WidthUm ?? _liveComponent!.WidthMicrometers,
+            HeightUm = footprint?.HeightUm ?? _liveComponent!.HeightMicrometers,
+            PortCount = footprint?.PortCount ?? Math.Max(1, _liveComponent!.PhysicalPins.Count),
             Dimensionality = SelectedDimensionality,
             Resolution = FdtdResolutionPolicy.For(SelectedDimensionality),
             CapturesFieldVolume = Is3DMode,
@@ -111,7 +128,7 @@ public partial class ComponentSettingsDialogViewModel
         if (_memoryBudget == null || _memoryBudget.IsEngineLimit)
             return;
         await _memoryBudget.ResolveAsync().ConfigureAwait(true);
-        RefreshRunEstimate();
+        ReestimateRun();
     }
 
     /// <summary>

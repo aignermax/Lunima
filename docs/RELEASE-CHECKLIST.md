@@ -8,7 +8,19 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
+## Component FDTD entry points
+
+- [ ] **auto/manual** “Check setup” in both FDTD hosts builds a cancellable Meep 2D/3D or local Tidy3D preview, without stepping or cloud upload. Cell/PML, actual source direction and labelled port planes align with geometry; the field overlay defaults on and can be hidden. Cell size includes PML; proximity hints use the free-space centre wavelength and full plane spans. (`FdtdSetupTests`, `FdtdSetupCommandTests`, `Issue1755FdtdSetupScreenshotTests`, `scripts/tests/test_fdtd_setup.py`; manual: real installed Meep/Tidy3D and native Windows/macOS/Linux)
+
+- [ ] Right-click a SiEPIC Y-Branch and a user Nazca raw-code component: the editor shows the same 2D/3D selector, memory estimate/block, progress/cancel and field view as instance settings. 2D stays the default; computed definitions require Save changes. `(auto: Issue1739FdtdSurfaceTests, EditorSMatrixFlowTests)`
+- [ ] Cancel an active run: the solver stops, its Docker container disappears, and the previous S-matrix remains unchanged. `(auto: Issue1739FdtdSurfaceTests, Issue1739DockerCancellationTests; manual: real Docker cleanup on each supported OS)`
+- [ ] Both component windows continue to share one FDTD request/solve/progress/cancel implementation. `(auto: Issue1739SingleFdtdPipelineTests)`
+
 ## How to use at release time
+
+- [ ] Library preview failures show a count and a console link, without duplicated diagnostics. Missing Python/Nazca/gdsfactory offers environment settings; definition errors offer the affected component editor; unknown errors offer only the console. Retry and definition changes clear stale counts. `(auto: PreviewFailureHintViewModelTests, Issue1743PreviewHintScreenshotTests; manual: native desktop on Windows/macOS/Linux)`
+
+- [ ] **auto** Declared-gain steady-state non-convergence reports no valid result and possible lasing feedback, with gain/loss guidance in all five locales; English/German console text wraps without clipping and cancellation stays silent (`NonConvergentCircuitMessageFormatterTests`, `DeclaredGainSteadyStateTests`, `Issue1695DeclaredGainScreenshotTests`).
 
 - [ ] Fresh profile: the first desktop start prepares managed Python and the same preview/export packages as Settings in the background, with an unobtrusive progress indicator. Editing remains available; failure exposes Retry and details; only full health activates the environment and refreshes previews. Reopening retries a failed setup, explicit external interpreters remain unchanged, and exit cancels owned setup processes. `(auto: PythonStartupTests, PythonStartupJourneyTests, ManagedPythonProvisionerTests, UvBootstrapperTests; manual: fresh-machine online download on supported OSes)`
 
@@ -19,6 +31,12 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 5. For `auto` items, rely on CI unless you touched the related area — then re-run the named tests locally.
 
 ---
+
+## Component S-matrix viewer
+
+- [ ] Stored-row provenance wraps across the card without touching Size, including at 400 px width; accepted and rejected overrides export and reimport the matrix actually used with honest provenance. Export stays outside the shared FDTD panel and is disabled without a file dialog. `(auto: ComponentSettingsViewerTests, ComponentSettingsExportTests)`
+
+- [ ] **auto/manual** From Edit Component, open stored S-matrices: viewer belongs to the editor and activates; definition/override/PDK sources agree. Export `.smatrix`, reload, and compare values, ports and provenance (`ComponentSettingsViewerTests`, `ComponentSettingsExportTests`, `ComponentSettingsDialogProvenanceTests`). Check Windows, Linux and macOS window activation.
 
 ## Receiver noise and absolute power
 
@@ -249,10 +267,12 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 - [ ] Mode solver dialog opens from Tools and runs against the configured Python environment. `(auto: Solvers/ModeSolver/ModeSolverViewModelTests)`
 - [ ] Mode-probe flyout shows effective index and mode profile for a clicked waveguide; the header (?) help explains n_eff, n_g, MFD and fiber coupling with the guided-crest animation. `(auto: UI/Issue1486ModeProbeHelpFlyoutScreenshotTests)`
+- [ ] Tidy3D static field: credit confirmation includes the first-port core-plane monitor; select two wavelengths, inspect normalized |E|², µm coordinates/source and mode-power consistency. Missing/malformed fields retain S-parameters and clear old field evidence; no time animation is offered. `(auto: Tidy3dFieldPipelineTests, Issue1756Tidy3dFieldScreenshotTests, scripts/tests/test_tidy3d_field_capture.py; manual: independent customer retry when automation resumes; fixtures do not validate live solver physics)`
 - [ ] FDTD backend selection dialog lists available environments and toggles Tidy3D settings. `(manual)`
 - [ ] After a Meep recalculation in the component settings dialog, "Light field (FDTD)" shows the |E|² heat map on the outline, the wavelength picker swaps it, Play animates the field, the physics-check line agrees with |S21|², and reopening the dialog shows the stored field again (the design file does not grow). `(auto: Solvers/Fdtd/FieldView/FdtdFieldViewModelTests, UI/Issue1682FieldViewScreenshotTests; manual: real Docker run)`
 - [ ] The component FDTD dialog offers "Simulation: 2D (fast, approximate) / 3D (accurate)", shows the run-time and memory estimate before the start, refuses a run that cannot fit in memory, shows progress with a working "Cancel run", and tags every stored S-matrix "2D" or "3D" (also after reloading the design). `(auto: ComponentSettings/ComponentSettingsDialogFdtdModeTests, Solvers/Fdtd/RunPlanning/*, UI/Issue1719FdtdModeScreenshotTests; manual: real 3D Docker run of a 90° bend)`
 - [ ] After a 3D Meep run, the light field section shows "3D field": the z slice opens inside the core, the slider scrolls through x/y/z with a fixed colour scale, dB and component switch the slice, the 3D view rotates (drag), pans (right-drag), zooms (wheel) and switches to iso-surface, and "Export slice (PNG)" / "Export field data (.npz)" write files that open in an image viewer / `numpy.load`. A 2D run shows no 3D section. `(auto: Solvers/Fdtd/FieldView/Volume/*, UI/Issue1719FieldVolumeScreenshotTests; manual: real 3D Docker run)`
+- [ ] **auto** The shared FDTD panel in component settings and the definition editor shows a fixed localized 3D line with accuracy/FlexCredits tooltip for Tidy3D; Meep retains the 2D/3D selector. Switching backends updates both, and cloud results retain their 3D tag (`ComponentSettingsDialogCloudFlowTests`, `Issue1742FdtdModeScreenshotTests`).
 - [ ] Docker setup dialog detects or installs a Python/Nazca environment. `(manual)`
 - [ ] Python environment manager installs/updates interpreters and the Nazca package. `(auto: PythonEnvironmentManager/PythonEnvironmentManagerViewModelTests)`
 

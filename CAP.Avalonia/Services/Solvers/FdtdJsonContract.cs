@@ -15,10 +15,11 @@ public static class FdtdJsonContract
     /// Serialises a request to the script's stdin/spec JSON. <paramref name="gdsPathInContainer"/>
     /// is the GDS path as seen inside the container (the host file is volume-mounted).
     /// </summary>
-    public static string SerialiseRequest(FdtdSMatrixRequest req, string gdsPathInContainer)
+    public static string SerialiseRequest(FdtdSMatrixRequest req, string gdsPathInContainer, bool setupOnly = false)
     {
         var obj = new
         {
+            mode = setupOnly ? "setup" : "solve",
             gds_path = gdsPathInContainer,
             polygons = req.Polygons.Select(poly => new
             {
@@ -96,6 +97,10 @@ public static class FdtdJsonContract
             var field = FdtdFieldJsonContract.TryRead(root,
                 request?.Polygons ?? Array.Empty<FdtdPolygon>(),
                 $"{solverLabel} {(is3D ? "3D" : "2D")}".Trim(), out var fieldError);
+            if (field == null && fieldError == null && request?.CaptureField == true)
+                fieldError = "Requested optional field was not returned.";
+            var setup = FdtdSetupJsonContract.TryRead(root, out var setupError);
+            if (field != null) field = field with { Setup = setup };
             return new FdtdSMatrixResult
             {
                 Success = true,
@@ -104,6 +109,8 @@ public static class FdtdJsonContract
                 Wavelengths = ReadDoubleArray(root, "wavelengths"),
                 Entries = ReadEntries(root),
                 EnergySumPerInput = ReadEnergy(root),
+                Setup = setup,
+                SetupError = setupError,
                 Field = field,
                 FieldError = fieldError,
             };

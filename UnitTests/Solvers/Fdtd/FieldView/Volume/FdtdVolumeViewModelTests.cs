@@ -34,6 +34,19 @@ public class FdtdVolumeViewModelTests
     }
 
     [Fact]
+    public async Task SetupPreviewAfterA3DRun_HidesThePrevious3DView()
+    {
+        var field = new FdtdFieldViewModel();
+        await field.ShowAsync(SyntheticFieldVolumeFactory.FieldWithVolume(), check: null);
+
+        field.ShowPreview(UnitTests.Solvers.Fdtd.Setup.FdtdSetupTests.Setup("meep3d"), Array.Empty<CAP_Core.Solvers.Fdtd.FdtdPolygon>(), "Meep");
+
+        field.VolumeView.HasVolume.ShouldBeFalse();
+        field.VolumeView.SliceImage.ShouldBeNull();
+        field.HasSetup.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task A2DField_HidesThe3DView()
     {
         var field = new FdtdFieldViewModel();

@@ -68,10 +68,30 @@ internal static class PassiveNetworkLogicOrder
     /// <summary>Gate input/bias ports reached from the outputs of <paramref name="gate"/>, stopping at gate boundaries.</summary>
     private static HashSet<Guid> Reach(Gate gate, Dictionary<Guid, List<Guid>> adjacency,
         Dictionary<Guid, int> consumers, CancellationToken token)
+        => Reach(gate.Outputs.Values, adjacency, consumers, token);
+
+    internal static Dictionary<LogicPinRef, LogicPinRef> Drivers(IReadOnlyList<Gate> gates,
+        PassiveNetworkTransfers network, CancellationToken token)
+    {
+        var inputs = gates.SelectMany(g => g.Inputs.Select(p => (p.Value, Pin: new LogicPinRef(g.Id, p.Key))))
+            .ToDictionary(p => p.Value, p => p.Pin);
+        var consumers = inputs.Keys.ToDictionary(p => p, _ => 0);
+        var adjacency = Adjacency(network.LogicEdges);
+        var drivers = new Dictionary<LogicPinRef, LogicPinRef>();
+        foreach (var gate in gates)
+        foreach (var output in gate.Outputs)
+        foreach (var input in Reach([output.Value], adjacency, consumers, token))
+            if (!drivers.TryAdd(inputs[input], new(gate.Id, output.Key)))
+                throw new NotSupportedException($"Multiple ideal drivers reach {inputs[input]}; no Boolean combining rule is defined.");
+        return drivers;
+    }
+
+    private static HashSet<Guid> Reach(IEnumerable<Guid> outputs, Dictionary<Guid, List<Guid>> adjacency,
+        Dictionary<Guid, int> consumers, CancellationToken token)
     {
         var reached = new HashSet<Guid>();
-        var seen = new HashSet<Guid>(gate.Outputs.Values);
-        var pending = new Queue<Guid>(gate.Outputs.Values);
+        var seen = new HashSet<Guid>(outputs);
+        var pending = new Queue<Guid>(outputs);
         while (pending.TryDequeue(out var node))
         {
             token.ThrowIfCancellationRequested();

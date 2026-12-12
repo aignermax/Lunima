@@ -60,18 +60,24 @@ public static class SMatrixOverrideApplicator
         ComponentSMatrixData data,
         IDiagnosticSink? errorConsole = null)
     {
+        var pins = component.PhysicalPins.Where(pp => pp.LogicalPin != null).ToList();
+        var result = ApplyToMatrices(data, pins.Select(pp => pp.LogicalPin!).ToList(),
+            pins.Select(pp => pp.Name).ToList(), component.WaveLengthToSMatrixMap);
+        return Finalize(component, result.Applied, result.Replaced, result.Skipped.ToList(), errorConsole);
+    }
+
+    internal static ApplyResult ApplyToMatrices(ComponentSMatrixData data, IReadOnlyList<Pin> pins,
+        IReadOnlyList<string> names, Dictionary<int, SMatrix> matrices)
+    {
         var skipped = new List<(string, string)>();
-        var physPins = component.PhysicalPins;
-        if (physPins.Count == 0)
+        if (pins.Count == 0)
         {
             foreach (var key in data.Wavelengths.Keys)
                 skipped.Add((key, "component has no physical pins"));
-            return Finalize(component, 0, 0, skipped, errorConsole);
+            return new ApplyResult(0, 0, skipped);
         }
-
-        var pinByName = physPins
-            .Where(pp => pp.LogicalPin != null)
-            .ToDictionary(pp => pp.Name, pp => pp.LogicalPin!, StringComparer.OrdinalIgnoreCase);
+        var pinByName = names.Select((name, index) => (name, pin: pins[index]))
+            .ToDictionary(pair => pair.name, pair => pair.pin, StringComparer.OrdinalIgnoreCase);
 
         int applied = 0;
         int replaced = 0;
@@ -99,20 +105,20 @@ public static class SMatrixOverrideApplicator
                 continue;
             }
 
-            var (pins, reason) = ResolvePins(entry, n, physPins, pinByName);
-            if (pins == null)
+            var (resolvedPins, reason) = ResolvePins(entry, n, pins, pinByName);
+            if (resolvedPins == null)
             {
                 skipped.Add((kvp.Key, reason ?? "could not resolve pins"));
                 continue;
             }
 
-            bool wasPresent = component.WaveLengthToSMatrixMap.ContainsKey(wavelengthNm);
-            component.WaveLengthToSMatrixMap[wavelengthNm] = BuildSMatrix(pins, entry, n);
+            bool wasPresent = matrices.ContainsKey(wavelengthNm);
+            matrices[wavelengthNm] = BuildSMatrix(resolvedPins, entry, n);
             applied++;
             if (wasPresent) replaced++;
         }
 
-        return Finalize(component, applied, replaced, skipped, errorConsole);
+        return new ApplyResult(applied, replaced, skipped);
     }
 
     private static ApplyResult Finalize(
@@ -210,7 +216,7 @@ public static class SMatrixOverrideApplicator
     private static (List<Pin>? pins, string? reason) ResolvePins(
         SMatrixWavelengthEntry entry,
         int n,
-        List<PhysicalPin> physPins,
+        IReadOnlyList<Pin> usablePins,
         Dictionary<string, Pin> pinByName)
     {
         if (entry.PortNames != null)
@@ -238,18 +244,12 @@ public static class SMatrixOverrideApplicator
         // their entries entirely. That's a "no silent fallbacks" violation
         // (the simulator would route light through ports that no longer
         // exist for this wavelength).
-        var usablePins = physPins
-            .Select(pp => pp.LogicalPin)
-            .Where(p => p != null)
-            .Select(p => p!)
-            .ToList();
-
         if (usablePins.Count != n)
             return (null,
                 $"matrix has {n} ports but component has {usablePins.Count} usable pins — " +
                 "supply PortNames in the import file to map ports unambiguously, or fix the matrix dimensions.");
 
-        return (usablePins, null);
+        return (usablePins.ToList(), null);
     }
 
     private static SMatrix BuildSMatrix(

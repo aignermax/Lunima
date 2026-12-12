@@ -51,8 +51,8 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
     private void CaptureConnection(WaveguideConnection wire)
     {
         token.ThrowIfCancellationRequested();
-        if (wire.IsElectrical || wire.IsCrossChipletFacetLink || wire.HasImportedEndpointMismatch)
-            throw new NotSupportedException("Electrical, chiplet-link and mismatched-endpoint connections are unsupported.");
+        if (wire.IsElectrical || wire.HasImportedEndpointMismatch)
+            throw new NotSupportedException("Electrical and mismatched-endpoint connections are unsupported.");
         var loss = ConnectionLossCalculator.Compute(wire.RoutedPath, wire.BendLoss,
             wire.DispersionModel?.LossDbPerCmAt(wavelength) ?? wire.PropagationLossDbPerCm,
             wire.ExcessBendLossDbPer90Deg);
@@ -176,22 +176,26 @@ internal sealed class PassiveNetworkCapture(int wavelength, CancellationToken to
         if (_biases.Contains(start.IDInFlow) || _biases.Contains(end.IDInFlow))
             throw new NotSupportedException("Bias pins must be explicitly driven, not wired.");
         var transfers = new Dictionary<(Guid, Guid), Complex>();
-        (snapshot with { Amplitude = loss.AmplitudeTransmission, Facet = null }).AddTransfers(transfers, wavelength);
+        var amplitude = snapshot.Facet == null ? loss.AmplitudeTransmission : Complex.One;
+        (snapshot with { Amplitude = amplitude }).AddTransfers(transfers, wavelength);
         var transfer = transfers[(snapshot.ForwardFrom, snapshot.ForwardTo)];
         if (!double.IsFinite(transfer.Magnitude) || transfer.Magnitude > 1)
             throw new InvalidDataException("Non-finite or active wire transfer.");
-        var forward = AddDirection(start.IDOutFlow, end.IDInFlow, transfer);
-        var reverse = AddDirection(end.IDOutFlow, start.IDInFlow, transfer);
+        var kind = snapshot.Facet == null ? "wire loss" : "chiplet link loss";
+        var lossDb = -20 * Math.Log10(snapshot.Facet?.FieldFactor(wavelength) ?? amplitude.Magnitude);
+        var description = $"{LogicPinTracer.DescribePin(startPort)} -> {LogicPinTracer.DescribePin(endPort)}";
+        var forward = AddDirection(start.IDOutFlow, end.IDInFlow, transfer, kind, lossDb, description);
+        var reverse = AddDirection(end.IDOutFlow, start.IDInFlow, transfer, kind, lossDb, description);
         if (!forward || !reverse)
             throw new ArgumentException("Wire does not connect supported output/input ports of this network.");
         _neighbors[end.IDInFlow] = LogicPinTracer.DescribePin(startPort);
         _neighbors[start.IDInFlow] = LogicPinTracer.DescribePin(endPort);
     }
 
-    private bool AddDirection(Guid from, Guid to, Complex transfer)
+    private bool AddDirection(Guid from, Guid to, Complex transfer, string kind, double lossDb, string description)
     {
         if (!_flows.Contains(from) || !_flows.Contains(to)) return false;
-        _wires.Add(new(from, to, transfer));
+        _wires.Add(new(from, to, transfer, kind, lossDb, description));
         _wired.Add(from);
         _wired.Add(to);
         return true;

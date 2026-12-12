@@ -297,7 +297,7 @@ public class NewComponentBackendSelectionTests : IDisposable
 
         vm.IsBusy.ShouldBeFalse();
         vm.StatusText.ShouldContain("bridge exploded");
-        errorConsole.Entries.ShouldContain(e => e.Message.Contains("FDTD cloud submit crashed"));
+        errorConsole.Entries.ShouldContain(e => e.Message.Contains("FDTD recompute crashed") && e.Message.Contains("bridge exploded"));
     }
 
     [Fact]

@@ -16,6 +16,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="Solvers\Fdtd\FieldView\tidy3d-field.json" Link="tidy3d-field.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Solvers\Fdtd\Setup\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\docs\benchmarks\bend-reference\comparison.csv"
              Link="BendReference\comparison.csv" CopyToOutputDirectory="PreserveNewest" />

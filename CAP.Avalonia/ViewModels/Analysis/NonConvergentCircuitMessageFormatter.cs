@@ -25,6 +25,7 @@ public static class NonConvergentCircuitMessageFormatter
 
         string? message = exception.Kind switch
         {
+            NonConvergentCircuitKind.DeclaredGainNonConvergence => loc.Translate("Analysis.Circuit.DeclaredGainNonConvergence"),
             NonConvergentCircuitKind.ResonantLoop => FormatResonantLoop(exception, loc, culture),
             NonConvergentCircuitKind.NonPassiveComponent => FormatNonPassive(exception, loc, culture),
             NonConvergentCircuitKind.ConnectionGain => FormatConnectionGain(exception, loc, culture),

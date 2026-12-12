@@ -7,7 +7,7 @@ namespace CAP.Avalonia.Services.Solvers;
 // JSON stdin/stdout, same result contract as the Meep bridge). Cloud runs cost
 // FlexCredits, so it also implements IFdtdCostEstimator for a pre-submit
 // upload-and-estimate. The API key goes to the tidy3d package via SIMCLOUD_APIKEY.
-public class Tidy3dSMatrixService : IFdtdSMatrixService, IFdtdCostEstimator
+public class Tidy3dSMatrixService : IFdtdSMatrixService, IFdtdCostEstimator, CAP_Core.Solvers.Fdtd.Setup.IFdtdSetupService
 {
     public static readonly TimeSpan DefaultSolveTimeout = TimeSpan.FromMinutes(60);
 
@@ -26,25 +26,27 @@ public class Tidy3dSMatrixService : IFdtdSMatrixService, IFdtdCostEstimator
     private readonly Func<string?> _apiKeyProvider;
     private readonly ProcessLaunchFactory _launchFactory;
     private readonly TimeSpan _timeout;
+    private readonly ISolverProcessRunner _processRunner;
 
     // The interpreter resolver is invoked on every run so a newly activated managed
     // environment is picked up without an app restart (same pattern as the mode solver).
     public Tidy3dSMatrixService(
         Func<string> pythonExecutableResolver, string scriptPath, Func<string?> apiKeyProvider,
-        ProcessLaunchFactory? launchFactory = null, TimeSpan? timeout = null)
+        ProcessLaunchFactory? launchFactory = null, TimeSpan? timeout = null, ISolverProcessRunner? processRunner = null)
     {
         _pythonExecutableResolver = pythonExecutableResolver ?? throw new ArgumentNullException(nameof(pythonExecutableResolver));
         _scriptPath = scriptPath ?? throw new ArgumentNullException(nameof(scriptPath));
         _apiKeyProvider = apiKeyProvider ?? throw new ArgumentNullException(nameof(apiKeyProvider));
         _launchFactory = launchFactory ?? ProcessLaunchFactory.CreateDefault();
         _timeout = timeout ?? DefaultSolveTimeout;
+        _processRunner = processRunner ?? new SolverProcessRunner();
     }
 
     public Tidy3dSMatrixService(
         string pythonExecutable, string scriptPath, Func<string?> apiKeyProvider,
-        ProcessLaunchFactory? launchFactory = null, TimeSpan? timeout = null)
+        ProcessLaunchFactory? launchFactory = null, TimeSpan? timeout = null, ISolverProcessRunner? processRunner = null)
         : this(() => pythonExecutable ?? throw new ArgumentNullException(nameof(pythonExecutable)),
-            scriptPath, apiKeyProvider, launchFactory, timeout)
+            scriptPath, apiKeyProvider, launchFactory, timeout, processRunner)
     {
     }
 
@@ -77,8 +79,19 @@ public class Tidy3dSMatrixService : IFdtdSMatrixService, IFdtdCostEstimator
             SubprocessJsonRunner.Outcome.TimedOut => FdtdSMatrixResult.Fail(
                 "Tidy3D solve timed out locally — the cloud batch may still be running " +
                 "and billed. Check the Tidy3D dashboard."),
-            _ => FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr),
+            _ => FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr, request, "Tidy3D"),
         };
+    }
+
+    /// <inheritdoc/>
+    public async Task<FdtdSMatrixResult> PreviewSetupAsync(FdtdSMatrixRequest request, CancellationToken ct = default)
+    {
+        var run = await RunScriptAsync(_pythonExecutableResolver(),
+            Tidy3dJsonContract.SerialiseRequest(request, "setup"), EstimateTimeout, ct);
+        ct.ThrowIfCancellationRequested();
+        return run.Outcome == SubprocessJsonRunner.Outcome.Completed
+            ? FdtdJsonContract.ParseOutput(run.Stdout, run.Stderr, request, "Tidy3D")
+            : FdtdSMatrixResult.Fail($"Setup preview failed: {run.Outcome}. {run.StartError}");
     }
 
     public async Task<FdtdCostEstimate> EstimateCostAsync(
@@ -150,7 +163,7 @@ public class Tidy3dSMatrixService : IFdtdSMatrixService, IFdtdCostEstimator
                 return new SubprocessJsonRunner.RunResult(
                     SubprocessJsonRunner.Outcome.StartFailed, -1, string.Empty, string.Empty, error);
 
-            return await SubprocessJsonRunner.RunAsync(si, stdinJson, timeout, ct,
+            return await _processRunner.RunAsync(si, stdinJson, timeout, ct,
                 onStderrLine: progress == null ? null
                     : line => { if (TryGetProgressText(line, out var text)) progress.Report(text); });
         }

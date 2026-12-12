@@ -82,9 +82,8 @@ def build_component(spec):
 
     c = gf.Component()
     if polygons:
-        for poly in polygons:
-            pts = [(float(x), float(y)) for x, y in poly["points"]]
-            c.add_polygon(pts, layer=(int(poly.get("layer", layer[0])), 0))
+        for pts in guide_polygons(polygons, layer):
+            c.add_polygon(pts, layer=layer)
     else:
         c << gf.import_gds(spec["gds_path"])
 
@@ -129,6 +128,22 @@ def stack_3d_settings(spec):
     }
 
 
+def guide_polygons(polygons, layer):
+    """Vertex lists of the polygons simulated as the waveguide core.
+
+    Only the core layer gets a material in the layer stack. A polygon on any other layer
+    would be drawn in Lunima's field view but simulated as empty cladding, so the run
+    fails loudly instead of returning a plausible-looking but meaningless S-matrix.
+    """
+    core = int(layer[0])
+    stray = sorted({int(p.get("layer", core)) for p in polygons} - {core})
+    if stray:
+        raise ValueError(
+            f"Geometry on layer(s) {stray} would not be simulated: only layer {core} "
+            "is the waveguide core in this run.")
+    return [[(float(x), float(y)) for x, y in p["points"]] for p in polygons]
+
+
 def core_layer_stack(core_height):
     """The active PDK's core level alone (the level the 2D path simulates too), at the
     recipe thickness and centred on z = 0, so no other stack level adds geometry."""
@@ -171,6 +186,7 @@ def run(spec):
         wavelength_stop=float(spec.get("wavelength_stop", 1.6)),
         wavelength_points=int(spec.get("wavelength_points", 11)),
         overwrite=True,
+        run=spec.get("mode") != "setup",
         **stack_3d_settings(spec),
     )
     return component, sp, capture
@@ -189,6 +205,8 @@ def serialise(component, sp, spec, capture=None):
 
     out = {
         "success": True,
+        "setup": spec.get("_setup"),
+        "setup_error": spec.get("_setup_error"),
         "is_3d": bool(spec.get("is_3d", False)),
         "resolution": int(spec.get("resolution", 20)),
         "ports": [p.name for p in component.ports],
@@ -217,7 +235,16 @@ def _load_spec():
 
 def main():
     spec = _load_spec()
-    component, sp, capture = run(spec)
+    from fdtd_setup import capture_meep_setup, SetupComplete
+    try:
+        with capture_meep_setup(spec):
+            component, sp, capture = run(spec)
+    except SetupComplete:
+        _emit({"success": True, "is_3d": bool(spec.get("is_3d")), "setup": spec["_setup"]})
+        return
+    except ImportError as e:
+        missing = "gdsfactory" if "gdsfactory" in str(e) else "gplugins"
+        _fail(f"FDTD backend missing ({e}). Install with: pip install gplugins", missing)
     _emit(serialise(component, sp, spec, capture))
 
 

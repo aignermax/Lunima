@@ -36,6 +36,7 @@ public partial class ComponentSettingsDialogViewModel
 
     partial void OnIsAwaitingCloudConfirmationChanged(bool value)
     {
+        PreviewSetupCommand.NotifyCanExecuteChanged();
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
         LoadFromFileCommand.NotifyCanExecuteChanged();
     }
@@ -82,7 +83,7 @@ public partial class ComponentSettingsDialogViewModel
         using var operation = _pendingCloudOperation;
         _pendingCloudOperation = null;
         ClearPendingCloudJob();
-        if (service == null || request == null || operation == null || _storedSMatrices == null || _liveComponent == null)
+        if (service == null || request == null || operation == null || _storedSMatrices == null || (_liveComponent == null && _definitionTarget == null))
             return;
 
         IsComputing = true;

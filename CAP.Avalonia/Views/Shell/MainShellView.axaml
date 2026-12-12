@@ -215,14 +215,14 @@
                     <ListBox x:Name="ErrorConsoleListBox"
                              Classes="console"
                              ItemsSource="{Binding BottomPanel.ErrorConsole.DisplayEntries}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="diagnostics:LogDisplayEntry">
                                 <TextBlock Classes="mono" Text="{Binding Text}"
                                            Foreground="{Binding Color}"
                                            FontSize="{DynamicResource FontSize.Caption}"
-                                           TextWrapping="NoWrap"/>
+                                           TextWrapping="Wrap"/>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>

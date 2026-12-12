@@ -88,6 +88,10 @@
              Link="scripts\fdtd_z_mirror.py"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\scripts\fdtd_setup.py"
+             Link="scripts\fdtd_setup.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\scripts\fdtd_field_helpers.py"
              Link="scripts\fdtd_field_helpers.py"
              CopyToOutputDirectory="PreserveNewest"
@@ -104,6 +108,7 @@
          PythonResolution.FindScript("tidy3d_sparams.py") at `<baseDir>/scripts/` —
          without this entry the whole cloud backend fails with "bridge script not
          found" on every installed build. -->
+    <Content Include="..\scripts\tidy3d_field_capture.py" Link="scripts\tidy3d_field_capture.py" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\scripts\tidy3d_sparams.py"
              Link="scripts\tidy3d_sparams.py"
              CopyToOutputDirectory="PreserveNewest"

@@ -37,10 +37,17 @@ Use `--timeout <seconds>` to change the overall timeout for a selected run.
 If another worktree holds the lock, the helper waits up to 600 seconds before
 reporting a lock timeout. Use `--lock-timeout <seconds>` to change that wait;
 the test execution timeout starts after the lock is acquired. The default
-combined budget is 1500 seconds, within agent QA's 1800-second command timeout.
+combined budget is 1500 seconds for local runs.
 
 Agent QA uses the same helper through `.agent.toml`. Keep that entry point so QA
-shares the worktree lock and CPU settings. Check this wiring with
+shares the worktree lock and CPU settings. Its broad selection uses an explicit
+1800-second execution budget and 2100-second lock wait, within a 4200-second outer
+command timeout (including cleanup headroom). The lock wait accommodates one full
+QA run plus 300 seconds of cleanup headroom; multiple queued runs can still exceed
+that bounded wait. The local defaults remain 900 seconds for execution and 600
+seconds for the lock wait.
+The longer QA budget does not change test selection or turn timeouts into passes.
+Check this wiring and budget nesting with
 `python -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`.
 The architecture workflow runs these checks on Windows, Linux and macOS,
 including lock contention, timeout reporting and release after process termination.
@@ -88,6 +95,46 @@ build `UnitTests/UnitTests.csproj` first. The test is skipped when that build ou
 is missing and fails when it carries a different `CAP.Avalonia` build than the tests (stale).
 `.github/workflows/NativeProcessTests.yaml` builds it and requires the class to execute on
 Linux, both macOS runners and Windows.
+
+## Opt-in Docker provisioning freshness journey
+
+Run `py scripts/run_meep_provisioning_e2e.py` on Windows, or
+`python3 scripts/run_meep_provisioning_e2e.py` on Linux/macOS, from the repository root.
+It requires the selected .NET SDK, Python, a working Linux Docker engine capable of
+privileged Docker-in-Docker containers, and registry access for `docker:29-dind`
+and `python:3.12-alpine`. Missing prerequisites **fail** the command; a skip is not acceptance.
+
+The launcher takes the shared test lock, creates a uniquely named disposable daemon,
+binds its API only to a random loopback port, and verifies a random daemon label.
+The test independently checks that label and an empty inventory before provisioning.
+All scenario Docker commands are pinned to this daemon with a fresh temporary client
+configuration, clearing inherited context/TLS/Buildx overrides.
+Never set the `LUNIMA_DOCKER_TEST_*` variables manually against a personal
+daemon: production cleanup enumerates all `lunima-meep` tags. The outer engine only
+pulls the daemon image and creates/stops/removes the named fixture daemon and its
+anonymous volumes; it never prunes or force-removes images/containers. Privileged
+containers must be permitted by the host's policy. An interrupted launcher may leave
+its uniquely named daemon behind; stop and remove only that fixture by name.
+
+`MeepImageDockerJourneyTests` is both Slow and Heavy and explicitly skips without
+the launcher identity. Default desktop selections exclude it. The launcher selects
+only this class, uses the shared bounded test helper (600-second build/test timeout),
+and refuses success without an executed passing test. Logs and
+`TestResults/local/meep-provisioning.trx` retain counts, server information, tags and timing.
+
+The tiny fixture copies every production `MeepImageIdentity.CopiedScripts` name and
+uses the real `DockerFdtdSMatrixService.EnsureImageAsync` and real subprocess runner.
+Only `fdtd_field_helpers.py` changes between versions. Python executes that copied
+helper inside each container; an old running container remains responsive through
+the update. An unchanged context issues only an inspect, with no build invocation.
+After the old container stops, another changed build removes obsolete fixture tags
+while a foreign reference remains executable. LF/CRLF identity stays covered by
+`MeepImageIdentityTests`; `FdtdDockerContextShippedTests` still rejects any unlisted
+production COPY input. Once `fdtd_setup.py` joins the production list, this fixture
+copies it automatically. This is provisioning evidence only: no Meep physics,
+customer discoverability, screenshots or independent customer acceptance is claimed.
+
+See [the recorded isolated run](testing/meep-provisioning-e2e.md) for execution evidence.
 
 ## CI test pipeline
 

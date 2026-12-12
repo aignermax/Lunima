@@ -3,6 +3,8 @@ using System.Globalization;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.ComponentSettings.FieldView.Volume;
 using CAP_Core.Solvers.Fdtd.FieldView;
+using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.Setup;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -17,13 +19,65 @@ namespace CAP.Avalonia.ViewModels.ComponentSettings.FieldView;
 /// </summary>
 public partial class FdtdFieldViewModel : ObservableObject
 {
+    /// <summary>Version of the selected setup inputs, used to reject obsolete previews.</summary>
+    public int PreviewRevision { get; private set; }
+    /// <summary>Setup annotations are enabled by default for inspection.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSetupDetails))]
+    private bool _showSetup = true;
+    /// <summary>Solver-built setup currently displayed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasSetup), nameof(CellSizeText), nameof(SetupHints), nameof(ShowSetupDetails))]
+    private FdtdSetup? _setup;
+    /// <summary>Geometry for a pre-run preview.</summary>
+    [ObservableProperty] private IReadOnlyList<FdtdPolygon> _previewOutline = Array.Empty<FdtdPolygon>();
+    /// <summary>Whether a field or a setup preview is available.</summary>
+    public bool HasContent => HasField || HasSetup;
+    /// <summary>Whether solver setup is available.</summary>
+    public bool HasSetup => Setup != null;
+    /// <summary>Legend and hints follow the overlay visibility for clean field views.</summary>
+    public bool ShowSetupDetails => HasSetup && ShowSetup;
+    /// <summary>Full simulated dimensions, including absorbing boundaries.</summary>
+    public string CellSizeText => Setup is not { } s ? string.Empty :
+        string.Format(CultureInfo.CurrentCulture, Translate("FdtdSetup.CellSize"),
+            s.CellMax[0] - s.CellMin[0], s.CellMax[1] - s.CellMin[1], s.CellMax[2] - s.CellMin[2]);
+    /// <summary>Geometric hints in the current UI language.</summary>
+    public string SetupHints => Setup == null ? string.Empty : string.Join("\n",
+        Setup.Hints().Select(h => string.Format(Translate("FdtdSetup." + h.Kind), h.Port)));
+
+    /// <summary>Shows geometry without inventing field samples or touching stored results.</summary>
+    public void ShowPreview(FdtdSetup setup, IReadOnlyList<FdtdPolygon> outline, string label)
+    {
+        ++_loadGeneration;
+        IsPlaying = false;
+        Clear();
+        // A volume clears synchronously; the previous run's 3D section must not sit under a setup.
+        _ = VolumeView.ShowAsync(null, Array.Empty<FdtdPolygon>());
+        Setup = setup;
+        PreviewOutline = outline;
+        SourceText = label + " · " + Translate(setup.Is3D ? "FdtdSetup.CorePlane" : "FdtdSetup.Preview");
+    }
+
+    /// <summary>Invalidates a pre-run preview when configuration changes.</summary>
+    public void ClearPreview()
+    {
+        PreviewRevision++;
+        if (HasField) return;
+        Setup = null;
+        PreviewOutline = Array.Empty<FdtdPolygon>();
+    }
+
     private IReadOnlyList<FdtdFieldImage> _intensityImages = Array.Empty<FdtdFieldImage>();
     private IReadOnlyList<FdtdFieldImage> _frameImages = Array.Empty<FdtdFieldImage>();
     private int _loadGeneration;
 
+    /// <summary>Optional field extraction failed while the S-parameters remain usable.</summary>
+    [ObservableProperty]
+    private bool _isUnavailable;
+
     /// <summary>The field shown, or null when the component has none yet.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasField), nameof(HasAnimation), nameof(FrameCount))]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount), nameof(IsTidy3d))]
     private FdtdFieldData? _field;
 
     /// <summary>Index into <see cref="WavelengthLabels"/> of the heat map shown.</summary>
@@ -76,7 +130,10 @@ public partial class FdtdFieldViewModel : ObservableObject
     /// <summary>True when a field is loaded.</summary>
     public bool HasField => Field != null;
 
-    /// <summary>True when the field has time snapshots to animate.</summary>
+    /// <summary>Whether the field uses the Tidy3D mode-power convention.</summary>
+    public bool IsTidy3d => Field?.SourceLabel == "Tidy3D 3D";
+
+    /// <summary>Whether time snapshots are available.</summary>
     public bool HasAnimation => Field?.Frames.Count > 0;
 
     /// <summary>Number of animation frames.</summary>
@@ -100,6 +157,7 @@ public partial class FdtdFieldViewModel : ObservableObject
     /// <param name="storedBytes">Size of the stored field file, or null when not stored.</param>
     public async Task ShowAsync(FdtdFieldData? field, FdtdFieldPowerCheckResult? check, int? storedBytes = null)
     {
+        IsUnavailable = false;
         var generation = ++_loadGeneration;
         IsPlaying = false;
         if (field == null)
@@ -116,6 +174,8 @@ public partial class FdtdFieldViewModel : ObservableObject
         _intensityImages = intensity;
         _frameImages = frames;
         Field = field;
+        Setup = field.Setup;
+        PreviewOutline = Array.Empty<FdtdPolygon>();
         FillWavelengths(field);
         SourceText = BuildSourceText(field, storedBytes);
         ApplyCheck(check);
@@ -193,6 +253,8 @@ public partial class FdtdFieldViewModel : ObservableObject
         _intensityImages = Array.Empty<FdtdFieldImage>();
         _frameImages = Array.Empty<FdtdFieldImage>();
         Field = null;
+        Setup = null;
+        PreviewOutline = Array.Empty<FdtdPolygon>();
         WavelengthLabels.Clear();
         CurrentImage = null;
         SourceText = PowerCheckText = NonFundamentalText = FrameText = string.Empty;
@@ -220,6 +282,8 @@ public partial class FdtdFieldViewModel : ObservableObject
     {
         var text = string.Format(CultureInfo.CurrentCulture, Translate("FieldView.Source"),
             field.SourceLabel, field.ExcitedPort, field.Width, field.Height);
+        if (field.SliceZ is { } z)
+            text += string.Format(CultureInfo.CurrentCulture, Translate("FieldView.SliceZ"), z);
         return storedBytes is { } bytes
             ? text + string.Format(CultureInfo.CurrentCulture, Translate("FieldView.Stored"), Math.Max(1, bytes / 1024))
             : text;

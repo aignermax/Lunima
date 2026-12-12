@@ -19,9 +19,11 @@ namespace UnitTests.UI.Flows;
 public class GateSymbolConnectionTests
 {
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ConnectShortcut_JoinsDisplayedTerminals_AndUndoRestoresWires(bool reverse)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ConnectShortcut_JoinsDisplayedTerminals_AndUndoRestoresWires(bool reverse, bool useBubbleAndStub)
     {
         using var host = new UiFlowTestHost();
         await Open(host);
@@ -34,8 +36,8 @@ public class GateSymbolConnectionTests
         UiInput.PressKey(host.Window, Key.C);
         vm.GateView.IsShown.ShouldBeTrue("C must edit the displayed gate terminals");
 
-        var from = Screen(host, source.OutputPins[0]);
-        var to = Screen(host, target.InputPins[0]);
+        var from = Screen(host, useBubbleAndStub ? source.OutputBubbleCenter(0) : source.OutputPins[0]);
+        var to = Screen(host, useBubbleAndStub ? target.StubEnd(false, 0) : target.InputPins[0]);
         UiInput.DragMouse(host.Window, reverse ? to : from, reverse ? from : to);
 
         vm.GateView.IsShown.ShouldBeTrue();
@@ -163,6 +165,68 @@ public class GateSymbolConnectionTests
         host.Window.MouseUp(to, MouseButton.Left);
         UiInput.RunJobs();
         vm.Canvas.Connections.Select(c => c.Connection.Id).ShouldBe(before);
+    }
+
+    [AvaloniaFact]
+    public async Task HoverOverBubble_DrawsSameCircleAtTip_AndDragStartsAtTip()
+    {
+        using var host = new UiFlowTestHost();
+        await Open(host);
+        var symbol = Symbol(host, "NOT1");
+        symbol.BubbleRadius.ShouldBeGreaterThan(0);
+        var canvas = UiInput.Descendants<DesignCanvas>(host.Window).First();
+        canvas.Zoom = 4;
+        host.Vm.Canvas.PanX = canvas.Bounds.Width / 2 - symbol.OutputPins[0].X * canvas.Zoom;
+        host.Vm.Canvas.PanY = canvas.Bounds.Height / 2 - symbol.OutputPins[0].Y * canvas.Zoom;
+        UiInput.PressKey(host.Window, Key.C);
+        var tip = Screen(host, symbol.OutputPins[0]);
+        var bubble = Screen(host, symbol.OutputBubbleCenter(0));
+        var away = tip + new Vector(80, 80);
+        Math.Abs(tip.X - bubble.X).ShouldBeGreaterThan(16);
+
+        host.Window.MouseMove(away);
+        UiInput.RunJobs();
+        var baseline = CaptureTip(host, tip);
+        host.Window.MouseMove(tip);
+        UiInput.RunJobs();
+        var tipHover = CaptureTip(host, tip);
+        tipHover.SequenceEqual(baseline).ShouldBeFalse("hover must visibly draw the circle");
+        host.Window.MouseMove(bubble);
+        UiInput.RunJobs();
+        CaptureTip(host, tip).ShouldBe(tipHover, "bubble hover must draw the same circle at the tip");
+
+        var fromBubble = DragPreview(bubble);
+        var fromTip = DragPreview(tip);
+        fromBubble.ShouldBe(fromTip, "a connection started on the bubble must originate at the tip");
+
+        byte[] DragPreview(Point start)
+        {
+            host.Window.MouseDown(start, MouseButton.Left, RawInputModifiers.LeftMouseButton);
+            host.Window.MouseMove(away, RawInputModifiers.LeftMouseButton);
+            UiInput.RunJobs();
+            var pixels = CaptureTip(host, tip);
+            pixels.SequenceEqual(baseline).ShouldBeFalse();
+            host.Window.MouseUp(away, MouseButton.Left);
+            UiInput.RunJobs();
+            return pixels;
+        }
+    }
+
+    private static byte[] CaptureTip(UiFlowTestHost host, Point tip)
+    {
+        using var bitmap = new RenderTargetBitmap(new PixelSize((int)host.Window.Bounds.Width,
+            (int)host.Window.Bounds.Height), new Vector(96, 96));
+        bitmap.Render(host.Window);
+        var region = new PixelRect((int)tip.X - 8, (int)tip.Y - 8, 17, 17);
+        var pixels = new byte[region.Width * region.Height * 4];
+        var buffer = System.Runtime.InteropServices.Marshal.AllocHGlobal(pixels.Length);
+        try
+        {
+            bitmap.CopyPixels(region, buffer, pixels.Length, region.Width * 4);
+            System.Runtime.InteropServices.Marshal.Copy(buffer, pixels, 0, pixels.Length);
+            return pixels;
+        }
+        finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(buffer); }
     }
 
     private static async Task Open(UiFlowTestHost host)

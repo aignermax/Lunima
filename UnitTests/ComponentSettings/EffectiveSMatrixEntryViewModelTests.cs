@@ -15,6 +15,9 @@ namespace UnitTests.ComponentSettings;
 /// </summary>
 public class EffectiveSMatrixEntryViewModelTests
 {
+    public EffectiveSMatrixEntryViewModelTests() =>
+        CAP.Avalonia.Services.Localization.LocalizationService.Instance.SetLanguage("en");
+
     private static (SMatrix Matrix, List<Pin> Pins) SampleMatrix()
     {
         var component = TestComponentFactory.CreateStraightWaveGuide();

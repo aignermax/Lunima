@@ -20,12 +20,17 @@ public static class FdtdFieldJsonContract
     public static FdtdFieldData? TryRead(
         JsonElement root, IReadOnlyList<FdtdPolygon> outline, string sourceLabel, out string? error)
     {
-        error = root.TryGetProperty("field_error", out var fe) ? fe.GetString() : null;
-        if (!root.TryGetProperty("field", out var f) || f.ValueKind != JsonValueKind.Object)
-            return null;
+        error = null;
         try
         {
+            error = root.TryGetProperty("field_error", out var fe) ? fe.GetString() : null;
+            if (!root.TryGetProperty("field", out var f) || f.ValueKind == JsonValueKind.Null)
+                return null;
+            if (f.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Field must be an object.");
             var field = Read(f, outline, sourceLabel, root.TryGetProperty("is_3d", out var d) && d.GetBoolean());
+            if (field.Wavelengths.Count == 0)
+                throw new InvalidDataException("Field has no wavelength samples.");
             field.Validate();
             var volume = FdtdFieldVolumeJsonContract.TryRead(f, out var volumeError);
             error ??= volumeError;
@@ -34,7 +39,7 @@ public static class FdtdFieldJsonContract
             return field;
         }
         catch (Exception ex) when (ex is FormatException or InvalidDataException or KeyNotFoundException
-                                       or InvalidOperationException)
+                                       or InvalidOperationException or OverflowException)
         {
             error = $"Malformed field data: {ex.Message}";
             return null;
@@ -50,6 +55,7 @@ public static class FdtdFieldJsonContract
         MaxX = f.GetProperty("x_max").GetDouble(),
         MaxY = f.GetProperty("y_max").GetDouble(),
         Is3D = is3D,
+        SliceZ = f.TryGetProperty("slice_z", out var z) ? z.GetDouble() : null,
         ExcitedPort = f.GetProperty("excited_port").GetString() ?? string.Empty,
         SnapshotComponent = f.GetProperty("snapshot_component").GetString() ?? string.Empty,
         Wavelengths = Doubles(f.GetProperty("wavelengths")),
@@ -69,11 +75,14 @@ public static class FdtdFieldJsonContract
             p.GetProperty("input_port").GetString() ?? string.Empty,
             p.GetProperty("output_port").GetString() ?? string.Empty,
             p.GetProperty("wavelength").GetDouble(),
-            p.GetProperty("input_flux").GetDouble(),
-            p.GetProperty("output_flux").GetDouble(),
+            OptionalFlux(p, "input_flux"),
+            OptionalFlux(p, "output_flux"),
             p.GetProperty("input_mode_power").GetDouble(),
             p.GetProperty("output_mode_power").GetDouble());
     }
+
+    private static double OptionalFlux(JsonElement p, string name) =>
+        p.GetProperty(name).ValueKind == JsonValueKind.Null ? double.NaN : p.GetProperty(name).GetDouble();
 
     private static IReadOnlyList<double> Doubles(JsonElement array) =>
         array.EnumerateArray().Select(v => v.GetDouble()).ToList();

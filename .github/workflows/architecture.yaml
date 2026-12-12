@@ -84,7 +84,11 @@ jobs:
       - name: Install numpy for the FDTD field helpers and the .npz round trip
         run: python3 -m pip install numpy
       - name: Test source guards, hook installation and safe test selection
-        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+        run: |
+          python3 -m pip install numpy==2.4.2 xarray==2026.4.0
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
       - name: Check every tracked source file
         run: python3 scripts/check_source_size.py
       - name: Check the tree against the local architecture hooks (no false positives)
