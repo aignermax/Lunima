@@ -60,7 +60,7 @@ internal static class SyntheticFieldFactory
     }
 
     /// <summary>Path length along the waveguide and distance from its centre line.</summary>
-    private static (double ArcLength, double Distance) ToBendCoordinates(double x, double y)
+    internal static (double ArcLength, double Distance) ToBendCoordinates(double x, double y)
     {
         if (x < 0)
             return (x, Math.Abs(y));

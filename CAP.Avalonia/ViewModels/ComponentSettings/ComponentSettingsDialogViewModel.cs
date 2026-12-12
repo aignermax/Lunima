@@ -121,6 +121,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
         if (memoryBudget != null)
             AvailableMemoryBytes = () => memoryBudget.AvailableBytes;
         _fileDialogService = fileDialogService;
+        FieldView.VolumeView.FileDialogService = fileDialogService;
         _errorConsole = errorConsole;
         _portMappingDialog = portMappingDialog;
         _notificationService = notificationService;

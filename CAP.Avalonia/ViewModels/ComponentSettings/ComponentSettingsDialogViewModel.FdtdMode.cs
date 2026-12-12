@@ -115,6 +115,7 @@ public partial class ComponentSettingsDialogViewModel
             PortCount = footprint?.PortCount ?? Math.Max(1, _liveComponent!.PhysicalPins.Count),
             Dimensionality = SelectedDimensionality,
             Resolution = FdtdResolutionPolicy.For(SelectedDimensionality),
+            CapturesFieldVolume = Is3DMode,
         }));
     }
 

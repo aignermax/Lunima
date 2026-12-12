@@ -62,6 +62,12 @@ public sealed record FdtdFieldData
     /// <summary>Port power measured from the field in the same run, when the solver reported it.</summary>
     public FdtdFieldPortPower? PortPower { get; init; }
 
+    /// <summary>
+    /// The 3D field around the whole structure at the centre wavelength, for the slice and 3D
+    /// views; null for 2D runs and for 3D runs that did not record a volume.
+    /// </summary>
+    public Volume.FdtdFieldVolume? Volume { get; init; }
+
     /// <summary>Human-readable origin, e.g. "Meep 2D" or "Precomputed demo (Meep 2D)".</summary>
     public string SourceLabel { get; init; } = string.Empty;
 
@@ -96,6 +102,7 @@ public sealed record FdtdFieldData
         foreach (var map in Intensity.Concat(Frames))
             if (map.Length != PixelCount)
                 throw new InvalidDataException($"Map has {map.Length} pixels, grid needs {PixelCount}.");
+        Volume?.Validate();
     }
 }
 

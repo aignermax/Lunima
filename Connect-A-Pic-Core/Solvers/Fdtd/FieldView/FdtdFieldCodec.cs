@@ -36,6 +36,9 @@ public static class FdtdFieldCodec
             writer.Write(header);
             foreach (var map in field.Intensity.Concat(field.Frames))
                 WriteHalfs(writer, map);
+            if (field.Volume is { } volume)
+                foreach (var component in volume.AvailableComponents)
+                    WriteHalfs(writer, volume.Components[component]);
         }
         return output.ToArray();
     }
@@ -63,7 +66,7 @@ public static class FdtdFieldCodec
             var pixels = header.Width * header.Height;
             var intensity = ReadMaps(reader, header.Wavelengths.Length, pixels);
             var frames = ReadMaps(reader, header.FrameTimes.Length, pixels);
-            var field = header.ToField(intensity, frames);
+            var field = header.ToField(intensity, frames) with { Volume = ReadVolume(reader, header.Volume) };
             field.Validate();
             return field;
         }
@@ -75,6 +78,15 @@ public static class FdtdFieldCodec
         {
             throw new InvalidDataException("Field header is not valid JSON.", ex);
         }
+    }
+
+    private static Volume.FdtdFieldVolume? ReadVolume(BinaryReader reader, Volume.FdtdFieldVolumeHeader? header)
+    {
+        if (header == null)
+            return null;
+        header.EnsureComplete();
+        var voxels = header.Nx * header.Ny * header.Nz;
+        return header.ToVolume(ReadMaps(reader, header.Components.Length, voxels));
     }
 
     private static void WriteHalfs(BinaryWriter writer, float[] map)

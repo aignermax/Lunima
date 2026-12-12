@@ -2,8 +2,10 @@ namespace CAP_Core.Solvers.Fdtd.FieldView;
 
 /// <summary>
 /// Keeps a stored field under the agreed size budget (≤ 2 MB per component). When
-/// the encoded field is too large it first thins the animation (every other frame,
-/// down to <see cref="MinFrames"/>) and then halves the grid resolution, until it fits.
+/// the encoded field is too large it first thins the animation (every other frame, down to
+/// <see cref="MinFrames"/>), then halves a 3D volume's grid (no axis below
+/// <see cref="Volume.FdtdFieldVolumeResampler.MinSide"/> voxels) and then halves the map
+/// resolution, until it fits.
 /// The heat map per wavelength is never dropped: it is what the S-matrix is checked against.
 /// </summary>
 public static class FdtdFieldBudget
@@ -48,6 +50,8 @@ public static class FdtdFieldBudget
     {
         if (field.Frames.Count > MinFrames)
             return FdtdFieldResampler.ThinFrames(field);
+        if (field.Volume is { } volume && Volume.FdtdFieldVolumeResampler.CanHalve(volume))
+            return field with { Volume = Volume.FdtdFieldVolumeResampler.Halve(volume) };
         if (Math.Min(field.Width, field.Height) / 2 >= MinGridSide)
             return FdtdFieldResampler.Downsample(field, 2);
         return null;

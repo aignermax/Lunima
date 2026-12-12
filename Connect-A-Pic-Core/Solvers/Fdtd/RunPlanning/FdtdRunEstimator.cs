@@ -34,8 +34,17 @@ public static class FdtdRunEstimator
     /// <summary>Memory of one MPI rank before any field is allocated (Python, Meep, MPI).</summary>
     public const double BaselineBytesPerRank = 110.0 * 1024 * 1024;
 
-    /// <summary>Six complex double DFT components per voxel kept for the 3D field viewer.</summary>
+    /// <summary>Six complex double DFT components per stepped voxel kept for the 3D field viewer.</summary>
     public const double FieldVolumeBytesPerVoxel = 6 * 16.0;
+
+    /// <summary>
+    /// One complex double component of the whole volume, which every rank receives while the
+    /// volume is read out (Meep's get_dft_array is collective).
+    /// </summary>
+    public const double GatheredComponentBytesPerVoxel = 16.0;
+
+    /// <summary>The master's working copies while it box-averages one gathered component.</summary>
+    public const double VolumeReductionBytesPerVoxel = 32.0;
 
     /// <summary>PML thickness the 2D path keeps (gplugins' default).</summary>
     public const double PmlUm2D = 1.5;
@@ -61,8 +70,8 @@ public static class FdtdRunEstimator
         var simulations = Math.Max(1, footprint.PortCount);
         var seconds = voxels * (double)stepsPerSimulation * simulations / Throughput(ranks);
 
-        var perVoxel = BytesPerVoxel + (footprint.CapturesFieldVolume ? FieldVolumeBytesPerVoxel : 0);
-        var memory = (long)(ranks * BaselineBytesPerRank + voxels * perVoxel);
+        var memory = (long)(ranks * BaselineBytesPerRank + voxels * BytesPerVoxel
+                            + (footprint.CapturesFieldVolume ? VolumeReadoutBytes(voxels, footprint.UsesZMirror, ranks) : 0));
         return new FdtdRunEstimate(footprint.Dimensionality, voxels, stepsPerSimulation, simulations,
             ranks, TimeSpan.FromSeconds(seconds), memory, n);
     }
@@ -77,6 +86,18 @@ public static class FdtdRunEstimator
         return ranks <= ReferenceRanks
             ? perRank * ranks
             : VoxelStepsPerSecondAtReferenceRanks * Math.Sqrt((double)ranks / ReferenceRanks);
+    }
+
+    /// <summary>
+    /// Extra peak memory of a recorded field volume: its DFT on the stepped voxels, plus during
+    /// read-out one gathered component of the whole (mirror-expanded) volume on every rank and
+    /// the master's reduction copies.
+    /// </summary>
+    private static double VolumeReadoutBytes(long steppedVoxels, bool zMirror, int ranks)
+    {
+        var wholeVolume = steppedVoxels * (zMirror ? 2.0 : 1.0);
+        return steppedVoxels * FieldVolumeBytesPerVoxel
+               + wholeVolume * (GatheredComponentBytesPerVoxel * ranks + VolumeReductionBytesPerVoxel);
     }
 
     private static long Cells(double extentUm, int resolution) =>

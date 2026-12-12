@@ -32,6 +32,10 @@ public static class FdtdFieldJsonContract
             if (field.Wavelengths.Count == 0)
                 throw new InvalidDataException("Field has no wavelength samples.");
             field.Validate();
+            var volume = FdtdFieldVolumeJsonContract.TryRead(f, out var volumeError);
+            error ??= volumeError;
+            if (volume != null)
+                return field with { Volume = volume };
             return field;
         }
         catch (Exception ex) when (ex is FormatException or InvalidDataException or KeyNotFoundException

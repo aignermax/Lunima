@@ -22,6 +22,7 @@ internal sealed class FdtdFieldHeader
     public double[] FrameTimes { get; set; } = Array.Empty<double>();
     public OutlinePolygon[] Outline { get; set; } = Array.Empty<OutlinePolygon>();
     public FdtdFieldPortPower? PortPower { get; set; }
+    public Volume.FdtdFieldVolumeHeader? Volume { get; set; }
 
     /// <summary>One outline polygon as a flat [x0, y0, x1, y1, …] list.</summary>
     public sealed class OutlinePolygon
@@ -69,6 +70,7 @@ internal sealed class FdtdFieldHeader
             Xy = p.Points.SelectMany(pt => new[] { pt.X, pt.Y }).ToArray(),
         }).ToArray(),
         PortPower = field.PortPower,
+        Volume = field.Volume == null ? null : CAP_Core.Solvers.Fdtd.FieldView.Volume.FdtdFieldVolumeHeader.From(field.Volume),
     };
 
     public FdtdFieldData ToField(IReadOnlyList<float[]> intensity, IReadOnlyList<float[]> frames) => new()
