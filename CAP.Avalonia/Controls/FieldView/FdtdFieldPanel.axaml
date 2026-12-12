@@ -58,6 +58,10 @@
                        Text="{loc:Localize FieldView.LegendAnimation}"/>
         </Grid>
 
+        <TextBlock Classes="caption" Text="{loc:Localize FieldView.NoTimeData}"
+                   IsVisible="{Binding !HasAnimation}" TextWrapping="Wrap"/>
+        <TextBlock Classes="caption" Text="{loc:Localize FieldView.Tidy3dPowerBasis}"
+                   IsVisible="{Binding IsTidy3d}" TextWrapping="Wrap"/>
         <TextBlock Classes="caption" Text="{Binding SourceText}" TextWrapping="Wrap"/>
         <TextBlock Classes="caption success" Text="{Binding PowerCheckText}" TextWrapping="Wrap">
             <TextBlock.IsVisible>

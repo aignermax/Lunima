@@ -246,4 +246,28 @@ public class Tidy3dSMatrixServiceTests
             Directory.Delete(dir, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task Solve_PreservesFieldSourceAndRequestOutline()
+    {
+        var python = ProbePython();
+        if (python == null) return;
+        var dir = Path.Combine(Path.GetTempPath(), $"tidy3d-field-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var script = Path.Combine(dir, "fixture.py");
+            File.WriteAllText(Path.Combine(dir, "result.json"), FieldView.Tidy3dFieldPipelineTests.Fixture);
+            File.WriteAllText(script, "from pathlib import Path\nprint(Path(__file__).with_name('result.json').read_text())\n");
+            var outline = FieldView.Tidy3dFieldPipelineTests.Parse().Field!.Outline;
+            var service = new Tidy3dSMatrixService(python, script, () => "fixture-only",
+                timeout: TimeSpan.FromSeconds(15));
+            var result = await service.SolveAsync(new FdtdSMatrixRequest { Polygons = outline, CaptureField = true });
+            result.Success.ShouldBeTrue();
+            result.Field.ShouldNotBeNull();
+            result.Field.SourceLabel.ShouldBe("Tidy3D 3D");
+            result.Field.Outline.ShouldBeSameAs(outline);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }
