@@ -120,6 +120,41 @@ public sealed class FabCheckViewModelTests
         FabCheckMarginRow.From(partial.Outputs[0]).One.ShouldBe("Missing class");
     }
 
+    [AvaloniaFact]
+    public async Task ResultCarriesVerdictAndChartAndRowSelectsItsGateOnTheCanvas()
+    {
+        var canvas = Canvas();
+        await using var vm = new FabCheckViewModel();
+        vm.Configure(canvas);
+        await vm.RunCommand.ExecuteAsync(null);
+        vm.Verdict!.Passed.ShouldBeTrue(vm.Status);
+        vm.Chart!.Points.Single().Output.ShouldBe("G.Y");
+
+        vm.SelectOutputCommand.Execute("G.Y");
+
+        vm.SelectedRow.ShouldBe(vm.Rows.Single());
+        canvas.SelectedComponent.ShouldBe(canvas.Components[0]);
+        vm.HasResult.ShouldBeTrue("selecting a gate must not retire the verdict");
+        vm.InputPower = "2";
+        vm.Verdict.ShouldBeNull();
+        vm.Chart.ShouldBeNull();
+        vm.SelectedRow.ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public async Task ProblemStatesAreFlaggedUntilInputsChange()
+    {
+        await using var vm = new FabCheckViewModel { InputPower = "-1" };
+        vm.Configure(Canvas());
+        await vm.RunCommand.ExecuteAsync(null);
+        vm.IsProblem.ShouldBeTrue();
+        vm.InputPower = "1";
+        vm.IsProblem.ShouldBeFalse();
+        await vm.RunCommand.ExecuteAsync(null);
+        vm.IsProblem.ShouldBeFalse();
+        vm.Status.ShouldBe("Passes");
+    }
+
     internal sealed class DelayedRunner : IFabCheckRunner
     {
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

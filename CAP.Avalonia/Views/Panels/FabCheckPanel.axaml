@@ -2,69 +2,178 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CAP.Avalonia.ViewModels.Analysis.FabCheck"
              xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:plot="using:CAP.Avalonia.Controls.Plotting"
              xmlns:panels="using:CAP.Avalonia.Views.Panels"
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
              x:Class="CAP.Avalonia.Views.Panels.FabCheckPanel"
              x:DataType="vm:FabCheckViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="12" Spacing="10">
+    <UserControl.Styles>
+        <Style Selector="StackPanel.field">
+            <Setter Property="Margin" Value="0,0,12,8"/>
+            <Setter Property="Spacing" Value="2"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="StackPanel.field > TextBox">
+            <Setter Property="MinWidth" Value="128"/>
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+        </Style>
+        <Style Selector="TextBlock.number">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Font.Mono}"/>
+        </Style>
+        <Style Selector="Grid.tableRow > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer Classes="tabPage">
+        <StackPanel Margin="{DynamicResource Padding.Panel}" Spacing="12">
+            <!-- The question this tab answers, in plain language. -->
             <WrapPanel>
-                <StackPanel Width="145" Margin="0,0,12,8">
-                    <TextBlock Text="{loc:Localize FabCheck.Wavelength}" TextWrapping="Wrap"/>
-                    <TextBox Text="{Binding Wavelength}"/>
-                </StackPanel>
-                <StackPanel Width="145" Margin="0,0,12,8">
-                    <TextBlock Text="{loc:Localize FabCheck.Input}" TextWrapping="Wrap"/>
-                    <TextBox Text="{Binding InputPower}"/>
-                </StackPanel>
-                <StackPanel Width="145" Margin="0,0,12,8">
-                    <TextBlock Text="{loc:Localize FabCheck.Bias}" TextWrapping="Wrap"/>
-                    <TextBox Text="{Binding BiasPower}"/>
-                </StackPanel>
-                <StackPanel Width="160" Margin="0,0,12,8">
-                    <TextBlock Text="{loc:Localize FabCheck.Reference}" TextWrapping="Wrap"/>
-                    <TextBox Text="{Binding ReferencePower}"/>
-                </StackPanel>
-                <Button Content="{loc:Localize FabCheck.Run}" Command="{Binding RunCommand}" Margin="0,14,8,8"/>
-                <Button Content="{loc:Localize FabCheck.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" Margin="0,14,8,8"/>
-                <Button Content="{loc:Localize FabCheck.Export}" Command="{Binding ExportCommand}" Margin="0,14,8,8"/>
-                <controls:HelpFlyoutButton Title="{loc:Localize FabCheck.Title}" Margin="0,14,0,8">
+                <TextBlock Classes="subtitle" Text="{loc:Localize FabCheck.Subtitle}" VerticalAlignment="Center"/>
+                <controls:HelpFlyoutButton Title="{loc:Localize FabCheck.Title}" Margin="8,0,0,0" VerticalAlignment="Center">
                     <controls:HelpFlyoutButton.HelpContent><panels:FabCheckHelp/></controls:HelpFlyoutButton.HelpContent>
                 </controls:HelpFlyoutButton>
             </WrapPanel>
-            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4"/>
-            <TextBlock Text="{Binding Status}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock Text="{loc:Localize FabCheck.Limitation}" Foreground="{DynamicResource Brush.Warning}" TextWrapping="Wrap"/>
-            <StackPanel IsVisible="{Binding HasResult}" Spacing="8">
-                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap"/>
-                <Expander Header="{loc:Localize FabCheck.Assumptions}">
-                    <SelectableTextBlock Text="{Binding Assumptions}" TextWrapping="Wrap"/>
-                </Expander>
-                <Grid ColumnDefinitions="3*,70,120,120,140,2*" Margin="4,4,4,0">
-                    <TextBlock Text="{loc:Localize FabCheck.Output}"/>
-                    <TextBlock Grid.Column="1" Text="{loc:Localize FabCheck.Depth}"/>
-                    <TextBlock Grid.Column="2" Text="{loc:Localize FabCheck.Zero}"/>
-                    <TextBlock Grid.Column="3" Text="{loc:Localize FabCheck.One}"/>
-                    <TextBlock Grid.Column="4" Text="{loc:Localize FabCheck.Threshold}" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Column="5" Text="{loc:Localize FabCheck.Cause}"/>
-                </Grid>
-                <ItemsControl ItemsSource="{Binding Rows}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:FabCheckMarginRow">
-                            <Border BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Padding="4,6">
-                                <Grid ColumnDefinitions="3*,70,120,120,140,2*">
-                                    <TextBlock Text="{Binding Output}" TextWrapping="Wrap"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Depth}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Zero}"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding One}"/>
-                                    <TextBlock Grid.Column="4" Text="{Binding Threshold}"/>
-                                    <TextBlock Grid.Column="5" Text="{Binding Cause}" TextWrapping="Wrap"/>
-                                </Grid>
+
+            <StackPanel Spacing="4">
+                <WrapPanel>
+                    <StackPanel Classes="field" ToolTip.Tip="{loc:Localize FabCheck.WavelengthTip}">
+                        <TextBlock Classes="caption" Text="{loc:Localize FabCheck.Wavelength}"/>
+                        <TextBox Text="{Binding Wavelength}"/>
+                    </StackPanel>
+                    <StackPanel Classes="field" ToolTip.Tip="{loc:Localize FabCheck.InputTip}">
+                        <TextBlock Classes="caption" Text="{loc:Localize FabCheck.Input}"/>
+                        <TextBox Text="{Binding InputPower}"/>
+                    </StackPanel>
+                    <StackPanel Classes="field" ToolTip.Tip="{loc:Localize FabCheck.BiasTip}">
+                        <TextBlock Classes="caption" Text="{loc:Localize FabCheck.Bias}"/>
+                        <TextBox Text="{Binding BiasPower}"/>
+                    </StackPanel>
+                    <StackPanel Classes="field" ToolTip.Tip="{loc:Localize FabCheck.ReferenceTip}">
+                        <TextBlock Classes="caption" Text="{loc:Localize FabCheck.Reference}"/>
+                        <TextBox Text="{Binding ReferencePower}"/>
+                    </StackPanel>
+                    <Button Classes="primary action" Content="{loc:Localize FabCheck.Run}" Command="{Binding RunCommand}"/>
+                    <Button Classes="action" Content="{loc:Localize FabCheck.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}"/>
+                    <Button Classes="action" Content="{loc:Localize FabCheck.Export}" Command="{Binding ExportCommand}"/>
+                    <TextBlock Classes="caption success" Text="{Binding ExportStatus}" VerticalAlignment="Bottom" Margin="0,0,0,14"/>
+                </WrapPanel>
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4"/>
+            </StackPanel>
+
+            <!-- Before a verdict: what to do, what is happening or what went wrong. -->
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !HasResult}">
+                <controls:Icon Data="{StaticResource Icon.Info}" Size="16" Margin="0,0,8,0" VerticalAlignment="Top"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}" IsVisible="{Binding !IsProblem}"/>
+                <controls:Icon Data="{StaticResource Icon.CircleAlert}" Size="16" Margin="0,0,8,0" VerticalAlignment="Top"
+                               Foreground="{DynamicResource Brush.Warning}" IsVisible="{Binding IsProblem}"/>
+                <TextBlock Grid.Column="1" Classes="secondary" Classes.warning="{Binding IsProblem}"
+                           Text="{Binding Status}" TextWrapping="Wrap"/>
+            </Grid>
+
+            <StackPanel Spacing="12" IsVisible="{Binding HasResult}" Classes="fade-in" Classes.shown="{Binding HasResult}">
+                <Grid ColumnDefinitions="5*,12,7*">
+                    <!-- The answer first, in words. -->
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <Border Classes="chip" HorizontalAlignment="Left"
+                                    Classes.success="{Binding Verdict.Passed, FallbackValue=False}"
+                                    Classes.danger="{Binding !Verdict.Passed, FallbackValue=False}">
+                                <TextBlock Text="{Binding Status}"/>
                             </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                            <TextBlock Classes="title" Text="{Binding Verdict.Headline, FallbackValue=''}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Verdict.Detail, FallbackValue=''}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="caption" Text="{Binding Verdict.Coverage, FallbackValue=''}" TextWrapping="Wrap"/>
+                            <Border Classes="divider" Height="1" Margin="0,4"/>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <controls:Icon Data="{StaticResource Icon.Info}" Size="14" Margin="0,1,8,0" VerticalAlignment="Top"
+                                               Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                                <TextBlock Grid.Column="1" Classes="caption" Text="{loc:Localize FabCheck.Limitation}" TextWrapping="Wrap"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- The same answer as a picture: where along the cascade 0 and 1 mix up. -->
+                    <Border Grid.Column="2" Classes="card" Padding="12,12,12,10">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="strong" Text="{loc:Localize FabCheck.ChartTitle}"/>
+                            <plot:MarginDepthChart Height="184" Model="{Binding Chart}"
+                                                   HighlightedOutput="{Binding SelectedRow.Output, FallbackValue={x:Null}}"
+                                                   SelectCommand="{Binding SelectOutputCommand}"
+                                                   DepthAxisTitle="{loc:Localize FabCheck.ChartDepthAxis}"
+                                                   FirstFailureLabel="{loc:Localize FabCheck.ChartFirstFailure}"
+                                                   PointToolTipFormat="{loc:Localize FabCheck.ChartPoint}"/>
+                            <WrapPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Danger}" VerticalAlignment="Center"/>
+                                    <TextBlock Classes="caption" Text="{loc:Localize FabCheck.LegendFail}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center"/>
+                                    <TextBlock Classes="caption" Text="{loc:Localize FabCheck.LegendPass}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+                                    <Line StartPoint="0,0" EndPoint="18,0" VerticalAlignment="Center" StrokeThickness="1.5"
+                                          StrokeDashArray="2.5,2" Stroke="{DynamicResource Brush.Text.Primary}"/>
+                                    <TextBlock Classes="caption" Text="{loc:Localize FabCheck.LegendThreshold}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Line StartPoint="0,0" EndPoint="18,0" VerticalAlignment="Center" StrokeThickness="1.5"
+                                          Stroke="{DynamicResource Brush.Text.Tertiary}"/>
+                                    <TextBlock Classes="caption" Text="{loc:Localize FabCheck.LegendTrend}"/>
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Expander Header="{loc:Localize FabCheck.Assumptions}" HorizontalAlignment="Stretch">
+                    <SelectableTextBlock Classes="mono" Text="{Binding Assumptions}" TextWrapping="Wrap"/>
+                </Expander>
+
+                <!-- Exact values for experts; a row selects its gate on the canvas. -->
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="caption" Text="{loc:Localize FabCheck.TableCaption}" TextWrapping="Wrap"/>
+                    <Border BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Padding="8,4">
+                        <Grid Classes="tableRow" ColumnDefinitions="24,2*,96,170,170,120,2*">
+                            <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize FabCheck.Output}" TextWrapping="Wrap"
+                                       ToolTip.Tip="{loc:Localize FabCheck.OutputTip}"/>
+                            <TextBlock Grid.Column="2" Classes="label" Text="{loc:Localize FabCheck.Depth}" TextAlignment="Right"
+                                       TextWrapping="Wrap" ToolTip.Tip="{loc:Localize FabCheck.DepthTip}"/>
+                            <TextBlock Grid.Column="3" Classes="label" Text="{loc:Localize FabCheck.Zero}" TextAlignment="Right"
+                                       TextWrapping="Wrap" ToolTip.Tip="{loc:Localize FabCheck.ZeroTip}"/>
+                            <TextBlock Grid.Column="4" Classes="label" Text="{loc:Localize FabCheck.One}" TextAlignment="Right"
+                                       TextWrapping="Wrap" ToolTip.Tip="{loc:Localize FabCheck.OneTip}"/>
+                            <TextBlock Grid.Column="5" Classes="label" Text="{loc:Localize FabCheck.Threshold}" TextAlignment="Right"
+                                       TextWrapping="Wrap" ToolTip.Tip="{loc:Localize FabCheck.ThresholdTip}"/>
+                            <TextBlock Grid.Column="6" Classes="label" Text="{loc:Localize FabCheck.Cause}" TextWrapping="Wrap"
+                                       ToolTip.Tip="{loc:Localize FabCheck.CauseTip}"/>
+                        </Grid>
+                    </Border>
+                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutoScrollToSelectedItem="False">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FabCheckMarginRow">
+                                <Grid Classes="tableRow" ColumnDefinitions="24,2*,96,170,170,120,2*">
+                                    <controls:Icon Data="{StaticResource Icon.CircleX}" Size="14" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Brush.Danger}" IsVisible="{Binding Failed}"/>
+                                    <controls:Icon Data="{StaticResource Icon.CircleCheck}" Size="14" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Brush.Success}" IsVisible="{Binding !Failed}"/>
+                                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Output}" TextWrapping="Wrap"/>
+                                    <TextBlock Grid.Column="2" Classes="number" Text="{Binding Depth}"/>
+                                    <TextBlock Grid.Column="3" Classes="number" Classes.danger="{Binding ZeroFailed}" Text="{Binding Zero}"/>
+                                    <TextBlock Grid.Column="4" Classes="number" Classes.danger="{Binding OneFailed}" Text="{Binding One}"/>
+                                    <TextBlock Grid.Column="5" Classes="number" Text="{Binding Threshold}"/>
+                                    <TextBlock Grid.Column="6" Classes="secondary" Text="{Binding Cause}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
