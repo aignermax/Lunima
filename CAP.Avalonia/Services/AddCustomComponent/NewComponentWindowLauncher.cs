@@ -21,7 +21,7 @@ public static class NewComponentWindowLauncher
         vm.Saved += (_, _) => OnSaved(vm, pdkLoader, register, removeMigratedTemplate);
         // Probe the selected backend upfront so a known-bad state (Docker down, no
         // API key) disables the compute button and shows the hint before the first click.
-        _ = vm.RefreshBackendAvailabilityAsync();
+        _ = vm.FdtdRun.RefreshBackendAvailabilityAsync();
         return vm;
     }
 

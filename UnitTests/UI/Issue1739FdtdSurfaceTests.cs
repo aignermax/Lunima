@@ -10,6 +10,7 @@ using CAP.Avalonia.Controls.FieldView;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.Components.AddCustomComponent;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.Views;
 using CAP.Avalonia.Views.Shell;
@@ -48,12 +49,12 @@ public class Issue1739FdtdSurfaceTests
             var window = host.Window.OwnedWindows.OfType<NewComponentWindow>().Single();
             var editor = (NewComponentViewModel)window.DataContext!;
             var vm = editor.FdtdRun;
-            vm.AvailableMemoryBytes = () => AmpleMemory;
+            vm.Mode.AvailableMemoryBytes = () => AmpleMemory;
             vm.RefreshRunEstimate();
             var prefix = bundled ? "siepic" : "nazca";
             var path = host.UserPdkStore.ResolveNamedPath(template.PdkSource);
             var before = File.Exists(path) ? File.ReadAllBytes(path) : null;
-            await CheckJourney(window, vm, solver, prefix);
+            await CheckJourney(window, vm, editor.SMatrixEntries, solver, prefix);
             editor.SMatrixEntries.Single().DimensionalityTag.ShouldBe("2D");
             editor.StatusText.ShouldContain("Save changes");
             if (before == null) File.Exists(path).ShouldBeFalse("an FDTD run must not fork a bundled PDK");
@@ -61,7 +62,7 @@ public class Issue1739FdtdSurfaceTests
 
             var retained = editor.SMatrixEntries.Single().MagnitudePreview;
             solver.Reset();
-            vm.ModeIndex = 1;
+            vm.Mode.ModeIndex = 1;
             var run = vm.RecalculateSMatrixCommand.ExecuteAsync(null);
             solver.Started.ShouldBeTrue();
             solver.Request!.Is3D.ShouldBeTrue();
@@ -79,50 +80,50 @@ public class Issue1739FdtdSurfaceTests
         var live = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
         var stored = new Dictionary<string, ComponentSMatrixData>();
         var settings = new ComponentSettingsDialogViewModel(Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: settingsSolver,
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: settingsSolver),
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new()
             {
                 Ports = new[] { new FdtdPort { Name = "o1" }, new FdtdPort { Name = "o2", X = 8 } },
                 CaptureField = true
             }));
         settings.Configure("instance", "instance", "Placed component", stored, liveComponent: live);
-        settings.AvailableMemoryBytes = () => AmpleMemory;
+        settings.FdtdRun.Mode.AvailableMemoryBytes = () => AmpleMemory;
         var dialog = new ComponentSettingsDialog { DataContext = settings, Width = 700, Height = 900 };
         dialog.Show();
-        await CheckJourney(dialog, settings, settingsSolver, "settings");
+        await CheckJourney(dialog, settings.FdtdRun, settings.SMatrixEntries, settingsSolver, "settings");
         stored["instance"].Dimensionality.ShouldBe("2D");
         await settings.StopAsync();
         dialog.Close();
         WriteManifest();
     }
 
-    private async Task CheckJourney(Window window, ComponentSettingsDialogViewModel vm,
-        ControlledSolver solver, string prefix)
+    private async Task CheckJourney(Window window, FdtdRunViewModel vm,
+        IEnumerable<SMatrixEntryViewModel> entries, ControlledSolver solver, string prefix)
     {
         window.Width = 740;
         window.Height = 1000;
         var panel = window.GetVisualDescendants().OfType<FdtdRunPanel>().Single();
         panel.DataContext.ShouldBeSameAs(vm);
         vm.ShowModeSelector.ShouldBeTrue();
-        vm.ModeIndex.ShouldBe(0);
-        vm.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
+        vm.Mode.ModeIndex.ShouldBe(0);
+        vm.Mode.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
         var selector = panel.GetVisualDescendants().OfType<ComboBox>().Single(c => ReferenceEquals(c.DataContext, vm));
         selector.IsEffectivelyVisible.ShouldBeTrue();
         panel.GetVisualDescendants().OfType<TextBlock>()
-            .ShouldContain(t => t.Text == vm.RunEstimateText && t.IsEffectivelyVisible);
+            .ShouldContain(t => t.Text == vm.Mode.RunEstimateText && t.IsEffectivelyVisible);
         panel.BringIntoView();
         Snap(window, prefix + "-2d", "The existing window shows the fast 2D mode and its estimated cost.");
         selector.SelectedIndex = 1;
-        vm.ModeIndex.ShouldBe(1);
-        vm.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
+        vm.Mode.ModeIndex.ShouldBe(1);
+        vm.Mode.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
         Snap(window, prefix + "-3d", "Selecting 3D updates the estimate before starting.");
-        vm.AvailableMemoryBytes = () => 1;
+        vm.Mode.AvailableMemoryBytes = () => 1;
         vm.RefreshRunEstimate();
-        vm.IsRunEstimateBlocking.ShouldBeTrue();
+        vm.Mode.IsRunEstimateBlocking.ShouldBeTrue();
         vm.RecalculateSMatrixCommand.CanExecute(null).ShouldBeFalse();
         Snap(window, prefix + "-blocked", "Insufficient memory blocks the run with an explanation.");
-        vm.AvailableMemoryBytes = () => AmpleMemory;
-        vm.ModeIndex = 0;
+        vm.Mode.AvailableMemoryBytes = () => AmpleMemory;
+        vm.Mode.ModeIndex = 0;
         var run = vm.RecalculateSMatrixCommand.ExecuteAsync(null);
         run.IsCompleted.ShouldBeFalse("the UI stays responsive while the solver runs");
         solver.Started.ShouldBeTrue();
@@ -134,7 +135,7 @@ public class Issue1739FdtdSurfaceTests
         await run.WaitAsync(TimeSpan.FromSeconds(5));
         vm.FieldView.HasField.ShouldBeTrue();
         vm.FieldView.HasAnimation.ShouldBeTrue();
-        vm.SMatrixEntries.Single().DimensionalityTag.ShouldBe("2D");
+        entries.Single().DimensionalityTag.ShouldBe("2D");
         var field = panel.GetVisualDescendants().OfType<FdtdFieldPanel>().Single();
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -142,7 +143,7 @@ public class Issue1739FdtdSurfaceTests
         Snap(window, prefix + "-field", "The completed 2D run displays its light field and animation controls.");
     }
 
-    private static Button FindCancel(Window window, ComponentSettingsDialogViewModel vm)
+    private static Button FindCancel(Window window, FdtdRunViewModel vm)
     {
         Dispatcher.UIThread.RunJobs();
         return window.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Command, vm.CancelRunCommand));

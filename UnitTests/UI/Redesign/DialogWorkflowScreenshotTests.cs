@@ -6,6 +6,7 @@ using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.GdsImport;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP.Avalonia.ViewModels.GdsImport;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.Views;
@@ -112,11 +113,11 @@ public class DialogWorkflowScreenshotTests : IDisposable
                .ReturnsAsync(FdtdAvailability.Unavailable(hint));
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(null));
         vm.Configure("comp", "comp", "Waveguide", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         DialogShot.Capture(new ComponentSettingsDialog { DataContext = vm }, "component-settings");
     }
 }

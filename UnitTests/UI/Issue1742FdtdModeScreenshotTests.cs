@@ -13,6 +13,7 @@ using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP.Avalonia.ViewModels.Solvers;
 using CAP.Avalonia.Views;
 using CAP_Core.Solvers.Fdtd;
@@ -48,9 +49,8 @@ public class Issue1742FdtdModeScreenshotTests
             }, new UserPreferencesService(preferencesPath));
         using var selection = new FdtdBackendSelectionViewModel(registry);
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: meep.Object,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(null),
-            backendSelection: selection);
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: meep.Object, backendSelection: selection),
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(null));
         var component = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
         vm.Configure("waveguide", "waveguide", "Waveguide", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
@@ -60,7 +60,7 @@ public class Issue1742FdtdModeScreenshotTests
         {
             LocalizationService.Instance.SetLanguage("de");
             dialog.Show();
-            CheckJourney(dialog, vm, selection, "settings");
+            CheckJourney(dialog, vm.FdtdRun, selection, "settings");
             using var host = new UiFlowTestHost(fdtd: meep.Object, fdtdRegistry: registry);
             LocalizationService.Instance.SetLanguage("de");
             var template = host.Vm.LeftPanel.AllTemplates.Single(t => t.Name == "Y-Branch 1550");
@@ -74,7 +74,7 @@ public class Issue1742FdtdModeScreenshotTests
             var editor = (NewComponentViewModel)window.DataContext!;
             try
             {
-                CheckJourney(window, editor.FdtdRun, editor.BackendSelection!, "definition");
+                CheckJourney(window, editor.FdtdRun, editor.FdtdRun.BackendSelection!, "definition");
             }
             finally { await editor.StopAsync(); window.Close(); }
             WriteManifest();
@@ -91,7 +91,7 @@ public class Issue1742FdtdModeScreenshotTests
 
     private readonly List<object> _shots = new();
 
-    private void CheckJourney(Window window, ComponentSettingsDialogViewModel vm,
+    private void CheckJourney(Window window, FdtdRunViewModel vm,
         FdtdBackendSelectionViewModel selection, string host)
     {
         var panel = window.GetVisualDescendants().OfType<FdtdRunPanel>().Single();
@@ -110,16 +110,16 @@ public class Issue1742FdtdModeScreenshotTests
             {
                 fixedLine.Children.OfType<TextBlock>().Last().Text.ShouldBe("3D (Tidy3D rechnet immer in 3D)");
                 ToolTip.GetTip(fixedLine)!.ToString()!.ShouldContain("FlexCredits");
-                vm.RunEstimateText.ShouldBeEmpty();
+                vm.Mode.RunEstimateText.ShouldBeEmpty();
             }
             else
             {
                 combo.IsEnabled.ShouldBeTrue();
                 combo.SelectedIndex = 1;
-                vm.Is3DMode.ShouldBeTrue();
-                vm.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
+                vm.Mode.Is3DMode.ShouldBeTrue();
+                vm.Mode.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
                 combo.SelectedIndex = 0;
-                vm.Is3DMode.ShouldBeFalse();
+                vm.Mode.Is3DMode.ShouldBeFalse();
             }
             panel.BringIntoView();
             Capture(window, $"{host}-{(isCloud ? "tidy3d" : "meep")}",

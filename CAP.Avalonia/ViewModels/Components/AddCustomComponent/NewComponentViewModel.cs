@@ -28,9 +28,8 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         var work = _work.StopAsync();
         var fdtdWork = FdtdRun.StopAsync();
         SaveCommand.NotifyCanExecuteChanged();
-        ComputeSMatrixCommand.NotifyCanExecuteChanged();
         FdtdRun.PropertyChanged -= OnFdtdRunChanged;
-        try { await Task.WhenAll(work, fdtdWork, BackendSelection?.StopAsync() ?? Task.CompletedTask); }
+        try { await Task.WhenAll(work, fdtdWork, FdtdRun.BackendSelection?.StopAsync() ?? Task.CompletedTask); }
         finally
         {
             IsBusy = false;
@@ -115,7 +114,7 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         _errorConsole = errorConsole;
         Processes = processes;
         _work.RegisterWith(applicationWork, StopAsync);
-        InitFdtdBackendSelection(fdtdBackendRegistry, urlLauncher, applicationWork, memoryBudget);
+        InitFdtdRun(fdtdBackendRegistry, urlLauncher, applicationWork, memoryBudget);
 
         RefreshPdkChoices();
         if (AvailableCustomPdks.Count > 0)

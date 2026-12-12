@@ -11,6 +11,7 @@ using CAP.Avalonia.Controls.HelpAnimations;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Solvers.Fdtd;
 using CAP_Core.Solvers.Fdtd.FieldView;
 using CAP_DataAccess.Persistence.PIR;
@@ -48,16 +49,16 @@ public class Issue1682FieldViewScreenshotTests
         try
         {
             var vm = CreateDialog(new FdtdFieldStore(storeDir), LoadResult());
-            await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
-            vm.FieldView.HasField.ShouldBeTrue();
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasField.ShouldBeTrue();
 
             CaptureDialog(vm, Path.Combine(dir, "01-heatmap-1550nm.png"));
-            vm.FieldView.TogglePlayCommand.Execute(null);
-            for (int i = 0; i < vm.FieldView.FrameCount * 2 / 5; i++)
-                vm.FieldView.Tick();
-            vm.FieldView.TogglePlayCommand.Execute(null);
+            vm.FdtdRun.FieldView.TogglePlayCommand.Execute(null);
+            for (int i = 0; i < vm.FdtdRun.FieldView.FrameCount * 2 / 5; i++)
+                vm.FdtdRun.FieldView.Tick();
+            vm.FdtdRun.FieldView.TogglePlayCommand.Execute(null);
             CaptureDialog(vm, Path.Combine(dir, "02-animation-frame.png"));
-            vm.FieldView.SelectedWavelengthIndex = 0;
+            vm.FdtdRun.FieldView.SelectedWavelengthIndex = 0;
             CaptureDialog(vm, Path.Combine(dir, "03-heatmap-first-wavelength.png"));
 
             var helpShots = FieldViewHelpAnimation.ShowcasePhases
@@ -139,9 +140,8 @@ public class Issue1682FieldViewScreenshotTests
         service.Setup(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
                .ReturnsAsync(result);
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: service.Object,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()),
-            fieldStore: store);
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object, fieldStore: store),
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()));
         vm.Configure("bend90", "bend90", "Bend 90° R=2 µm", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
             effectivePins: component.GetAllPins());

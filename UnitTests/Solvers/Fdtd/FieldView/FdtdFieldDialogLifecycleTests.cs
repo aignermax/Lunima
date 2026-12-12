@@ -1,5 +1,6 @@
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Solvers.Fdtd.FieldView;
 using CAP_DataAccess.Persistence.PIR;
 using Shouldly;
@@ -26,16 +27,16 @@ public class FdtdFieldDialogLifecycleTests
             var store = new FdtdFieldStore(dir);
             var first = Create(store, ResultWithField());
 
-            await first.RecalculateSMatrixCommand.ExecuteAsync(null);
+            await first.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-            first.FieldView.HasField.ShouldBeTrue();
-            first.FieldView.PowerCheckAgrees.ShouldBeTrue();
-            first.FieldView.SourceText.ShouldContain("kB");
+            first.FdtdRun.FieldView.HasField.ShouldBeTrue();
+            first.FdtdRun.FieldView.PowerCheckAgrees.ShouldBeTrue();
+            first.FdtdRun.FieldView.SourceText.ShouldContain("kB");
             File.Exists(store.PathFor("comp")).ShouldBeTrue();
 
             var reopened = Create(store, ResultWithField());
-            await WaitUntil(() => reopened.FieldView.HasField);
-            reopened.FieldView.PowerCheckAgrees.ShouldBeTrue();
+            await WaitUntil(() => reopened.FdtdRun.FieldView.HasField);
+            reopened.FdtdRun.FieldView.PowerCheckAgrees.ShouldBeTrue();
         }
         finally
         {
@@ -53,13 +54,13 @@ public class FdtdFieldDialogLifecycleTests
         {
             var store = new FdtdFieldStore(dir);
             var vm = Create(store, ResultWithField(), ResultWithoutField(fieldError));
-            await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
-            vm.FieldView.HasField.ShouldBeTrue();
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasField.ShouldBeTrue();
 
-            await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-            vm.FieldView.HasField.ShouldBeFalse();
-            vm.FieldView.HasPowerCheck.ShouldBeFalse();
+            vm.FdtdRun.FieldView.HasField.ShouldBeFalse();
+            vm.FdtdRun.FieldView.HasPowerCheck.ShouldBeFalse();
             File.Exists(store.PathFor("comp")).ShouldBeFalse();
         }
         finally
@@ -76,13 +77,13 @@ public class FdtdFieldDialogLifecycleTests
         {
             var store = new FdtdFieldStore(dir);
             var vm = Create(store, ResultWithField());
-            await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
-            vm.FieldView.HasField.ShouldBeTrue();
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasField.ShouldBeTrue();
 
             foreach (var entry in vm.SMatrixEntries.ToList())
                 vm.DeleteEntryCommand.Execute(entry);
 
-            await WaitUntil(() => !vm.FieldView.HasField);
+            await WaitUntil(() => !vm.FdtdRun.FieldView.HasField);
             File.Exists(store.PathFor("comp")).ShouldBeFalse();
         }
         finally
@@ -102,13 +103,13 @@ public class FdtdFieldDialogLifecycleTests
             var parser = new HeldImporter();
             parser.Finish.SetResult(Model());
             await using var vm = new ComponentSettingsDialogViewModel(new Catalog(parser), Picker("virtual.sparam"),
-                fieldStore: store);
+                createFdtdRun: host => new FdtdRunViewModel(host, fieldStore: store));
             vm.Configure("component", "matrix", "Imported component", new Dictionary<string, ComponentSMatrixData>());
-            await WaitUntil(() => vm.FieldView.HasField);
+            await WaitUntil(() => vm.FdtdRun.FieldView.HasField);
 
             await vm.LoadFromFileCommand.ExecuteAsync(null);
 
-            vm.FieldView.HasField.ShouldBeFalse();
+            vm.FdtdRun.FieldView.HasField.ShouldBeFalse();
             File.Exists(store.PathFor("matrix")).ShouldBeFalse();
         }
         finally

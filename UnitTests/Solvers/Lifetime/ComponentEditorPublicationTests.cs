@@ -43,7 +43,7 @@ public sealed class ComponentEditorPublicationTests
         var model = fixture.NewEditor();
         try
         {
-            await model.ComputeSMatrixCommand.ExecuteAsync(null);
+            await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
             var status = model.StatusText;
             captured.ShouldNotBeNull();
             captured.Report("late progress from the completed operation");

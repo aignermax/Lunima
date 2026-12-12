@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Solvers.Fdtd;
 using CAP_DataAccess.Persistence.PIR;
 using Moq;
@@ -24,7 +25,7 @@ public class Issue1739DockerCancellationTests
         var store = new Dictionary<string, ComponentSMatrixData> { ["instance"] = old };
         var component = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
         await using var vm = new ComponentSettingsDialogViewModel(Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: solver,
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: solver),
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new()
             {
                 Polygons = new[] { new FdtdPolygon { Points = new[]
@@ -33,14 +34,14 @@ public class Issue1739DockerCancellationTests
                 } } },
                 Ports = new[] { new FdtdPort { Name = "o1" }, new FdtdPort { Name = "o2", X = 8 } }
             }));
-        vm.AvailableMemoryBytes = () => 64L << 30;
+        vm.FdtdRun.Mode.AvailableMemoryBytes = () => 64L << 30;
         vm.Configure("instance", "instance", "Waveguide", store, liveComponent: component);
-        var run = vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        var run = vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         try
         {
             await process.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            vm.CancelRunCommand.CanExecute(null).ShouldBeTrue();
-            vm.CancelRunCommand.Execute(null);
+            vm.FdtdRun.CancelRunCommand.CanExecute(null).ShouldBeTrue();
+            vm.FdtdRun.CancelRunCommand.Execute(null);
             await process.Removing.Task.WaitAsync(TimeSpan.FromSeconds(5));
             run.IsCompleted.ShouldBeFalse("the run must await container cleanup before becoming idle");
             process.RemoveArguments.ShouldBe(new[] { "rm", "-f", process.ContainerName! });
@@ -49,11 +50,11 @@ public class Issue1739DockerCancellationTests
         }
         finally
         {
-            vm.CancelRecalculate();
+            vm.FdtdRun.CancelRecalculate();
             process.Removed.TrySetResult();
             await run.WaitAsync(TimeSpan.FromSeconds(5));
         }
-        vm.IsComputing.ShouldBeFalse();
+        vm.FdtdRun.IsComputing.ShouldBeFalse();
         Directory.Exists(process.WorkingDirectory).ShouldBeFalse("the temporary request is removed after cleanup");
         store["instance"].ShouldBeSameAs(old);
     }

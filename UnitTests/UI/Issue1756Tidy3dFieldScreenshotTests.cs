@@ -9,6 +9,7 @@ using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels.Solvers;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Solvers.Fdtd;
 using CAP_Core.Solvers.Fdtd.FieldView;
 using CAP_DataAccess.Persistence.PIR;
@@ -44,38 +45,37 @@ public class Issue1756Tidy3dFieldScreenshotTests
         var store = new FdtdFieldStore(directory);
         var component = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: service.Object,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()),
-            fieldStore: store, backendSelection: selection);
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object, backendSelection: selection, fieldStore: store),
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()));
         vm.Configure("straight", "straight", "Tidy3D field — synthetic fixture", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
             effectivePins: component.GetAllPins());
         try
         {
-            await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
-            vm.IsAwaitingCloudConfirmation.ShouldBeTrue();
-            vm.CloudCostText.ShouldContain("5");
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
+            vm.FdtdRun.Cloud.CloudCostText.ShouldContain("5");
             service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(),
                 It.IsAny<CancellationToken>()), Times.Never);
             Capture(vm, "00-credit-confirmation.png");
-            await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
-            vm.FieldView.HasField.ShouldBeTrue();
-            vm.FieldView.IsUnavailable.ShouldBeFalse();
-            vm.FieldView.SelectedWavelengthIndex = 0;
+            await vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasField.ShouldBeTrue();
+            vm.FdtdRun.FieldView.IsUnavailable.ShouldBeFalse();
+            vm.FdtdRun.FieldView.SelectedWavelengthIndex = 0;
             Capture(vm, "01-field-1500nm.png");
-            vm.FieldView.SelectedWavelengthIndex = 1;
+            vm.FdtdRun.FieldView.SelectedWavelengthIndex = 1;
             Capture(vm, "02-field-1600nm.png");
 
             var json = JsonNode.Parse(Tidy3dFieldPipelineTests.Fixture)!;
             json.AsObject().Remove("field");
             json["field_error"] = "Synthetic field extraction failure";
             result = Tidy3dFieldPipelineTests.Parse(json.ToJsonString());
-            await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
-            await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
-            vm.FieldView.HasField.ShouldBeFalse();
-            vm.FieldView.IsUnavailable.ShouldBeTrue();
-            vm.FieldView.HasPowerCheck.ShouldBeFalse();
-            vm.FieldView.CurrentImage.ShouldBeNull();
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+            await vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+            vm.FdtdRun.FieldView.HasField.ShouldBeFalse();
+            vm.FdtdRun.FieldView.IsUnavailable.ShouldBeTrue();
+            vm.FdtdRun.FieldView.HasPowerCheck.ShouldBeFalse();
+            vm.FdtdRun.FieldView.CurrentImage.ShouldBeNull();
             Directory.GetFiles(directory).ShouldBeEmpty();
             Capture(vm, "03-field-unavailable.png");
             WriteManifest();
@@ -97,7 +97,7 @@ public class Issue1756Tidy3dFieldScreenshotTests
         var window = new Window
         {
             Width = 760, Height = 1050,
-            Content = new ScrollViewer { Content = new FdtdRunPanel { DataContext = vm, Margin = new(24) } }
+            Content = new ScrollViewer { Content = new FdtdRunPanel { DataContext = vm.FdtdRun, Margin = new(24) } }
         };
         window.Show();
         for (var i = 0; i < 5; i++)
