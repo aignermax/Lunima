@@ -1,0 +1,26 @@
+[
+  {
+    "file": "01-instance-initial.png",
+    "caption": "The existing FDTD panel is ready to run."
+  },
+  {
+    "file": "02-instance-running.png",
+    "caption": "The run identifies the input port using the 0.5 \u00B5m fallback."
+  },
+  {
+    "file": "03-instance-complete.png",
+    "caption": "The completed run retains the port-width warning for review."
+  },
+  {
+    "file": "04-definition-initial.png",
+    "caption": "The existing FDTD panel is ready to run."
+  },
+  {
+    "file": "05-definition-running.png",
+    "caption": "The run identifies the input port using the 0.5 \u00B5m fallback."
+  },
+  {
+    "file": "06-definition-complete.png",
+    "caption": "The completed run retains the port-width warning for review."
+  }
+]

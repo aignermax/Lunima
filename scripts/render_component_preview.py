@@ -183,11 +183,13 @@ def _extract_pins(cell, stub_length):
         rad = math.radians(angle)
         stub_x1 = x + stub_length * math.cos(rad)
         stub_y1 = y + stub_length * math.sin(rad)
+        width = getattr(pin, "width", None)
         pins.append({
             "name": name,
             "x": float(x),
             "y": float(y),
             "angle": float(angle),
+            "width": float(width) if width is not None and math.isfinite(width) and width > 0 else None,
             "stubX1": float(stub_x1),
             "stubY1": float(stub_y1),
         })

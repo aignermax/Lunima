@@ -202,6 +202,9 @@ public partial class ComponentSettingsDialogViewModel
                 return;
             }
 
+            foreach (var warning in request.GeometryWarnings)
+                _errorConsole?.LogWarning(warning);
+
             // Cloud backends cost credits: estimate first and wait for an explicit
             // confirmation. The solve continues via ConfirmCloudSubmitCommand.
             if (service is IFdtdCostEstimator estimator)
@@ -271,6 +274,7 @@ public partial class ComponentSettingsDialogViewModel
                     result.MissingDependency, result.Error)
                 : string.Format(LocalizationService.Instance.Translate("CompSettings.FdtdFailed"), result.Error);
             _errorConsole?.LogError($"FDTD recompute failed for '{_displayName}': {result.Error}\n{result.RawStderr}");
+            SolverStatus = WithGeometryWarnings(request, SolverStatus);
             return;
         }
 
@@ -285,7 +289,7 @@ public partial class ComponentSettingsDialogViewModel
         {
             _definitionTarget.StoreResult(data);
             RefreshEntries(notifyChanged: true);
-            SolverStatus = StatusText;
+            SolverStatus = WithGeometryWarnings(request, StatusText);
             return;
         }
 
@@ -302,7 +306,7 @@ public partial class ComponentSettingsDialogViewModel
         // the caller-provided sink promotes the result to the template-scoped
         // (user-global) override so every instance of the type inherits it.
         var propagated = _propagateToTemplate?.Invoke(data) == true;
-        SolverStatus = BuildSolverStatus(result, applyResult, propagated, staleNm);
+        SolverStatus = WithGeometryWarnings(request, BuildSolverStatus(result, applyResult, propagated, staleNm));
         StatusText = propagated
             ? string.Format(LocalizationService.Instance.Translate("CompSettings.RecomputedPropagated"), note)
             : string.Format(LocalizationService.Instance.Translate("CompSettings.Recomputed"), note);
@@ -346,9 +350,10 @@ public partial class ComponentSettingsDialogViewModel
                 : string.Format(
                     LocalizationService.Instance.Translate("CompSettings.FdtdRunning"),
                     stopwatch.Elapsed.ToString(@"m\:ss"), lastLine);
+            SolverStatus = WithGeometryWarnings(request, SolverStatus);
         }
         timer.Tick += (_, _) => RefreshStatus();
-        SolverStatus = $"{baseMsg}…";
+        SolverStatus = WithGeometryWarnings(request, $"{baseMsg}…");
         timer.Start();
 
         var progress = new Progress<string>(line =>
@@ -379,6 +384,9 @@ public partial class ComponentSettingsDialogViewModel
             LocalizationService.Instance.Translate("CompSettings.NotifyRecomputeCancelled"), _displayName));
 
     private static string Shorten(string s) => s.Length <= 80 ? s : s[..80] + "…";
+
+    private static string WithGeometryWarnings(FdtdSMatrixRequest request, string status) =>
+        request.GeometryWarnings.Count == 0 ? status : status + "\n" + string.Join("\n", request.GeometryWarnings);
 
     /// <summary>
     /// Wavelengths (nm) still in the component's effective S-matrix map that this

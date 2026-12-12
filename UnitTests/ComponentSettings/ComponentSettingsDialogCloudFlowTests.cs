@@ -121,6 +121,34 @@ public class ComponentSettingsDialogCloudFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task PortWidthWarningSurvivesCostConfirmationAndSolve()
+    {
+        var service = ReadyCloudService();
+        var request = ComponentFdtdRequestFactory.BuildFromPreview(new CAP_Core.Export.NazcaPreviewResult
+        {
+            Pins = [new() { Name = "o1" }, new() { Name = "o2", X = 20, Width = 0.8 }],
+        }, ["o1", "o2"]);
+        var warning = request.GeometryWarnings.Single();
+        var console = new CAP_Core.ErrorConsoleService();
+        await using var vm = new ComponentSettingsDialogViewModel(
+            global::UnitTests.Helpers.SParameterImportTestCatalog.Create(), Mock.Of<IFileDialogService>(), console,
+            fdtdService: service.Object,
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(request));
+        vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
+            liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
+
+        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        vm.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        vm.SolverStatus.ShouldContain(warning);
+        console.Entries.Count(e => e.Message == warning).ShouldBe(1);
+        await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        vm.SolverStatus.ShouldContain(warning);
+        console.Entries.Count(e => e.Message == warning).ShouldBe(1);
+        service.Verify(s => s.SolveAsync(It.Is<FdtdSMatrixRequest>(r => r.Ports[1].Width == 0.8),
+            It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Recalculate_WithCloudBackend_PausesForConfirmationWithoutSolving()
     {
         var service = ReadyCloudService();

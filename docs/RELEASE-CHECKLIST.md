@@ -10,6 +10,8 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ## Component FDTD entry points
 
+- [ ] **auto/manual** Port widths follow declared preview pin widths, then the connected core cross-section; missing widths report the 0.5 µm fallback in run status and the error console in both hosts. Straight/taper geometry, precedence, rotations, layer selection, preview JSON, and bridge port/stub/monitor widths are covered (`ComponentFdtdPortWidthTests`, `Issue1768PortWidthWarningTests`, `scripts/tests/test_fdtd_port_widths.py`; manual: real Meep/Tidy3D runs and native macOS/Linux).
+
 - [ ] **auto/manual** “Check setup” in both FDTD hosts builds a cancellable Meep 2D/3D or local Tidy3D preview, without stepping or cloud upload. Cell/PML, actual source direction and labelled port planes align with geometry; the field overlay defaults on and can be hidden. Cell size includes PML; proximity hints use the free-space centre wavelength and full plane spans. (`FdtdSetupTests`, `FdtdSetupCommandTests`, `Issue1755FdtdSetupScreenshotTests`, `scripts/tests/test_fdtd_setup.py`; manual: real installed Meep/Tidy3D and native Windows/macOS/Linux)
 
 - [ ] Right-click a SiEPIC Y-Branch and a user Nazca raw-code component: the editor shows the same 2D/3D selector, memory estimate/block, progress/cancel and field view as instance settings. 2D stays the default; computed definitions require Save changes. `(auto: Issue1739FdtdSurfaceTests, EditorSMatrixFlowTests)`

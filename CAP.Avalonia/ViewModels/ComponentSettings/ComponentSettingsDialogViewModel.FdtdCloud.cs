@@ -50,6 +50,7 @@ public partial class ComponentSettingsDialogViewModel
     {
         SolverStatus = string.Format(
             LocalizationService.Instance.Translate("CompSettings.EstimatingCloudCost"), SolverLabel);
+        SolverStatus = WithGeometryWarnings(request, SolverStatus);
         var estimate = await estimator.EstimateCostAsync(request, operation.Token);
         operation.ThrowIfObsolete(caller);
 
@@ -66,6 +67,7 @@ public partial class ComponentSettingsDialogViewModel
         _pendingCloudOperation = operation;
         SolverStatus = string.Format(
             LocalizationService.Instance.Translate("CompSettings.CloudConfirmPrompt"), SolverLabel);
+        SolverStatus = WithGeometryWarnings(request, SolverStatus);
         IsAwaitingCloudConfirmation = true;
     }
 

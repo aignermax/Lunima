@@ -119,10 +119,13 @@ public class ComponentFdtdRequestFactory
         ArgumentNullException.ThrowIfNull(portNames);
 
         sweep ??= FdtdWavelengthPlanner.Plan(Array.Empty<int>());
+        var polygons = BuildPolygons(preview.Polygons, siliconLayer);
+        var warnings = new List<string>();
         return new FdtdSMatrixRequest
         {
-            Polygons = BuildPolygons(preview.Polygons, siliconLayer),
-            Ports = BuildPorts(preview.Pins, portNames, portWidthUm),
+            Polygons = polygons,
+            Ports = BuildPorts(preview.Pins, portNames, portWidthUm, polygons, warnings),
+            GeometryWarnings = warnings,
             LayerNumber = siliconLayer,
             Is3D = false, // 2D for a quick recompute; a 3D/accuracy toggle can come later
             WavelengthStart = sweep.StartUm,
@@ -158,7 +161,8 @@ public class ComponentFdtdRequestFactory
     /// kept rather than guessed, so the override reports the mismatch instead of mislabelling.
     /// </summary>
     internal static IReadOnlyList<FdtdPort> BuildPorts(
-        IReadOnlyList<NazcaPreviewPin> pins, IReadOnlyList<string> componentPinNames, double portWidthUm)
+        IReadOnlyList<NazcaPreviewPin> pins, IReadOnlyList<string> componentPinNames, double portWidthUm,
+        IReadOnlyList<FdtdPolygon>? polygons = null, List<string>? warnings = null)
     {
         bool useComponentNames = componentPinNames.Count == pins.Count;
         return pins.Select((pin, i) => new FdtdPort
@@ -167,7 +171,19 @@ public class ComponentFdtdRequestFactory
             X = pin.X,
             Y = pin.Y,
             Orientation = pin.Angle,
-            Width = portWidthUm,
+            Width = ResolveWidth(pin, polygons ?? Array.Empty<FdtdPolygon>(), portWidthUm,
+                useComponentNames ? componentPinNames[i] : pin.Name, warnings),
         }).ToList();
+    }
+
+    private static double ResolveWidth(NazcaPreviewPin pin, IReadOnlyList<FdtdPolygon> polygons,
+        double fallback, string name, List<string>? warnings)
+    {
+        if (pin.Width is > 0 && double.IsFinite(pin.Width.Value)) return pin.Width.Value;
+        var width = PortPolygonCrossSection.Measure(pin.X, pin.Y, pin.Angle, polygons);
+        if (width is > 0 && double.IsFinite(width.Value)) return width.Value;
+        warnings?.Add(FormattableString.Invariant(
+            $"Warning: FDTD port '{name}' has no declared width or core polygon at its pin; using {fallback} µm."));
+        return fallback;
     }
 }
