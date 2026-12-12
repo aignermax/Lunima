@@ -1,0 +1,102 @@
+bend w=0.45 R=1 n=32 pad=1 lambda=1500: 0.3205 dB/90
+bend w=0.45 R=1 n=32 pad=1 lambda=1550: 0.4313 dB/90
+bend w=0.45 R=1 n=32 pad=1 lambda=1600: 0.5786 dB/90
+bend w=0.45 R=1 n=40 pad=1 lambda=1500: 0.3368 dB/90
+bend w=0.45 R=1 n=40 pad=1 lambda=1550: 0.4518 dB/90
+bend w=0.45 R=1 n=40 pad=1 lambda=1600: 0.6022 dB/90
+bend w=0.45 R=1.5 n=32 pad=1 lambda=1500: 0.1326 dB/90
+bend w=0.45 R=1.5 n=32 pad=1 lambda=1550: 0.1414 dB/90
+bend w=0.45 R=1.5 n=32 pad=1 lambda=1600: 0.1689 dB/90
+bend w=0.45 R=1.5 n=40 pad=1 lambda=1500: 0.1371 dB/90
+bend w=0.45 R=1.5 n=40 pad=1 lambda=1550: 0.1469 dB/90
+bend w=0.45 R=1.5 n=40 pad=1 lambda=1600: 0.1763 dB/90
+bend w=0.45 R=2 n=32 pad=1 lambda=1500: 0.0487 dB/90
+bend w=0.45 R=2 n=32 pad=1 lambda=1550: 0.0664 dB/90
+bend w=0.45 R=2 n=32 pad=1 lambda=1600: 0.0957 dB/90
+bend w=0.45 R=2 n=40 pad=1 lambda=1500: 0.0497 dB/90
+bend w=0.45 R=2 n=40 pad=1 lambda=1550: 0.0683 dB/90
+bend w=0.45 R=2 n=40 pad=1 lambda=1600: 0.0964 dB/90
+bend w=0.45 R=3 n=32 pad=1 lambda=1500: 0.0199 dB/90
+bend w=0.45 R=3 n=32 pad=1 lambda=1550: 0.0270 dB/90
+bend w=0.45 R=3 n=32 pad=1 lambda=1600: 0.0390 dB/90
+bend w=0.45 R=3 n=40 pad=1 lambda=1500: 0.0203 dB/90
+bend w=0.45 R=3 n=40 pad=1 lambda=1550: 0.0276 dB/90
+bend w=0.45 R=3 n=40 pad=1 lambda=1600: 0.0383 dB/90
+bend w=0.45 R=5 n=32 pad=1 lambda=1500: 0.0052 dB/90
+bend w=0.45 R=5 n=32 pad=1 lambda=1550: 0.0091 dB/90
+bend w=0.45 R=5 n=32 pad=1 lambda=1600: 0.0118 dB/90
+bend w=0.45 R=5 n=40 pad=1 lambda=1500: 0.0067 dB/90
+bend w=0.45 R=5 n=40 pad=1 lambda=1550: 0.0107 dB/90
+bend w=0.45 R=5 n=40 pad=1 lambda=1600: 0.0115 dB/90
+bend w=0.5 R=1 n=32 pad=1 lambda=1500: 0.3356 dB/90
+bend w=0.5 R=1 n=32 pad=1 lambda=1550: 0.4047 dB/90
+bend w=0.5 R=1 n=32 pad=1 lambda=1600: 0.5020 dB/90
+bend w=0.5 R=1 n=40 pad=1 lambda=1500: 0.3509 dB/90
+bend w=0.5 R=1 n=40 pad=1 lambda=1550: 0.4246 dB/90
+bend w=0.5 R=1 n=40 pad=1 lambda=1600: 0.5269 dB/90
+bend w=0.5 R=1.5 n=32 pad=1 lambda=1500: 0.1779 dB/90
+bend w=0.5 R=1.5 n=32 pad=1 lambda=1550: 0.1615 dB/90
+bend w=0.5 R=1.5 n=32 pad=1 lambda=1600: 0.1587 dB/90
+bend w=0.5 R=1.5 n=40 pad=1 lambda=1500: 0.1793 dB/90
+bend w=0.5 R=1.5 n=40 pad=1 lambda=1550: 0.1632 dB/90
+bend w=0.5 R=1.5 n=40 pad=1 lambda=1600: 0.1616 dB/90
+bend w=0.5 R=2 n=32 pad=1 lambda=1500: 0.0543 dB/90
+bend w=0.5 R=2 n=32 pad=1 lambda=1550: 0.0660 dB/90
+bend w=0.5 R=2 n=32 pad=1 lambda=1600: 0.0849 dB/90
+bend w=0.5 R=2 n=40 pad=1 lambda=1500: 0.0575 dB/90
+bend w=0.5 R=2 n=40 pad=1 lambda=1550: 0.0697 dB/90
+bend w=0.5 R=2 n=40 pad=1 lambda=1600: 0.0898 dB/90
+bend w=0.5 R=3 n=32 pad=1 lambda=1500: 0.0215 dB/90
+bend w=0.5 R=3 n=32 pad=1 lambda=1550: 0.0276 dB/90
+bend w=0.5 R=3 n=32 pad=1 lambda=1600: 0.0380 dB/90
+bend w=0.5 R=3 n=40 pad=1 lambda=1500: 0.0229 dB/90
+bend w=0.5 R=3 n=40 pad=1 lambda=1550: 0.0290 dB/90
+bend w=0.5 R=3 n=40 pad=1 lambda=1600: 0.0392 dB/90
+bend w=0.5 R=5 n=32 pad=1 lambda=1500: 0.0086 dB/90
+bend w=0.5 R=5 n=32 pad=1 lambda=1550: 0.0097 dB/90
+bend w=0.5 R=5 n=32 pad=1 lambda=1600: 0.0137 dB/90
+bend w=0.5 R=5 n=40 pad=1 lambda=1500: 0.0077 dB/90
+bend w=0.5 R=5 n=40 pad=1 lambda=1550: 0.0107 dB/90
+bend w=0.5 R=5 n=40 pad=1 lambda=1600: 0.0151 dB/90
+anchor 0.086 dB (w=0.445) vs 0.4518 dB (w=0.45, n=40, spread 0.0205): not comparable (anchor cladding: unverified, likely air)
+anchor 0.013 dB (w=0.445) vs 0.0683 dB (w=0.45, n=40, spread 0.0019): not comparable (anchor cladding: unverified, likely air)
+runtime (0.45, 1.0, 32, 1.0, 'bend'): 363 s on 4 ranks, 880 MB
+runtime (0.45, 1.0, 32, 1.0, 'straight'): 260 s on 4 ranks, 826 MB
+runtime (0.45, 1.0, 40, 1.0, 'bend'): 822 s on 4 ranks, 1304 MB
+runtime (0.45, 1.0, 40, 1.0, 'straight'): 707 s on 4 ranks, 1186 MB
+runtime (0.45, 1.5, 32, 1.0, 'bend'): 413 s on 4 ranks, 949 MB
+runtime (0.45, 1.5, 32, 1.0, 'straight'): 336 s on 4 ranks, 871 MB
+runtime (0.45, 1.5, 40, 1.0, 'bend'): 993 s on 4 ranks, 1432 MB
+runtime (0.45, 1.5, 40, 1.0, 'straight'): 745 s on 4 ranks, 1257 MB
+runtime (0.45, 2.0, 32, 1.0, 'bend'): 483 s on 4 ranks, 1023 MB
+runtime (0.45, 2.0, 32, 1.0, 'straight'): 307 s on 4 ranks, 894 MB
+runtime (0.45, 2.0, 40, 1.0, 'bend'): 1150 s on 4 ranks, 1540 MB
+runtime (0.45, 2.0, 40, 1.0, 'straight'): 802 s on 4 ranks, 1329 MB
+runtime (0.45, 3.0, 32, 1.0, 'bend'): 603 s on 4 ranks, 1185 MB
+runtime (0.45, 3.0, 32, 1.0, 'straight'): 371 s on 4 ranks, 968 MB
+runtime (0.45, 3.0, 40, 1.0, 'bend'): 1487 s on 4 ranks, 1837 MB
+runtime (0.45, 3.0, 40, 1.0, 'straight'): 963 s on 4 ranks, 1465 MB
+runtime (0.45, 5.0, 32, 1.0, 'bend'): 1207 s on 4 ranks, 1526 MB
+runtime (0.45, 5.0, 32, 1.0, 'straight'): 623 s on 4 ranks, 1112 MB
+runtime (0.45, 5.0, 40, 1.0, 'bend'): 2923 s on 4 ranks, 2537 MB
+runtime (0.45, 5.0, 40, 1.0, 'straight'): 1586 s on 4 ranks, 1735 MB
+runtime (0.5, 1.0, 32, 1.0, 'bend'): 339 s on 4 ranks, 883 MB
+runtime (0.5, 1.0, 32, 1.0, 'straight'): 285 s on 4 ranks, 833 MB
+runtime (0.5, 1.0, 40, 1.0, 'bend'): 789 s on 4 ranks, 1318 MB
+runtime (0.5, 1.0, 40, 1.0, 'straight'): 695 s on 4 ranks, 1195 MB
+runtime (0.5, 1.5, 32, 1.0, 'bend'): 390 s on 4 ranks, 952 MB
+runtime (0.5, 1.5, 32, 1.0, 'straight'): 331 s on 4 ranks, 878 MB
+runtime (0.5, 1.5, 40, 1.0, 'bend'): 972 s on 4 ranks, 1442 MB
+runtime (0.5, 1.5, 40, 1.0, 'straight'): 719 s on 4 ranks, 1265 MB
+runtime (0.5, 2.0, 32, 1.0, 'bend'): 459 s on 4 ranks, 1028 MB
+runtime (0.5, 2.0, 32, 1.0, 'straight'): 327 s on 4 ranks, 901 MB
+runtime (0.5, 2.0, 40, 1.0, 'bend'): 1150 s on 4 ranks, 1556 MB
+runtime (0.5, 2.0, 40, 1.0, 'straight'): 822 s on 4 ranks, 1341 MB
+runtime (0.5, 3.0, 32, 1.0, 'bend'): 600 s on 4 ranks, 1190 MB
+runtime (0.5, 3.0, 32, 1.0, 'straight'): 396 s on 4 ranks, 976 MB
+runtime (0.5, 3.0, 40, 1.0, 'bend'): 1484 s on 4 ranks, 1850 MB
+runtime (0.5, 3.0, 40, 1.0, 'straight'): 961 s on 4 ranks, 1476 MB
+runtime (0.5, 5.0, 32, 1.0, 'bend'): 1204 s on 4 ranks, 1529 MB
+runtime (0.5, 5.0, 32, 1.0, 'straight'): 630 s on 4 ranks, 1124 MB
+runtime (0.5, 5.0, 40, 1.0, 'bend'): 2934 s on 4 ranks, 2541 MB
+runtime (0.5, 5.0, 40, 1.0, 'straight'): 1592 s on 4 ranks, 1750 MB

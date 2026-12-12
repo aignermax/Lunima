@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "issue": "https://github.com/aignermax/Lunima/issues/1723",
+  "meep_version": "1.25.0",
+  "meep_module_version": "1.25.0-beta",
+  "core_index": 3.476,
+  "cladding_index": 1.444,
+  "cladding": "SiO2",
+  "core_height_um": 0.22,
+  "widths_um": [0.5, 0.45],
+  "radii_um": [1, 1.5, 2, 3, 5],
+  "marginal_radii_um": [5],
+  "wavelengths_nm": [1500, 1550, 1600],
+  "resolutions_px_per_um": [32, 40],
+  "pml_um": 1.0,
+  "lateral_padding_um": 1.0,
+  "vertical_padding_um": 1.0,
+  "reference_offset_um": 1.0,
+  "output_offset_um": 1.0,
+  "arm_um": 2.0,
+  "source_gap_um": 0.5,
+  "mode_window_lateral_um": 2.0,
+  "arc_sections": 128,
+  "source_fwidth": 0.25,
+  "decay_interval": 25,
+  "decay_threshold": 1e-8,
+  "mpi_ranks": 4,
+  "convergence_probe": {
+    "width_um": 0.5,
+    "radius_um": 2,
+    "resolutions_px_per_um": [32, 40, 48, 56],
+    "csg_resolutions_px_per_um": [32]
+  },
+  "runtime_model": {
+    "reference_radius_um": 2,
+    "simulated_time_at_reference": 100,
+    "time_per_um": 4.2,
+    "voxel_steps_per_second": 2.5e7,
+    "timeout_factor": 5,
+    "minimum_timeout_s": 3600
+  },
+  "anchor_absolute_tolerance_db": 0.01,
+  "anchor_relative_tolerance": 0.3,
+  "anchors": [
+    {"source": "Vlasov & McNab, Opt. Express 12, 1622 (2004)", "width_um": 0.445,
+     "radius_um": 1, "wavelength_nm": 1550, "loss_db_per_90": 0.086,
+     "cladding": "unverified, likely air"},
+    {"source": "Vlasov & McNab, Opt. Express 12, 1622 (2004)", "width_um": 0.445,
+     "radius_um": 2, "wavelength_nm": 1550, "loss_db_per_90": 0.013,
+     "cladding": "unverified, likely air"}
+  ]
+}

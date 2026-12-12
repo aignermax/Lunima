@@ -1,0 +1,25 @@
+bend w=0.5 R=2 n=32 pad=1 lambda=1500: 0.0543 dB/90
+bend w=0.5 R=2 n=32 pad=1 lambda=1550: 0.0660 dB/90
+bend w=0.5 R=2 n=32 pad=1 lambda=1600: 0.0849 dB/90
+bend-csg w=0.5 R=2 n=32 pad=1 lambda=1500: 0.0548 dB/90
+bend-csg w=0.5 R=2 n=32 pad=1 lambda=1550: 0.0677 dB/90
+bend-csg w=0.5 R=2 n=32 pad=1 lambda=1600: 0.0855 dB/90
+bend w=0.5 R=2 n=40 pad=1 lambda=1500: 0.0575 dB/90
+bend w=0.5 R=2 n=40 pad=1 lambda=1550: 0.0697 dB/90
+bend w=0.5 R=2 n=40 pad=1 lambda=1600: 0.0898 dB/90
+bend w=0.5 R=2 n=48 pad=1 lambda=1500: 0.0583 dB/90
+bend w=0.5 R=2 n=48 pad=1 lambda=1550: 0.0710 dB/90
+bend w=0.5 R=2 n=48 pad=1 lambda=1600: 0.0910 dB/90
+bend w=0.5 R=2 n=56 pad=1 lambda=1500: 0.0593 dB/90
+bend w=0.5 R=2 n=56 pad=1 lambda=1550: 0.0721 dB/90
+bend w=0.5 R=2 n=56 pad=1 lambda=1600: 0.0917 dB/90
+anchor 0.013 dB (w=0.445) vs 0.0721 dB (w=0.5, n=56, spread 0.0011): not comparable (anchor cladding: unverified, likely air)
+runtime (0.5, 2.0, 32, 1.0, 'bend'): 968 s on 4 ranks, 1031 MB
+runtime (0.5, 2.0, 32, 1.0, 'bend-csg'): 891 s on 4 ranks, 1031 MB
+runtime (0.5, 2.0, 32, 1.0, 'straight'): 566 s on 4 ranks, 903 MB
+runtime (0.5, 2.0, 40, 1.0, 'bend'): 2209 s on 4 ranks, 1553 MB
+runtime (0.5, 2.0, 40, 1.0, 'straight'): 563 s on 4 ranks, 1341 MB
+runtime (0.5, 2.0, 48, 1.0, 'bend'): 4137 s on 4 ranks, 2352 MB
+runtime (0.5, 2.0, 48, 1.0, 'straight'): 3007 s on 4 ranks, 1961 MB
+runtime (0.5, 2.0, 56, 1.0, 'bend'): 2381 s on 4 ranks, 3395 MB
+runtime (0.5, 2.0, 56, 1.0, 'straight'): 4530 s on 4 ranks, 2806 MB

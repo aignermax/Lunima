@@ -1,0 +1,546 @@
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+Using MPI version 4.0, 4 processes
+-----------
+Initializing structure...
+Padding z to even number of grid points.
+Halving computational cell along direction z
+Splitting into 4 chunks by voxels
+time for choose_chunkdivision = 0.00304985 s
+Working in 3D dimensions.
+Computational cell is 6.75 x 6.75 x 4.225 with resolution 40
+     prism, center = (0.552324,-0.552324,3.747e-16)
+          height 0.22, axis (0,0,1), sidewall angle: 0 radians, 262 vertices:
+          (-3.375,-1.375,-0.11)
+          (-0.375,-1.375,-0.11)
+          (-0.353525,-1.37487,-0.11)
+          (-0.332053,-1.37447,-0.11)
+          (-0.310587,-1.37381,-0.11)
+          (-0.289132,-1.37289,-0.11)
+          (-0.267689,-1.37171,-0.11)
+          (-0.246262,-1.37026,-0.11)
+          (-0.224855,-1.36855,-0.11)
+          (-0.20347,-1.36657,-0.11)
+          (-0.182111,-1.36434,-0.11)
+          (-0.160781,-1.36184,-0.11)
+          (-0.139484,-1.35908,-0.11)
+          (-0.118222,-1.35606,-0.11)
+          (-0.0969982,-1.35278,-0.11)
+          (-0.0758167,-1.34924,-0.11)
+          (-0.0546802,-1.34543,-0.11)
+          (-0.0335919,-1.34137,-0.11)
+          (-0.0125551,-1.33706,-0.11)
+          (0.00842717,-1.33248,-0.11)
+          (0.0293517,-1.32764,-0.11)
+          (0.0502153,-1.32255,-0.11)
+          (0.0710149,-1.31721,-0.11)
+          (0.0917473,-1.31161,-0.11)
+          (0.112409,-1.30575,-0.11)
+          (0.132998,-1.29965,-0.11)
+          (0.15351,-1.29329,-0.11)
+          (0.173943,-1.28667,-0.11)
+          (0.194293,-1.27981,-0.11)
+          (0.214557,-1.2727,-0.11)
+          (0.234733,-1.26534,-0.11)
+          (0.254816,-1.25774,-0.11)
+          (0.274805,-1.24989,-0.11)
+          (0.294696,-1.24179,-0.11)
+          (0.314486,-1.23345,-0.11)
+          (0.334172,-1.22487,-0.11)
+          (0.353752,-1.21604,-0.11)
+          (0.373221,-1.20698,-0.11)
+          (0.392578,-1.19768,-0.11)
+          (0.41182,-1.18814,-0.11)
+          (0.430943,-1.17837,-0.11)
+          (0.449944,-1.16836,-0.11)
+          (0.468822,-1.15812,-0.11)
+          (0.487572,-1.14765,-0.11)
+          (0.506192,-1.13695,-0.11)
+          (0.52468,-1.12603,-0.11)
+          (0.543032,-1.11487,-0.11)
+          (0.561246,-1.10349,-0.11)
+          (0.579319,-1.09189,-0.11)
+          (0.597248,-1.08007,-0.11)
+          (0.615031,-1.06803,-0.11)
+          (0.632664,-1.05577,-0.11)
+          (0.650146,-1.0433,-0.11)
+          (0.667474,-1.03061,-0.11)
+          (0.684644,-1.01771,-0.11)
+          (0.701655,-1.00461,-0.11)
+          (0.718504,-0.99129,-0.11)
+          (0.735188,-0.977768,-0.11)
+          (0.751705,-0.964043,-0.11)
+          (0.768052,-0.950115,-0.11)
+          (0.784228,-0.935989,-0.11)
+          (0.800228,-0.921664,-0.11)
+          (0.816052,-0.907145,-0.11)
+          (0.831696,-0.892432,-0.11)
+          (0.847158,-0.877529,-0.11)
+          (0.862437,-0.862437,-0.11)
+          (0.877529,-0.847158,-0.11)
+          (0.892432,-0.831696,-0.11)
+          (0.907145,-0.816052,-0.11)
+          (0.921664,-0.800228,-0.11)
+          (0.935989,-0.784228,-0.11)
+          (0.950115,-0.768052,-0.11)
+          (0.964043,-0.751705,-0.11)
+          (0.977768,-0.735188,-0.11)
+          (0.99129,-0.718504,-0.11)
+          (1.00461,-0.701655,-0.11)
+          (1.01771,-0.684644,-0.11)
+          (1.03061,-0.667474,-0.11)
+          (1.0433,-0.650146,-0.11)
+          (1.05577,-0.632664,-0.11)
+          (1.06803,-0.615031,-0.11)
+          (1.08007,-0.597248,-0.11)
+          (1.09189,-0.579319,-0.11)
+          (1.10349,-0.561246,-0.11)
+          (1.11487,-0.543032,-0.11)
+          (1.12603,-0.52468,-0.11)
+          (1.13695,-0.506192,-0.11)
+          (1.14765,-0.487572,-0.11)
+          (1.15812,-0.468822,-0.11)
+          (1.16836,-0.449944,-0.11)
+          (1.17837,-0.430943,-0.11)
+          (1.18814,-0.41182,-0.11)
+          (1.19768,-0.392578,-0.11)
+          (1.20698,-0.373221,-0.11)
+          (1.21604,-0.353752,-0.11)
+          (1.22487,-0.334172,-0.11)
+          (1.23345,-0.314486,-0.11)
+          (1.24179,-0.294696,-0.11)
+          (1.24989,-0.274805,-0.11)
+          (1.25774,-0.254816,-0.11)
+          (1.26534,-0.234733,-0.11)
+          (1.2727,-0.214557,-0.11)
+          (1.27981,-0.194293,-0.11)
+          (1.28667,-0.173943,-0.11)
+          (1.29329,-0.15351,-0.11)
+          (1.29965,-0.132998,-0.11)
+          (1.30575,-0.112409,-0.11)
+          (1.31161,-0.0917473,-0.11)
+          (1.31721,-0.0710149,-0.11)
+          (1.32255,-0.0502153,-0.11)
+          (1.32764,-0.0293517,-0.11)
+          (1.33248,-0.00842717,-0.11)
+          (1.33706,0.0125551,-0.11)
+          (1.34137,0.0335919,-0.11)
+          (1.34543,0.0546802,-0.11)
+          (1.34924,0.0758167,-0.11)
+          (1.35278,0.0969982,-0.11)
+          (1.35606,0.118222,-0.11)
+          (1.35908,0.139484,-0.11)
+          (1.36184,0.160781,-0.11)
+          (1.36434,0.182111,-0.11)
+          (1.36657,0.20347,-0.11)
+          (1.36855,0.224855,-0.11)
+          (1.37026,0.246262,-0.11)
+          (1.37171,0.267689,-0.11)
+          (1.37289,0.289132,-0.11)
+          (1.37381,0.310587,-0.11)
+          (1.37447,0.332053,-0.11)
+          (1.37487,0.353525,-0.11)
+          (1.375,0.375,-0.11)
+          (1.375,3.375,-0.11)
+          (0.875,3.375,-0.11)
+          (0.875,0.375,-0.11)
+          (0.874906,0.359661,-0.11)
+          (0.874624,0.344323,-0.11)
+          (0.874153,0.328991,-0.11)
+          (0.873494,0.313665,-0.11)
+          (0.872648,0.298349,-0.11)
+          (0.871613,0.283044,-0.11)
+          (0.870391,0.267753,-0.11)
+          (0.868981,0.252479,-0.11)
+          (0.867384,0.237222,-0.11)
+          (0.865599,0.221987,-0.11)
+          (0.863628,0.206774,-0.11)
+          (0.861471,0.191587,-0.11)
+          (0.859127,0.176427,-0.11)
+          (0.856597,0.161298,-0.11)
+          (0.853882,0.1462,-0.11)
+          (0.850982,0.131137,-0.11)
+          (0.847897,0.116111,-0.11)
+          (0.844628,0.101123,-0.11)
+          (0.841175,0.0861774,-0.11)
+          (0.837539,0.0712748,-0.11)
+          (0.833721,0.0564179,-0.11)
+          (0.82972,0.0416091,-0.11)
+          (0.825538,0.0268504,-0.11)
+          (0.821175,0.0121442,-0.11)
+          (0.816633,-0.00250744,-0.11)
+          (0.81191,-0.0171022,-0.11)
+          (0.807009,-0.0316379,-0.11)
+          (0.80193,-0.0461123,-0.11)
+          (0.796674,-0.0605234,-0.11)
+          (0.791241,-0.0748688,-0.11)
+          (0.785633,-0.0891465,-0.11)
+          (0.779849,-0.103354,-0.11)
+          (0.773892,-0.11749,-0.11)
+          (0.767762,-0.131552,-0.11)
+          (0.76146,-0.145537,-0.11)
+          (0.754987,-0.159444,-0.11)
+          (0.748343,-0.17327,-0.11)
+          (0.74153,-0.187014,-0.11)
+          (0.73455,-0.200673,-0.11)
+          (0.727402,-0.214246,-0.11)
+          (0.720088,-0.22773,-0.11)
+          (0.712609,-0.241123,-0.11)
+          (0.704966,-0.254423,-0.11)
+          (0.697161,-0.267628,-0.11)
+          (0.689194,-0.280737,-0.11)
+          (0.681067,-0.293747,-0.11)
+          (0.672781,-0.306656,-0.11)
+          (0.664337,-0.319463,-0.11)
+          (0.655737,-0.332165,-0.11)
+          (0.646981,-0.34476,-0.11)
+          (0.638071,-0.357247,-0.11)
+          (0.629009,-0.369624,-0.11)
+          (0.619796,-0.381889,-0.11)
+          (0.610433,-0.394039,-0.11)
+          (0.600922,-0.406074,-0.11)
+          (0.591263,-0.417992,-0.11)
+          (0.581459,-0.429789,-0.11)
+          (0.571511,-0.441466,-0.11)
+          (0.56142,-0.45302,-0.11)
+          (0.551189,-0.464449,-0.11)
+          (0.540818,-0.475751,-0.11)
+          (0.530309,-0.486926,-0.11)
+          (0.519664,-0.49797,-0.11)
+          (0.508883,-0.508883,-0.11)
+          (0.49797,-0.519664,-0.11)
+          (0.486926,-0.530309,-0.11)
+          (0.475751,-0.540818,-0.11)
+          (0.464449,-0.551189,-0.11)
+          (0.45302,-0.56142,-0.11)
+          (0.441466,-0.571511,-0.11)
+          (0.429789,-0.581459,-0.11)
+          (0.417992,-0.591263,-0.11)
+          (0.406074,-0.600922,-0.11)
+          (0.394039,-0.610433,-0.11)
+          (0.381889,-0.619796,-0.11)
+          (0.369624,-0.629009,-0.11)
+          (0.357247,-0.638071,-0.11)
+          (0.34476,-0.646981,-0.11)
+          (0.332165,-0.655737,-0.11)
+          (0.319463,-0.664337,-0.11)
+          (0.306656,-0.672781,-0.11)
+          (0.293747,-0.681067,-0.11)
+          (0.280737,-0.689194,-0.11)
+          (0.267628,-0.697161,-0.11)
+          (0.254423,-0.704966,-0.11)
+          (0.241123,-0.712609,-0.11)
+          (0.22773,-0.720088,-0.11)
+          (0.214246,-0.727402,-0.11)
+          (0.200673,-0.73455,-0.11)
+          (0.187014,-0.74153,-0.11)
+          (0.17327,-0.748343,-0.11)
+          (0.159444,-0.754987,-0.11)
+          (0.145537,-0.76146,-0.11)
+          (0.131552,-0.767762,-0.11)
+          (0.11749,-0.773892,-0.11)
+          (0.103354,-0.779849,-0.11)
+          (0.0891465,-0.785633,-0.11)
+          (0.0748688,-0.791241,-0.11)
+          (0.0605234,-0.796674,-0.11)
+          (0.0461123,-0.80193,-0.11)
+          (0.0316379,-0.807009,-0.11)
+          (0.0171022,-0.81191,-0.11)
+          (0.00250744,-0.816633,-0.11)
+          (-0.0121442,-0.821175,-0.11)
+          (-0.0268504,-0.825538,-0.11)
+          (-0.0416091,-0.82972,-0.11)
+          (-0.0564179,-0.833721,-0.11)
+          (-0.0712748,-0.837539,-0.11)
+          (-0.0861774,-0.841175,-0.11)
+          (-0.101123,-0.844628,-0.11)
+          (-0.116111,-0.847897,-0.11)
+          (-0.131137,-0.850982,-0.11)
+          (-0.1462,-0.853882,-0.11)
+          (-0.161298,-0.856597,-0.11)
+          (-0.176427,-0.859127,-0.11)
+          (-0.191587,-0.861471,-0.11)
+          (-0.206774,-0.863628,-0.11)
+          (-0.221987,-0.865599,-0.11)
+          (-0.237222,-0.867384,-0.11)
+          (-0.252479,-0.868981,-0.11)
+          (-0.267753,-0.870391,-0.11)
+          (-0.283044,-0.871613,-0.11)
+          (-0.298349,-0.872648,-0.11)
+          (-0.313665,-0.873494,-0.11)
+          (-0.328991,-0.874153,-0.11)
+          (-0.344323,-0.874624,-0.11)
+          (-0.359661,-0.874906,-0.11)
+          (-0.375,-0.875,-0.11)
+          (-3.375,-0.875,-0.11)
+          dielectric constant epsilon diagonal = (12.0826,12.0826,12.0826)
+subpixel-averaging is 44.8028% done, 4.95437 s remaining
+subpixel-averaging is 87.9198% done, 0.549619 s remaining
+subpixel-averaging is 46.0072% done, 4.70214 s remaining
+subpixel-averaging is 90.0877% done, 0.443735 s remaining
+subpixel-averaging is 45.0437% done, 4.88191 s remaining
+subpixel-averaging is 89.1242% done, 0.497634 s remaining
+time for set_epsilon = 76.231 s
+-----------
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(2.24414,0,0) = 0.82105 after 18 iters
+MPB solved for frequency_1(1.56131,0,0) = 0.648659 after 12 iters
+MPB solved for frequency_1(1.549,0,0) = 0.64561 after 6 iters
+MPB solved for frequency_1(1.549,0,0) = 0.645609 after 1 iters
+on time step 9 (time=0.1125), 0.448124 s/step
+on time step 78 (time=0.975), 0.0583082 s/step
+on time step 147 (time=1.8375), 0.0583605 s/step
+on time step 214 (time=2.675), 0.0597889 s/step
+on time step 255 (time=3.1875), 0.099429 s/step
+on time step 291 (time=3.6375), 0.112605 s/step
+on time step 327 (time=4.0875), 0.113529 s/step
+on time step 363 (time=4.5375), 0.111433 s/step
+on time step 399 (time=4.9875), 0.11175 s/step
+on time step 435 (time=5.4375), 0.112322 s/step
+on time step 471 (time=5.8875), 0.112741 s/step
+on time step 507 (time=6.3375), 0.112185 s/step
+on time step 543 (time=6.7875), 0.11441 s/step
+on time step 579 (time=7.2375), 0.112303 s/step
+on time step 615 (time=7.6875), 0.113751 s/step
+on time step 651 (time=8.1375), 0.11139 s/step
+on time step 687 (time=8.5875), 0.113117 s/step
+on time step 724 (time=9.05), 0.109636 s/step
+on time step 760 (time=9.5), 0.111267 s/step
+on time step 796 (time=9.95), 0.111113 s/step
+on time step 833 (time=10.4125), 0.109841 s/step
+on time step 869 (time=10.8625), 0.113827 s/step
+on time step 906 (time=11.325), 0.110463 s/step
+on time step 942 (time=11.775), 0.112082 s/step
+on time step 978 (time=12.225), 0.112269 s/step
+on time step 1014 (time=12.675), 0.112639 s/step
+on time step 1050 (time=13.125), 0.11256 s/step
+on time step 1086 (time=13.575), 0.111907 s/step
+on time step 1121 (time=14.0125), 0.116883 s/step
+on time step 1157 (time=14.4625), 0.111782 s/step
+on time step 1192 (time=14.9), 0.114803 s/step
+on time step 1228 (time=15.35), 0.112494 s/step
+on time step 1264 (time=15.8), 0.113797 s/step
+on time step 1301 (time=16.2625), 0.111177 s/step
+on time step 1337 (time=16.7125), 0.111268 s/step
+on time step 1374 (time=17.175), 0.110404 s/step
+on time step 1410 (time=17.625), 0.114139 s/step
+on time step 1445 (time=18.0625), 0.115089 s/step
+on time step 1482 (time=18.525), 0.110734 s/step
+on time step 1517 (time=18.9625), 0.116919 s/step
+on time step 1553 (time=19.4125), 0.112446 s/step
+on time step 1589 (time=19.8625), 0.113194 s/step
+on time step 1626 (time=20.325), 0.109647 s/step
+on time step 1662 (time=20.775), 0.112538 s/step
+on time step 1698 (time=21.225), 0.111329 s/step
+on time step 1734 (time=21.675), 0.111299 s/step
+on time step 1771 (time=22.1375), 0.11062 s/step
+on time step 1808 (time=22.6), 0.110563 s/step
+on time step 1846 (time=23.075), 0.107706 s/step
+on time step 1883 (time=23.5375), 0.109807 s/step
+on time step 1919 (time=23.9875), 0.112726 s/step
+on time step 1954 (time=24.425), 0.1147 s/step
+on time step 1990 (time=24.875), 0.112232 s/step
+field decay(t = 25.012500000000003): 0.0004264708321623645 / 0.0004264708321623645 = 1.0
+on time step 2026 (time=25.325), 0.113481 s/step
+on time step 2062 (time=25.775), 0.112267 s/step
+on time step 2098 (time=26.225), 0.111861 s/step
+on time step 2134 (time=26.675), 0.112638 s/step
+on time step 2170 (time=27.125), 0.113441 s/step
+on time step 2205 (time=27.5625), 0.114498 s/step
+on time step 2241 (time=28.0125), 0.11122 s/step
+on time step 2276 (time=28.45), 0.116183 s/step
+on time step 2312 (time=28.9), 0.112977 s/step
+on time step 2348 (time=29.35), 0.113957 s/step
+on time step 2384 (time=29.8), 0.112206 s/step
+on time step 2420 (time=30.25), 0.112017 s/step
+on time step 2457 (time=30.7125), 0.111007 s/step
+on time step 2494 (time=31.175), 0.11062 s/step
+on time step 2530 (time=31.625), 0.114111 s/step
+on time step 2566 (time=32.075), 0.112252 s/step
+on time step 2601 (time=32.5125), 0.114461 s/step
+on time step 2638 (time=32.975), 0.109779 s/step
+on time step 2675 (time=33.4375), 0.110501 s/step
+on time step 2710 (time=33.875), 0.114983 s/step
+on time step 2747 (time=34.3375), 0.110463 s/step
+on time step 2782 (time=34.775), 0.114538 s/step
+on time step 2817 (time=35.2125), 0.114449 s/step
+on time step 2853 (time=35.6625), 0.114015 s/step
+on time step 2890 (time=36.125), 0.110428 s/step
+on time step 2927 (time=36.5875), 0.109573 s/step
+on time step 2963 (time=37.0375), 0.111775 s/step
+on time step 2999 (time=37.4875), 0.111973 s/step
+on time step 3035 (time=37.9375), 0.112181 s/step
+on time step 3071 (time=38.3875), 0.113387 s/step
+on time step 3107 (time=38.8375), 0.111227 s/step
+on time step 3144 (time=39.3), 0.109133 s/step
+on time step 3180 (time=39.75), 0.112019 s/step
+on time step 3216 (time=40.2), 0.112709 s/step
+on time step 3252 (time=40.65), 0.113834 s/step
+on time step 3286 (time=41.075), 0.118502 s/step
+on time step 3322 (time=41.525), 0.113993 s/step
+on time step 3359 (time=41.9875), 0.110488 s/step
+on time step 3395 (time=42.4375), 0.114473 s/step
+on time step 3430 (time=42.875), 0.116911 s/step
+on time step 3465 (time=43.3125), 0.11489 s/step
+on time step 3501 (time=43.7625), 0.113424 s/step
+on time step 3537 (time=44.2125), 0.113589 s/step
+on time step 3573 (time=44.6625), 0.112738 s/step
+on time step 3609 (time=45.1125), 0.113436 s/step
+on time step 3644 (time=45.55), 0.116411 s/step
+on time step 3680 (time=46), 0.112342 s/step
+on time step 3716 (time=46.45), 0.114211 s/step
+on time step 3753 (time=46.9125), 0.11074 s/step
+on time step 3791 (time=47.3875), 0.107131 s/step
+on time step 3829 (time=47.8625), 0.107784 s/step
+on time step 3867 (time=48.3375), 0.106662 s/step
+on time step 3905 (time=48.8125), 0.106844 s/step
+on time step 3943 (time=49.2875), 0.107246 s/step
+on time step 3981 (time=49.7625), 0.107176 s/step
+field decay(t = 50.025000000000006): 214.39545360446928 / 214.39545360446928 = 1.0
+on time step 4019 (time=50.2375), 0.107761 s/step
+on time step 4057 (time=50.7125), 0.106244 s/step
+on time step 4096 (time=51.2), 0.105202 s/step
+on time step 4133 (time=51.6625), 0.109565 s/step
+on time step 4171 (time=52.1375), 0.106374 s/step
+on time step 4209 (time=52.6125), 0.106261 s/step
+on time step 4247 (time=53.0875), 0.106197 s/step
+on time step 4284 (time=53.55), 0.110059 s/step
+on time step 4321 (time=54.0125), 0.110547 s/step
+on time step 4359 (time=54.4875), 0.107168 s/step
+on time step 4397 (time=54.9625), 0.107869 s/step
+on time step 4434 (time=55.425), 0.109061 s/step
+on time step 4471 (time=55.8875), 0.108652 s/step
+on time step 4508 (time=56.35), 0.10965 s/step
+on time step 4546 (time=56.825), 0.106737 s/step
+on time step 4584 (time=57.3), 0.105392 s/step
+on time step 4621 (time=57.7625), 0.110812 s/step
+on time step 4659 (time=58.2375), 0.107375 s/step
+on time step 4696 (time=58.7), 0.109815 s/step
+on time step 4735 (time=59.1875), 0.105215 s/step
+on time step 4772 (time=59.65), 0.108754 s/step
+on time step 4809 (time=60.1125), 0.110566 s/step
+on time step 4845 (time=60.5625), 0.112695 s/step
+on time step 4881 (time=61.0125), 0.111746 s/step
+on time step 4917 (time=61.4625), 0.111767 s/step
+on time step 4953 (time=61.9125), 0.112613 s/step
+on time step 4990 (time=62.375), 0.109966 s/step
+on time step 5027 (time=62.8375), 0.109556 s/step
+on time step 5061 (time=63.2625), 0.119063 s/step
+on time step 5096 (time=63.7), 0.11433 s/step
+on time step 5133 (time=64.1625), 0.109868 s/step
+on time step 5170 (time=64.625), 0.111017 s/step
+on time step 5207 (time=65.0875), 0.110263 s/step
+on time step 5243 (time=65.5375), 0.111974 s/step
+on time step 5280 (time=66), 0.11066 s/step
+on time step 5316 (time=66.45), 0.111556 s/step
+on time step 5352 (time=66.9), 0.114195 s/step
+on time step 5388 (time=67.35), 0.113225 s/step
+on time step 5423 (time=67.7875), 0.114431 s/step
+on time step 5458 (time=68.225), 0.116701 s/step
+on time step 5493 (time=68.6625), 0.117436 s/step
+on time step 5528 (time=69.1), 0.115921 s/step
+on time step 5564 (time=69.55), 0.112263 s/step
+on time step 5600 (time=70), 0.111124 s/step
+on time step 5637 (time=70.4625), 0.110152 s/step
+on time step 5673 (time=70.9125), 0.111489 s/step
+on time step 5709 (time=71.3625), 0.111809 s/step
+on time step 5746 (time=71.825), 0.109588 s/step
+on time step 5782 (time=72.275), 0.111346 s/step
+on time step 5817 (time=72.7125), 0.116555 s/step
+on time step 5852 (time=73.15), 0.114731 s/step
+on time step 5888 (time=73.6), 0.112614 s/step
+on time step 5922 (time=74.025), 0.118281 s/step
+on time step 5959 (time=74.4875), 0.110927 s/step
+on time step 5995 (time=74.9375), 0.111778 s/step
+field decay(t = 75.03750000000001): 0.22084519924103482 / 214.39545360446928 = 0.0010300834067520127
+on time step 6031 (time=75.3875), 0.111958 s/step
+on time step 6067 (time=75.8375), 0.111719 s/step
+on time step 6104 (time=76.3), 0.110527 s/step
+on time step 6140 (time=76.75), 0.111261 s/step
+on time step 6175 (time=77.1875), 0.114931 s/step
+on time step 6211 (time=77.6375), 0.113666 s/step
+on time step 6246 (time=78.075), 0.114956 s/step
+on time step 6282 (time=78.525), 0.111548 s/step
+on time step 6316 (time=78.95), 0.119252 s/step
+on time step 6351 (time=79.3875), 0.11664 s/step
+on time step 6384 (time=79.8), 0.122923 s/step
+on time step 6420 (time=80.25), 0.114035 s/step
+on time step 6454 (time=80.675), 0.117861 s/step
+on time step 6490 (time=81.125), 0.114172 s/step
+on time step 6524 (time=81.55), 0.120518 s/step
+on time step 6558 (time=81.975), 0.118352 s/step
+on time step 6591 (time=82.3875), 0.122731 s/step
+on time step 6625 (time=82.8125), 0.118505 s/step
+on time step 6660 (time=83.25), 0.116584 s/step
+on time step 6695 (time=83.6875), 0.116903 s/step
+on time step 6730 (time=84.125), 0.114394 s/step
+on time step 6765 (time=84.5625), 0.114995 s/step
+on time step 6801 (time=85.0125), 0.11308 s/step
+on time step 6835 (time=85.4375), 0.118621 s/step
+on time step 6870 (time=85.875), 0.116266 s/step
+on time step 6905 (time=86.3125), 0.117564 s/step
+on time step 6940 (time=86.75), 0.115783 s/step
+on time step 6975 (time=87.1875), 0.114794 s/step
+on time step 7009 (time=87.6125), 0.117699 s/step
+on time step 7044 (time=88.05), 0.117113 s/step
+on time step 7078 (time=88.475), 0.118738 s/step
+on time step 7112 (time=88.9), 0.121162 s/step
+on time step 7147 (time=89.3375), 0.11602 s/step
+on time step 7182 (time=89.775), 0.114569 s/step
+on time step 7217 (time=90.2125), 0.117092 s/step
+on time step 7251 (time=90.6375), 0.118792 s/step
+on time step 7286 (time=91.075), 0.117114 s/step
+on time step 7322 (time=91.525), 0.112026 s/step
+on time step 7358 (time=91.975), 0.111901 s/step
+on time step 7394 (time=92.425), 0.113833 s/step
+on time step 7430 (time=92.875), 0.113046 s/step
+on time step 7464 (time=93.3), 0.118893 s/step
+on time step 7499 (time=93.7375), 0.115437 s/step
+on time step 7535 (time=94.1875), 0.111549 s/step
+on time step 7572 (time=94.65), 0.109164 s/step
+on time step 7608 (time=95.1), 0.11374 s/step
+on time step 7645 (time=95.5625), 0.110154 s/step
+on time step 7682 (time=96.025), 0.111126 s/step
+on time step 7718 (time=96.475), 0.113817 s/step
+on time step 7754 (time=96.925), 0.112024 s/step
+on time step 7790 (time=97.375), 0.112433 s/step
+on time step 7826 (time=97.825), 0.111394 s/step
+on time step 7862 (time=98.275), 0.111741 s/step
+on time step 7898 (time=98.725), 0.113104 s/step
+on time step 7934 (time=99.175), 0.112148 s/step
+on time step 7970 (time=99.625), 0.111716 s/step
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+field decay(t = 100.05000000000001): 8.632619041845723e-12 / 214.39545360446928 = 4.026493517801801e-14
+run 0 finished at t = 100.05000000000001 (8004 timesteps)
+MPB solved for frequency_1(2.31733,0,0) = 0.839888 after 18 iters
+MPB solved for frequency_1(1.64535,0,0) = 0.669527 after 12 iters
+MPB solved for frequency_1(1.63386,0,0) = 0.666668 after 6 iters
+MPB solved for frequency_1(1.63386,0,0) = 0.666667 after 1 iters
+Dominant planewave for band 1: (1.633856,-0.000000,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(1.5474,0,0) = 0.645213 after 14 iters
+MPB solved for frequency_1(1.54719,0,0) = 0.645161 after 10 iters
+MPB solved for frequency_1(1.54719,0,0) = 0.645161 after 1 iters
+Dominant planewave for band 1: (1.547188,-0.000000,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(1.46574,0,0) = 0.625042 after 14 iters
+MPB solved for frequency_1(1.46558,0,0) = 0.625 after 6 iters
+MPB solved for frequency_1(1.46558,0,0) = 0.625 after 1 iters
+Dominant planewave for band 1: (1.465576,-0.000000,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(0,2.31733,0) = 0.839888 after 17 iters
+MPB solved for frequency_1(0,1.64535,0) = 0.669527 after 12 iters
+MPB solved for frequency_1(0,1.63386,0) = 0.666668 after 6 iters
+MPB solved for frequency_1(0,1.63386,0) = 0.666667 after 1 iters
+Dominant planewave for band 1: (0.000000,1.633856,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(0,1.5474,0) = 0.645213 after 14 iters
+MPB solved for frequency_1(0,1.54719,0) = 0.645161 after 11 iters
+MPB solved for frequency_1(0,1.54719,0) = 0.645161 after 1 iters
+Dominant planewave for band 1: (0.000000,1.547188,0.000000)
+Warning: grid volume is not an integer number of pixels; cell size will be rounded to nearest pixel.
+MPB solved for frequency_1(0,1.46574,0) = 0.625042 after 14 iters
+MPB solved for frequency_1(0,1.46558,0) = 0.625 after 6 iters
+MPB solved for frequency_1(0,1.46558,0) = 0.625 after 1 iters
+Dominant planewave for band 1: (0.000000,1.465576,0.000000)
+
+Elapsed run time = 971.9789 s
