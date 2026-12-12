@@ -83,7 +83,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
             BackupToTrash(target);
         }
 
-        _saver.SaveToFile(draft, target);
+        SaveValidated(draft, target);
         return target;
     }
 
@@ -118,7 +118,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
         pdk.Components.RemoveAll(c => string.Equals(c.Name, component.Name, StringComparison.OrdinalIgnoreCase));
         pdk.Components.Add(component);
 
-        _saver.SaveToFile(pdk, path);
+        SaveValidated(pdk, path);
         return path;
     }
 
@@ -157,7 +157,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
             Components = new()
         };
 
-        _saver.SaveToFile(draft, path);
+        SaveValidated(draft, path);
         return path;
     }
 
@@ -221,7 +221,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
         pdk.Components.RemoveAll(c => string.Equals(c.Name, component.Name, StringComparison.OrdinalIgnoreCase));
         pdk.Components.Add(component);
 
-        _saver.SaveToFile(pdk, path);
+        SaveValidated(pdk, path);
         return path;
     }
 
@@ -274,19 +274,19 @@ public sealed class UserPdkStore : IUserPdkLibrary
         pdk.Components.Add(component);
 
         Directory.CreateDirectory(_root);
-        _saver.SaveToFile(pdk, path);
+        SaveValidated(pdk, path);
         return new KeyedComponentSaveResult(
             replaced ? KeyedComponentSaveOutcome.Replaced : KeyedComponentSaveOutcome.Added, path);
     }
 
     public string AppendToExistingPdk(string filePath, PdkComponentDraft component)
     {
-        var pdk = _loader.LoadFromFileForEditing(filePath);
+        var pdk = _loader.LoadFromFileUnvalidated(filePath);
 
         pdk.Components.RemoveAll(c => string.Equals(c.Name, component.Name, StringComparison.OrdinalIgnoreCase));
         pdk.Components.Add(component);
 
-        _saver.SaveToFile(pdk, filePath);
+        SaveValidated(pdk, filePath);
         return filePath;
     }
 
@@ -339,7 +339,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
             return false;
         }
 
-        var pdk = _loader.LoadFromFileForEditing(filePath);
+        var pdk = _loader.LoadFromFileUnvalidated(filePath);
         pdk.Components.RemoveAll(c => string.Equals(c.Name, component.Name, StringComparison.OrdinalIgnoreCase));
         pdk.Components.Add(component);
 
@@ -348,7 +348,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
             BackupToTrash(filePath);
         }
 
-        _saver.SaveToFile(pdk, filePath);
+        SaveValidated(pdk, filePath);
         return true;
     }
 
@@ -359,7 +359,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
             return null;
         }
 
-        var pdk = _loader.LoadFromFileForEditing(filePath);
+        var pdk = _loader.LoadFromFileUnvalidated(filePath);
         var removedCount = pdk.Components.RemoveAll(c => string.Equals(c.Name, componentName, StringComparison.OrdinalIgnoreCase));
         if (removedCount == 0)
         {
@@ -371,8 +371,18 @@ public sealed class UserPdkStore : IUserPdkLibrary
             BackupToTrash(filePath);
         }
 
-        _saver.SaveToFile(pdk, filePath);
+        SaveValidated(pdk, filePath);
         return filePath;
+    }
+
+    /// <summary>
+    /// Writes <paramref name="pdk"/> only if the library will load it again; otherwise the
+    /// file keeps its previous content and the validation problems are thrown.
+    /// </summary>
+    private void SaveValidated(PdkDraft pdk, string path)
+    {
+        _loader.ValidateForEditing(pdk);
+        _saver.SaveToFile(pdk, path);
     }
 
     private string BackupToTrash(string filePath)

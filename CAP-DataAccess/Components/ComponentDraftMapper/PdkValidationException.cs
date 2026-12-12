@@ -13,7 +13,7 @@ public class PdkValidationException : Exception
     public IReadOnlyList<string> Errors { get; }
 
     public PdkValidationException(string pdkName, IReadOnlyList<string> errors)
-        : base($"PDK '{pdkName}' has {errors.Count} validation error(s)")
+        : base($"PDK '{pdkName}' has {errors.Count} validation error(s): {string.Join("; ", errors)}")
     {
         PdkName = pdkName;
         Errors = errors;

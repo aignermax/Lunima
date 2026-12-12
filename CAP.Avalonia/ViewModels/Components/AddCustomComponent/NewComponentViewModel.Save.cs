@@ -157,7 +157,7 @@ public partial class NewComponentViewModel
             // Without this catch the AsyncRelayCommand swallows the fault and Save looks like it
             // did nothing — e.g. when the fork file was trashed underneath an open editor.
             StatusText = string.Format(LocalizationService.Instance.Translate("NewComp.SaveFailed"), ex.Message);
-            _errorConsole?.LogError($"Saving component '{name}' to PDK '{pdk.Name}' failed: {ex.Message}", ex);
+            _errorConsole?.LogError($"Saving component '{name}' to PDK '{pdk.Name}' failed", ex);
         }
         finally
         {
