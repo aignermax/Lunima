@@ -11,9 +11,10 @@
          wavelength, play/pause time animation, both over the waveguide outline, and the
          physics check of the field against |S21|² of the same run. -->
 
-    <StackPanel Spacing="8" IsVisible="{Binding HasField}">
+    <StackPanel Spacing="8" IsVisible="{Binding HasContent}">
         <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Classes="label" Text="{loc:Localize FieldView.Title}" VerticalAlignment="Center"/>
+            <TextBlock Classes="label" Text="{loc:Localize FieldView.Title}" VerticalAlignment="Center" IsVisible="{Binding HasField}"/>
+            <TextBlock Classes="label" Text="{loc:Localize FdtdSetup.Title}" VerticalAlignment="Center" IsVisible="{Binding !HasField}"/>
             <controls:HelpFlyoutButton Title="{loc:Localize FieldView.HelpTitle}" VerticalAlignment="Center">
                 <controls:HelpFlyoutButton.HelpContent>
                     <fv:FdtdFieldHelpFlyout/>
@@ -21,7 +22,7 @@
             </controls:HelpFlyoutButton>
         </StackPanel>
 
-        <WrapPanel Orientation="Horizontal">
+        <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasField}">
             <Button Content="{loc:Localize FieldView.HeatMap}" Command="{Binding ShowHeatMapCommand}"
                     Margin="0,0,8,4" ToolTip.Tip="{loc:Localize FieldView.HeatMapTip}"/>
             <ComboBox ItemsSource="{Binding WavelengthLabels}" SelectedIndex="{Binding SelectedWavelengthIndex}"
@@ -33,10 +34,15 @@
             <TextBlock Classes="caption mono" Text="{Binding FrameText}" VerticalAlignment="Center" Margin="0,0,0,4"/>
         </WrapPanel>
 
+        <CheckBox Content="{loc:Localize FdtdSetup.Show}" IsChecked="{Binding ShowSetup}" IsVisible="{Binding HasSetup}"/>
         <Border Classes="card" Padding="0" Height="300" ClipToBounds="True">
-            <fv:FdtdFieldCanvas Field="{Binding Field}" Image="{Binding CurrentImage}"/>
+            <fv:FdtdFieldCanvas Field="{Binding Field}" Image="{Binding CurrentImage}" Setup="{Binding Setup}"
+                                PreviewOutline="{Binding PreviewOutline}" ShowSetup="{Binding ShowSetup}"/>
         </Border>
 
+        <TextBlock Classes="caption" Text="{loc:Localize FdtdSetup.Legend}" IsVisible="{Binding ShowSetupDetails}" TextWrapping="Wrap"/>
+        <TextBlock Classes="caption warning" Text="{Binding SetupHints}" IsVisible="{Binding ShowSetupDetails}" TextWrapping="Wrap"/>
+        <StackPanel IsVisible="{Binding HasField}">
         <!-- Colour scale built from the same ramps FdtdFieldColorMap paints the map with. -->
         <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6"
               IsVisible="{Binding !ShowAnimation}">
@@ -62,6 +68,7 @@
                    IsVisible="{Binding !HasAnimation}" TextWrapping="Wrap"/>
         <TextBlock Classes="caption" Text="{loc:Localize FieldView.Tidy3dPowerBasis}"
                    IsVisible="{Binding IsTidy3d}" TextWrapping="Wrap"/>
+        </StackPanel>
         <TextBlock Classes="caption" Text="{Binding SourceText}" TextWrapping="Wrap"/>
         <TextBlock Classes="caption success" Text="{Binding PowerCheckText}" TextWrapping="Wrap">
             <TextBlock.IsVisible>

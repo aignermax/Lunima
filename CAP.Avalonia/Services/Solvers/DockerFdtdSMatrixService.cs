@@ -13,7 +13,7 @@ namespace CAP.Avalonia.Services.Solvers;
 /// directory is volume-mounted; the request is passed as a spec file (robust under
 /// MPI, unlike stdin). Raw stderr is surfaced on failure — no silent fallback.
 /// </summary>
-public class DockerFdtdSMatrixService : IFdtdSMatrixService
+public class DockerFdtdSMatrixService : IFdtdSMatrixService, CAP_Core.Solvers.Fdtd.Setup.IFdtdSetupService
 {
     /// <summary>Default per-solve timeout. 3D runs can take many minutes.</summary>
     public static readonly TimeSpan DefaultSolveTimeout = FdtdRankPlanner.DefaultSolveTimeout;
@@ -90,8 +90,16 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     }
 
     /// <inheritdoc/>
-    public async Task<FdtdSMatrixResult> SolveAsync(
+    public Task<FdtdSMatrixResult> SolveAsync(
         FdtdSMatrixRequest request, IProgress<string>? progress = null, CancellationToken ct = default)
+        => ExecuteAsync(request, false, progress, ct);
+
+    /// <inheritdoc/>
+    public Task<FdtdSMatrixResult> PreviewSetupAsync(FdtdSMatrixRequest request, CancellationToken ct = default)
+        => ExecuteAsync(request, true, null, ct);
+
+    private async Task<FdtdSMatrixResult> ExecuteAsync(
+        FdtdSMatrixRequest request, bool setupOnly, IProgress<string>? progress, CancellationToken ct)
     {
         var hasGds = !string.IsNullOrWhiteSpace(request.GdsPath) && File.Exists(request.GdsPath);
         if (!hasGds && request.Polygons.Count == 0)
@@ -105,7 +113,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
         await SolveGate.WaitAsync(ct);
         try
         {
-            return await SolveOnceAsync(request, hasGds, progress, ct);
+            return await SolveOnceAsync(request, hasGds, progress, ct, setupOnly);
         }
         finally
         {
@@ -114,7 +122,7 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
     }
 
     private async Task<FdtdSMatrixResult> SolveOnceAsync(
-        FdtdSMatrixRequest request, bool hasGds, IProgress<string>? progress, CancellationToken ct)
+        FdtdSMatrixRequest request, bool hasGds, IProgress<string>? progress, CancellationToken ct, bool setupOnly)
     {
         InstallExitHook();
         // Reap leftover containers from a previous (hard-killed) session ONCE per
@@ -139,10 +147,10 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService
 
         try
         {
-            await File.WriteAllTextAsync(specPath, FdtdJsonContract.SerialiseRequest(request, containerGds), ct);
+            await File.WriteAllTextAsync(specPath, FdtdJsonContract.SerialiseRequest(request, containerGds, setupOnly), ct);
             ActiveContainers[containerName] = 0;
 
-            var cores = FdtdRankPlanner.Resolve(request.Is3D, request.Cores);
+            var cores = setupOnly ? 1 : FdtdRankPlanner.Resolve(request.Is3D, request.Cores);
             var runArgs = new[]
             {
                 "run", "--rm",

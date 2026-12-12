@@ -12,10 +12,12 @@ import numpy as np
 import xarray as xr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fdtd_setup
 import tidy3d_field_capture as capture
 import tidy3d_sparams as bridge
 
 FIXTURE = Path(__file__).resolve().parents[2] / "UnitTests/Solvers/Fdtd/FieldView/tidy3d-field.json"
+SETUP = {"cell": "stub"}
 
 
 class Simulation(NS):
@@ -58,7 +60,8 @@ def converted_result(fail=False):
         return matrix
     with patch.object(bridge, "_import_tidy3d", return_value=NS(FieldMonitor=lambda **kw: NS(**kw))), \
             patch.object(bridge, "_build_modeler", return_value=(modeler, wavelengths)), \
-            patch.object(bridge, "_run_modeler", side_effect=run), patch.object(bridge, "_emit") as emit:
+            patch.object(bridge, "_run_modeler", side_effect=run), patch.object(bridge, "_emit") as emit, \
+            patch.object(fdtd_setup, "tidy3d_setup", return_value=SETUP):
         bridge.solve({"capture_field": True})
         return emit.call_args.args[0]
 
@@ -66,6 +69,9 @@ def converted_result(fail=False):
 class Tidy3dFieldCaptureTests(unittest.TestCase):
     def test_actual_conversion_matches_shared_fixture(self):
         result = converted_result()
+        # The setup geometry has its own tests; here it only has to travel next to the field.
+        self.assertEqual(SETUP, result.pop("setup"))
+        self.assertIsNone(result.pop("setup_error"))
         self.assertEqual(json.loads(FIXTURE.read_text()), result)
         field = result["field"]
         self.assertEqual([1.5, 1.6], field["wavelengths"])

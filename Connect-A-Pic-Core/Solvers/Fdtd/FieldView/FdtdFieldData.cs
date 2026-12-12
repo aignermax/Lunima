@@ -11,6 +11,9 @@ namespace CAP_Core.Solvers.Fdtd.FieldView;
 /// </summary>
 public sealed record FdtdFieldData
 {
+    /// <summary>Setup of this exact field run, in the same micrometre coordinates.</summary>
+    public Setup.FdtdSetup? Setup { get; init; }
+
     /// <summary>Pixel columns of every map.</summary>
     public int Width { get; init; }
 

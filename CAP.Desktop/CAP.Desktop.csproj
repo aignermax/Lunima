@@ -88,6 +88,10 @@
              Link="scripts\fdtd_z_mirror.py"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\scripts\fdtd_setup.py"
+             Link="scripts\fdtd_setup.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\scripts\fdtd_field_helpers.py"
              Link="scripts\fdtd_field_helpers.py"
              CopyToOutputDirectory="PreserveNewest"

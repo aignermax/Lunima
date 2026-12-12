@@ -6,6 +6,7 @@ namespace CAP_Core.Solvers.Fdtd.FieldView;
 /// </summary>
 internal sealed class FdtdFieldHeader
 {
+    public Setup.FdtdSetup? Setup { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }
     public double MinX { get; set; }
@@ -41,12 +42,14 @@ internal sealed class FdtdFieldHeader
         if (Wavelengths == null || FrameTimes == null || Outline == null || ExcitedPort == null
             || SnapshotComponent == null || SourceLabel == null || Outline.Any(p => p?.Xy == null))
             throw new InvalidDataException("Field header is incomplete.");
+        Setup?.Validate();
         if (Width <= 0 || Height <= 0 || (long)Width * Height > MaxPixels)
             throw new InvalidDataException($"Field grid {Width}x{Height} is out of range.");
     }
 
     public static FdtdFieldHeader From(FdtdFieldData field) => new()
     {
+        Setup = field.Setup,
         Width = field.Width,
         Height = field.Height,
         MinX = field.MinX,
@@ -70,6 +73,7 @@ internal sealed class FdtdFieldHeader
 
     public FdtdFieldData ToField(IReadOnlyList<float[]> intensity, IReadOnlyList<float[]> frames) => new()
     {
+        Setup = Setup,
         Width = Width,
         Height = Height,
         MinX = MinX,

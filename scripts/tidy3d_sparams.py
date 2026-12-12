@@ -384,6 +384,13 @@ def estimate(spec):
     _emit({"success": True, "estimated_credits": total, "simulation_count": len(sims)})
 
 
+def preview_setup(spec):
+    from fdtd_setup import tidy3d_setup
+    modeler, lambdas = _build_modeler(_import_tidy3d(), spec)
+    _emit({"success": True, "is_3d": True,
+           "setup": tidy3d_setup(modeler, sum(lambdas) / len(lambdas))})
+
+
 def solve(spec):
     td = _import_tidy3d()
     import numpy as np
@@ -391,6 +398,12 @@ def solve(spec):
     modeler, lambdas = _build_modeler(td, spec)
     _progress(f"Submitting {len(modeler.ports)} simulation(s) to the Tidy3D cloud…")
     from tidy3d_field_capture import monitor_simulations, field_payload
+    from fdtd_setup import tidy3d_setup
+    setup, setup_error = None, None
+    try:
+        setup = tidy3d_setup(modeler, sum(lambdas) / len(lambdas))
+    except Exception as error:
+        setup_error = str(error)
     capture = spec.get("capture_field", True)
     simulations = monitor_simulations(td, modeler, capture)
     captured = {}
@@ -414,6 +427,8 @@ def solve(spec):
         "success": True,
         "is_3d": True,  # Tidy3D always runs full 3D
         "ports": port_names,
+        "setup": setup,
+        "setup_error": setup_error,
         "wavelengths": [float(x) for x in lambdas],
         "s": s_out,
         "energy_sum_per_input": energy_sum,
@@ -433,6 +448,8 @@ def main():
         check()
     elif mode == "estimate":
         estimate(spec)
+    elif mode == "setup":
+        preview_setup(spec)
     elif mode == "solve":
         solve(spec)
     else:

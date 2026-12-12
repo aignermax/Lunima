@@ -80,6 +80,11 @@
                        IsVisible="{Binding HasRunEstimateWarning}"/>
         </StackPanel>
 
+        <TextBlock Classes="caption" Text="{Binding FieldView.CellSizeText}" TextWrapping="Wrap"/>
+        <Button Content="{loc:Localize FdtdSetup.Check}" Command="{Binding PreviewSetupCommand}"
+                IsVisible="{Binding CanRecalculate}" HorizontalAlignment="Left"
+                ToolTip.Tip="{loc:Localize FdtdSetup.CheckTip}"/>
+
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsComputing}">
             <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
                          Value="{Binding RunProgress}"
