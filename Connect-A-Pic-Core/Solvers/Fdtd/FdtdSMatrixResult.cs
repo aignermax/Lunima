@@ -21,6 +21,13 @@ public class FdtdSEntry
 /// </summary>
 public class FdtdSMatrixResult
 {
+    /// <summary>Solver-built setup, present for previews and runs.</summary>
+    public Setup.FdtdSetup? Setup { get; init; }
+
+    /// <summary>Optional setup extraction diagnostic.</summary>
+    public string? SetupError { get; init; }
+
+
     /// <summary>True when the solver completed and produced an S-matrix.</summary>
     public bool Success { get; init; }
 

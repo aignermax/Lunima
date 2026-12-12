@@ -51,6 +51,8 @@ public class FieldViewHelpAnimation : HelpAnimationBase
         var canvas = new AnimCanvas { Width = SceneWidth, Height = SceneHeight, IsHitTestVisible = false };
         canvas.Children.Add(CreateTrack(LeftTrack));
         canvas.Children.Add(CreateTrack(RightTrack));
+        canvas.Children.Add(new Line { StartPoint = new Point(15, 5), EndPoint = new Point(15, 35), Stroke = CrestBrush, StrokeThickness = 2 });
+        canvas.Children.Add(new Line { StartPoint = new Point(104, 90), EndPoint = new Point(136, 90), Stroke = Brushes.Cyan, StrokeThickness = 2 });
 
         _trail = new Polyline
         {

@@ -256,6 +256,7 @@ public partial class ComponentSettingsDialogViewModel : ObservableObject, IAsync
 
     partial void OnIsImportingChanged(bool value)
     {
+        PreviewSetupCommand.NotifyCanExecuteChanged();
         LoadFromFileCommand.NotifyCanExecuteChanged();
         RecalculateSMatrixCommand.NotifyCanExecuteChanged();
     }

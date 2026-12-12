@@ -35,12 +35,18 @@ public sealed class FdtdFieldViewTransform
     public static FdtdFieldViewTransform Fit(FdtdFieldData field, double viewWidth, double viewHeight)
     {
         ArgumentNullException.ThrowIfNull(field);
-        var spanX = field.MaxX - field.MinX;
-        var spanY = field.MaxY - field.MinY;
+        return Fit(field.MinX, field.MinY, field.MaxX, field.MaxY, viewWidth, viewHeight);
+    }
+
+    /// <summary>Fits a setup cell or field extent using the same coordinate convention.</summary>
+    public static FdtdFieldViewTransform Fit(double minX, double minY, double maxX, double maxY,
+        double viewWidth, double viewHeight)
+    {
+        var spanX = maxX - minX;
+        var spanY = maxY - minY;
         var scale = Math.Max(0, Math.Min(viewWidth / spanX, viewHeight / spanY));
-        var offsetX = (viewWidth - spanX * scale) / 2;
-        var offsetY = (viewHeight - spanY * scale) / 2;
-        return new FdtdFieldViewTransform(field.MinX, field.MaxY, scale, offsetX, offsetY);
+        return new FdtdFieldViewTransform(minX, maxY, scale,
+            (viewWidth - spanX * scale) / 2, (viewHeight - spanY * scale) / 2);
     }
 
     /// <summary>View position of a component point.</summary>

@@ -186,6 +186,7 @@ def run(spec):
         wavelength_stop=float(spec.get("wavelength_stop", 1.6)),
         wavelength_points=int(spec.get("wavelength_points", 11)),
         overwrite=True,
+        run=spec.get("mode") != "setup",
         **stack_3d_settings(spec),
     )
     return component, sp, capture
@@ -204,6 +205,8 @@ def serialise(component, sp, spec, capture=None):
 
     out = {
         "success": True,
+        "setup": spec.get("_setup"),
+        "setup_error": spec.get("_setup_error"),
         "is_3d": bool(spec.get("is_3d", False)),
         "resolution": int(spec.get("resolution", 20)),
         "ports": [p.name for p in component.ports],
@@ -232,7 +235,16 @@ def _load_spec():
 
 def main():
     spec = _load_spec()
-    component, sp, capture = run(spec)
+    from fdtd_setup import capture_meep_setup, SetupComplete
+    try:
+        with capture_meep_setup(spec):
+            component, sp, capture = run(spec)
+    except SetupComplete:
+        _emit({"success": True, "is_3d": bool(spec.get("is_3d")), "setup": spec["_setup"]})
+        return
+    except ImportError as e:
+        missing = "gdsfactory" if "gdsfactory" in str(e) else "gplugins"
+        _fail(f"FDTD backend missing ({e}). Install with: pip install gplugins", missing)
     _emit(serialise(component, sp, spec, capture))
 
 

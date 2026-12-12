@@ -11,7 +11,8 @@ public static class MeepImageIdentity
     /// <summary>Files copied from the scripts build context, in canonical hash order.</summary>
     public static IReadOnlyList<string> CopiedScripts { get; } = Array.AsReadOnly(new[]
     {
-        "fdtd_sparams.py", "fdtd_z_mirror.py", "fdtd_field_capture.py", "fdtd_field_helpers.py"
+        "fdtd_sparams.py", "fdtd_z_mirror.py", "fdtd_field_capture.py", "fdtd_field_helpers.py",
+        "fdtd_setup.py"
     });
 
     /// <summary>Computes a checkout-path and line-ending independent Docker tag.</summary>
