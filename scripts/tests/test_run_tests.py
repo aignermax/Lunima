@@ -32,7 +32,8 @@ class TestRunnerTests(unittest.TestCase):
         self.assertEqual(runner.EXCLUSIONS, invocation[invocation.index("--filter") + 1])
         self.assertEqual("2", environment["DOTNET_PROCESSOR_COUNT"])
         self.assertEqual(1800, timeout)
-        self.assertEqual(600, lock.call_args.args[0])
+        self.assertEqual(2100, lock.call_args.args[0])
+        self.assertGreaterEqual(lock.call_args.args[0], timeout + 300)
         self.assertGreaterEqual(config["command_timeout_sec"], timeout + lock.call_args.args[0] + 60)
 
     def test_local_default_keeps_its_shorter_budget(self):

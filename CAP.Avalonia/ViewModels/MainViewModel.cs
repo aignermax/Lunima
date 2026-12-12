@@ -73,6 +73,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         _shellState.PropertyChanged -= ShellStateChanged;
         _shellState.Dispose();
         _localizationSubscription?.Dispose();
+        PreviewFailureHint.Dispose();
         UnwireDies();
         UnwireWorkspaces();
         UnwireWorkspaceContext();
@@ -281,6 +282,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     /// <summary>Canvas geometry preview service and repaint notifications.</summary>
     public GdsPreviewRenderService GdsPreviewRenderService { get; }
 
+    /// <summary>Recovery actions for unavailable component previews.</summary>
+    public Library.PreviewFailureHintViewModel PreviewFailureHint { get; }
+
     /// <summary>Optional application-lifetime crossing-insertion binder; DI owns its lifetime.</summary>
     public ViewModels.Canvas.CrossingInsertion.CrossingInsertionCanvasBinder? CrossingInsertionBinder { get; }
 
@@ -353,6 +357,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         LeftPanel = leftPanel;
         RightPanel = rightPanel;
         BottomPanel = bottomPanel;
+        PreviewFailureHint = new(gdsPreviewRenderService, () => LeftPanel.AllTemplates,
+            LeftPanel.CanEditTemplate, template => LeftPanel.EditCustomComponentCommand.Execute(template),
+            () => BottomPanel.ErrorConsole.IsVisible = true, OpenPreviewPythonSettings);
         _analysisDocumentBinding = new Shell.PersistentAnalysisDocumentBinding(
             canvas, bottomPanel.Analysis, rightPanel.CompressLayout);
         Registry = registryBrowser;
