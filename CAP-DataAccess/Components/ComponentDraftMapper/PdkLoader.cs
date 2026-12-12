@@ -184,11 +184,11 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
                     const double tolerance = 1.0;
                     if (pin.OffsetXMicrometers < -tolerance || pin.OffsetXMicrometers > comp.WidthMicrometers + tolerance)
                     {
-                        errors.Add($"[{pdkName}/{compLabel}] Pin '{pin.Name}' X={pin.OffsetXMicrometers} outside bounds [0, {comp.WidthMicrometers}]");
+                        errors.Add(FormattableString.Invariant($"[{pdkName}/{compLabel}] Pin '{pin.Name}' X={pin.OffsetXMicrometers} outside bounds [0, {comp.WidthMicrometers}] µm (component width)"));
                     }
                     if (pin.OffsetYMicrometers < -tolerance || pin.OffsetYMicrometers > comp.HeightMicrometers + tolerance)
                     {
-                        errors.Add($"[{pdkName}/{compLabel}] Pin '{pin.Name}' Y={pin.OffsetYMicrometers} outside bounds [0, {comp.HeightMicrometers}]");
+                        errors.Add(FormattableString.Invariant($"[{pdkName}/{compLabel}] Pin '{pin.Name}' Y={pin.OffsetYMicrometers} outside bounds [0, {comp.HeightMicrometers}] µm (component height)"));
                     }
 
                     if (!CAP_Core.Components.Core.PolarizationRules.TryParse(pin.Polarization, out _))
