@@ -128,7 +128,7 @@ public class Issue1768PortWidthWarningTests
             Capture(host.Window, prefix + "-running", "Solver progress retains the exact pin name and fallback width.");
             release.SetResult(new FdtdSMatrixResult
             {
-                Success = true, Ports = ["in", "out"], Wavelengths = [1.55],
+                Success = true, Is3D = cloud, Ports = ["in", "out"], Wavelengths = [1.55],
                 Entries = [new() { Key = "out@0,in@0", Values = [new Complex(0.95, 0)] }],
             });
             await run.WaitAsync(TimeSpan.FromSeconds(10));
