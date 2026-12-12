@@ -1,6 +1,7 @@
 using System.Numerics;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Solvers.Fdtd;
 using CAP_Core.Solvers.Fdtd.FieldView;
 using CAP_DataAccess.Persistence.PIR;
@@ -22,9 +23,8 @@ internal static class FieldDialogTestFactory
         service.Setup(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
                .ReturnsAsync(() => queue.Count > 1 ? queue.Dequeue() : queue.Peek());
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            Mock.Of<IFileDialogService>(), fdtdService: service.Object,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()),
-            fieldStore: store);
+            Mock.Of<IFileDialogService>(), createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object, fieldStore: store),
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()));
         vm.Configure("comp", "comp", "Bend", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
             effectivePins: component.GetAllPins());

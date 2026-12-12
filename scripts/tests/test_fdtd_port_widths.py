@@ -1,4 +1,10 @@
-"""Per-port widths survive preview and both solver bridges without solver processes."""
+"""Per-port widths survive preview and both solver bridges without solver processes.
+
+The Meep component test ends at a mocked gdsfactory add_port boundary. It
+proves forwarded width arguments, not actual gplugins extension geometry or a
+live Meep solve. Tidy3D geometry helpers also run with test doubles, without a
+paid cloud job. These are unit contracts, not solver/physics acceptance.
+"""
 import importlib.util
 from pathlib import Path
 import sys

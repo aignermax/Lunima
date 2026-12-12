@@ -137,7 +137,7 @@
                 </StackPanel>
 
                 <!-- Light field of the last FDTD run: shown where the run is started (#1682). -->
-                <controls:FdtdRunPanel/>
+                <controls:FdtdRunPanel DataContext="{Binding FdtdRun}"/>
 
             </StackPanel>
         </ScrollViewer>

@@ -1,5 +1,8 @@
 using System.Globalization;
 using CAP.Avalonia.Services.Solvers;
+using CAP.Avalonia.Services.Localization;
+using System.Text.Json;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Export;
 using CAP_Core.Solvers.Fdtd;
 using Shouldly;
@@ -7,6 +10,7 @@ using Xunit;
 
 namespace UnitTests.Solvers.Fdtd;
 
+[Collection("LocalizationSingleton")]
 public class ComponentFdtdPortWidthTests
 {
     [Theory]
@@ -31,24 +35,39 @@ public class ComponentFdtdPortWidthTests
         request.GeometryWarnings.ShouldBeEmpty();
     }
 
-    [Fact]
-    public void MissingGeometryWarnsWithMappedNameAndInvariantFallback()
+    [Theory]
+    [InlineData("en", "Warning:", "0.5")]
+    [InlineData("de", "Warnung:", "0,5")]
+    [InlineData("es", "Advertencia:", "0,5")]
+    [InlineData("ja", "警告:", "0.5")]
+    [InlineData("zh-Hans", "警告：", "0.5")]
+    public void MissingGeometryLocalizesWarningAndPreservesInvariantSerialization(string language, string prefix, string number)
     {
         var previous = CultureInfo.CurrentCulture;
+        var previousLanguage = LocalizationService.Instance.ActiveLanguageCode;
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            LocalizationService.Instance.SetLanguage(language);
             var request = ComponentFdtdRequestFactory.BuildFromPreview(new NazcaPreviewResult
             {
                 Pins = [new() { Name = "a0", X = 100, Y = 100 }],
                 Polygons = [Polygon(0.8, 0.8, 0)],
             }, ["input"]);
             request.Ports[0].Width.ShouldBe(0.5);
-            request.GeometryWarnings.Single().ShouldContain("'input'");
-            request.GeometryWarnings.Single().ShouldContain("using 0.5 µm");
+            request.GeometryWarnings.Single().PortName.ShouldBe("input");
+            request.GeometryWarnings.Single().FallbackWidthUm.ShouldBe(0.5);
+            FdtdGeometryWarningText.Format(request.GeometryWarnings.Single()).ShouldContain("'input'");
+            FdtdGeometryWarningText.Format(request.GeometryWarnings.Single()).ShouldContain(prefix);
+            FdtdGeometryWarningText.Format(request.GeometryWarnings.Single()).ShouldContain(number + " µm");
+            JsonSerializer.Serialize(request.Ports[0]).ShouldContain("\"Width\":0.5");
             request.WithTimeout(TimeSpan.FromMinutes(1)).GeometryWarnings.ShouldBe(request.GeometryWarnings);
         }
-        finally { CultureInfo.CurrentCulture = previous; }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+            LocalizationService.Instance.SetLanguage(previousLanguage);
+        }
     }
 
     [Theory]

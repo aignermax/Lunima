@@ -115,7 +115,7 @@ public class NewComponentBackendSelectionTests : IDisposable
         vm.ComponentName = "My Comp";
         vm.SelectedBackend = GeometryBackend.GdsFactory;
         vm.Code = "import gdsfactory as gf\ncomponent = gf.components.coupler()";
-        return (vm, vm.BackendSelection!);
+        return (vm, vm.FdtdRun.BackendSelection!);
     }
 
     [Fact]
@@ -126,10 +126,10 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(meep.Object, tidy3d.Object);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
 
-        vm.ComputeButtonLabel.ShouldContain("Tidy3D");
+        vm.FdtdRun.RecalculateButtonLabel.ShouldContain("Tidy3D");
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
-        await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
 
         tidy3d.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         meep.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -146,11 +146,11 @@ public class NewComponentBackendSelectionTests : IDisposable
             .ReturnsAsync(SuccessResult());
         var (vm, _) = Build(meep.Object, ReadyCloudService().Object);
 
-        vm.ComputeButtonLabel.ShouldContain("Meep");
+        vm.FdtdRun.RecalculateButtonLabel.ShouldContain("Meep");
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.IsAwaitingCloudConfirmation.ShouldBeFalse();
+        vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
         meep.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         vm.SMatrixEntries.ShouldContain(e => e.SourceNote == "FDTD Meep 2D");
     }
@@ -167,18 +167,18 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(meep.Object, tidy3d.Object);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
 
-        await vm.RefreshBackendAvailabilityAsync();
+        await vm.FdtdRun.RefreshBackendAvailabilityAsync();
 
-        vm.ComputeSMatrixCommand.CanExecute(null).ShouldBeFalse();
+        vm.FdtdRun.RecalculateSMatrixCommand.CanExecute(null).ShouldBeFalse();
         selection.AvailabilityHint.ShouldContain("API key");
         selection.ShowMissingKeyLink.ShouldBeTrue();
 
         // Key entered → the backend reports ready → the button comes back.
         tidy3d.Setup(s => s.CheckAvailabilityAsync(It.IsAny<CancellationToken>()))
               .ReturnsAsync(FdtdAvailability.Available("Tidy3D ready"));
-        await vm.RefreshBackendAvailabilityAsync();
+        await vm.FdtdRun.RefreshBackendAvailabilityAsync();
 
-        vm.ComputeSMatrixCommand.CanExecute(null).ShouldBeTrue();
+        vm.FdtdRun.RecalculateSMatrixCommand.CanExecute(null).ShouldBeTrue();
         selection.AvailabilityHint.ShouldBeEmpty();
     }
 
@@ -190,14 +190,14 @@ public class NewComponentBackendSelectionTests : IDisposable
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
 
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.IsAwaitingCloudConfirmation.ShouldBeTrue();
-        vm.CloudCostText.ShouldContain("FlexCredits");
-        vm.CloudCostText.ShouldContain("2 cloud simulation(s)");
+        vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        vm.FdtdRun.Cloud.CloudCostText.ShouldContain("FlexCredits");
+        vm.FdtdRun.Cloud.CloudCostText.ShouldContain("2 cloud simulation(s)");
         vm.IsBusy.ShouldBeFalse();
         tidy3d.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
-        vm.ComputeSMatrixCommand.CanExecute(null).ShouldBeFalse();
+        vm.FdtdRun.RecalculateSMatrixCommand.CanExecute(null).ShouldBeFalse();
     }
 
     [Fact]
@@ -207,14 +207,14 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(new Mock<IFdtdSMatrixService>().Object, tidy3d.Object);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.CancelCloudSubmitCommand.Execute(null);
+        vm.FdtdRun.Cloud.CancelCloudSubmitCommand.Execute(null);
 
-        vm.IsAwaitingCloudConfirmation.ShouldBeFalse();
+        vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
         vm.StatusText.ShouldContain("no credits");
         tidy3d.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
-        vm.ComputeSMatrixCommand.CanExecute(null).ShouldBeTrue();
+        vm.FdtdRun.RecalculateSMatrixCommand.CanExecute(null).ShouldBeTrue();
     }
 
     [Fact]
@@ -226,12 +226,12 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(new Mock<IFdtdSMatrixService>().Object, tidy3d.Object);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.IsAwaitingCloudConfirmation.ShouldBeTrue();
-        vm.CloudCostText.ShouldContain("server unreachable");
+        vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        vm.FdtdRun.Cloud.CloudCostText.ShouldContain("server unreachable");
 
-        await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        await vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
 
         tidy3d.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         vm.StatusText.ShouldContain("computed");
@@ -248,12 +248,12 @@ public class NewComponentBackendSelectionTests : IDisposable
         await vm.RunPreviewCommand.ExecuteAsync(null);
         vm.SaveCommand.CanExecute(null).ShouldBeTrue();
 
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
         vm.SaveCommand.CanExecute(null).ShouldBeFalse();
 
-        vm.CancelCloudSubmitCommand.Execute(null);
+        vm.FdtdRun.Cloud.CancelCloudSubmitCommand.Execute(null);
         vm.SaveCommand.CanExecute(null).ShouldBeTrue();
     }
 
@@ -269,11 +269,11 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(meep.Object, tidy3d.Object);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
-        vm.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
 
         selection.SelectedBackend = FdtdBackendType.MeepDocker; // switched AFTER the estimate
-        await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        await vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
 
         tidy3d.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         vm.SMatrixEntries.ShouldContain(e => e.SourceNote == "FDTD Tidy3D 2D");
@@ -291,9 +291,9 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(new Mock<IFdtdSMatrixService>().Object, tidy3d.Object, errorConsole);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        await vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        await vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
 
         vm.IsBusy.ShouldBeFalse();
         vm.StatusText.ShouldContain("bridge exploded");
@@ -315,10 +315,10 @@ public class NewComponentBackendSelectionTests : IDisposable
         var (vm, selection) = Build(new Mock<IFdtdSMatrixService>().Object, tidy3d.Object);
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        var confirm = vm.ConfirmCloudSubmitCommand.ExecuteAsync(null);
-        vm.CancelCompute();
+        var confirm = vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        vm.FdtdRun.CancelRecalculate();
         await confirm;
 
         vm.StatusText.ShouldBe(LocalizationService.Instance.Translate("NewComp.SMatrixComputationCancelledCloud"));

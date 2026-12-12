@@ -19,7 +19,7 @@ public partial class NewComponentViewModel
     partial void OnIsBusyChanged(bool value)
     {
         SaveCommand.NotifyCanExecuteChanged();
-        ComputeSMatrixCommand.NotifyCanExecuteChanged();
+        FdtdRun.RefreshCommandStates();
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]

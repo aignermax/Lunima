@@ -1,12 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings"
+    xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun"
     xmlns:solvers="using:CAP.Avalonia.ViewModels.Solvers"
     xmlns:controls="using:CAP.Avalonia.Controls"
     xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
     xmlns:loc="using:CAP.Avalonia.Services.Localization"
     x:Class="CAP.Avalonia.Controls.FdtdRunPanel"
-    x:DataType="vm:ComponentSettingsDialogViewModel">
+    x:DataType="vm:FdtdRunViewModel">
     <StackPanel Spacing="8">
         <!-- Grid (not StackPanel): a star column bounds text width so long messages wrap. -->
         <Grid ColumnDefinitions="Auto,*"
@@ -40,14 +40,14 @@
         <!-- Cloud cost confirmation: Tidy3D runs consume credits, so nothing is
              submitted until the user reviews the estimate and confirms. -->
         <Border Classes="card" Background="{DynamicResource Brush.Warning.Subtle}" Padding="12,8"
-                IsVisible="{Binding IsAwaitingCloudConfirmation}">
+                IsVisible="{Binding Cloud.IsAwaitingCloudConfirmation}">
             <StackPanel Spacing="8">
-                <TextBlock Classes="warning" Text="{Binding CloudCostText}" TextWrapping="Wrap"/>
+                <TextBlock Classes="warning" Text="{Binding Cloud.CloudCostText}" TextWrapping="Wrap"/>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="{loc:Localize CompSettings.CloudSubmit}"
-                            Command="{Binding ConfirmCloudSubmitCommand}"/>
+                            Command="{Binding Cloud.ConfirmCloudSubmitCommand}"/>
                     <Button Classes="ghost" Content="{loc:Localize Common.Cancel}"
-                            Command="{Binding CancelCloudSubmitCommand}"/>
+                            Command="{Binding Cloud.CancelCloudSubmitCommand}"/>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -65,7 +65,7 @@
                 <TextBlock Classes="label" VerticalAlignment="Center"
                            Text="{loc:Localize CompSettings.FdtdModeLabel}"/>
                 <!-- One SelectedIndex binding (0 = 2D, 1 = 3D): no pair of inverse radio bindings to ping-pong. -->
-                <ComboBox SelectedIndex="{Binding ModeIndex}" MinWidth="200"
+                <ComboBox SelectedIndex="{Binding Mode.ModeIndex}" MinWidth="200"
                           IsEnabled="{Binding !IsComputing}"
                           ToolTip.Tip="{loc:Localize CompSettings.FdtdModeTip}">
                     <ComboBoxItem Content="{loc:Localize CompSettings.FdtdMode2D}"
@@ -74,10 +74,10 @@
                                   ToolTip.Tip="{loc:Localize CompSettings.FdtdMode3DTip}"/>
                 </ComboBox>
             </StackPanel>
-            <TextBlock Classes="caption" Text="{Binding RunEstimateText}" TextWrapping="Wrap"/>
-            <TextBlock Classes="caption" Text="{Binding RunAccuracyText}" TextWrapping="Wrap"/>
-            <TextBlock Classes="caption warning" Text="{Binding RunEstimateWarning}" TextWrapping="Wrap"
-                       IsVisible="{Binding HasRunEstimateWarning}"/>
+            <TextBlock Classes="caption" Text="{Binding Mode.RunEstimateText}" TextWrapping="Wrap"/>
+            <TextBlock Classes="caption" Text="{Binding Mode.RunAccuracyText}" TextWrapping="Wrap"/>
+            <TextBlock Classes="caption warning" Text="{Binding Mode.RunEstimateWarning}" TextWrapping="Wrap"
+                       IsVisible="{Binding Mode.HasRunEstimateWarning}"/>
         </StackPanel>
 
         <TextBlock Classes="caption" Text="{Binding FieldView.CellSizeText}" TextWrapping="Wrap"/>
@@ -87,8 +87,8 @@
 
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsComputing}">
             <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
-                         Value="{Binding RunProgress}"
-                         IsVisible="{Binding HasRunProgress}"
+                         Value="{Binding Mode.RunProgress}"
+                         IsVisible="{Binding Mode.HasRunProgress}"
                          ToolTip.Tip="{loc:Localize CompSettings.RunProgressTip}"/>
             <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
                     Content="{loc:Localize CompSettings.CancelRun}"
@@ -104,7 +104,7 @@
                 <Button.IsEnabled>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="IsComputing" Converter="{x:Static BoolConverters.Not}"/>
-                        <Binding Path="IsAwaitingCloudConfirmation" Converter="{x:Static BoolConverters.Not}"/>
+                        <Binding Path="Cloud.IsAwaitingCloudConfirmation" Converter="{x:Static BoolConverters.Not}"/>
                     </MultiBinding>
                 </Button.IsEnabled>
                 <controls:Icon Data="{StaticResource Icon.ChevronDown}" Size="12"/>

@@ -125,7 +125,7 @@ public class EditorSMatrixFlowTests : IDisposable
         var (vm, fdtd, _, _) = Build();
 
         // No RunPreviewCommand — "Compute with Meep" is clicked straight away.
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         fdtd.Verify(f => f.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
         vm.HasPreview.ShouldBeTrue();
@@ -138,7 +138,7 @@ public class EditorSMatrixFlowTests : IDisposable
     {
         var (vm, fdtd, _, _) = Build(renderSucceeds: false);
 
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         fdtd.Verify(f => f.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
         vm.StatusText.ShouldContain("render exploded");
@@ -150,7 +150,7 @@ public class EditorSMatrixFlowTests : IDisposable
     {
         var (vm, _, _, _) = Build();
 
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         vm.StatusText.ShouldContain("Save");
     }
@@ -160,7 +160,7 @@ public class EditorSMatrixFlowTests : IDisposable
     {
         var (vm, _, _, _) = Build();
 
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
 
         vm.SavedFilePath.ShouldNotBeNull();
@@ -180,7 +180,7 @@ public class EditorSMatrixFlowTests : IDisposable
         // from the JSON on disk, exactly like the app-start PDK load does it.
         var (vm, _, _, _) = Build();
 
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
 
         var reloaded = new PdkLoader().LoadFromFileForEditing(vm.SavedFilePath!);

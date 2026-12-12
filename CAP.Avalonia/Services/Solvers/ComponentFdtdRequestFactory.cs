@@ -120,7 +120,7 @@ public class ComponentFdtdRequestFactory
 
         sweep ??= FdtdWavelengthPlanner.Plan(Array.Empty<int>());
         var polygons = BuildPolygons(preview.Polygons, siliconLayer);
-        var warnings = new List<string>();
+        var warnings = new List<FdtdPortWidthWarning>();
         return new FdtdSMatrixRequest
         {
             Polygons = polygons,
@@ -162,7 +162,7 @@ public class ComponentFdtdRequestFactory
     /// </summary>
     internal static IReadOnlyList<FdtdPort> BuildPorts(
         IReadOnlyList<NazcaPreviewPin> pins, IReadOnlyList<string> componentPinNames, double portWidthUm,
-        IReadOnlyList<FdtdPolygon>? polygons = null, List<string>? warnings = null)
+        IReadOnlyList<FdtdPolygon>? polygons = null, List<FdtdPortWidthWarning>? warnings = null)
     {
         bool useComponentNames = componentPinNames.Count == pins.Count;
         return pins.Select((pin, i) => new FdtdPort
@@ -177,13 +177,12 @@ public class ComponentFdtdRequestFactory
     }
 
     private static double ResolveWidth(NazcaPreviewPin pin, IReadOnlyList<FdtdPolygon> polygons,
-        double fallback, string name, List<string>? warnings)
+        double fallback, string name, List<FdtdPortWidthWarning>? warnings)
     {
         if (pin.Width is > 0 && double.IsFinite(pin.Width.Value)) return pin.Width.Value;
         var width = PortPolygonCrossSection.Measure(pin.X, pin.Y, pin.Angle, polygons);
         if (width is > 0 && double.IsFinite(width.Value)) return width.Value;
-        warnings?.Add(FormattableString.Invariant(
-            $"Warning: FDTD port '{name}' has no declared width or core polygon at its pin; using {fallback} µm."));
+        warnings?.Add(new FdtdPortWidthWarning(name, fallback));
         return fallback;
     }
 }

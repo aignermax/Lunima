@@ -79,7 +79,7 @@ public sealed class FabCheckLifetimeTests
                 localization.SetLanguage(language);
                 vm.Status.ShouldBe(localization.Translate("FabCheck.Pass"));
                 vm.ReportJson.ShouldBe(json);
-                vm.Summary.ShouldContain("64");
+                vm.Verdict!.Coverage.ShouldContain("64");
             }
         }
         finally { localization.SetLanguage(previous); }

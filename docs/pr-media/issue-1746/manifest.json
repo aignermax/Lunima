@@ -1,38 +1,54 @@
 [
   {
-    "file": "01-full-adder.png",
-    "caption": "The Full Adder report identifies the first failing depth and weakest output."
+    "file": "01-ready.png",
+    "caption": "Before the first run: the plain-language question, labelled inputs and what to do next."
   },
   {
-    "file": "02-inputs-de.png",
-    "caption": "Fab-Check inputs and report labels in de."
+    "file": "02-full-adder-fail.png",
+    "caption": "Full Adder: the verdict says it fails after the first gate; the chart shows where 0 and 1 mix up."
   },
   {
-    "file": "02-inputs-es.png",
-    "caption": "Fab-Check inputs and report labels in es."
+    "file": "03-full-adder-dock-300.png",
+    "caption": "At a 300 px dock the verdict and chart lead; the table scrolls below."
   },
   {
-    "file": "02-inputs-ja.png",
-    "caption": "Fab-Check inputs and report labels in ja."
+    "file": "04-selected-output.png",
+    "caption": "Selecting an output rings it in the chart and selects its gate on the canvas."
   },
   {
-    "file": "02-inputs-zh-Hans.png",
-    "caption": "Fab-Check inputs and report labels in zh-Hans."
+    "file": "05-full-adder-de.png",
+    "caption": "Cascade check verdict, chart and table labels in de."
   },
   {
-    "file": "03-unsupported.png",
+    "file": "05-full-adder-es.png",
+    "caption": "Cascade check verdict, chart and table labels in es."
+  },
+  {
+    "file": "05-full-adder-ja.png",
+    "caption": "Cascade check verdict, chart and table labels in ja."
+  },
+  {
+    "file": "05-full-adder-zh-Hans.png",
+    "caption": "Cascade check verdict, chart and table labels in zh-Hans."
+  },
+  {
+    "file": "06-pass.png",
+    "caption": "A passing design: margins shrink with depth but stay above the 0 dB threshold."
+  },
+  {
+    "file": "07-unsupported.png",
     "caption": "Registers require a different model; no previous verdict remains."
   },
   {
-    "file": "04-help.png",
-    "caption": "The help illustrates attenuation and explains the passive assumptions."
+    "file": "08-help.png",
+    "caption": "The help: three short sentences and the attenuating pulse."
   },
   {
-    "file": "05-busy-cancel.png",
+    "file": "09-busy-cancel.png",
     "caption": "A running check shows progress and an available Cancel action."
   },
   {
-    "file": "06-cancelled.png",
+    "file": "10-cancelled.png",
     "caption": "Cancellation clears the result and leaves no exportable verdict."
   }
 ]

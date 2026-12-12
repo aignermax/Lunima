@@ -104,7 +104,7 @@ public class NewComponentViewModelPdkFirstTests : IDisposable
             .ReturnsAsync(FdtdSMatrixResult.Fail("solver blew up"));
 
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
 
         vm.StatusText.ShouldContain("solver blew up");

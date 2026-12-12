@@ -26,7 +26,7 @@ public record FdtdSMatrixRequest
     public IReadOnlyList<FdtdPort> Ports { get; init; } = Array.Empty<FdtdPort>();
 
     /// <summary>Non-fatal geometry assumptions to display throughout the run.</summary>
-    public IReadOnlyList<string> GeometryWarnings { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<FdtdPortWidthWarning> GeometryWarnings { get; init; } = Array.Empty<FdtdPortWidthWarning>();
 
     /// <summary>Silicon layer/datatype the waveguide geometry sits on (default 1/0).</summary>
     public int LayerNumber { get; init; } = 1;

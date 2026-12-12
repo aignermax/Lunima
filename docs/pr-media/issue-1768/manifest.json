@@ -1,26 +1,66 @@
 [
   {
-    "file": "01-instance-initial.png",
-    "caption": "The existing FDTD panel is ready to run."
+    "file": "01-instance-en-local-initial.png",
+    "caption": "The current host exposes the shared FDTD run panel."
   },
   {
-    "file": "02-instance-running.png",
-    "caption": "The run identifies the input port using the 0.5 \u00B5m fallback."
+    "file": "02-instance-en-local-running.png",
+    "caption": "Solver progress retains the exact pin name and fallback width."
   },
   {
-    "file": "03-instance-complete.png",
-    "caption": "The completed run retains the port-width warning for review."
+    "file": "03-instance-en-local-complete.png",
+    "caption": "The completed run retains the width warning beside its result."
   },
   {
-    "file": "04-definition-initial.png",
-    "caption": "The existing FDTD panel is ready to run."
+    "file": "04-definition-en-local-initial.png",
+    "caption": "The current host exposes the shared FDTD run panel."
   },
   {
-    "file": "05-definition-running.png",
-    "caption": "The run identifies the input port using the 0.5 \u00B5m fallback."
+    "file": "05-definition-en-local-running.png",
+    "caption": "Solver progress retains the exact pin name and fallback width."
   },
   {
-    "file": "06-definition-complete.png",
-    "caption": "The completed run retains the port-width warning for review."
+    "file": "06-definition-en-local-complete.png",
+    "caption": "The completed run retains the width warning beside its result."
+  },
+  {
+    "file": "07-instance-de-cloud-initial.png",
+    "caption": "The current host exposes the shared FDTD run panel."
+  },
+  {
+    "file": "08-instance-de-cloud-estimate.png",
+    "caption": "The German width warning remains visible during cost estimation."
+  },
+  {
+    "file": "09-instance-de-cloud-confirm.png",
+    "caption": "The cost confirmation retains the German width warning."
+  },
+  {
+    "file": "10-instance-de-cloud-running.png",
+    "caption": "Solver progress retains the exact pin name and fallback width."
+  },
+  {
+    "file": "11-instance-de-cloud-complete.png",
+    "caption": "The completed run retains the width warning beside its result."
+  },
+  {
+    "file": "12-definition-de-cloud-initial.png",
+    "caption": "The current host exposes the shared FDTD run panel."
+  },
+  {
+    "file": "13-definition-de-cloud-estimate.png",
+    "caption": "The German width warning remains visible during cost estimation."
+  },
+  {
+    "file": "14-definition-de-cloud-confirm.png",
+    "caption": "The cost confirmation retains the German width warning."
+  },
+  {
+    "file": "15-definition-de-cloud-running.png",
+    "caption": "Solver progress retains the exact pin name and fallback width."
+  },
+  {
+    "file": "16-definition-de-cloud-complete.png",
+    "caption": "The completed run retains the width warning beside its result."
   }
 ]

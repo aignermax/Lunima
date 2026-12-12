@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Components.Core;
 using CAP_Core.Solvers.Fdtd;
 using CAP_DataAccess.Persistence.PIR;
@@ -38,15 +39,15 @@ public class Issue582FdtdCoverageScreenshotTests
         // 02 — partial coverage: the run only produced 1550 nm → mixed effective
         // matrix, FDTD row tagged with provenance, status warns about 980/1310.
         var (vmPartial, _) = CreateConfiguredViewModel(new[] { 1.55 });
-        await vmPartial.RecalculateSMatrixCommand.ExecuteAsync(null);
-        vmPartial.SolverStatus.ShouldContain("Not covered");
+        await vmPartial.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        vmPartial.FdtdRun.SolverStatus.ShouldContain("Not covered");
         Capture(vmPartial, Path.Combine(outputDir, "02-partial-coverage-warning.png"));
 
         // 03 — full coverage (the #582 fix): the sweep hits every defined
         // wavelength, every row is FDTD-overridden, no stale warning.
         var (vmFull, _) = CreateConfiguredViewModel(new[] { 0.98, 1.31, 1.55 });
-        await vmFull.RecalculateSMatrixCommand.ExecuteAsync(null);
-        vmFull.SolverStatus.ShouldNotContain("Not covered");
+        await vmFull.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        vmFull.FdtdRun.SolverStatus.ShouldNotContain("Not covered");
         Capture(vmFull, Path.Combine(outputDir, "03-full-coverage.png"));
 
         WriteManifest(outputDir);
@@ -71,7 +72,7 @@ public class Issue582FdtdCoverageScreenshotTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest()));
         vm.Configure("comp", "comp", "DC 2-1 TE 895", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component,

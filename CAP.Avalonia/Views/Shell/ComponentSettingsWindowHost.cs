@@ -194,7 +194,7 @@ internal sealed class ComponentSettingsWindowHost(
         };
         // Probe the selected backend upfront so a known-bad state (Docker down, no
         // API key) disables the run button and shows the hint before the first click.
-        _ = dialogVm.RefreshBackendAvailabilityAsync();
+        _ = dialogVm.FdtdRun.RefreshBackendAvailabilityAsync();
         dialog.Show(dialogOwner);
         dialog.Activate();
     }
