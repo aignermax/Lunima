@@ -1,17 +1,32 @@
 using System.Globalization;
 using System.Text.Json;
 using CAP.Avalonia.Services.Localization;
+using CAP_Core.Analysis.LogicAnalysis;
 using CAP_Core.Analysis.LogicAnalysis.PassiveLogicReport;
 
 namespace CAP.Avalonia.ViewModels.Analysis.FabCheck;
 
 /// <summary>Plain per-output margins; missing classes remain distinct from infinite margins.</summary>
-public sealed record FabCheckMarginRow(string Output, int Depth, string Zero, string One, string Threshold, string Cause)
+/// <param name="Output">Gate output as <c>gate.pin</c>.</param>
+/// <param name="Depth">Gates on the longest path from a primary input to this output.</param>
+/// <param name="Zero">Worst logical-0 margin in dB, exact.</param>
+/// <param name="One">Worst logical-1 margin in dB, exact.</param>
+/// <param name="Threshold">The output's 0/1 decision threshold in mW.</param>
+/// <param name="Cause">Localized dominant failure cause.</param>
+/// <param name="GateId">Report gate identifier (group path) used to find the gate on the canvas.</param>
+/// <param name="Failed">True when any evaluated combination misreads this output.</param>
+/// <param name="ZeroFailed">True when a logical 0 is read as 1.</param>
+/// <param name="OneFailed">True when a logical 1 is read as 0.</param>
+public sealed record FabCheckMarginRow(string Output, int Depth, string Zero, string One, string Threshold, string Cause,
+    string GateId, bool Failed, bool ZeroFailed, bool OneFailed)
 {
     internal static FabCheckMarginRow From(PassiveLogicOutput output) => new(
-        output.Pin.GateId + "." + output.Pin.PinName, output.Depth.Value,
+        FabCheckPresentation.Label(output.Pin), output.Depth.Value,
         Margin(output.Zero), Margin(output.One), output.ThresholdMilliwatts.Value.ToString("G6", CultureInfo.CurrentCulture),
-        CauseText(output.DominantCause));
+        CauseText(output.DominantCause), output.Pin.GateId,
+        output.Samples.Any(s => s.Failed),
+        output.Samples.Any(s => s.Failed && !s.ExpectedOne),
+        output.Samples.Any(s => s.Failed && s.ExpectedOne));
 
     private static string CauseText(string cause)
     {
@@ -31,8 +46,26 @@ public sealed record FabCheckMarginRow(string Output, int Depth, string Zero, st
         : level.WorstMarginDb.Value.ToString("G6", CultureInfo.CurrentCulture);
 }
 
+/// <summary>The weaker of an output's two logic levels: its margin and whether it is the logical 1.</summary>
+/// <param name="MarginDb">Worst margin of the weaker level; NaN when neither level was evaluated.</param>
+/// <param name="IsOne">True when the logical 1 is the weaker level.</param>
+public readonly record struct CriticalLevel(double MarginDb, bool IsOne)
+{
+    /// <summary>Picks the lower worst-case margin; a missing class never wins over an evaluated one.</summary>
+    public static CriticalLevel Of(PassiveLogicOutput output)
+    {
+        var zero = output.Zero?.WorstMarginDb.Value;
+        var one = output.One?.WorstMarginDb.Value;
+        if (zero is not { } zeroMargin) return new(one ?? double.NaN, true);
+        if (one is not { } oneMargin) return new(zeroMargin, false);
+        return oneMargin < zeroMargin ? new(oneMargin, true) : new(zeroMargin, false);
+    }
+}
+
 internal static class FabCheckPresentation
 {
+    internal static string Label(LogicPinRef pin) => pin.GateId + "." + pin.PinName;
+
     internal static string Assumptions(string json)
     {
         using var document = JsonDocument.Parse(json);
