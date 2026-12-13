@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using CAP_Core.Preferences;
 using CAP.Avalonia.Services.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -44,7 +45,7 @@ public partial class LearningPathViewModel : ObservableObject
         foreach (var chapter in Chapters) chapter.IsCompleted = completed.Contains(chapter.Number);
         CurrentNumber = preferences.GetLastLearningChapter();
         Chapters[CurrentNumber - 1].IsCurrent = true;
-        LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.Refresh());
+        LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.RefreshLanguage());
     }
 
     public void Activate(int number)
@@ -95,6 +96,12 @@ public partial class LearningPathViewModel : ObservableObject
         IsCelebrating = false;
         Pause();
         IsVisible = false;
+    }
+
+    private void RefreshLanguage()
+    {
+        if (Dispatcher.UIThread.CheckAccess()) Refresh();
+        else Dispatcher.UIThread.Post(Refresh);
     }
 
     private void Refresh()

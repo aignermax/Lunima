@@ -103,7 +103,7 @@ internal sealed class ComponentJobFixture
     private static NazcaPreviewResult Geometry() => new()
     {
         Success = true, XMax = 4, YMax = 2,
-        Polygons = [new() { Layer = 1, Vertices = [(0, 0), (4, 0), (4, 2)] }],
+        Polygons = [new() { Layer = 1, Vertices = [(0, 0), (4, 0), (4, 2), (0, 2)] }],
         Pins = [new() { Name = "in", X = 0, Y = 1, Angle = 180 }, new() { Name = "out", X = 4, Y = 1 }],
     };
 
