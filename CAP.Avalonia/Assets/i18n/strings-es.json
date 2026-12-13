@@ -1,4 +1,8 @@
 {
+  "PinGeometry.Away": "Error: El pin '{0}' está a {1} µm del extremo de guía más cercano.",
+  "PinGeometry.NoEnd": "Error: El pin '{0}' no está en una cara final del núcleo con orientación hacia fuera.",
+  "PinGeometry.Inward": "Error: El pin '{0}' apunta hacia el núcleo; oriéntelo hacia fuera.",
+  "PinGeometry.Width": "Advertencia: El pin '{0}' declara un ancho de {2} µm; el núcleo mide {3} µm.",
   "CompSettings.FdtdPortWidthFallback": "Advertencia: el puerto FDTD '{0}' no tiene un ancho declarado ni un polígono del núcleo en su pin; se usan {1} µm.",
   "FabCheck.Registers": "Los registros no son compatibles; elimínelos o use una simulación con estado.",
   "FabCheck.Nonlinear": "Los modelos no lineales no son compatibles; use un modelo pasivo lineal para esta comprobación.",

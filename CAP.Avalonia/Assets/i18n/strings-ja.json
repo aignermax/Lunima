@@ -1,4 +1,8 @@
 {
+  "PinGeometry.Away": "エラー: ピン '{0}' は、最寄りの導波路端から {1} µm 離れています。",
+  "PinGeometry.NoEnd": "エラー: ピン '{0}' は、外向きのコア端面上にありません。",
+  "PinGeometry.Inward": "エラー: ピン '{0}' はコア内部を向いています。外側に向けてください。",
+  "PinGeometry.Width": "警告: ピン '{0}' の指定幅は {2} µm、コアの測定幅は {3} µm です。",
   "CompSettings.FdtdPortWidthFallback": "警告: FDTD ポート '{0}' のピンには幅の指定もコアポリゴンもないため、{1} µm を使用します。",
   "FabCheck.Registers": "レジスタは未対応です。レジスタを除き、受動線形の順方向ゲートを使用してください。",
   "FabCheck.Nonlinear": "非線形モデルは未対応です。このチェックには受動線形モデルを使用してください。",

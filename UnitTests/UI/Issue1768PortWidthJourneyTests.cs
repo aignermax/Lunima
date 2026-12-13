@@ -72,6 +72,17 @@ public sealed class Issue1768PortWidthJourneyTests
         run.RefreshRunEstimate();
 
         await run.RecalculateSMatrixCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(30));
+        if (missingWidth)
+        {
+            run.SolverStatus.ShouldContain("'port 1'");
+            run.SolverStatus.ShouldContain("1 µm");
+            run.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
+            File.Exists(PortWidthJourneyFixture.RequestPath(process, "solve")).ShouldBeFalse();
+            File.Exists(PortWidthJourneyFixture.RequestPath(process, "estimate")).ShouldBeFalse();
+            files.StoredSMatrices.ShouldBeEmpty();
+            Matrix(neighbour).ShouldBe(untouched);
+            return;
+        }
         run.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue(run.SolverStatus);
         File.Exists(PortWidthJourneyFixture.RequestPath(process, "solve")).ShouldBeFalse();
         AssertWarning(run, console, missingWidth);

@@ -69,7 +69,7 @@ public class ComponentFdtdRequestFactory
         // overwrites only its own range and leaves the others stale (#582).
         var sweep = FdtdWavelengthPlanner.Plan(component.WaveLengthToSMatrixMap.Keys);
 
-        return BuildFromPreview(preview, componentPinNames, _siliconLayer, _portWidthUm, sweep);
+        return await Task.Run(() => BuildFromPreview(preview, componentPinNames, _siliconLayer, _portWidthUm, sweep), ct);
     }
 
     /// <summary>
@@ -121,11 +121,13 @@ public class ComponentFdtdRequestFactory
         sweep ??= FdtdWavelengthPlanner.Plan(Array.Empty<int>());
         var polygons = BuildPolygons(preview.Polygons, siliconLayer);
         var warnings = new List<FdtdPortWidthWarning>();
+        var ports = BuildPorts(preview.Pins, portNames, portWidthUm, polygons, warnings);
         return new FdtdSMatrixRequest
         {
             Polygons = polygons,
-            Ports = BuildPorts(preview.Pins, portNames, portWidthUm, polygons, warnings),
+            Ports = ports,
             GeometryWarnings = warnings,
+            PinDiagnostics = CAP_Core.Solvers.Fdtd.PinGeometry.PinGeometryCheck.Check(ports, polygons),
             LayerNumber = siliconLayer,
             Is3D = false, // 2D for a quick recompute; a 3D/accuracy toggle can come later
             WavelengthStart = sweep.StartUm,
@@ -143,16 +145,8 @@ public class ComponentFdtdRequestFactory
     /// layer number would show the outline yet simulate empty cladding.
     /// </summary>
     internal static IReadOnlyList<FdtdPolygon> BuildPolygons(
-        IReadOnlyList<NazcaPreviewPolygon> polygons, int siliconLayer)
-    {
-        var onLayer = polygons.Where(p => p.Layer == siliconLayer).ToList();
-        var source = onLayer.Count > 0 ? onLayer : polygons;
-        return source.Select(p => new FdtdPolygon
-        {
-            Layer = siliconLayer,
-            Points = p.Vertices.Select(v => new FdtdPoint(v.X, v.Y)).ToList(),
-        }).ToList();
-    }
+        IReadOnlyList<NazcaPreviewPolygon> polygons, int siliconLayer) =>
+        CAP_Core.Solvers.Fdtd.PinGeometry.PreviewPinGeometry.BuildPolygons(polygons, siliconLayer);
 
     /// <summary>
     /// Positions/angles come from the preview, but port NAMES come from the component's own

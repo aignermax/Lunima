@@ -23,6 +23,9 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
     private readonly ShellWorkScope _work = new();
     private Task? _retirement;
 
+    [ObservableProperty]
+    private IReadOnlyList<Services.PinGeometry.EditorDiagnostic> _diagnostics = [];
+
     private async Task RetireAsync()
     {
         var work = _work.StopAsync();
@@ -150,7 +153,9 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
 
     private void InvalidatePreview()
     {
+        Diagnostics = [];
         InvalidateFdtdDefinition();
+        FdtdRun.SolverStatus = "";
         _lastPreview = null;
         HasPreview = false;
         PreviewBitmap = null;
@@ -204,11 +209,16 @@ public partial class NewComponentViewModel : ObservableObject, IDisposable, IAsy
         }
 
         var reference = BuildReference();
+        await Task.Yield();
         using var cancellation = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(caller, stop);
         var result = await _extractor.ExtractAsync(reference, cancellation.Token);
+        var diagnostics = await Task.Run(() => Services.PinGeometry.EditorDiagnostic.FromPreview(
+            reference.RawSourceCode ?? "", result.Raw), cancellation.Token);
         _work.ThrowIfStopping();
         caller.ThrowIfCancellationRequested();
         cancellation.Token.ThrowIfCancellationRequested();
+        if (reference.RawSourceCode != Code || reference.Backend != SelectedBackend) return false;
+        Diagnostics = diagnostics;
         _lastPreview = result;
         HasPreview = result.Success;
         _definitionFootprint = result.Success ? new CAP_Core.Solvers.Fdtd.RunPlanning.FdtdRunFootprint

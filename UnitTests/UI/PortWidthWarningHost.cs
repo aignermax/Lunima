@@ -32,12 +32,14 @@ internal sealed class PortWidthWarningHost : IAsyncDisposable
     internal static NazcaPreviewResult Preview() => new()
     {
         Success = true, XMin = -1, XMax = 20, YMin = -0.4, YMax = 0.4,
-        Pins = [new() { Name = "in", X = -1, Angle = 180 }, new() { Name = "out", X = 20 }],
+        Pins = [new() { Name = "in", X = 0, Angle = 180, Width = 0.5 }, new() { Name = "out", X = 20 }],
         Polygons = [new() { Layer = 1, Vertices = [(0, -0.4), (20, -0.4), (20, 0.4), (0, 0.4)] }],
     };
 
-    internal PortWidthWarningHost(bool definition, bool cloud, IFdtdSMatrixService service)
+    internal PortWidthWarningHost(bool definition, bool cloud, IFdtdSMatrixService service,
+        Func<NazcaPreviewResult>? preview = null)
     {
+        preview ??= Preview;
         Directory.CreateDirectory(_root);
         var registry = new FdtdBackendRegistry(new Dictionary<FdtdBackendType, IFdtdSMatrixService>
         {
@@ -47,7 +49,7 @@ internal sealed class PortWidthWarningHost : IAsyncDisposable
         {
             var renderer = new Mock<IPdkGeometryRenderer>();
             renderer.Setup(r => r.RenderRawCodeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(Preview());
+                .ReturnsAsync(() => preview());
             var process = new ProcessDefinition { Name = "Lab SOI" };
             var store = new UserPdkStore(_root, new PdkJsonSaver(), new PdkLoader());
             store.SaveToNamedPdk("Lab", process, new PdkComponentDraft
@@ -72,7 +74,7 @@ internal sealed class PortWidthWarningHost : IAsyncDisposable
                 Mock.Of<IFileDialogService>(), Console,
                 createFdtdRun: host => new FdtdRunViewModel(host, service, _selection, errorConsole: Console),
                 fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(
-                    ComponentFdtdRequestFactory.BuildFromPreview(Preview(), ["in", "out"])));
+                    ComponentFdtdRequestFactory.BuildFromPreview(preview(), preview().Pins.Select(p => p.Name).ToArray())));
             settings.Configure("guide", "guide", "Straight waveguide", stored,
                 liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
             Run = settings.FdtdRun;

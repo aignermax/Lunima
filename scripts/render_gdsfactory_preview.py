@@ -124,7 +124,8 @@ def main():
         component = _find_component(namespace)
         _emit(_extract(component))
     except Exception as exc:  # noqa: BLE001 — any failure becomes a structured error
-        _emit({"success": False, "error": str(exc)})
+        import traceback
+        _emit({"success": False, "error": str(exc) + "\n" + traceback.format_exc()})
 
 
 if __name__ == "__main__":

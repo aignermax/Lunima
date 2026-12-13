@@ -1,4 +1,8 @@
 {
+  "PinGeometry.Away": "Error: Pin '{0}' is {1} µm away from the nearest waveguide end.",
+  "PinGeometry.NoEnd": "Error: Pin '{0}' does not sit on a core end face with an outward direction.",
+  "PinGeometry.Inward": "Error: Pin '{0}' points into the core; point it outward.",
+  "PinGeometry.Width": "Warning: Pin '{0}' declares {2} µm width; the core measures {3} µm.",
   "CompSettings.FdtdPortWidthFallback": "Warning: FDTD port '{0}' has no declared width or core polygon at its pin; using {1} µm.",
   "FabCheck.Registers": "Registers are unsupported; remove registers or use a stateful simulation.",
   "FabCheck.Nonlinear": "Nonlinear models are unsupported; use a passive linear model for this check.",

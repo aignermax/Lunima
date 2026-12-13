@@ -654,7 +654,8 @@ def main():
         try:
             result = _do_render(args)
         except Exception as exc:
-            result = {"success": False, "error": str(exc)}
+            import traceback
+            result = {"success": False, "error": str(exc) + "\n" + traceback.format_exc()}
 
     # Outside the redirect — write the JSON to the real stdout.
     print(json.dumps(result))

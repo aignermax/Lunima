@@ -44,7 +44,8 @@ public partial class NewComponentViewModel : IFdtdRunHost
             throw new InvalidOperationException(LocalizationService.Instance.Translate("NewComp.SelectPdkBeforeCompute"));
         if (!await EnsurePreviewAsync(ct) || _lastPreview is not { Success: true } preview)
             throw new InvalidOperationException(StatusText);
-        return ComponentFdtdRequestFactory.BuildFromPreview(preview.Raw, preview.Pins.Select(p => p.Name).ToList());
+        return await Task.Run(() => ComponentFdtdRequestFactory.BuildFromPreview(
+            preview.Raw, preview.Pins.Select(p => p.Name).ToList()), ct);
     }
 
     /// <summary>Keeps the computed matrix as the draft's model until "Save" writes it to the PDK.</summary>
