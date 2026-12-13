@@ -25,16 +25,20 @@ public class Tidy3dFieldPipelineTests
             } } }
         }, solverLabel: "Tidy3D");
 
-    [AvaloniaFact]
-    public async Task PythonConversion_ParserStoreBudgetViewer_TwoWavelengths()
+    [AvaloniaTheory]
+    [InlineData(.2)]
+    [InlineData(.11)]
+    public async Task PythonConversion_ParserStoreBudgetViewer_TwoWavelengths(double sliceZ)
     {
-        var result = Parse();
+        var fixture = JsonNode.Parse(Fixture)!;
+        fixture["field"]!["slice_z"] = sliceZ;
+        var result = Parse(fixture.ToJsonString());
         result.Success.ShouldBeTrue();
         result.FieldError.ShouldBeNull();
         var field = result.Field.ShouldNotBeNull();
         field.SourceLabel.ShouldBe("Tidy3D 3D");
         field.Is3D.ShouldBeTrue();
-        field.SliceZ.ShouldBe(.2);
+        field.SliceZ.ShouldBe(sliceZ);
         field.ExcitedPort.ShouldBe("in");
         field.Width.ShouldBe(3);
         field.Height.ShouldBe(3);
@@ -62,7 +66,7 @@ public class Tidy3dFieldPipelineTests
             saved.Bytes.ShouldBeLessThan(FdtdFieldBudget.MaxEncodedBytes);
             var loaded = store.TryLoad("fixture", out var error).ShouldNotBeNull();
             error.ShouldBeNull();
-            loaded.SliceZ.ShouldBe(.2);
+            loaded.SliceZ.ShouldBe(sliceZ);
             double.IsNaN(loaded.PortPower!.InputFlux).ShouldBeTrue();
             loaded.Intensity[0].ShouldBe(field.Intensity[0]);
             var vm = new FdtdFieldViewModel();

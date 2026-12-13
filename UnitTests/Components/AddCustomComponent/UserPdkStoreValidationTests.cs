@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using CAP_DataAccess.Components.AddCustomComponent;
 using CAP_DataAccess.Components.ComponentDraftMapper;
@@ -92,5 +93,24 @@ public class UserPdkStoreValidationTests : IDisposable
     {
         if (Directory.Exists(_root))
             Directory.Delete(_root, recursive: true);
+    }
+
+    [Fact]
+    public void PinOutsideTheGeometry_MessageUsesInvariantNumbers_InAGermanCulture()
+    {
+        var path = CreatePdkWith(Straight(widthUm: 20, outputX: 20));
+        var previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            var error = Should.Throw<PdkValidationException>(
+                () => CreateStore().AppendToExistingPdk(path, Straight(widthUm: 0.5, outputX: 20)));
+
+            error.Message.ShouldContain("X=20 outside bounds [0, 0.5] µm");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 }

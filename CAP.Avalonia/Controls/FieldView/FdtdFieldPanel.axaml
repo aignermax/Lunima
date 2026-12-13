@@ -48,6 +48,10 @@
                     </Grid>
                     <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding ShowAnimation}"
                                Text="{loc:Localize FieldView.LegendAnimation}"/>
+                    <TextBlock Classes="caption mono" TextWrapping="Wrap" IsVisible="{Binding ShowAnimation}"
+                               Text="{Binding FrameText}"/>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding ShowAnimation}"
+                               Text="{loc:Localize FieldView.TimeSampling}"/>
                 </StackPanel>
                 <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding ShowSetupDetails}"
                            Text="{loc:Localize FdtdSetup.Legend}"/>

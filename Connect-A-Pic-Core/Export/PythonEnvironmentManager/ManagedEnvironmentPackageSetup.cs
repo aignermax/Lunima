@@ -32,6 +32,8 @@ public sealed class ManagedEnvironmentPackageSetup : IManagedEnvironmentPackages
         CancellationToken callerCancellation = default, CancellationToken stopping = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(packageSpec);
+        if (string.Equals(packageSpec, "tidy3d", StringComparison.OrdinalIgnoreCase))
+            packageSpec = "tidy3d>=2.10.1";
         return EnsureAsync(environment, packageSpec, progress, cancellationToken, callerCancellation, stopping);
     }
 

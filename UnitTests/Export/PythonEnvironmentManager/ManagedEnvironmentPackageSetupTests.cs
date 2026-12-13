@@ -7,6 +7,17 @@ namespace UnitTests.Export.PythonEnvironmentManager;
 
 public sealed class ManagedEnvironmentPackageSetupTests
 {
+    [Theory]
+    [InlineData("tidy3d")]
+    [InlineData("Tidy3D")]
+    public async Task Tidy3dBackend_RequiresWorkingModalPortShifting(string package)
+    {
+        var fixture = new SetupFixture();
+        var selected = new PythonEnvironment { Name = "selected", VenvPath = "managed" };
+        await fixture.Service.EnsureBackendAsync(selected, package, fixture.Progress, default);
+        fixture.Calls.ShouldBe(["uv", "backend:tidy3d>=2.10.1", "health"]);
+    }
+
     [Fact]
     public async Task NewBackendEnvironment_CreatesRuntimeThenNazcaBackendAndHealth()
     {

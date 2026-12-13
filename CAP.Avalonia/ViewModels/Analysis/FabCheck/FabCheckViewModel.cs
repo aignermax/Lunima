@@ -7,13 +7,18 @@ using CAP.Avalonia.Services.Lifetime;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Analysis.LogicAnalysis.PassiveLogicReport;
+using CAP_Core.Components.Core;
 using CAP_Core.Documents;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CAP.Avalonia.ViewModels.Analysis.FabCheck;
 
-/// <summary>Runs and exports a revision-bound passive fabrication feasibility check.</summary>
+/// <summary>
+/// Runs and exports the revision-bound cascade check: whether 0 and 1 stay distinguishable at every
+/// gate output of a passive logic design, presented as a plain-language verdict, a margin-over-depth
+/// chart and exact per-output values.
+/// </summary>
 public partial class FabCheckViewModel : ObservableObject, IAsyncDisposable
 {
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ExportCommand))] private IFileDialogService? _fileDialogService;
@@ -36,7 +41,10 @@ public partial class FabCheckViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ExportCommand))] private bool _hasResult;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string _exportStatus = "";
-    [ObservableProperty] private string _summary = "";
+    [ObservableProperty] private bool _isProblem;
+    [ObservableProperty] private FabCheckVerdict? _verdict;
+    [ObservableProperty] private MarginDepthChartModel? _chart;
+    [ObservableProperty] private FabCheckMarginRow? _selectedRow;
     [ObservableProperty] private string _assumptions = "";
     [ObservableProperty] private IReadOnlyList<FabCheckMarginRow> _rows = [];
 
@@ -84,9 +92,12 @@ public partial class FabCheckViewModel : ObservableObject, IAsyncDisposable
         _result = null;
         _revision = null;
         HasResult = false;
-        Summary = Assumptions = "";
+        Verdict = null;
+        Chart = null;
+        Assumptions = "";
         ExportStatus = "";
         _exportStatusKey = null;
+        SelectedRow = null;
         Rows = [];
         SetStatus("Ready");
         OnPropertyChanged(nameof(ReportJson));
@@ -163,15 +174,24 @@ public partial class FabCheckViewModel : ObservableObject, IAsyncDisposable
         _revision = revision;
         var report = result.Report;
         SetStatus(report.FirstFailureDepth == null ? "Pass" : "Fail");
-        Summary = string.Format(Text("Summary"), report.FirstFailureDepth?.Value.ToString() ?? "—",
-            report.WeakestOutput.GateId + "." + report.WeakestOutput.PinName,
-            report.EvaluatedCombinations.Value, report.PossibleCombinations.Value,
-            Text(report.Exhaustive ? "Exhaustive" : "Partial"), report.WeakestMarginDb.Value.ToString("G6", CultureInfo.CurrentCulture));
+        Verdict = FabCheckVerdict.From(report);
+        Chart = MarginDepthChartModel.From(report);
         Assumptions = FabCheckPresentation.Assumptions(result.Json);
-        Rows = report.Outputs.Select(FabCheckMarginRow.From).ToArray();
+        Rows = report.Outputs.Select(FabCheckMarginRow.From).OrderBy(row => row.Depth).ToArray();
         HasResult = true;
         OnPropertyChanged(nameof(ReportJson));
     }
+
+    partial void OnSelectedRowChanged(FabCheckMarginRow? value)
+    {
+        if (value == null || _canvas is not { } canvas) return;
+        var topLevelGroup = value.GateId.Split('/')[0];
+        var gate = canvas.Components.FirstOrDefault(c => c.Component is ComponentGroup group && group.GroupName == topLevelGroup);
+        if (gate != null) canvas.SelectedComponent = gate;
+    }
+
+    [RelayCommand]
+    private void SelectOutput(string output) => SelectedRow = Rows.FirstOrDefault(row => row.Output == output);
 
     [RelayCommand]
     private void Cancel()
@@ -203,6 +223,7 @@ public partial class FabCheckViewModel : ObservableObject, IAsyncDisposable
     {
         _statusKey = key;
         _statusDetail = detail;
+        IsProblem = key is "Invalid" or "DesignInvalid" or "Unsupported" or "Registers" or "Nonlinear" or "Failed";
         Status = Text(key) + (detail.Length == 0 ? "" : "\n" + detail);
     }
 

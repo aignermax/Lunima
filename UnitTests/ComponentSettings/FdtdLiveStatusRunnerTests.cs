@@ -29,8 +29,10 @@ public class FdtdLiveStatusRunnerTests
         }
     }
 
-    [Fact]
-    public async Task Heartbeat_ReportsElapsedTime_AndStopsWhenTheSolveEnds()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Heartbeat_ReportsElapsedTime_AndStopsWhenTheSolveEnds(bool hasWarning)
     {
         var ticker = new ManualTicker();
         var solve = new TaskCompletionSource<FdtdSMatrixResult>();
@@ -40,15 +42,19 @@ public class FdtdLiveStatusRunnerTests
         var statuses = new List<string>();
         var elapsed = new List<TimeSpan>();
 
-        var run = new FdtdLiveStatusRunner(ticker).RunAsync(service.Object, new FdtdSMatrixRequest(), "Base",
+        var assumption = new FdtdPortWidthWarning("in", 0.5);
+        var warning = FdtdGeometryWarningText.Format(assumption);
+        var request = new FdtdSMatrixRequest { GeometryWarnings = hasWarning ? [assumption] : [] };
+        var run = new FdtdLiveStatusRunner(ticker).RunAsync(service.Object, request, "Base",
             () => true, statuses.Add, elapsed.Add, CancellationToken.None);
 
-        statuses.ShouldBe(new[] { "Base…" });
+        statuses.ShouldBe(new[] { hasWarning ? "Base…\n" + warning : "Base…" });
         ticker.Interval.ShouldBe(TimeSpan.FromSeconds(1));
         ticker.Tick.ShouldNotBeNull();
         ticker.Tick!();
         statuses.Count.ShouldBe(2);
         statuses[1].ShouldContain("Base");
+        if (hasWarning) statuses[1].ShouldEndWith(warning);
         elapsed.Count.ShouldBe(1);
         ticker.Stopped.ShouldBeFalse();
 

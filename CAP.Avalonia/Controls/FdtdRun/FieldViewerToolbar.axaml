@@ -6,8 +6,9 @@
              x:Class="CAP.Avalonia.Controls.FdtdRun.FieldViewerToolbar"
              x:DataType="vm:FdtdFieldViewModel">
 
-    <!-- Floating display toolbar over the light field: heat map or animation, play, wavelength
-         and the setup overlay. The zoom cluster lives in the opposite corner of the viewer. -->
+    <!-- Floating display toolbar over the light field: heat map or animation, play, step and seek,
+         wavelength and the setup overlay. Frame time and sampling notes live in the legend; the
+         zoom cluster lives in the opposite corner of the viewer. -->
     <Border Classes="overlay compact" IsVisible="{Binding HasContent}">
         <WrapPanel Orientation="Horizontal">
             <ListBox Classes="segmented" Margin="0,0,4,0" SelectedIndex="{Binding DisplayModeIndex}"
@@ -23,8 +24,15 @@
                     <controls:Icon Data="{StaticResource Icon.CircleStop}" IsVisible="{Binding IsPlaying}"/>
                 </Panel>
             </Button>
-            <TextBlock Classes="caption mono" Margin="4,0,8,0" VerticalAlignment="Center"
-                       Text="{Binding FrameText}" IsVisible="{Binding ShowAnimation}"/>
+            <Button Classes="icon ghost" Margin="0,0,4,0" Command="{Binding StepFrameCommand}"
+                    IsVisible="{Binding HasAnimation}" ToolTip.Tip="{loc:Localize FieldView.Step}"
+                    AutomationProperties.Name="{loc:Localize FieldView.Step}">
+                <controls:Icon Data="{StaticResource Icon.StepForward}"/>
+            </Button>
+            <Slider Width="112" Margin="4,0,12,0" VerticalAlignment="Center" Minimum="0"
+                    Maximum="{Binding LastFrameIndex}" Value="{Binding FrameIndex}" TickFrequency="1"
+                    IsSnapToTickEnabled="True" IsVisible="{Binding ShowAnimation}"
+                    ToolTip.Tip="{loc:Localize FieldView.Seek}" AutomationProperties.Name="{loc:Localize FieldView.Seek}"/>
             <ComboBox Margin="0,0,4,0" MinWidth="104" VerticalAlignment="Center"
                       ItemsSource="{Binding WavelengthLabels}" SelectedIndex="{Binding SelectedWavelengthIndex}"
                       IsVisible="{Binding HasField}" ToolTip.Tip="{loc:Localize FieldView.WavelengthTip}"/>

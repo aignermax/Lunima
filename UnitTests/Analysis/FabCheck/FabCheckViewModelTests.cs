@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Services;
@@ -118,6 +119,61 @@ public sealed class FabCheckViewModelTests
         var snapshot = PassiveLogicReportSnapshot.Capture([Gate("G", 1)], [], 1550);
         var partial = await Run(snapshot, vectors: [snapshot.AllCombinations(2)[0]]);
         FabCheckMarginRow.From(partial.Outputs[0]).One.ShouldBe("Missing class");
+    }
+
+    [AvaloniaFact]
+    public async Task TableMarginsShowOneDecimalWithAnExplicitSign()
+    {
+        var snapshot = PassiveLogicReportSnapshot.Capture([Gate("G", 0.5)], [], 1550);
+        var output = (await Run(snapshot)).Outputs[0];
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var row = FabCheckMarginRow.From(output);
+            row.One.ShouldMatch(@"^[+\u2212]\d+\.\d$");
+            double.Parse(row.One.Replace('\u2212', '-'), CultureInfo.InvariantCulture)
+                .ShouldBe(output.One!.WorstMarginDb.Value, 0.05);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ResultCarriesVerdictAndChartAndRowSelectsItsGateOnTheCanvas()
+    {
+        var canvas = Canvas();
+        await using var vm = new FabCheckViewModel();
+        vm.Configure(canvas);
+        await vm.RunCommand.ExecuteAsync(null);
+        vm.Verdict!.Passed.ShouldBeTrue(vm.Status);
+        vm.Chart!.Points.Single().Output.ShouldBe("G.Y");
+
+        vm.SelectOutputCommand.Execute("G.Y");
+
+        vm.SelectedRow.ShouldBe(vm.Rows.Single());
+        canvas.SelectedComponent.ShouldBe(canvas.Components[0]);
+        vm.HasResult.ShouldBeTrue("selecting a gate must not retire the verdict");
+        vm.InputPower = "2";
+        vm.Verdict.ShouldBeNull();
+        vm.Chart.ShouldBeNull();
+        vm.SelectedRow.ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public async Task ProblemStatesAreFlaggedUntilInputsChange()
+    {
+        await using var vm = new FabCheckViewModel { InputPower = "-1" };
+        vm.Configure(Canvas());
+        await vm.RunCommand.ExecuteAsync(null);
+        vm.IsProblem.ShouldBeTrue();
+        vm.InputPower = "1";
+        vm.IsProblem.ShouldBeFalse();
+        await vm.RunCommand.ExecuteAsync(null);
+        vm.IsProblem.ShouldBeFalse();
+        vm.Status.ShouldBe("Passes");
     }
 
     internal sealed class DelayedRunner : IFabCheckRunner

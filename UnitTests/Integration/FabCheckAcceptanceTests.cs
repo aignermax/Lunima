@@ -39,7 +39,7 @@ public sealed class FabCheckAcceptanceTests
             window.Show();
             try
             {
-                // Fab-Check is a regular Analysis tab of the Logic workspace: one click on its header.
+                // The cascade check is a regular Analysis tab of the Logic workspace: one click on its header.
                 session.Main.WorkspaceSwitch.SelectCommand.Execute(Workspace.Logic);
                 dock.IsVisible = true;
                 Dispatcher.UIThread.RunJobs();
@@ -74,7 +74,11 @@ public sealed class FabCheckAcceptanceTests
                 report.RootElement.GetProperty("exhaustive").GetBoolean().ShouldBeTrue();
                 vm.Assumptions.ShouldContain("[generic]");
                 await vm.ExportCommand.ExecuteAsync(null);
-                vm.Status.ShouldBe("Passive model fails");
+                vm.Status.ShouldBe("Fails");
+                vm.Verdict!.Headline.ShouldBe("Fails after the first gate");
+                vm.Verdict.Detail.ShouldContain($"at H2N2.Y (depth 5) a logical 0 arrives {10.0.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)} dB above the threshold");
+                vm.Chart!.FirstFailureDepth.ShouldBe(1);
+                vm.Chart.WeakestOutput.ShouldBe("H2N2.Y");
                 vm.ExportStatus.ShouldBe("JSON exported.");
                 var exported = await File.ReadAllTextAsync(path);
                 JsonNode.DeepEquals(JsonNode.Parse(exported), JsonNode.Parse(tool.Content[0].Text!)).ShouldBeTrue();
