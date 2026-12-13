@@ -437,8 +437,8 @@
                             <DataTemplate x:DataType="vmLib:PdkInfoViewModel">
                                 <Border Classes="pdkRow">
                                   <StackPanel>
-                                    <DockPanel>
-                                        <StackPanel Classes="itemActions" DockPanel.Dock="Right"
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="1" Classes="itemActions"
                                                     Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                                             <!-- Bundled PDKs save as a custom fork; design-scoped sets have no file. -->
                                             <Button Classes="rowAction" IsVisible="{Binding !IsDesignScoped}"
@@ -452,25 +452,27 @@
                                                 <controls:Icon Data="{StaticResource Icon.Trash2}"/>
                                             </Button>
                                         </StackPanel>
-                                        <StackPanel Spacing="1">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <CheckBox IsChecked="{Binding IsEnabled}"
-                                                          Content="{Binding Name}"
-                                                          IsEnabled="{Binding !IsLockedByProcess}"/>
-                                                <controls:Icon Data="{StaticResource Icon.Lock}" Size="12"
-                                                               Foreground="{DynamicResource Brush.Text.Tertiary}"
-                                                               VerticalAlignment="Center"
-                                                               IsVisible="{Binding IsLockedByProcess}"
-                                                               ToolTip.Tip="{loc:Localize LeftPanel.PdkLockedTip}"/>
-                                            </StackPanel>
-                                            <TextBlock Classes="caption" Margin="28,0,0,0">
-                                                <Run Text="{Binding SourceBadge}"/>
-                                                <Run Text=" · "/>
-                                                <Run Text="{Binding ComponentCount}"/>
-                                                <Run Text="{loc:Localize LeftPanel.ComponentsSuffix}"/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DockPanel>
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <CheckBox IsChecked="{Binding IsEnabled}"
+                                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                      ToolTip.Tip="{Binding Name}"
+                                                      AutomationProperties.Name="{Binding Name}"
+                                                      IsEnabled="{Binding !IsLockedByProcess}">
+                                                <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            </CheckBox>
+                                            <controls:Icon Grid.Column="1" Margin="6,0,0,0" Data="{StaticResource Icon.Lock}" Size="12"
+                                                           Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                                           VerticalAlignment="Center"
+                                                           IsVisible="{Binding IsLockedByProcess}"
+                                                           ToolTip.Tip="{loc:Localize LeftPanel.PdkLockedTip}"/>
+                                        </Grid>
+                                    </Grid>
+                                    <TextBlock Classes="caption" Margin="28,1,0,0" TextWrapping="Wrap">
+                                        <Run Text="{Binding SourceBadge}"/>
+                                        <Run Text=" · "/>
+                                        <Run Text="{Binding ComponentCount}"/>
+                                        <Run Text="{loc:Localize LeftPanel.ComponentsSuffix}"/>
+                                    </TextBlock>
                                     <Button Margin="28,4,0,0" HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left" IsVisible="{Binding HasRecovery}">
                                         <TextBlock Text="{loc:Localize PdkRecovery.Entry}" TextWrapping="Wrap"/>
