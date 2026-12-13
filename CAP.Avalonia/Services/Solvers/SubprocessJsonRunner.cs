@@ -68,8 +68,9 @@ public static class SubprocessJsonRunner
         }
 
         await using var owner = process;
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(lifetime.Token);
-        var stderrTask = ReadStderrAsync(process, onStderrLine, lifetime.Token);
+        // Keep draining pipes through termination so cancellation cannot discard diagnostics.
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = ReadStderrAsync(process, onStderrLine);
         var inputTask = WriteInputAsync(process, stdinPayload, lifetime.Token);
         var exitTask = process.WaitForExitAsync(lifetime.Token);
         Task[] operations = [stdoutTask, stderrTask, inputTask, exitTask];
@@ -86,7 +87,9 @@ public static class SubprocessJsonRunner
         catch (Exception) when (lifetime.IsCancellationRequested)
         {
             var outcome = ct.IsCancellationRequested ? Outcome.Cancelled : Outcome.TimedOut;
-            return new RunResult(outcome, -1, string.Empty, string.Empty, null);
+            await StopAsync(process, lifetime, operations);
+            completed = true;
+            return new RunResult(outcome, -1, await stdoutTask, await stderrTask, null);
         }
         finally
         {
@@ -125,23 +128,34 @@ public static class SubprocessJsonRunner
         await process.WaitForExitAsync(cleanup.Token);
     }
 
-    /// <summary>
-    /// Reads stderr line by line (Meep/tqdm progress uses '\r', which ReadLineAsync
-    /// also treats as a line break), forwarding each line to <paramref name="onLine"/>
-    /// while accumulating the full text for error reporting.
-    /// </summary>
     private static async Task<string> ReadStderrAsync(
-        OwnedProcess process, Action<string>? onLine, CancellationToken ct)
+        OwnedProcess process, Action<string>? onLine)
     {
         var sb = new System.Text.StringBuilder();
-        string? line;
-        while ((line = await process.StandardError.ReadLineAsync(ct)) != null)
+        var line = new System.Text.StringBuilder();
+        var buffer = new char[4096];
+        int count;
+        while ((count = await process.StandardError.ReadAsync(buffer.AsMemory())) != 0)
         {
-            sb.AppendLine(line);
-            if (onLine != null && line.Trim().Length > 0)
-                onLine(line.Trim());
+            sb.Append(buffer, 0, count);
+            if (onLine == null) continue;
+            for (var i = 0; i < count; i++)
+            {
+                if (buffer[i] is '\r' or '\n')
+                    ReportLine(line, onLine);
+                else
+                    line.Append(buffer[i]);
+            }
         }
+        if (onLine != null) ReportLine(line, onLine);
         return sb.ToString();
+    }
+
+    private static void ReportLine(System.Text.StringBuilder line, Action<string> onLine)
+    {
+        var text = line.ToString().Trim();
+        line.Clear();
+        if (text.Length > 0) onLine(text);
     }
 
     /// <summary>
