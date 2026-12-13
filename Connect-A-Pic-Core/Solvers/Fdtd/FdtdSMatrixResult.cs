@@ -37,6 +37,12 @@ public class FdtdSMatrixResult
     /// <summary>Raw stderr from the solver, surfaced on failure (no silent fallback).</summary>
     public string? RawStderr { get; init; }
 
+    /// <summary>Persistent raw solver output, independent of temporary geometry cleanup.</summary>
+    public string? RunLogPath { get; set; }
+
+    /// <summary>Diagnostic storage failure, without discarding the solver result.</summary>
+    public string? RunLogError { get; set; }
+
     /// <summary>
     /// When non-null, names a missing dependency (e.g. "docker", "gdsfactory")
     /// so the UI can show an install/setup hint instead of a generic error.

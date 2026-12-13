@@ -58,7 +58,7 @@ internal sealed class ComponentSettingsDialogFactory(
             errorConsole,
             portMappingDialog: portMappingDialog,
             createFdtdRun: host => new FdtdRunViewModel(host, fdtdService, backendSelection, dockerSetupDialog,
-                fieldStore, memoryBudget, errorConsole, notificationService),
+                fieldStore, memoryBudget, errorConsole, notificationService, urlLauncher: urlLauncher),
             fdtdRequestFactory: fdtdRequestFactory,
             resetToPdkOriginal: resetToPdkOriginal,
             applicationWork: applicationWork,

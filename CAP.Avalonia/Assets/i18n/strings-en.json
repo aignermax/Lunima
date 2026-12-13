@@ -1,4 +1,5 @@
 {
+  "CompSettings.RunDetails": "Details",
   "PdkLock.ProcessCaption": "Process: {0} · current chiplet/design: {1}",
   "PdkLock.Explanation": "Each chiplet uses one fabrication process; this PDK is unavailable in the current chiplet selection.",
   "PdkLock.AddChiplet": "Add a chiplet with this process",

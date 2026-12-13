@@ -43,6 +43,11 @@ as `python fdtd_sparams.py` or `mpirun -np N python fdtd_sparams.py`.
 import sys
 import json
 import math
+import os
+import warnings
+
+# tqdm reads its environment when imported by gplugins.
+os.environ["TQDM_DISABLE"] = "1"
 
 # The 3D core is centred on z = 0 (see stack_3d_settings), so its mid-plane is z = 0.
 CORE_MID_PLANE_Z = 0.0
@@ -181,6 +186,7 @@ def core_layer_stack(core_height):
 
 
 def run(spec):
+    configure_warnings()
     try:
         from gplugins.gmeep import write_sparameters_meep
     except ImportError as e:
@@ -216,6 +222,19 @@ def run(spec):
         **stack_3d_settings(spec),
     )
     return component, sp, capture
+
+
+def configure_warnings():
+    """Keep actionable diagnostics on the master; undefined inputs fail in serialise."""
+    if not _is_master():
+        warnings.filterwarnings("ignore")
+        return
+    warnings.filterwarnings(
+        "ignore", message="Casting complex values to real discards the imaginary part",
+        module=r"meep(\.|$)")
+    warnings.filterwarnings(
+        "ignore", message="invalid value encountered in divide", category=RuntimeWarning,
+        module=r"gplugins\.gmeep(\.|$)")
 
 
 def serialise(component, sp, spec, capture=None):
