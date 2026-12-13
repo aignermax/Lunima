@@ -27,7 +27,8 @@ public class Issue1739SingleFdtdPipelineTests
         foreach (var window in new[] { "NewComponentWindow", "ComponentSettingsDialog" })
         {
             var xaml = File.ReadAllText(Path.Combine(root.FullName, "CAP.Avalonia", "Views", window + ".axaml"));
-            xaml.ShouldContain("<controls:FdtdRunPanel");
+            xaml.ShouldContain("<run:FdtdSimulationCard");
+            xaml.ShouldContain("<run:FdtdResultsViewer");
             xaml.ShouldNotContain("CancelRunCommand");
             xaml.ShouldNotContain("ModeIndex");
         }

@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FieldView"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FdtdRun.FieldViewerToolbar"
+             x:DataType="vm:FdtdFieldViewModel">
+
+    <!-- Floating display toolbar over the light field: heat map or animation, play, wavelength
+         and the setup overlay. The zoom cluster lives in the opposite corner of the viewer. -->
+    <Border Classes="overlay compact" IsVisible="{Binding HasContent}">
+        <WrapPanel Orientation="Horizontal">
+            <ListBox Classes="segmented" Margin="0,0,4,0" SelectedIndex="{Binding DisplayModeIndex}"
+                     IsVisible="{Binding HasAnimation}">
+                <ListBoxItem Content="{loc:Localize FieldView.HeatMap}" ToolTip.Tip="{loc:Localize FieldView.HeatMapTip}"/>
+                <ListBoxItem Content="{loc:Localize FdtdWindow.Animation}" ToolTip.Tip="{loc:Localize FieldView.PlayTip}"/>
+            </ListBox>
+            <Button Classes="icon ghost" Margin="0,0,4,0" Command="{Binding TogglePlayCommand}"
+                    IsVisible="{Binding HasAnimation}" ToolTip.Tip="{Binding PlayPauseLabel}"
+                    AutomationProperties.Name="{Binding PlayPauseLabel}">
+                <Panel>
+                    <controls:Icon Data="{StaticResource Icon.Play}" IsVisible="{Binding !IsPlaying}"/>
+                    <controls:Icon Data="{StaticResource Icon.CircleStop}" IsVisible="{Binding IsPlaying}"/>
+                </Panel>
+            </Button>
+            <TextBlock Classes="caption mono" Margin="4,0,8,0" VerticalAlignment="Center"
+                       Text="{Binding FrameText}" IsVisible="{Binding ShowAnimation}"/>
+            <ComboBox Margin="0,0,4,0" MinWidth="104" VerticalAlignment="Center"
+                      ItemsSource="{Binding WavelengthLabels}" SelectedIndex="{Binding SelectedWavelengthIndex}"
+                      IsVisible="{Binding HasField}" ToolTip.Tip="{loc:Localize FieldView.WavelengthTip}"/>
+            <ToggleButton Classes="icon ghost" IsChecked="{Binding ShowSetup}" IsVisible="{Binding HasSetup}"
+                          ToolTip.Tip="{loc:Localize FdtdSetup.Show}"
+                          AutomationProperties.Name="{loc:Localize FdtdSetup.Show}">
+                <controls:Icon Data="{StaticResource Icon.SquareDashed}"/>
+            </ToggleButton>
+        </WrapPanel>
+    </Border>
+</UserControl>

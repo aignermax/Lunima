@@ -4,7 +4,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using CAP.Avalonia.Controls;
 using CAP.Avalonia.Controls.FieldView;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.ComponentSettings;
@@ -60,8 +59,8 @@ public class Issue1755FdtdSetupScreenshotTests
             { [cloud ? FdtdBackendType.Tidy3D : FdtdBackendType.MeepDocker] = service.Object },
             Mock.Of<IFdtdPreferences>()));
         var vm = FdtdSetupCommandTests.Create(service, selection);
-        var panel = new FdtdRunPanel { DataContext = vm.FdtdRun, Margin = new global::Avalonia.Thickness(20) };
-        var window = new Window { Width = 720, Height = 920, Content = panel };
+        var panel = FdtdRunSurfaceHost.Create(vm.FdtdRun);
+        var window = new Window { Width = FdtdRunSurfaceHost.Width, Height = FdtdRunSurfaceHost.Height, Content = panel };
         window.Show();
         try
         {
