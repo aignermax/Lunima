@@ -127,9 +127,7 @@ internal static class NazcaRawCodeCellWriter
         IEnumerable<ComponentTemplate>? library,
         List<string>? exportWarnings)
     {
-        var templates = library as IReadOnlyCollection<ComponentTemplate> ?? library?.ToList();
-        if (templates is null || templates.Count == 0)
-            return RawCodeExportPlan.Empty;
+        var templates = library as IReadOnlyCollection<ComponentTemplate> ?? library?.ToList() ?? [];
 
         var plan = new RawCodeExportPlan();
         var entryByTemplate = new Dictionary<ComponentTemplate, RawCodeExportEntry>();

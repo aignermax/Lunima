@@ -7,6 +7,9 @@ public class ComponentData
 {
     public string TemplateName { get; set; } = "";
 
+    /// <summary>Validated per-instance source; absent in legacy files.</summary>
+    public CAP_Core.Components.Core.ComponentSource? SourceOverride { get; set; }
+
     /// <summary>
     /// PDK source name (e.g. "Built-in", "Demo PDK").
     /// Used to disambiguate templates with the same name from different PDKs.

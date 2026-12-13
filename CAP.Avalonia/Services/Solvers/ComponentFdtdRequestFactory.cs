@@ -79,6 +79,12 @@ public class ComponentFdtdRequestFactory
     /// </summary>
     private Task<NazcaPreviewResult> RenderComponentAsync(Component component, CancellationToken ct)
     {
+        if (component.SourceOverride is { } source)
+        {
+            var renderer = source.Backend == "nazca" ? _preview : _gdsFactoryPreview
+                ?? throw new InvalidOperationException("No gdsfactory renderer is configured for instance source.");
+            return renderer.RenderRawCodeAsync(source.Code, ct);
+        }
         if (string.IsNullOrWhiteSpace(component.GdsFactoryFunction))
         {
             // Render the ACTUAL parametrised geometry (e.g. length=3.5), not the function's

@@ -379,7 +379,11 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
                     return;
                 }
                 if (generation != Volatile.Read(ref _environmentGeneration)) return;
-                NazcaPreviewResult? result = inlineCode != null
+                NazcaPreviewResult? result = key.SourceCode != null
+                    ? await (key.SourceBackend == "gdsfactory" ? _gdsFactoryPreviewService
+                        ?? throw new InvalidOperationException("No gdsfactory renderer is configured for instance source.") : _previewService)
+                        .RenderRawCodeAsync(key.SourceCode, ct)
+                    : inlineCode != null
                     ? await _previewService.RenderRawCodeAsync(inlineCode, ct)
                     : string.IsNullOrWhiteSpace(key.Function)
                         ? await RenderGdsFactoryAsync(key.GdsFactoryFunction, ct)

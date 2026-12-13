@@ -334,14 +334,32 @@ public partial class GdsFactoryExporter
         }
 
         var ci = CultureInfo.InvariantCulture;
-        var placement = NazcaCoordinateMapper.GetCellPlacement(comp, rawOverrideAnchor: null);
+        var placement = NazcaCoordinateMapper.GetCellPlacement(comp,
+            rawOverrideAnchor: comp.SourceOverride is { } geometry ? (0, geometry.HeightUm) : null);
         var x = placement.X.ToString("F2", ci);
         var y = placement.Y.ToString("F2", ci);
         var rot = placement.RotationDegrees.ToString("F0", ci);
         var varName = $"ref_{refIndex}";
 
         string factory;
-        if (UsesGdsFactoryFactory(comp))
+        if (comp.SourceOverride is { } source)
+        {
+            if (source.Backend != "gdsfactory")
+                throw new InvalidOperationException("Nazca instance source requires mixed-backend export.");
+            sb.AppendLine("_source_scope = {'gf': gf}");
+            sb.AppendLine($"exec({System.Text.Json.JsonSerializer.Serialize(source.Code)}, _source_scope)");
+            sb.AppendLine("_source_cell = next((_source_scope[k] for k in ('component', 'c') if isinstance(_source_scope.get(k), gf.Component)), None)");
+            sb.AppendLine("if _source_cell is None:");
+            sb.AppendLine("    _source_candidates = [v for v in _source_scope.values() if isinstance(v, gf.Component)]");
+            sb.AppendLine("    if len(_source_candidates) != 1:");
+            sb.AppendLine("        raise ValueError(\"No gdsfactory Component found. Assign your component to a variable named 'component'.\")");
+            sb.AppendLine("    _source_cell = _source_candidates[0]");
+            sb.AppendLine($"_source_aligned_{refIndex} = gf.Component()");
+            sb.AppendLine($"_source_ref = _source_aligned_{refIndex}.add_ref(_source_cell)");
+            sb.AppendLine("_source_ref.dmove((-_source_ref.dxmin, -_source_ref.dymin))");
+            factory = $"_source_aligned_{refIndex}";
+        }
+        else if (UsesGdsFactoryFactory(comp))
             // gdsfactory-backend component: resolve the cell from the PDK activated in the header.
             // cspdk exposes cells via the PDK registry (cspdk.sin300.cells / gf.get_component),
             // NOT as module attributes — "cspdk.sin300.mmi1x2()" raises AttributeError (#570 review).

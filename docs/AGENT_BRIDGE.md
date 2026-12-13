@@ -312,6 +312,46 @@ tools are not all undoable (e.g. `clear_grid`).
 Coordinates are micrometres; positions are a component's top-left corner; angles are degrees
 with 0 = +x and 90 = +y (down).
 
+## Reading and repairing component source
+
+`get_component_source` takes exactly one selector: `{ "id": "instance-id" }` or
+`{ "type": "component-name", "pdk": "user-pdk" }` (`pdk` is optional for unique types).
+It returns `code`, `backend`, `pins` with `width_um`, and `source_scope` (`definition`
+or `instance_override`). `source_available: false` explicitly means no stored code;
+the tool never invents source from a function name or executes Python on read.
+
+`set_component_source` takes the same selector plus complete replacement `code`.
+The backend stays unchanged. Preview and the editor's process/pin checks run before
+commit. Preview/validation rejection retains source, identity and PDK bytes. The next read
+includes the last bridge attempt's `diagnostics` (`attempted_code`, `accepted`,
+`message`). Existing recovery pin failures are returned separately as
+`pin_diagnostics` (`pin`, `axis`, `position`, `limit`, in micrometers), including
+on the first read before any write. `diagnostics_available: false` means neither
+recovery failures nor a bridge attempt are available, not that preview passed.
+Bridge attempt diagnostics are not persisted.
+
+- **Definition:** only a uniquely loaded managed user PDK is writable. Saving uses
+  the component editor and its validated PDK store, preserving sibling definitions.
+  Bundled definitions must first use the editor's normal fork path. The response
+  says `persistence: "user_pdk_saved"`; this file save is not canvas-undoable.
+- **Instance:** an unlocked top-level leaf gets its own source and geometry; other
+  instances and the definition remain unchanged. Preserve pin names and restore
+  an unrotated, unmirrored pose before editing. The footprint must fit. `undo` and
+  `redo` retain the existing pin objects and restore geometry/model state. Changed
+  geometry clears stale S-matrices. `persistence: "design_save_required"` means
+  use `save_design` to persist the override in the normal `.lun` file.
+- Source writes use the existing bridge admission, authorization and cancellation
+  gates. They execute user Python through the configured preview backend. They
+  are excluded from `batch`, since definition saves cannot be rolled back there.
+
+Read the source, retain the requested read/fix/preview goal, submit the correction,
+inspect diagnostics and re-read. Missing renderers, invalid selectors, failed
+previews and validation errors are returned explicitly. No log or window tool is
+required. The richer #1782 diagnostics remain a separate integration after merge.
+The independent customer retry goal is recorded in
+[issue-1783-source-retry.md](testing/issue-1783-source-retry.md); automation is disabled
+and customer acceptance has not been claimed.
+
 ## Repairing blocked wires
 
 Most red wires in the dense logic examples end at a gate input whose neighbour pin is only

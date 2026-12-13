@@ -140,6 +140,7 @@ public sealed class NativeGroupCapture
                 Identifier = child.Identifier,
                 ComponentGuid = child.Id.ToString(),
                 TemplateName = templateName,
+                SourceOverride = child.SourceOverride,
                 PdkSource = pdkSource,
                 X = child.PhysicalX,
                 Y = child.PhysicalY,

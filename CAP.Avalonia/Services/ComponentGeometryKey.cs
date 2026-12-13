@@ -23,6 +23,8 @@ public static class ComponentGeometryKey
     {
         // Separate fields so distinct tuples can't collide via boundary shifts.
         var material = $"{component.NazcaModuleName}{FieldSeparator}{component.NazcaFunctionName}{FieldSeparator}{component.NazcaFunctionParameters}";
+        if (component.SourceOverride is { } source)
+            material = $"source{FieldSeparator}{source.Backend}{FieldSeparator}{source.Code}";
         return $"geo:v{FormatVersion}-{Hash(material)}";
     }
 

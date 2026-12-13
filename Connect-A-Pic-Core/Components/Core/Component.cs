@@ -166,6 +166,9 @@ public partial class Component : ICloneable
     [JsonIgnore]
     public string? TemplateName { get; set; }
 
+    /// <summary>Instance-local source; null inherits the library definition.</summary>
+    public ComponentSource? SourceOverride { get; set; }
+
     /// <summary>
     /// gdsfactory factory name for gdsfactory-backend PDK components (e.g.
     /// "cspdk.sin300.mmi1x2"); null for Nazca components. When set, the gdsfactory export
@@ -468,6 +471,7 @@ public partial class Component : ICloneable
         clonedComponent.Amplifier = Amplifier;
         clonedComponent.HumanReadableName = HumanReadableName;
         clonedComponent.TemplateName = TemplateName;
+        clonedComponent.SourceOverride = SourceOverride;
         clonedComponent.ModeFieldDiameterMicrometers = ModeFieldDiameterMicrometers;
         clonedComponent.WaveguideDispersion = WaveguideDispersion;
         clonedComponent.WaveguideBendLoss = WaveguideBendLoss;

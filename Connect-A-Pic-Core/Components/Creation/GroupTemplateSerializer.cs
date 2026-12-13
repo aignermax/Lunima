@@ -212,6 +212,7 @@ public static class GroupTemplateSerializer
             NazcaFunctionParameters = comp.NazcaFunctionParameters,
             NazcaModuleName = comp.NazcaModuleName,
             GdsFactoryFunction = comp.GdsFactoryFunction,
+            SourceOverride = comp.SourceOverride,
             Photodetector = comp.Photodetector,
             Amplifier = comp.Amplifier,
             TypeNumber = comp.TypeNumber,
@@ -343,6 +344,7 @@ public static class GroupTemplateSerializer
             HeightMicrometers = dto.HeightMicrometers,
             NazcaModuleName = dto.NazcaModuleName,
             GdsFactoryFunction = dto.GdsFactoryFunction,
+            SourceOverride = dto.SourceOverride,
             Photodetector = dto.Photodetector,
             Amplifier = dto.Amplifier,
             HumanReadableName = dto.HumanReadableName,
@@ -688,6 +690,8 @@ public class GroupTemplateDto
 /// </summary>
 public class ChildComponentDto
 {
+    /// <summary>Instance source retained independently of its library definition.</summary>
+    public ComponentSource? SourceOverride { get; set; }
     /// <summary>Resolved receiver assumptions retained independently of the installed PDK.</summary>
     public PhotodetectorDescription? Photodetector { get; set; }
 

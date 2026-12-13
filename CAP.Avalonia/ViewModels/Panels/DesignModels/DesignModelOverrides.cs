@@ -37,7 +37,7 @@ public sealed class DesignModelOverrides : IDisposable
     public void ApplyGlobal(IEnumerable<Component> components)
     {
         if (_global == null || _global.Overrides.Count == 0) return;
-        SMatrixOverrideApplicator.ApplyAll(components, _global.Overrides,
+        SMatrixOverrideApplicator.ApplyAll(components.Where(c => c.SourceOverride is null), _global.Overrides,
             templateKeyResolver: _templates.Key, errorConsole: _errors,
             keyMatchesKnownTemplate: _templates.ContainsKey);
     }

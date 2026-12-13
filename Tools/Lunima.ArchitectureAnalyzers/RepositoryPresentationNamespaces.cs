@@ -67,6 +67,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Repair.Geometry", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Repair.Suggest", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Session", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Source", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Transport", RepositoryModules.Infrastructure);
         yield return new("CAP.Avalonia.Services.AiTools", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AiTools.GridTools", RepositoryModules.Presentation);
