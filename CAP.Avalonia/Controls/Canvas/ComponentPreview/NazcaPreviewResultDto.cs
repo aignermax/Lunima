@@ -23,6 +23,7 @@ public sealed class NazcaPreviewResultDto
     public sealed class PolygonDto
     {
         public int Layer { get; set; }
+        public double CoordinateResolutionUm { get; set; } = 0.001;
         public List<double> Xs { get; set; } = new();
         public List<double> Ys { get; set; } = new();
     }
@@ -37,7 +38,7 @@ public sealed class NazcaPreviewResultDto
             XMin = result.XMin, YMin = result.YMin, XMax = result.XMax, YMax = result.YMax,
             Polygons = result.Polygons.Select(p => new PolygonDto
             {
-                Layer = p.Layer,
+                Layer = p.Layer, CoordinateResolutionUm = p.CoordinateResolutionUm,
                 Xs = p.Vertices.Select(v => v.X).ToList(),
                 Ys = p.Vertices.Select(v => v.Y).ToList(),
             }).ToList()
@@ -58,7 +59,7 @@ public sealed class NazcaPreviewResultDto
                 XMin = dto.XMin, YMin = dto.YMin, XMax = dto.XMax, YMax = dto.YMax,
                 Polygons = dto.Polygons.Select(p => new NazcaPreviewPolygon
                 {
-                    Layer = p.Layer,
+                    Layer = p.Layer, CoordinateResolutionUm = p.CoordinateResolutionUm,
                     Vertices = ZipVertices(p.Xs, p.Ys),
                 }).ToList()
             };

@@ -18,17 +18,18 @@ public static class PinGeometryCheck
             yield return new(pin.Name, "NoEnd", true);
             yield break;
         }
+        var tolerance = GdsCoordinateTolerance.Position(polygons);
         var local = Transform(pin, polygons);
         var distance = NearestFace(local);
-        var (behind, ahead) = Sides(local);
-        if (distance == null || distance > RoundoffUm || behind == ahead)
-            yield return new(pin.Name, distance > RoundoffUm ? "Away" : "NoEnd", true, distance);
+        var (behind, ahead) = Sides(local, tolerance);
+        if (distance == null || distance > tolerance || behind == ahead)
+            yield return new(pin.Name, distance > tolerance ? "Away" : "NoEnd", true, distance);
         else if (ahead)
             yield return new(pin.Name, "Inward", true);
 
         var measured = PortPolygonCrossSection.Measure(pin.X, pin.Y, pin.Orientation, polygons);
         if (pin.Width > 0 && double.IsFinite(pin.Width) && measured is > 0 &&
-            Math.Abs(pin.Width - measured.Value) > RoundoffUm)
+            Math.Abs(pin.Width - measured.Value) > 2 * tolerance)
             yield return new(pin.Name, "Width", false, DeclaredWidthUm: pin.Width, MeasuredWidthUm: measured);
     }
 
@@ -66,15 +67,15 @@ public static class PinGeometryCheck
         return nearest;
     }
 
-    private static (bool Behind, bool Ahead) Sides(FdtdPoint[][] polygons)
+    private static (bool Behind, bool Ahead) Sides(FdtdPoint[][] polygons, double tolerance)
     {
         // Check both transverse limits so a shared polygon seam is core, but an outside corner is not.
-        var above = SidesAt(polygons, false);
-        var below = SidesAt(polygons, true);
+        var above = SidesAt(polygons, false, tolerance);
+        var below = SidesAt(polygons, true, tolerance);
         return (above.Behind && below.Behind, above.Ahead && below.Ahead);
     }
 
-    private static (bool Behind, bool Ahead) SidesAt(FdtdPoint[][] polygons, bool includeBoundary)
+    private static (bool Behind, bool Ahead) SidesAt(FdtdPoint[][] polygons, bool includeBoundary, double tolerance)
     {
         bool behind = false, ahead = false;
         foreach (var polygon in polygons)
@@ -90,8 +91,8 @@ public static class PinGeometryCheck
             crossings.Sort();
             for (var i = 0; i + 1 < crossings.Count; i += 2)
             {
-                behind |= crossings[i] < -RoundoffUm && crossings[i + 1] >= -RoundoffUm;
-                ahead |= crossings[i] <= RoundoffUm && crossings[i + 1] > RoundoffUm;
+                behind |= crossings[i] < -tolerance && crossings[i + 1] >= -tolerance;
+                ahead |= crossings[i] <= tolerance && crossings[i + 1] > tolerance;
             }
         }
         return (behind, ahead);

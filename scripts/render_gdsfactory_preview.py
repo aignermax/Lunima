@@ -66,7 +66,8 @@ def _extract(component):
         for poly in polys:
             verts = [[float(x), float(y)] for x, y in poly]
             if verts:
-                polygons.append({"layer": lidx, "vertices": verts})
+                polygons.append({"layer": lidx, "vertices": verts,
+                                 "coordinate_resolution_um": float(component.kcl.dbu)})
 
     pins = []
     for p in component.ports:

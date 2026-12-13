@@ -19,6 +19,7 @@ public static class PreviewPinGeometry
         var source = onLayer.Count > 0 ? onLayer : polygons;
         return source.Select(p => new FdtdPolygon
         {
+            CoordinateResolutionUm = p.CoordinateResolutionUm,
             Layer = layer, Points = p.Vertices.Select(v => new FdtdPoint(v.X, v.Y)).ToList()
         }).ToList();
     }
