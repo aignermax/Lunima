@@ -8,6 +8,10 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
+## Responsive toolbar
+
+- [ ] **auto/manual** File actions appear first; desktop toolbar collapses lower-priority groups into one overflow without horizontal scrolling. Probe is direct when space permits. Verify 800–1920 px, English/German, both themes, tour targets and phone swiping (`ToolbarLayoutTests`, `ResponsiveToolbarTests`; manual: browser 1280 px).
+
 ## Locked PDK recovery
 
 - [ ] **auto/manual** Locked PDK rows show both process names without hover; keyboard/click opens a flyout with chiplet creation, preselected File → New and PDK help. Chiplet creation is undoable and unlocks the selected PDK; save cancellation preserves the design. (`LockedPdkActionsTests`, `Issue1781LockedPdkScreenshotTests`; manual: native macOS/Linux)

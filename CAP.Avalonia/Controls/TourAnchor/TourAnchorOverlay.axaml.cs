@@ -142,6 +142,9 @@ public partial class TourAnchorOverlay : UserControl
             _poll.Stop();
             StopDemonstration();
             ClearOffscreenTarget();
+            foreach (var toolbar in (TopLevel.GetTopLevel(this) as Visual)?.GetVisualDescendants()
+                         .OfType<CAP.Avalonia.Controls.ResponsiveToolbar.PriorityToolbarPanel>() ?? [])
+                toolbar.Reveal(null);
             _cachedTarget = null;
             _revealedControl = null;
             _revealGeometry = [];
@@ -170,6 +173,9 @@ public partial class TourAnchorOverlay : UserControl
         _offscreenCanvas = null;
         _offscreenPoint = null;
         var target = FindTarget();
+        foreach (var toolbar in (TopLevel.GetTopLevel(this) as Visual)?.GetVisualDescendants()
+                     .OfType<CAP.Avalonia.Controls.ResponsiveToolbar.PriorityToolbarPanel>() ?? [])
+            toolbar.Reveal(target);
         target = ResolveItemTarget(target);
         var targetInsideCard = target != null && target.GetVisualAncestors().Contains(CardHost);
         var targetRect = target == null ? default : TargetRectInOverlay(target);

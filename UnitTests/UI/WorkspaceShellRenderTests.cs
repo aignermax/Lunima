@@ -16,7 +16,7 @@ namespace UnitTests.UI;
 
 /// <summary>
 /// The real MainWindow across the four workspaces: the accent line and Run take the
-/// workspace hue, the Probe button shows only in Layout and Optics, and the Gates and
+/// workspace hue, Probe remains available in every workspace, and the Gates and
 /// Chiplets rail panes render their rows (the item templates bind back to the window's view
 /// model, so a broken binding throws here and not only in the slow screenshot runs).
 /// </summary>
@@ -43,7 +43,7 @@ public class WorkspaceShellRenderTests
 
                 AccentOf(window).ShouldBe(TokenColor(window, workspace), $"{workspace}: accent line hue");
                 Named<Button>(window, "ProbeToolButton").IsVisible
-                    .ShouldBe(workspace is Workspace.Layout or Workspace.Optics, $"{workspace}: probe visibility");
+                    .ShouldBeTrue($"{workspace}: probe remains available through responsive overflow");
             }
 
             vm.WorkspaceSwitch.Current = Workspace.Logic;
