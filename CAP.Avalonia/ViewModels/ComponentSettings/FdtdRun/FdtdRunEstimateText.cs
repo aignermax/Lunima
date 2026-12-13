@@ -21,6 +21,14 @@ public static class FdtdRunEstimateText
             FormatDuration(estimate.Duration), FormatBytes(estimate.MemoryBytes));
     }
 
+    /// <summary>"20 px/µm · 2 cores": the mesh resolution and solver processes of a run.</summary>
+    public static string Resolution(FdtdRunEstimate estimate)
+    {
+        ArgumentNullException.ThrowIfNull(estimate);
+        return string.Format(CultureInfo.CurrentCulture,
+            LocalizationService.Instance.Translate("FdtdWindow.ResolutionValue"), estimate.Resolution, estimate.Ranks);
+    }
+
     /// <summary>
     /// What the run's accuracy is: for 3D the resolution and the expected deviation from the
     /// converged value, for 2D that it is an approximation.

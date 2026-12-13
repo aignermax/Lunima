@@ -30,6 +30,19 @@ public partial class FdtdRunModeViewModel : ObservableObject
     [ObservableProperty]
     private string _runEstimateText = string.Empty;
 
+    /// <summary>Predicted run time of the next run, e.g. "~12 min"; empty without an estimate.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEstimate))]
+    private string _runTimeText = string.Empty;
+
+    /// <summary>Predicted peak memory of the next run, e.g. "~3.4 GB".</summary>
+    [ObservableProperty]
+    private string _memoryText = string.Empty;
+
+    /// <summary>Mesh resolution and solver processes of the next run, e.g. "20 px/µm · 2 cores".</summary>
+    [ObservableProperty]
+    private string _resolutionText = string.Empty;
+
     /// <summary>Mesh resolution of the next run and the accuracy it is expected to reach.</summary>
     [ObservableProperty]
     private string _runAccuracyText = string.Empty;
@@ -63,6 +76,9 @@ public partial class FdtdRunModeViewModel : ObservableObject
     /// </summary>
     public Func<long> AvailableMemoryBytes { get; set; } = FdtdMemoryBudget.HostMemoryBytes;
 
+    /// <summary>True when the run metrics (time, memory, resolution) are known.</summary>
+    public bool HasEstimate => RunTimeText.Length > 0;
+
     /// <summary>True when a warning or blocking note belongs under the estimate.</summary>
     public bool HasRunEstimateWarning => !string.IsNullOrEmpty(RunEstimateWarning);
 
@@ -94,6 +110,7 @@ public partial class FdtdRunModeViewModel : ObservableObject
     internal void Clear()
     {
         RunEstimateText = string.Empty;
+        RunTimeText = MemoryText = ResolutionText = string.Empty;
         RunAccuracyText = string.Empty;
         RunEstimateWarning = string.Empty;
         IsRunEstimateBlocking = false;
@@ -152,6 +169,9 @@ public partial class FdtdRunModeViewModel : ObservableObject
         var available = AvailableMemoryBytes();
         var verdict = FdtdMemoryGuard.Judge(estimate, available);
         RunEstimateText = FdtdRunEstimateText.Describe(estimate);
+        RunTimeText = FdtdRunEstimateText.FormatDuration(estimate.Duration);
+        MemoryText = FdtdRunEstimateText.FormatBytes(estimate.MemoryBytes);
+        ResolutionText = FdtdRunEstimateText.Resolution(estimate);
         RunAccuracyText = FdtdRunEstimateText.Accuracy(estimate);
         RunEstimateWarning = FdtdRunEstimateText.Warning(estimate, verdict, available);
         IsRunEstimateBlocking = verdict == FdtdMemoryVerdict.Exceeds;

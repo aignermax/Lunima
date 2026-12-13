@@ -4,7 +4,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using CAP.Avalonia.Controls;
 using CAP.Avalonia.Controls.FieldView;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.ComponentSettings;
@@ -60,8 +59,8 @@ public class Issue1755FdtdSetupScreenshotTests
             { [cloud ? FdtdBackendType.Tidy3D : FdtdBackendType.MeepDocker] = service.Object },
             Mock.Of<IFdtdPreferences>()));
         var vm = FdtdSetupCommandTests.Create(service, selection);
-        var panel = new FdtdRunPanel { DataContext = vm.FdtdRun, Margin = new global::Avalonia.Thickness(20) };
-        var window = new Window { Width = 720, Height = 920, Content = panel };
+        var panel = FdtdRunSurfaceHost.Create(vm.FdtdRun);
+        var window = new Window { Width = FdtdRunSurfaceHost.Width, Height = FdtdRunSurfaceHost.Height, Content = panel };
         window.Show();
         try
         {
@@ -72,7 +71,10 @@ public class Issue1755FdtdSetupScreenshotTests
             if (!cloud) Capture(window, "busy", "Der Aufbau wird erstellt und kann abgebrochen werden.");
             release.SetResult(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup(cloud ? "tidy3d" : "meep") });
             await task.WaitAsync(TimeSpan.FromSeconds(10));
-            // The 3D section below the map has its own slice canvas; the setup overlay is on the map.
+            // The viewer only lays out (and so builds) the light-field panel once it has content.
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            // The 3D view has its own slice canvas; the setup overlay is on the light-field map.
             var canvas = panel.GetVisualDescendants().OfType<FdtdFieldCanvas>()
                 .Single(c => c.FindAncestorOfType<FdtdVolumePanel>() == null);
             canvas.Setup.ShouldBeSameAs(vm.FdtdRun.FieldView.Setup);

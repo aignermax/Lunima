@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun"
+             xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FdtdRun.FdtdResultsViewer"
+             x:DataType="vm:FdtdRunViewModel">
+
+    <!-- Results pane of both component windows: the light field (or the setup preview) fills it,
+         a 3D tab appears for 3D results, and notes about the result sit in a strip underneath. -->
+    <Border Classes="card" Padding="0" ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Border Padding="12,8" MinHeight="45" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                    <ListBox x:Name="ResultTabs" Classes="segmented" SelectedIndex="{Binding FieldView.ResultTabIndex}"
+                             IsVisible="{Binding FieldView.VolumeView.HasVolume}">
+                        <ListBoxItem Content="{loc:Localize FdtdWindow.TabField}"/>
+                        <ListBoxItem Content="{loc:Localize FdtdWindow.Tab3D}"/>
+                    </ListBox>
+                    <TextBlock Classes="subtitle" VerticalAlignment="Center" Text="{loc:Localize FieldView.Title}">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!FieldView.IsSetupOnly"/>
+                                <Binding Path="!FieldView.VolumeView.HasVolume"/>
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
+                    <TextBlock Classes="subtitle" VerticalAlignment="Center" Text="{loc:Localize FdtdSetup.Title}"
+                               IsVisible="{Binding FieldView.IsSetupOnly}"/>
+                    <controls:HelpFlyoutButton Grid.Column="1" Title="{loc:Localize FieldView.HelpTitle}"
+                                               VerticalAlignment="Center">
+                        <controls:HelpFlyoutButton.HelpContent>
+                            <fv:FdtdFieldHelpFlyout/>
+                        </controls:HelpFlyoutButton.HelpContent>
+                    </controls:HelpFlyoutButton>
+                    <TextBlock Grid.Column="2" Classes="caption" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Text="{Binding FieldView.SourceText}"
+                               ToolTip.Tip="{Binding FieldView.SourceText}"/>
+                </Grid>
+            </Border>
+            <ProgressBar VerticalAlignment="Bottom" IsIndeterminate="True" Height="2" MinHeight="2"
+                         IsVisible="{Binding IsComputing}"/>
+
+            <Panel Grid.Row="1" IsVisible="{Binding FieldView.IsFieldTabShown}">
+                <fv:FdtdFieldPanel DataContext="{Binding FieldView}"/>
+            </Panel>
+            <Panel Grid.Row="1" IsVisible="{Binding FieldView.IsVolumeTabShown}">
+                <fv:FdtdVolumePanel DataContext="{Binding FieldView.VolumeView}"/>
+            </Panel>
+
+            <Border x:Name="EmptyState" Grid.Row="1" Classes="empty-state" IsVisible="{Binding !FieldView.HasContent}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center" MaxWidth="340">
+                    <controls:Icon Data="{StaticResource Icon.Waves}" Size="32" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                    <TextBlock Classes="subtitle" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" Text="{loc:Localize FdtdWindow.EmptyTitle}"/>
+                    <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" Text="{loc:Localize FdtdWindow.EmptyBody}"/>
+                    <Button HorizontalAlignment="Center" Margin="0,8,0,0" Command="{Binding PreviewSetupCommand}"
+                            IsVisible="{Binding CanRecalculate}" ToolTip.Tip="{loc:Localize FdtdSetup.CheckTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:Icon Data="{StaticResource Icon.ScanSearch}" Size="{DynamicResource IconSize.Small}"
+                                           VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Localize FdtdSetup.Check}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="ResultNotes" Grid.Row="2" Padding="12,8" BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                    BorderThickness="0,1,0,0" IsVisible="{Binding FieldView.HasNotes}">
+                <ScrollViewer MaxHeight="112" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.ShowSetupHints}">
+                            <controls:Icon Data="{StaticResource Icon.TriangleAlert}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Warning}"/>
+                            <TextBlock Grid.Column="1" Classes="caption warning" TextWrapping="Wrap"
+                                       Text="{Binding FieldView.SetupHints}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Grid.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="FieldView.HasPowerCheck"/>
+                                    <Binding Path="FieldView.PowerCheckAgrees"/>
+                                </MultiBinding>
+                            </Grid.IsVisible>
+                            <controls:Icon Data="{StaticResource Icon.CircleCheck}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Success}"/>
+                            <TextBlock Grid.Column="1" Classes="caption success" TextWrapping="Wrap"
+                                       Text="{Binding FieldView.PowerCheckText}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Grid.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="FieldView.HasPowerCheck"/>
+                                    <Binding Path="!FieldView.PowerCheckAgrees"/>
+                                </MultiBinding>
+                            </Grid.IsVisible>
+                            <controls:Icon Data="{StaticResource Icon.TriangleAlert}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Warning}"/>
+                            <TextBlock Grid.Column="1" Classes="caption warning" TextWrapping="Wrap"
+                                       Text="{Binding FieldView.PowerCheckText}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.HasNonFundamentalNote}">
+                            <controls:Icon Data="{StaticResource Icon.TriangleAlert}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Warning}"/>
+                            <TextBlock Grid.Column="1" Classes="caption warning" TextWrapping="Wrap"
+                                       Text="{Binding FieldView.NonFundamentalText}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.IsUnavailable}">
+                            <controls:Icon Data="{StaticResource Icon.TriangleAlert}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Warning}"/>
+                            <TextBlock Grid.Column="1" Classes="caption warning" TextWrapping="Wrap"
+                                       Text="{loc:Localize FieldView.Unavailable}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.IsTidy3d}">
+                            <controls:Icon Data="{StaticResource Icon.Info}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                            <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap"
+                                       Text="{loc:Localize FieldView.Tidy3dPowerBasis}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.ShowAnimation}">
+                            <controls:Icon Data="{StaticResource Icon.Info}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                            <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap"
+                                       Text="{loc:Localize FieldView.TimeSampling}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.HasNoTimeDataNote}">
+                            <controls:Icon Data="{StaticResource Icon.Info}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                            <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap"
+                                       Text="{loc:Localize FieldView.NoTimeData}"/>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using CAP.Avalonia.Controls;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels.Solvers;
@@ -96,8 +95,8 @@ public class Issue1756Tidy3dFieldScreenshotTests
         Directory.CreateDirectory(directory);
         var window = new Window
         {
-            Width = 760, Height = 1050,
-            Content = new ScrollViewer { Content = new FdtdRunPanel { DataContext = vm.FdtdRun, Margin = new(24) } }
+            Width = FdtdRunSurfaceHost.Width, Height = FdtdRunSurfaceHost.Height,
+            Content = FdtdRunSurfaceHost.Create(vm.FdtdRun)
         };
         window.Show();
         for (var i = 0; i < 5; i++)

@@ -23,11 +23,13 @@ public partial class FdtdFieldViewModel : ObservableObject
     public int PreviewRevision { get; private set; }
     /// <summary>Setup annotations are enabled by default for inspection.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowSetupDetails))]
+    [NotifyPropertyChangedFor(nameof(ShowSetupDetails), nameof(ShowSetupHints), nameof(HasNotes))]
     private bool _showSetup = true;
     /// <summary>Solver-built setup currently displayed.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasSetup), nameof(CellSizeText), nameof(SetupHints), nameof(ShowSetupDetails))]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasSetup), nameof(CellSizeText), nameof(CellSizeShortText),
+        nameof(SetupHints), nameof(ShowSetupDetails), nameof(ShowSetupHints), nameof(IsSetupOnly), nameof(IsFieldTabShown),
+        nameof(HasNotes))]
     private FdtdSetup? _setup;
     /// <summary>Geometry for a pre-run preview.</summary>
     [ObservableProperty] private IReadOnlyList<FdtdPolygon> _previewOutline = Array.Empty<FdtdPolygon>();
@@ -41,6 +43,12 @@ public partial class FdtdFieldViewModel : ObservableObject
     public string CellSizeText => Setup is not { } s ? string.Empty :
         string.Format(CultureInfo.CurrentCulture, Translate("FdtdSetup.CellSize"),
             s.CellMax[0] - s.CellMin[0], s.CellMax[1] - s.CellMin[1], s.CellMax[2] - s.CellMin[2]);
+    /// <summary>Simulated cell size for the run metrics, e.g. "9.25 × 9.25 µm"; a dash until a setup is known.</summary>
+    public string CellSizeShortText => Setup is not { } s ? "—" : CellSize(s);
+    /// <summary>True for a setup preview without a computed field.</summary>
+    public bool IsSetupOnly => HasSetup && !HasField;
+    /// <summary>True when the setup hints (planes too close to the PML …) belong under the view.</summary>
+    public bool ShowSetupHints => ShowSetupDetails && SetupHints.Length > 0;
     /// <summary>Geometric hints in the current UI language.</summary>
     public string SetupHints => Setup == null ? string.Empty : string.Join("\n",
         Setup.Hints().Select(h => string.Format(Translate("FdtdSetup." + h.Kind), h.Port)));
@@ -51,6 +59,7 @@ public partial class FdtdFieldViewModel : ObservableObject
         ++_loadGeneration;
         IsPlaying = false;
         Clear();
+        Viewport.Reset();
         // A volume clears synchronously; the previous run's 3D section must not sit under a setup.
         _ = VolumeView.ShowAsync(null, Array.Empty<FdtdPolygon>());
         Setup = setup;
@@ -73,11 +82,13 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>Optional field extraction failed while the S-parameters remain usable.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
     private bool _isUnavailable;
 
     /// <summary>The field shown, or null when the component has none yet.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount), nameof(IsTidy3d), nameof(LastFrameIndex))]
+    [NotifyPropertyChangedFor(nameof(HasContent), nameof(HasField), nameof(HasAnimation), nameof(FrameCount), nameof(IsTidy3d),
+        nameof(LastFrameIndex), nameof(HasNoTimeDataNote), nameof(IsSetupOnly), nameof(IsFieldTabShown), nameof(HasNotes))]
     private FdtdFieldData? _field;
 
     /// <summary>Index into <see cref="WavelengthLabels"/> of the heat map shown.</summary>
@@ -91,7 +102,13 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>True when the time animation is shown instead of the |E|² heat map.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayModeIndex), nameof(HasNotes))]
     private bool _showAnimation;
+
+    /// <summary>Results tab: 0 = light field, 1 = 3D view (only offered with a 3D volume).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVolumeTabShown), nameof(IsFieldTabShown))]
+    private int _resultTabIndex;
 
     /// <summary>Animation frame shown (0-based).</summary>
     [ObservableProperty]
@@ -107,6 +124,7 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>Physics-check sentence, empty when the field carries no port power.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
     private string _powerCheckText = string.Empty;
 
     /// <summary>True when the physics check passed (drives the success/warning style).</summary>
@@ -115,6 +133,7 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>Note about light outside the fundamental mode, empty when there is none.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
     private string _nonFundamentalText = string.Empty;
 
     /// <summary>Caption of the current animation frame (time step and field component).</summary>
@@ -123,6 +142,36 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>Slice and 3D view of a 3D run's volume (empty for 2D fields).</summary>
     public FdtdVolumeViewModel VolumeView { get; } = new();
+
+    /// <summary>Zoom and pan of the light field; reset whenever a new field or setup is shown.</summary>
+    public FieldViewportViewModel Viewport { get; } = new();
+
+    /// <summary>Creates an empty field view.</summary>
+    public FdtdFieldViewModel() => VolumeView.PropertyChanged += OnVolumeViewChanged;
+
+    /// <summary>Display of the light field: 0 = |E|² heat map, 1 = time animation (paused until played).</summary>
+    public int DisplayModeIndex
+    {
+        get => ShowAnimation ? 1 : 0;
+        set
+        {
+            if (value == 1 && HasAnimation) ShowAnimation = true;
+            else ShowHeatMap();
+        }
+    }
+
+    /// <summary>True when the 3D tab is selected and a volume is there to show.</summary>
+    public bool IsVolumeTabShown => ResultTabIndex == 1 && VolumeView.HasVolume;
+
+    /// <summary>True when the light field (or a setup preview) fills the results viewer.</summary>
+    public bool IsFieldTabShown => HasContent && !IsVolumeTabShown;
+
+    /// <summary>True when the field has no time snapshots, so no animation is offered.</summary>
+    public bool HasNoTimeDataNote => HasField && !HasAnimation;
+
+    /// <summary>True when any note belongs under the viewer (setup hints, physics check, caveats, time sampling).</summary>
+    public bool HasNotes => ShowAnimation || ShowSetupHints || HasPowerCheck || HasNonFundamentalNote
+        || IsTidy3d || HasNoTimeDataNote || IsUnavailable;
 
     /// <summary>Wavelengths of the heat maps, e.g. "1550 nm".</summary>
     public ObservableCollection<string> WavelengthLabels { get; } = new();
@@ -176,6 +225,7 @@ public partial class FdtdFieldViewModel : ObservableObject
 
         _intensityImages = intensity;
         _frameImages = frames;
+        Viewport.Reset();
         Field = field;
         Setup = field.Setup;
         PreviewOutline = Array.Empty<FdtdPolygon>();
@@ -236,6 +286,8 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     partial void OnShowAnimationChanged(bool value) => UpdateImage();
 
+    partial void OnShowSetupChanged(bool value) => Viewport.Reset();
+
     partial void OnFrameIndexChanged(int value)
     {
         if (HasAnimation) ShowAnimation = true;
@@ -245,6 +297,24 @@ public partial class FdtdFieldViewModel : ObservableObject
     partial void OnPowerCheckTextChanged(string value) => OnPropertyChanged(nameof(HasPowerCheck));
 
     partial void OnNonFundamentalTextChanged(string value) => OnPropertyChanged(nameof(HasNonFundamentalNote));
+
+    private void OnVolumeViewChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FdtdVolumeViewModel.HasVolume)) return;
+        if (!VolumeView.HasVolume) ResultTabIndex = 0;
+        OnPropertyChanged(nameof(IsVolumeTabShown));
+        OnPropertyChanged(nameof(IsFieldTabShown));
+    }
+
+    private static string CellSize(FdtdSetup setup)
+    {
+        var x = setup.CellMax[0] - setup.CellMin[0];
+        var y = setup.CellMax[1] - setup.CellMin[1];
+        var z = setup.CellMax[2] - setup.CellMin[2];
+        return z > 0
+            ? string.Format(CultureInfo.CurrentCulture, "{0:0.##} × {1:0.##} × {2:0.##} µm", x, y, z)
+            : string.Format(CultureInfo.CurrentCulture, "{0:0.##} × {1:0.##} µm", x, y);
+    }
 
     private void UpdateImage()
     {

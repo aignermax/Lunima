@@ -1,164 +1,168 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings"
-        xmlns:io="using:CAP.Avalonia.ViewModels.ComponentSettings.InstanceOverride"
-        xmlns:behaviors="using:CAP.Avalonia.Behaviors"
-        xmlns:services="using:CAP.Avalonia.Services"
-        xmlns:solvers="using:CAP.Avalonia.ViewModels.Solvers"
-        xmlns:edit="using:AvaloniaEdit"
         xmlns:controls="using:CAP.Avalonia.Controls"
-        xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
+        xmlns:run="using:CAP.Avalonia.Controls.FdtdRun"
         xmlns:loc="using:CAP.Avalonia.Services.Localization"
         x:Class="CAP.Avalonia.Views.ComponentSettingsDialog"
         x:Name="DialogRoot"
         x:DataType="vm:ComponentSettingsDialogViewModel"
         Title="{Binding Title}"
-        Width="620" Height="760"
-        MinWidth="400" MinHeight="350"
+        Width="1120" Height="760"
+        MinWidth="900" MinHeight="600"
         CanResize="True"
         WindowStartupLocation="CenterOwner">
 
+    <!-- Inspector (S-matrix, simulation) on the left, the light-field viewer as the hero on the right. -->
     <Grid RowDefinitions="*,Auto">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="420" MinWidth="360" MaxWidth="640"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="420"/>
+            </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24" Spacing="16">
+            <Border Classes="panel" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,1,0">
+              <Grid RowDefinitions="*,Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="16" Spacing="16">
+                        <Border x:Name="SMatrixCard" Classes="card">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                    <controls:Icon Data="{StaticResource Icon.Table}" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                                    <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center"
+                                               Text="{loc:Localize FdtdWindow.SMatrixTitle}"/>
+                                    <Border Grid.Column="2" Classes="chip" Classes.accent="{Binding EffectiveSource.IsUserData}"
+                                            ToolTip.Tip="{Binding SourceSummary}">
+                                        <TextBlock Text="{Binding EffectiveSource.Text}"/>
+                                    </Border>
+                                </Grid>
 
-                <Border Classes="empty-state">
-                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                        <controls:Icon Data="{StaticResource Icon.Table}" Size="24"
-                                       Foreground="{DynamicResource Brush.Text.Tertiary}"/>
-                        <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
-                                   MaxWidth="420" TextWrapping="Wrap"
-                                   Text="{Binding SourceSummary}"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Effective S-matrix: what the simulation actually uses -->
-                <StackPanel Spacing="8" IsVisible="{Binding HasEffectiveEntries}">
-                    <StackPanel Spacing="8">
-                        <TextBlock Classes="label" Text="{loc:Localize ComponentSettings.EffectiveSMatrix}"
-                                   VerticalAlignment="Center"/>
-                        <TextBlock Classes="caption success" Text="{Binding EffectiveProvenanceText}"
-                                   VerticalAlignment="Center" TextWrapping="Wrap"
-                                   IsVisible="{Binding EffectiveProvenanceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        <Button Classes="danger" Content="{loc:Localize CompSettings.ResetToPdkOriginal}"
-                                Command="{Binding ResetToPdkOriginalCommand}"
-                                VerticalAlignment="Center" HorizontalAlignment="Left"
-                                IsVisible="{Binding CanResetToPdkOriginal}"/>
-                    </StackPanel>
-                    <Border Classes="card" Padding="12,8" MaxHeight="160">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl ItemsSource="{Binding EffectiveEntries}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:EffectiveSMatrixEntryViewModel">
-                                        <Grid ColumnDefinitions="80,60,*" RowDefinitions="Auto,Auto" Margin="0,2">
-                                            <TextBlock Grid.Column="0" Text="{Binding WavelengthLabel}"
-                                                       VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Dimensions}"
-                                                       VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="2" Classes="caption mono success"
-                                                       Text="{Binding MagnitudePreview}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       VerticalAlignment="Center"/>
-                                            <!-- Two rows toggled by IsOverridden: compiled bindings can't set Foreground from a binding here. -->
-                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" TextWrapping="Wrap" Classes="caption warning strong"
-                                                       Text="{Binding SourceTag}"
-                                                       VerticalAlignment="Center" Margin="0,4,0,2"
-                                                       IsVisible="{Binding IsOverridden}"
-                                                       ToolTip.Tip="{loc:Localize ComponentSettings.OverriddenTip}"/>
-                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" TextWrapping="Wrap" Classes="caption"
-                                                       Text="{Binding SourceTag}"
-                                                       VerticalAlignment="Center" Margin="0,4,0,2"
-                                                       IsVisible="{Binding !IsOverridden}"
-                                                       ToolTip.Tip="{loc:Localize ComponentSettings.PdkDefaultTip}"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Border>
-                </StackPanel>
-
-                <!-- Stored S-matrices -->
-                <StackPanel Spacing="8" IsVisible="{Binding HasSMatrices}">
-                    <Grid ColumnDefinitions="110,80,*,36" Margin="12,0">
-                        <TextBlock Grid.Column="0" Classes="label" Text="{loc:Localize ComponentSettings.Wavelength}"/>
-                        <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize ComponentSettings.Size}"/>
-                        <TextBlock Grid.Column="2" Classes="label" Text="{loc:Localize ComponentSettings.StrongestCouplings}"
-                                   ToolTip.Tip="{loc:Localize ComponentSettings.CouplingsTip}"/>
-                    </Grid>
-
-                    <ItemsControl ItemsSource="{Binding SMatrixEntries}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SMatrixEntryViewModel">
-                                <Border Classes="card" Padding="12,8" Margin="0,0,0,8">
-                                    <Grid ColumnDefinitions="110,80,*,36" RowDefinitions="Auto,Auto">
-                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Classes="strong" Text="{Binding WavelengthLabel}"/>
-                                                <!-- 2D/3D tag: results of the two FDTD modes are never shown as each other. -->
-                                                <Border Classes="chip accent"
-                                                        IsVisible="{Binding HasDimensionalityTag}"
-                                                        ToolTip.Tip="{loc:Localize CompSettings.DimensionalityTagTip}">
-                                                    <TextBlock Text="{Binding DimensionalityTag}"/>
-                                                </Border>
-                                            </StackPanel>
-                                        </StackPanel>
-
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="caption"
-                                                   Text="{Binding SourceNote}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                                   IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-                                        <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Dimensions}"
-                                                   VerticalAlignment="Center"/>
-
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                            <TextBlock Classes="caption mono success" Text="{Binding MagnitudePreview}"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Classes="caption" Text="{Binding PortNamesDisplay}"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-
-                                        <!-- Bind via #DialogRoot: the $parent cast form fails in deferred DataTemplate scope (XamlIl namespace resolution). -->
-                                        <Button Grid.Column="3" Classes="icon ghost"
-                                                CommandParameter="{Binding}"
-                                                Command="{Binding #DialogRoot.DataContext.DeleteEntryCommand}"
-                                                VerticalAlignment="Center" HorizontalAlignment="Center"
-                                                ToolTip.Tip="{loc:Localize ComponentSettings.RemoveEntryTip}">
-                                            <controls:Icon Data="{StaticResource Icon.Trash2}"/>
-                                        </Button>
+                                <!-- Effective S-matrix: what the simulation actually uses, per wavelength -->
+                                <StackPanel Spacing="4" IsVisible="{Binding HasEffectiveEntries}">
+                                    <Grid ColumnDefinitions="72,48,*,Auto" ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="{loc:Localize ComponentSettings.Wavelength}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize ComponentSettings.Size}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Classes="label" TextTrimming="CharacterEllipsis"
+                                                   Text="{loc:Localize ComponentSettings.StrongestCouplings}"
+                                                   ToolTip.Tip="{loc:Localize ComponentSettings.CouplingsTip}"/>
                                     </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                                    <Border Classes="well" Padding="8,4">
+                                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl ItemsSource="{Binding EffectiveEntries}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:EffectiveSMatrixEntryViewModel">
+                                                        <Grid ColumnDefinitions="64,48,*,Auto" ColumnSpacing="8" Margin="0,3">
+                                                            <TextBlock Text="{Binding WavelengthLabel}" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Dimensions}"
+                                                                       VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="2" Classes="caption mono success"
+                                                                       Text="{Binding MagnitudePreview}" TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center" ToolTip.Tip="{Binding MagnitudePreview}"/>
+                                                            <Border Grid.Column="3" Classes="chip" Classes.accent="{Binding IsOverridden}"
+                                                                    ToolTip.Tip="{Binding SourceTag}">
+                                                                <TextBlock Text="{Binding SourceChip}"/>
+                                                            </Border>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
+                                </StackPanel>
 
-                <!-- Light field of the last FDTD run: shown where the run is started (#1682). -->
-                <controls:FdtdRunPanel DataContext="{Binding FdtdRun}"/>
+                                <!-- Stored results: runs and imports kept for this component, removable per wavelength -->
+                                <StackPanel Spacing="4" IsVisible="{Binding HasSMatrices}">
+                                    <TextBlock Classes="label" Text="{loc:Localize FdtdWindow.StoredResults}"/>
+                                    <ItemsControl ItemsSource="{Binding SMatrixEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SMatrixEntryViewModel">
+                                                <Border Classes="well" Margin="0,0,0,4" Padding="8,6">
+                                                    <Grid ColumnDefinitions="Auto,48,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                            <TextBlock Classes="strong" Text="{Binding WavelengthLabel}" VerticalAlignment="Center"/>
+                                                            <!-- 2D/3D tag: results of the two FDTD modes are never shown as each other. -->
+                                                            <Border Classes="chip accent" IsVisible="{Binding HasDimensionalityTag}"
+                                                                    ToolTip.Tip="{loc:Localize CompSettings.DimensionalityTagTip}">
+                                                                <TextBlock Text="{Binding DimensionalityTag}"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Dimensions}"
+                                                                   VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                            <TextBlock Classes="caption mono success" Text="{Binding MagnitudePreview}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Classes="caption" Text="{Binding PortNamesDisplay}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                        <!-- Bind via #DialogRoot: the $parent cast form fails in deferred DataTemplate scope (XamlIl namespace resolution). -->
+                                                        <Button Grid.Column="3" Classes="icon ghost" CommandParameter="{Binding}"
+                                                                Command="{Binding #DialogRoot.DataContext.DeleteEntryCommand}"
+                                                                VerticalAlignment="Center"
+                                                                ToolTip.Tip="{loc:Localize ComponentSettings.RemoveEntryTip}">
+                                                            <controls:Icon Data="{StaticResource Icon.Trash2}"/>
+                                                        </Button>
+                                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="caption"
+                                                                   Text="{Binding SourceNote}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                                   IsVisible="{Binding SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
 
-            </StackPanel>
-        </ScrollViewer>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Margin="0,0,8,0" Command="{Binding LoadFromFileCommand}"
+                                            ToolTip.Tip="{loc:Localize ComponentSettings.LoadTip}"
+                                            IsEnabled="{Binding IsImporting, Converter={x:Static BoolConverters.Not}}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <controls:Icon Data="{StaticResource Icon.FileInput}" Size="{DynamicResource IconSize.Small}"
+                                                           VerticalAlignment="Center"/>
+                                            <TextBlock Text="{loc:Localize FdtdWindow.Import}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="0,0,8,0" Command="{Binding ExportSMatrixCommand}"
+                                            ToolTip.Tip="{loc:Localize CompSettings.Export}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <controls:Icon Data="{StaticResource Icon.FileOutput}" Size="{DynamicResource IconSize.Small}"
+                                                           VerticalAlignment="Center"/>
+                                            <TextBlock Text="{loc:Localize FdtdWindow.Export}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ghost" Content="{loc:Localize CompSettings.ResetToPdkOriginal}"
+                                            Command="{Binding ResetToPdkOriginalCommand}"
+                                            IsVisible="{Binding CanResetToPdkOriginal}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
 
-        <!-- Footer: status banners above the action row -->
-        <Border Grid.Row="1" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,1,0,0"
-                Padding="24,12">
-            <StackPanel Spacing="8">
+                        <run:FdtdSimulationCard DataContext="{Binding FdtdRun}"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <!-- Outside the scroller so Run / Cancel stay visible however long the S-matrix list grows. -->
+                <run:FdtdRunActionBar Grid.Row="1" DataContext="{Binding FdtdRun}"/>
+              </Grid>
+            </Border>
 
-                <TextBlock Classes="caption" Text="{Binding StatusText}" TextWrapping="Wrap"
+            <GridSplitter Grid.Column="1" Classes="shellSplitter" ResizeDirection="Columns"/>
+
+            <run:FdtdResultsViewer Grid.Column="2" Margin="16" DataContext="{Binding FdtdRun}"/>
+        </Grid>
+
+        <Border Grid.Row="1" Classes="statusbar" Padding="16,6">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <controls:Icon Data="{StaticResource Icon.Info}" Size="{DynamicResource IconSize.Small}"
+                               VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap" Text="{Binding StatusText}"
                            IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <Button Content="{loc:Localize CompSettings.Export}"
-                            Command="{Binding ExportSMatrixCommand}"/>
-                    <Button Content="{loc:Localize ComponentSettings.LoadFromFile}"
-                            Command="{Binding LoadFromFileCommand}"
-                            ToolTip.Tip="{loc:Localize ComponentSettings.LoadTip}"
-                            IsEnabled="{Binding IsImporting, Converter={x:Static BoolConverters.Not}}"/>
-                </StackPanel>
-            </StackPanel>
+                <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap" Text="{Binding SourceSummary}"
+                           IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+            </Grid>
         </Border>
     </Grid>
 </Window>

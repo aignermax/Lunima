@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun"
+             xmlns:solvers="using:CAP.Avalonia.ViewModels.Solvers"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FdtdRun.FdtdRunActionBar"
+             x:DataType="vm:FdtdRunViewModel">
+
+    <!-- Sticky bottom strip of the inspector pane: stays visible however far the cards scroll.
+         Idle it is one row (Check setup, Run with its solver chevron); run status, progress with
+         Cancel and the inline cloud-credit confirmation grow it while they apply. -->
+    <Border Classes="actionbar">
+        <StackPanel Spacing="8">
+
+            <!-- Run status and geometry assumptions (e.g. fallback port widths); scrolls when long. -->
+            <ScrollViewer x:Name="RunStatus" MaxHeight="96" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding SolverStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <controls:Icon Data="{StaticResource Icon.Clock}" VerticalAlignment="Top"
+                                   Size="{DynamicResource IconSize.Small}" Margin="0,1,0,0"
+                                   Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                   IsVisible="{Binding IsComputing}"/>
+                    <SelectableTextBlock Grid.Column="1" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                         Text="{Binding SolverStatus}"
+                                         TextWrapping="Wrap" SelectionBrush="{DynamicResource Brush.Accent.Subtle}"/>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Cloud cost confirmation: Tidy3D runs consume credits, so nothing is submitted
+                 until the estimate was reviewed. It takes the place of the run buttons. -->
+            <Border Classes="callout warning" IsVisible="{Binding Cloud.IsAwaitingCloudConfirmation}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <controls:Icon Data="{StaticResource Icon.CircleAlert}" VerticalAlignment="Top"
+                                       Foreground="{DynamicResource Brush.Warning}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Cloud.CloudCostText}" TextWrapping="Wrap"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button Classes="ghost" Content="{loc:Localize Common.Cancel}"
+                                Command="{Binding Cloud.CancelCloudSubmitCommand}"/>
+                        <Button Classes="primary" Content="{loc:Localize CompSettings.CloudSubmit}"
+                                Command="{Binding Cloud.ConfirmCloudSubmitCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Grid x:Name="RunProgressRow" ColumnDefinitions="*,Auto" ColumnSpacing="12"
+                  IsVisible="{Binding IsComputing}">
+                <ProgressBar Minimum="0" Maximum="1" Height="6" VerticalAlignment="Center"
+                             Value="{Binding Mode.RunProgress}"
+                             IsVisible="{Binding Mode.HasRunProgress}"
+                             ToolTip.Tip="{loc:Localize CompSettings.RunProgressTip}"/>
+                <ProgressBar IsIndeterminate="True" Height="6" VerticalAlignment="Center"
+                             IsVisible="{Binding !Mode.HasRunProgress}"/>
+                <Button Grid.Column="1" Command="{Binding CancelRunCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:Icon Data="{StaticResource Icon.X}" Size="{DynamicResource IconSize.Small}"
+                                       VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Localize CompSettings.CancelRun}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Grid x:Name="RunActions" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="1">
+                <Grid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="CanRecalculate"/>
+                        <Binding Path="!IsComputing"/>
+                        <Binding Path="!Cloud.IsAwaitingCloudConfirmation"/>
+                    </MultiBinding>
+                </Grid.IsVisible>
+                <Button Content="{loc:Localize FdtdSetup.Check}" Command="{Binding PreviewSetupCommand}"
+                        ToolTip.Tip="{loc:Localize FdtdSetup.CheckTip}"/>
+                <Button x:Name="RunButton" Grid.Column="2" Classes="primary"
+                        Classes.split-start="{Binding HasBackendSelection}"
+                        Command="{Binding RecalculateSMatrixCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:Icon Data="{StaticResource Icon.Play}" Size="{DynamicResource IconSize.Small}"
+                                       VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding RecalculateButtonLabel}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="BackendPicker" Grid.Column="3" Classes="primary split-end"
+                        IsVisible="{Binding HasBackendSelection}"
+                        ToolTip.Tip="{loc:Localize CompSettings.BackendPickerTip}"
+                        AutomationProperties.Name="{loc:Localize CompSettings.ChooseFdtdBackend}">
+                    <controls:Icon Data="{StaticResource Icon.ChevronDown}" Size="{DynamicResource IconSize.Small}"
+                                   VerticalAlignment="Center"/>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedRight">
+                            <StackPanel MinWidth="280" Margin="4" Spacing="4">
+                                <TextBlock Classes="label" Margin="4,0,0,4"
+                                           Text="{loc:Localize CompSettings.ChooseFdtdBackend}"/>
+                                <ItemsControl ItemsSource="{Binding BackendSelection.BackendItems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="solvers:FdtdBackendItemViewModel">
+                                            <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Left" Margin="0,2"
+                                                    Command="{Binding SelectCommand}">
+                                                <Grid ColumnDefinitions="20,*">
+                                                    <TextBlock Classes="success" Text="{Binding SelectionMark}"
+                                                               VerticalAlignment="Top"/>
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock Classes="strong"
+                                                                   Foreground="{DynamicResource Brush.Text.Primary}"
+                                                                   Text="{Binding Name}"/>
+                                                        <TextBlock Classes="caption" Text="{Binding Description}"
+                                                                   TextWrapping="Wrap" MaxWidth="240"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
