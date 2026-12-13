@@ -32,6 +32,7 @@ public static class FdtdFieldJsonContract
             if (field.Wavelengths.Count == 0)
                 throw new InvalidDataException("Field has no wavelength samples.");
             field.Validate();
+            field = ReadAnimation(f, field);
             var volume = FdtdFieldVolumeJsonContract.TryRead(f, out var volumeError);
             error ??= volumeError;
             if (volume != null)
@@ -57,15 +58,48 @@ public static class FdtdFieldJsonContract
         Is3D = is3D,
         SliceZ = f.TryGetProperty("slice_z", out var z) ? z.GetDouble() : null,
         ExcitedPort = f.GetProperty("excited_port").GetString() ?? string.Empty,
-        SnapshotComponent = f.GetProperty("snapshot_component").GetString() ?? string.Empty,
         Wavelengths = Doubles(f.GetProperty("wavelengths")),
         Intensity = Maps(f.GetProperty("intensity_f16")),
-        Frames = Maps(f.GetProperty("frames_f16")),
-        FrameTimes = Doubles(f.GetProperty("frame_times")),
         PortPower = ReadPortPower(f),
         Outline = outline,
         SourceLabel = sourceLabel,
     };
+
+    private static FdtdFieldData ReadAnimation(JsonElement json, FdtdFieldData field)
+    {
+        try
+        {
+            var frames = json.GetProperty("frames_f16");
+            var times = json.GetProperty("frame_times");
+            const int maximumTidy3dFrames = 48;
+            if (field.SourceLabel == "Tidy3D 3D" &&
+                (frames.GetArrayLength() > maximumTidy3dFrames ||
+                 (long)field.PixelCount * (frames.GetArrayLength() + field.Intensity.Count) * sizeof(float)
+                    > FdtdFieldBudget.MaxEncodedBytes))
+                return field;
+            var encodedMapLength = checked((field.PixelCount * 2 + 2) / 3 * 4);
+            if (frames.EnumerateArray().Any(frame => frame.GetString()?.Length != encodedMapLength))
+                return field;
+            var unit = json.TryGetProperty("frame_time_unit", out var u) ? u.GetString() : "um/c";
+            var animated = field with
+            {
+                Frames = Maps(frames), FrameTimes = Doubles(times), FrameTimeUnit = unit ?? "",
+                SnapshotComponent = json.GetProperty("snapshot_component").GetString() ?? ""
+            };
+            animated.Validate();
+            if (animated.FrameTimes.Any(t => t < 0) ||
+                animated.FrameTimes.Zip(animated.FrameTimes.Skip(1)).Any(pair => pair.First >= pair.Second) ||
+                (unit != "s" && unit != "um/c") ||
+                (field.SourceLabel == "Tidy3D 3D" && (unit != "s" || animated.SnapshotComponent != "Hz")))
+                return field;
+            return animated;
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidDataException or KeyNotFoundException
+                                       or InvalidOperationException or OverflowException)
+        {
+            return field;
+        }
+    }
 
     private static FdtdFieldPortPower? ReadPortPower(JsonElement f)
     {

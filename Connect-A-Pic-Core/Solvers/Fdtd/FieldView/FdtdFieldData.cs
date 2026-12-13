@@ -53,7 +53,10 @@ public sealed record FdtdFieldData
     /// <summary>Time snapshots of <see cref="SnapshotComponent"/>, normalised to the global peak (−1…1).</summary>
     public IReadOnlyList<float[]> Frames { get; init; } = Array.Empty<float[]>();
 
-    /// <summary>Simulation time of each snapshot (Meep time units), aligned with <see cref="Frames"/>.</summary>
+    /// <summary>Unit of recorded times: seconds (s) or legacy Meep micrometres/c (um/c).</summary>
+    public string FrameTimeUnit { get; init; } = "um/c";
+
+    /// <summary>Simulation time of each snapshot in FrameTimeUnit, aligned with <see cref="Frames"/>.</summary>
     public IReadOnlyList<double> FrameTimes { get; init; } = Array.Empty<double>();
 
     /// <summary>Waveguide outline the field was computed for, in the same µm frame.</summary>

@@ -20,6 +20,7 @@ internal sealed class FdtdFieldHeader
     public string SourceLabel { get; set; } = string.Empty;
     public double[] Wavelengths { get; set; } = Array.Empty<double>();
     public double[] FrameTimes { get; set; } = Array.Empty<double>();
+    public string FrameTimeUnit { get; set; } = "um/c";
     public OutlinePolygon[] Outline { get; set; } = Array.Empty<OutlinePolygon>();
     public FdtdFieldPortPower? PortPower { get; set; }
     public Volume.FdtdFieldVolumeHeader? Volume { get; set; }
@@ -64,6 +65,7 @@ internal sealed class FdtdFieldHeader
         SourceLabel = field.SourceLabel,
         Wavelengths = field.Wavelengths.ToArray(),
         FrameTimes = field.FrameTimes.ToArray(),
+        FrameTimeUnit = field.FrameTimeUnit,
         Outline = field.Outline.Select(p => new OutlinePolygon
         {
             Layer = p.Layer,
@@ -89,6 +91,7 @@ internal sealed class FdtdFieldHeader
         SourceLabel = SourceLabel,
         Wavelengths = Wavelengths,
         FrameTimes = FrameTimes,
+        FrameTimeUnit = FrameTimeUnit,
         Intensity = intensity,
         Frames = frames,
         Outline = Outline.Select(ToPolygon).ToList(),
