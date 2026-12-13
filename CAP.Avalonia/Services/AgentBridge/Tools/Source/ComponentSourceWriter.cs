@@ -11,6 +11,9 @@ public sealed class ComponentSourceWriter(AgentDesignSession session, ComponentG
     IUserPdkLibrary store, ISParameterImportCatalog imports, IPdkReader reader,
     CAP.Avalonia.ViewModels.Panels.LeftPanelViewModel library, ComponentSourceDiagnostics diagnostics)
 {
+    internal ComponentSourceTarget Resolve(System.Text.Json.JsonElement arguments) =>
+        ComponentSourceTarget.Resolve(session, arguments, library, store);
+
     internal async Task<AgentToolResult> WriteAsync(ComponentSourceTarget target, string code, AgentToolContext context)
     {
         try
@@ -21,9 +24,9 @@ public sealed class ComponentSourceWriter(AgentDesignSession session, ComponentG
             return result.IsError ? result : AgentToolResult.Json(new
             {
                 Applied = true, Persistence = target.Instance is null ? "user_pdk_saved" : "design_save_required",
-                Source = ComponentSourceTarget.Resolve(session, System.Text.Json.JsonSerializer.SerializeToElement(
-                    target.Instance is { } instance ? (object)new { id = instance.Component.Identifier }
-                        : new { type = target.Template.Name, pdk = target.Template.PdkSource })).Describe(diagnostics)
+                Source = (target.Instance is not null ? target :
+                    ComponentSourceTarget.Resolve(session, System.Text.Json.JsonSerializer.SerializeToElement(
+                        new { type = target.Template.Name, pdk = target.Template.PdkSource }))).Describe(diagnostics)
             });
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
@@ -43,21 +46,33 @@ public sealed class ComponentSourceWriter(AgentDesignSession session, ComponentG
             return AgentToolResult.Error("Bundled or ambiguous definition: use the component editor's normal fork path first.");
         if (target.Template.RawCodeBackend is not ("nazca" or "gdsfactory"))
             return AgentToolResult.Error("No explicit source backend is available; configure it in the component editor first.");
-        var choices = store.ListCustomPdks().Where(p => p.Name == target.Template.PdkSource).ToList();
+        var choices = target.Recovery is { } recovery ? new List<UserPdkInfo> { recovery.Pdk }
+            : store.ListCustomPdks().Where(p => p.Name == target.Template.PdkSource).ToList();
         if (choices.Count != 1 || rows[0].FilePath != choices[0].FilePath)
             return AgentToolResult.Error("Definition must belong to one unambiguous managed user PDK.");
         var pdk = choices[0];
-        var stored = reader.LoadFromFileForEditing(pdk.FilePath);
-        if (stored.Components.Count(c => c.Name == target.Template.Name) != 1)
-            return AgentToolResult.Error("The component definition no longer exists uniquely in its PDK.");
+        if (target.Recovery is null)
+        {
+            var stored = reader.LoadFromFileForEditing(pdk.FilePath);
+            if (stored.Components.Count(c => c.Name == target.Template.Name) != 1)
+                return AgentToolResult.Error("The component definition no longer exists uniquely in its PDK.");
+        }
         await using var editor = new NewComponentViewModel(imports, extractor, null, store,
             pdk.Process is null ? [] : [pdk.Process]);
-        if (!editor.LoadForEdit(target.Template, pdk.FilePath)) return AgentToolResult.Error(editor.StatusText);
+        var loaded = target.Recovery is { } recoveryTarget
+            ? editor.LoadForRecovery(recoveryTarget) : editor.LoadForEdit(target.Template, pdk.FilePath);
+        if (!loaded) return AgentToolResult.Error(editor.StatusText);
         editor.Saved += (_, _) => library.RegisterSavedCustomComponent(editor.SavedDraft!, pdk.Name, pdk.FilePath);
         editor.Code = code;
         await editor.SaveSourceAsync(context, context.CancellationToken);
         context.ThrowIfStopped();
         if (editor.SavedDraft is null) return AgentToolResult.Error(editor.StatusText);
+        if (target.Recovery is not null)
+            context.Commit(() =>
+            {
+                rows[0].Recovery = null;
+                rows[0].ComponentCount = library.AllTemplates.Count(t => t.PdkSource == pdk.Name);
+            });
         return AgentToolResult.Text(editor.StatusText);
     }
 }

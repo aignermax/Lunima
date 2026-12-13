@@ -22,6 +22,76 @@ namespace UnitTests.Components.AddCustomComponent;
 
 public sealed partial class CustomPdkSaveJourneyTests
 {
+    /// <summary>Hidden invalid definitions remain repairable through the real bridge dispatch.</summary>
+    [AvaloniaFact]
+    public async Task ComponentSourceBridge_Recovery_PreservesFileIdentityAndRestoresPlacement()
+    {
+        var path = Seed();
+        var draft = new PdkLoader().LoadFromFileForEditing(path);
+        var guide = draft.Components.Single(c => c.Name == Guide);
+        guide.WidthMicrometers = 0.5;
+        guide.Pins.Single(p => p.Name == "b0").OffsetXMicrometers = 20;
+        guide.RawCode = InvalidCode;
+        new PdkJsonSaver().SaveToFile(draft, path);
+        var before = File.ReadAllBytes(path);
+        var initial = await FreshLibrary(expectErrors: true);
+        initial.Library.AllTemplates.Select(t => t.Name).ShouldBe(new[] { Sibling });
+        var otherPath = Path.Combine(PdkRoot, "other-same-name.json");
+        var other = new PdkLoader().LoadFromFileUnvalidated(path);
+        other.Components = new() { Straight(Guide) };
+        new PdkJsonSaver().SaveToFile(other, otherPath);
+        var otherBytes = File.ReadAllBytes(otherPath);
+        var bridge = Bridge(initial);
+        var read = Payload(await bridge.Call("get_component_source", new { type = Guide, pdk = PdkName }));
+        read.GetProperty("code").GetString().ShouldBe(InvalidCode);
+        read.GetProperty("backend").GetString().ShouldBe("gdsfactory");
+        read.GetProperty("pins").GetArrayLength().ShouldBe(2);
+        (await bridge.Call("set_component_source", new { type = Guide, pdk = PdkName, code = InvalidCode }))
+            .GetProperty("isError").GetBoolean().ShouldBeTrue();
+        File.ReadAllBytes(path).ShouldBe(before);
+        initial.Library.PdkManager.LoadedPdks.Single().HasRecovery.ShouldBeTrue();
+        var corrected = Payload(await bridge.Call("set_component_source",
+            new { type = Guide, pdk = PdkName, code = CorrectCode }));
+        corrected.GetProperty("source").GetProperty("code").GetString().ShouldBe(CorrectCode);
+        corrected.GetProperty("source").GetProperty("diagnostics").GetProperty("accepted").GetBoolean().ShouldBeTrue();
+        initial.Library.PdkManager.LoadedPdks.Single().HasRecovery.ShouldBeFalse();
+        File.ReadAllBytes(otherPath).ShouldBe(otherBytes);
+        File.Delete(otherPath);
+        await AssertFreshPlacementRoundTrip(path);
+    }
+
+    /// <summary>A GUID write stays successful even when the display identifiers collide.</summary>
+    [AvaloniaFact]
+    public async Task ComponentSourceBridge_DuplicateIdentifiers_GuidWriteReturnsAccepted()
+    {
+        var path = Seed();
+        var before = File.ReadAllBytes(path);
+        var initial = await FreshLibrary();
+        var template = initial.Library.AllTemplates.Single(t => t.Name == Guide);
+        foreach (var x in new[] { 10, 60 })
+            initial.Canvas.AddComponent(ComponentTemplates.CreateFromTemplate(template, x, 10), Guide, PdkName);
+        var instance = initial.Canvas.Components[0].Component;
+        var sibling = initial.Canvas.Components[1].Component;
+        sibling.Identifier = instance.Identifier;
+        var bridge = Bridge(initial);
+        (await bridge.Call("set_component_source", new { id = instance.Identifier, code = CorrectCode }))
+            .GetProperty("isError").GetBoolean().ShouldBeTrue();
+        bridge.Commands.CanUndo.ShouldBeFalse();
+        var id = instance.Id.ToString();
+        var result = Payload(await bridge.Call("set_component_source", new { id, code = CorrectCode }));
+        result.GetProperty("source").GetProperty("diagnostics").GetProperty("accepted").GetBoolean().ShouldBeTrue();
+        Payload(await bridge.Call("get_component_source", new { id }))
+            .GetProperty("diagnostics").GetProperty("accepted").GetBoolean().ShouldBeTrue();
+        instance.SourceOverride.ShouldNotBeNull().Code.ShouldBe(CorrectCode);
+        sibling.SourceOverride.ShouldBeNull();
+        Payload(await bridge.Call("undo", new { }));
+        instance.SourceOverride.ShouldBeNull();
+        bridge.Commands.CanUndo.ShouldBeFalse();
+        Payload(await bridge.Call("redo", new { }));
+        instance.SourceOverride.ShouldNotBeNull().Code.ShouldBe(CorrectCode);
+        File.ReadAllBytes(path).ShouldBe(before);
+    }
+
     /// <summary>The MCP dispatch reuses the editor and native persistence journey.</summary>
     [AvaloniaFact]
     public async Task ComponentSourceBridge_RejectsInvalidSave_ThenFreshPlacementRoundTrip()
@@ -164,7 +234,7 @@ public sealed partial class CustomPdkSaveJourneyTests
         var diagnostics = new ComponentSourceDiagnostics();
         var writer = new ComponentSourceWriter(session, extractor ?? Extractor(), Store(),
             global::UnitTests.Helpers.SParameterImportTestCatalog.Create(), new PdkLoader(), initial.Library, diagnostics);
-        var catalog = new AgentToolCatalog([new GetComponentSourceTool(session, diagnostics),
+        var catalog = new AgentToolCatalog([new GetComponentSourceTool(session, diagnostics, initial.Library, Store()),
             new SetComponentSourceTool(session, writer), new UndoTool(session), new RedoTool(session)],
             new AiToolRegistry([]), new AvaloniaUiDispatcher());
         return new(catalog, commands);

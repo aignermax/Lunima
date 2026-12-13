@@ -3,7 +3,9 @@ using System.Text.Json;
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Source;
 
 /// <summary>Reads stored component source without executing it.</summary>
-public sealed class GetComponentSourceTool(AgentDesignSession session, ComponentSourceDiagnostics diagnostics) : IAgentBridgeTool
+public sealed class GetComponentSourceTool(AgentDesignSession session, ComponentSourceDiagnostics diagnostics,
+    CAP.Avalonia.ViewModels.Panels.LeftPanelViewModel library,
+    CAP_DataAccess.Components.AddCustomComponent.IUserPdkLibrary store) : IAgentBridgeTool
 {
     /// <inheritdoc/>
     public string Name => "get_component_source";
@@ -14,7 +16,7 @@ public sealed class GetComponentSourceTool(AgentDesignSession session, Component
     public object InputSchema => ComponentSourceSchema.Create(false);
     /// <inheritdoc/>
     public Task<AgentToolResult> ExecuteAsync(JsonElement arguments) =>
-        Task.FromResult(AgentToolResult.Json(ComponentSourceTarget.Resolve(session, arguments).Describe(diagnostics)));
+        Task.FromResult(AgentToolResult.Json(ComponentSourceTarget.Resolve(session, arguments, library, store).Describe(diagnostics)));
 }
 
 /// <summary>Updates source through editor validation and guarded persistence.</summary>
@@ -34,7 +36,7 @@ public sealed class SetComponentSourceTool(AgentDesignSession session, Component
     /// <inheritdoc/>
     public Task<AgentToolResult> ExecuteAsync(JsonElement arguments, AgentToolContext context)
     {
-        var target = ComponentSourceTarget.Resolve(session, arguments);
+        var target = writer.Resolve(arguments);
         var code = ComponentSourceTarget.Read(arguments, "code")
             ?? throw new ArgumentException("code is required.");
         return writer.WriteAsync(target, code, context);

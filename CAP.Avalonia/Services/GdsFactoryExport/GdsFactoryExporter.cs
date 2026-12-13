@@ -335,7 +335,7 @@ public partial class GdsFactoryExporter
 
         var ci = CultureInfo.InvariantCulture;
         var placement = NazcaCoordinateMapper.GetCellPlacement(comp,
-            rawOverrideAnchor: comp.SourceOverride is null ? null : NazcaCoordinateMapper.GetStubAnchor(comp));
+            rawOverrideAnchor: comp.SourceOverride is { } geometry ? (0, geometry.HeightUm) : null);
         var x = placement.X.ToString("F2", ci);
         var y = placement.Y.ToString("F2", ci);
         var rot = placement.RotationDegrees.ToString("F0", ci);

@@ -2,12 +2,17 @@ using System.Text.Json;
 using CAP.Avalonia.Services.AgentBridge.Tools.Author;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
+using CAP.Avalonia.ViewModels.Panels;
+using CAP_DataAccess.Components.AddCustomComponent;
+using CAP_DataAccess.Components.ComponentDraftMapper.DTOs;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Source;
 
-internal sealed record ComponentSourceTarget(ComponentTemplate Template, ComponentViewModel? Instance)
+internal sealed record ComponentSourceTarget(ComponentTemplate Template, ComponentViewModel? Instance,
+    PdkComponentRecovery? Recovery = null)
 {
-    public static ComponentSourceTarget Resolve(AgentDesignSession session, JsonElement arguments)
+    public static ComponentSourceTarget Resolve(AgentDesignSession session, JsonElement arguments,
+        LeftPanelViewModel? library = null, IUserPdkLibrary? store = null)
     {
         var id = Read(arguments, "id");
         var type = Read(arguments, "type");
@@ -19,10 +24,18 @@ internal sealed record ComponentSourceTarget(ComponentTemplate Template, Compone
             throw new ArgumentException($"Ambiguous instance identifier '{id}'; use its component GUID.");
         var instance = id is null ? null : session.FindComponent(id)
             ?? throw new ArgumentException($"No unique top-level component '{id}'.");
-        var template = TemplateLookup.Find(session.Templates,
+        var recoveries = library?.PdkManager.LoadedPdks
+            .Where(row => row.HasRecovery && !row.IsBundled && row.FilePath is not null
+                && (pdk is null || string.Equals(row.Name, pdk, StringComparison.OrdinalIgnoreCase)))
+            .Select(row => store?.GetComponentRecovery(row.FilePath!))
+            .OfType<PdkComponentRecovery>()
+            .Select(recovery => new ComponentSourceTarget(PdkTemplateConverter.ConvertToTemplate(
+                recovery.Component, recovery.Pdk.Name, null, process: recovery.Pdk.Process), null, recovery))
+            .ToList() ?? [];
+        var template = TemplateLookup.Find(session.Templates.Concat(recoveries.Select(r => r.Template)).ToList(),
             instance?.TemplateName ?? type, instance?.TemplatePdkSource ?? pdk, out var error);
         if (template is null) throw new ArgumentException(error);
-        return new ComponentSourceTarget(template, instance);
+        return new ComponentSourceTarget(template, instance, recoveries.FirstOrDefault(r => r.Template == template)?.Recovery);
     }
 
     public static string? Read(JsonElement arguments, string name)
