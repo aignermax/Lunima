@@ -66,7 +66,7 @@ public class CanvasSnapshotRendererTests
     {
         var canvas = CanvasWithOneComponent();
         var session = new AgentDesignSession(canvas, new CommandManager(), () => null, new ExampleDesignsService(new CAP.Avalonia.Services.FileExampleCatalog()));
-        var tool = new ScreenshotTool(session, new CanvasSnapshotRenderer(() => null));
+        var tool = new ScreenshotTool(session, new CanvasSnapshotRenderer(() => null), new AppWindowSnapshots());
 
         var result = await tool.ExecuteAsync(JsonDocument.Parse("""{"width_px":300}""").RootElement);
 
