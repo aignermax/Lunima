@@ -33,7 +33,6 @@ public class Issue1758TimePlaybackScreenshotTests
         var localization = LocalizationService.Instance;
         var previousLanguage = localization.ActiveLanguageCode;
         var storage = Path.Combine(Path.GetTempPath(), "tidy3d-ui-" + Guid.NewGuid().ToString("N"));
-        // The results viewer hosts the field panel and the notes beneath it, as in both component windows.
         var run = FieldDialogTestFactory.Create(new FdtdFieldStore(storage)).FdtdRun;
         var vm = run.FieldView;
         var panel = new FdtdResultsViewer { DataContext = run, Margin = new(24) };
