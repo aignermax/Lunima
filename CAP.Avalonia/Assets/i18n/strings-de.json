@@ -3,6 +3,7 @@
   "PinGeometry.NoEnd": "Fehler: Pin '{0}' liegt nicht auf einer Kernendfläche mit nach außen gerichteter Orientierung.",
   "PinGeometry.Inward": "Fehler: Pin '{0}' zeigt in den Kern; die Richtung muss nach außen zeigen.",
   "PinGeometry.Width": "Warnung: Pin '{0}' deklariert {2} µm Breite; die Kernbreite beträgt {3} µm.",
+  "CompSettings.RunDetails": "Details",
   "PdkLock.ProcessCaption": "Prozess: {0} · aktuelles Chiplet/Design: {1}",
   "PdkLock.Explanation": "Jedes Chiplet verwendet einen Fertigungsprozess; dieses PDK ist in der aktuellen Chiplet-Auswahl nicht verfügbar.",
   "PdkLock.AddChiplet": "Chiplet mit diesem Prozess hinzufügen",

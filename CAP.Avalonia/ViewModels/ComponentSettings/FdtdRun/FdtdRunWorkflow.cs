@@ -21,7 +21,7 @@ internal sealed class FdtdRunWorkflow(
     /// <summary>Runs the recompute started by the user, up to the cost confirmation for cloud backends.</summary>
     public async Task RecalculateAsync(CancellationToken stop)
     {
-        if (!run.IsCurrent) return;
+        if (!run.IsCurrent || run.IsBusy) return;
         var service = run.ActiveFdtdService;
         if (service == null || !run.CanRecalculate)
         {
@@ -31,6 +31,7 @@ internal sealed class FdtdRunWorkflow(
         }
 
         run.IsComputing = true;
+        run.RunLogPath = null;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(stop);
         run.TrackRun(cancellation);
         ComponentSettingsOperation? operation = null;

@@ -38,10 +38,13 @@ public sealed class ComponentSettingsPublicationTests
         var running = fixture.StartAsync(model);
         var stopping = Task.CompletedTask;
         var status = string.Empty;
+        var entriesAtStart = errors.Entries.ToArray();
         try
         {
             await fixture.Barrier.AwaitStartAsync(running);
             status = model.FdtdRun.SolverStatus;
+            entriesAtStart = errors.Entries.ToArray();
+            entriesAtStart.ShouldHaveSingleItem().Message.ShouldStartWith("FDTD started for '");
             if (documentChanged) document.Invalidate();
             else stopping = model.StopAsync();
         }
@@ -50,7 +53,7 @@ public sealed class ComponentSettingsPublicationTests
         {
             model.FdtdRun.SolverStatus.ShouldBe(status, "obsolete completion must not overwrite the visible state");
             notifications.Invocations.ShouldBeEmpty();
-            errors.Entries.ShouldBeEmpty();
+            errors.Entries.ToArray().ShouldBe(entriesAtStart, "obsolete completion must not publish additional log entries");
         }
         finally
         {

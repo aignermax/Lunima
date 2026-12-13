@@ -24,7 +24,8 @@ public partial class NewComponentViewModel : IFdtdRunHost
         Services.Lifetime.ApplicationWorkCoordinator? applicationWork, FdtdMemoryBudget? memoryBudget)
     {
         var selection = registry == null ? null : new FdtdBackendSelectionViewModel(registry, urlLauncher, applicationWork);
-        FdtdRun = new FdtdRunViewModel(this, _fdtd, selection, memoryBudget: memoryBudget, errorConsole: _errorConsole);
+        FdtdRun = new FdtdRunViewModel(this, _fdtd, selection, memoryBudget: memoryBudget,
+            errorConsole: _errorConsole, urlLauncher: urlLauncher);
         FdtdRun.OnHostConfigured();
         FdtdRun.PropertyChanged += OnFdtdRunChanged;
     }

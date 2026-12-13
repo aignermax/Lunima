@@ -3,6 +3,7 @@
   "PinGeometry.NoEnd": "Error: Pin '{0}' does not sit on a core end face with an outward direction.",
   "PinGeometry.Inward": "Error: Pin '{0}' points into the core; point it outward.",
   "PinGeometry.Width": "Warning: Pin '{0}' declares {2} µm width; the core measures {3} µm.",
+  "CompSettings.RunDetails": "Details",
   "PdkLock.ProcessCaption": "Process: {0} · current chiplet/design: {1}",
   "PdkLock.Explanation": "Each chiplet uses one fabrication process; this PDK is unavailable in the current chiplet selection.",
   "PdkLock.AddChiplet": "Add a chiplet with this process",

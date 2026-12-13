@@ -30,6 +30,7 @@ public partial class FdtdRunViewModel : ObservableObject, IAsyncDisposable
     private readonly FdtdSetupPreviewFlow _setupPreview;
     private CancellationTokenSource? _recalcCts;
     private Task? _retirement;
+    private readonly IUrlLauncher? _urlLauncher;
 
     /// <summary>Creates the run surface for <paramref name="host"/>; every solver capability is optional.</summary>
     /// <param name="backendSelection">
@@ -45,9 +46,11 @@ public partial class FdtdRunViewModel : ObservableObject, IAsyncDisposable
         FdtdMemoryBudget? memoryBudget = null,
         ErrorConsoleService? errorConsole = null,
         INotificationService? notificationService = null,
-        IUiTicker? ticker = null)
+        IUiTicker? ticker = null,
+        IUrlLauncher? urlLauncher = null)
     {
         Host = host ?? throw new ArgumentNullException(nameof(host));
+        _urlLauncher = urlLauncher;
         _fdtdService = fdtdService;
         Mode = new FdtdRunModeViewModel(memoryBudget);
         Mode.PropertyChanged += OnModeChanged;
@@ -95,6 +98,19 @@ public partial class FdtdRunViewModel : ObservableObject, IAsyncDisposable
     /// </summary>
     [ObservableProperty]
     private string _solverStatus = string.Empty;
+
+    /// <summary>Raw output of the last run, opened by the status Details action.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(OpenRunDetailsCommand))]
+    private string? _runLogPath;
+
+    private bool HasRunLog => _urlLauncher != null && !string.IsNullOrEmpty(RunLogPath);
+
+    [RelayCommand(CanExecute = nameof(HasRunLog))]
+    private void OpenRunDetails()
+    {
+        if (RunLogPath != null) _urlLauncher?.OpenFileOrDirectory(RunLogPath);
+    }
 
     /// <summary>True while a run is computing or awaits its cloud cost confirmation; hosts block conflicting edits.</summary>
     public bool IsBusy => IsComputing || Cloud.IsAwaitingCloudConfirmation;
