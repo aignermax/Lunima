@@ -59,6 +59,10 @@ internal static class AgentBridgeFeatureExtensions
         services.AddSingleton(sp => new CanvasSnapshotRenderer(() => sp.GetService<MainViewModel>()));
 
         services.AddTransient<IAgentBridgeTool, GetDesignSummaryTool>();
+        services.AddTransient<Services.AgentBridge.Tools.Source.ComponentSourceWriter>();
+        services.AddSingleton<Services.AgentBridge.Tools.Source.ComponentSourceDiagnostics>();
+        services.AddTransient<IAgentBridgeTool, Services.AgentBridge.Tools.Source.GetComponentSourceTool>();
+        services.AddTransient<IAgentBridgeTool, Services.AgentBridge.Tools.Source.SetComponentSourceTool>();
         services.AddTransient<IAgentBridgeTool, ListConnectionsTool>();
         services.AddTransient<IAgentBridgeTool, ListComponentsTool>();
         services.AddTransient<IAgentBridgeTool, GetRoutingTimingsTool>();

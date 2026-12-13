@@ -18,6 +18,9 @@ public class ChildComponentData
 
     public string TemplateName { get; set; } = "";
 
+    /// <summary>Instance-local source retained when the component is grouped.</summary>
+    public CAP_Core.Components.Core.ComponentSource? SourceOverride { get; set; }
+
     /// <summary>
     /// PDK source name used to disambiguate templates with the same name.
     /// Null in old files — falls back to name-only lookup.

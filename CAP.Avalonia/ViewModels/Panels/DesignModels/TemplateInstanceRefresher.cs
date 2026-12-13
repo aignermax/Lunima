@@ -43,6 +43,7 @@ public sealed class TemplateInstanceRefresher
         var templateKey = $"{template.PdkSource}::{template.Name}";
         var matching = FlattenGroupChildren(components)
             .Where(c => string.Equals(_templates.Key(c), templateKey, StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.SourceOverride is null)
             .ToList();
         if (matching.Count == 0)
             return false;

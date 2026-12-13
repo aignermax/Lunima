@@ -27,7 +27,7 @@ using Avalonia.Headless.XUnit;
 namespace UnitTests.Components.AddCustomComponent;
 
 /// <summary>Exercises editor rejection and correction across fresh library and native design sessions.</summary>
-public sealed class CustomPdkSaveJourneyTests : IDisposable
+public sealed partial class CustomPdkSaveJourneyTests : IDisposable
 {
     private const string PdkName = "Repair fixture";
     private const string Guide = "custom_straight";
@@ -197,8 +197,8 @@ public sealed class CustomPdkSaveJourneyTests : IDisposable
         Success = true, XMin = 0, XMax = width, YMin = 0, YMax = 0.5,
         Pins = new List<NazcaPreviewPin>()
         {
-            new() { Name = "a0", X = 0, Y = 0.25, Angle = 180 },
-            new() { Name = "b0", X = 20, Y = 0.25, Angle = 0 }
+            new() { Name = "a0", X = 0, Y = 0.25, Angle = 180, Width = 0.5 },
+            new() { Name = "b0", X = 20, Y = 0.25, Angle = 0, Width = 0.5 }
         },
         Polygons = new List<NazcaPreviewPolygon>
         {

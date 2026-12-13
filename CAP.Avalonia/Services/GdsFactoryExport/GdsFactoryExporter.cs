@@ -334,14 +334,28 @@ public partial class GdsFactoryExporter
         }
 
         var ci = CultureInfo.InvariantCulture;
-        var placement = NazcaCoordinateMapper.GetCellPlacement(comp, rawOverrideAnchor: null);
+        var placement = NazcaCoordinateMapper.GetCellPlacement(comp,
+            rawOverrideAnchor: comp.SourceOverride is null ? null : NazcaCoordinateMapper.GetStubAnchor(comp));
         var x = placement.X.ToString("F2", ci);
         var y = placement.Y.ToString("F2", ci);
         var rot = placement.RotationDegrees.ToString("F0", ci);
         var varName = $"ref_{refIndex}";
 
         string factory;
-        if (UsesGdsFactoryFactory(comp))
+        if (comp.SourceOverride is { } source)
+        {
+            if (source.Backend != "gdsfactory")
+                throw new InvalidOperationException("Nazca instance source requires mixed-backend export.");
+            sb.AppendLine("_source_scope = {}");
+            sb.AppendLine($"exec({System.Text.Json.JsonSerializer.Serialize(source.Code)}, _source_scope)");
+            sb.AppendLine("_source_cell = _source_scope.get('component', _source_scope.get('cell'))");
+            sb.AppendLine("_source_cell = _source_cell() if callable(_source_cell) else _source_cell");
+            sb.AppendLine($"_source_aligned_{refIndex} = gf.Component()");
+            sb.AppendLine($"_source_ref = _source_aligned_{refIndex}.add_ref(_source_cell)");
+            sb.AppendLine("_source_ref.dmove((-_source_ref.dxmin, -_source_ref.dymin))");
+            factory = $"_source_aligned_{refIndex}";
+        }
+        else if (UsesGdsFactoryFactory(comp))
             // gdsfactory-backend component: resolve the cell from the PDK activated in the header.
             // cspdk exposes cells via the PDK registry (cspdk.sin300.cells / gf.get_component),
             // NOT as module attributes — "cspdk.sin300.mmi1x2()" raises AttributeError (#570 review).

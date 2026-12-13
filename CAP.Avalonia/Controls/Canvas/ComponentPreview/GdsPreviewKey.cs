@@ -27,11 +27,16 @@ public readonly record struct GdsPreviewKey(string? Module, string? Function, st
     /// </summary>
     public string? GdsFactoryFunction { get; init; }
 
+    /// <summary>Source owned by an instance, separate from the shared template cache.</summary>
+    public string? SourceCode { get; init; }
+    /// <summary>Renderer for instance source.</summary>
+    public string? SourceBackend { get; init; }
+
     /// <summary>True when there is something to render — a Nazca function or a gdsfactory
     /// factory. Analysis tools use schematic previews; their sentinel is not a Python function.</summary>
     public bool IsRenderable =>
         Function != Component.AnalysisToolNazcaSentinel &&
-        (!string.IsNullOrWhiteSpace(Function) || !string.IsNullOrWhiteSpace(GdsFactoryFunction));
+        (SourceCode != null || !string.IsNullOrWhiteSpace(Function) || !string.IsNullOrWhiteSpace(GdsFactoryFunction));
 
     /// <summary>
     /// Builds the render identity of a placed component: the same key the library thumbnail
@@ -42,6 +47,8 @@ public readonly record struct GdsPreviewKey(string? Module, string? Function, st
     /// </summary>
     public static GdsPreviewKey ForComponent(Component component)
     {
+        if (component.SourceOverride is { } source)
+            return new GdsPreviewKey(null, null, null) { SourceCode = source.Code, SourceBackend = source.Backend };
         if (IsGdsFactoryNative(component.GdsFactoryFunction))
             return new GdsPreviewKey(component.NazcaModuleName, null, null)
             { GdsFactoryFunction = component.GdsFactoryFunction };
@@ -59,6 +66,7 @@ public readonly record struct GdsPreviewKey(string? Module, string? Function, st
         // Separate the fields so distinct tuples can't collide via boundary shifts,
         // e.g. ("ab","c") vs ("a","bc").
         var material = $"{Module}{FieldSeparator}{Function}{FieldSeparator}{Parameters}{FieldSeparator}{GdsFactoryFunction}";
+        if (SourceCode != null) material += $"{FieldSeparator}{SourceBackend}{FieldSeparator}{SourceCode}";
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(material));
         var hex = Convert.ToHexString(bytes, 0, 12).ToLowerInvariant(); // 24 hex chars
         return $"v{FormatVersion}-{hex}";

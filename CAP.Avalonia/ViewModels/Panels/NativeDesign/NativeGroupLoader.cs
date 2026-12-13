@@ -57,6 +57,8 @@ public sealed class NativeGroupLoader
 
                 var child = ComponentTemplates.CreateFromTemplate(
                     template, childData.X, childData.Y);
+                if (childData.SourceOverride is { } source)
+                    Services.AddCustomComponent.InstanceSourceGeometry.Apply(child, source);
 
                 if (Guid.TryParse(childData.ComponentGuid, out var identity) && identity != Guid.Empty)
                     child.RestorePersistedIdentity(identity);

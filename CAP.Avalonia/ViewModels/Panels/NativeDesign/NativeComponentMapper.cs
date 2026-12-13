@@ -33,6 +33,7 @@ public sealed class NativeComponentMapper
         return new ComponentData
         {
             TemplateName = _templates.Name(c.Component),
+            SourceOverride = c.Component.SourceOverride,
             PdkSource = c.TemplatePdkSource ?? _templates.PdkSource(c.Component),
             X = c.X,
             Y = c.Y,
@@ -75,6 +76,8 @@ public sealed class NativeComponentMapper
             return null;
 
         var component = ComponentTemplates.CreateFromTemplate(template, compData.X, compData.Y);
+        if (compData.SourceOverride is { } source)
+            Services.AddCustomComponent.InstanceSourceGeometry.Apply(component, source);
 
         if (compData.ComponentGuid is { } identity && identity != Guid.Empty)
             component.RestorePersistedIdentity(identity);

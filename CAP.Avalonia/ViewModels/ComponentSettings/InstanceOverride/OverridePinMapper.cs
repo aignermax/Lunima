@@ -28,6 +28,7 @@ public static class OverridePinMapper
             OffsetXMicrometers = p.X - preview.XMin,
             OffsetYMicrometers = preview.YMax - p.Y,
             AngleDegrees = -p.Angle,
+            WaveguideWidthMicrometers = p.Width,
         }).ToList();
     }
 

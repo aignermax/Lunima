@@ -23,9 +23,17 @@ public partial class NewComponentViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private Task Save() => _work.RunAsync(SaveCoreAsync);
+    private Task Save() => _work.RunAsync(stop => SaveCoreAsync(stop));
 
-    private async Task SaveCoreAsync(CancellationToken stop)
+    /// <summary>Saves through editor validation with revocable automation commit permission.</summary>
+    public Task SaveSourceAsync(CAP_Contracts.ICommitPermission permission, CancellationToken cancellationToken) =>
+        _work.RunAsync(async stop =>
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop, cancellationToken);
+            await SaveCoreAsync(linked.Token, permission);
+        });
+
+    private async Task SaveCoreAsync(CancellationToken stop, CAP_Contracts.ICommitPermission? permission = null)
     {
         if (_work.IsStopping || IsBusy) return;
         var name = ComponentName?.Trim();
@@ -102,58 +110,63 @@ public partial class NewComponentViewModel
                 return;
             }
             _work.ThrowIfStopping();
-            if (executesPendingFork)
+            stop.ThrowIfCancellationRequested();
+            void CommitSave()
             {
-                _store.ForkBundledPdk(_pendingForkSourcePath!, pdk.Name);
-            }
-            SavedFilePath = _store.AppendToExistingPdk(pdk.FilePath, draft);
-            SavedDraft = draft;
-            // Only a save that actually executed the deferred fork may shadow the bundled
-            // PDK in the library — a mere name match must not.
-            SavedViaPendingBundledFork = executesPendingFork;
-            if (executesPendingFork)
-            {
-                // From here on this session edits the user's copy directly.
-                _pendingForkSourcePath = null;
-                _pendingForkTargetPath = null;
-            }
+                if (executesPendingFork)
+                {
+                    _store.ForkBundledPdk(_pendingForkSourcePath!, pdk.Name);
+                }
+                SavedFilePath = _store.AppendToExistingPdk(pdk.FilePath, draft);
+                SavedDraft = draft;
+                // Only a save that actually executed the deferred fork may shadow the bundled
+                // PDK in the library — a mere name match must not.
+                SavedViaPendingBundledFork = executesPendingFork;
+                if (executesPendingFork)
+                {
+                    // From here on this session edits the user's copy directly.
+                    _pendingForkSourcePath = null;
+                    _pendingForkTargetPath = null;
+                }
 
-            if (isMigration && TryRemoveFromOriginalPdk(_editingOriginalName ?? name))
-            {
-                MigratedFromPdkName = _editOriginalPdkName;
-                MigratedFromComponentName = _editingOriginalName ?? name;
-                _editOriginalPdkFilePath = pdk.FilePath;
-                _editOriginalPdkName = pdk.Name;
-                _editOriginalProcessName = SelectedProcess?.Name;
-                _editingOriginalName = name;
-            }
-            else if (!isMigration && IsEditMode && _editingOriginalName is not null
-                     && !string.Equals(name, _editingOriginalName, StringComparison.OrdinalIgnoreCase))
-            {
-                // Same-PDK rename: AppendToExistingPdk keyed on the NEW name, so the old-named
-                // entry would orphan in the file (and library) without this removal.
-                TryRemoveRenamedOriginal(pdk.FilePath, _editingOriginalName);
-                RenamedAwayComponentName = _editingOriginalName;
-                _editingOriginalName = name;
-            }
+                if (isMigration && TryRemoveFromOriginalPdk(_editingOriginalName ?? name))
+                {
+                    MigratedFromPdkName = _editOriginalPdkName;
+                    MigratedFromComponentName = _editingOriginalName ?? name;
+                    _editOriginalPdkFilePath = pdk.FilePath;
+                    _editOriginalPdkName = pdk.Name;
+                    _editOriginalProcessName = SelectedProcess?.Name;
+                    _editingOriginalName = name;
+                }
+                else if (!isMigration && IsEditMode && _editingOriginalName is not null
+                         && !string.Equals(name, _editingOriginalName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Same-PDK rename: AppendToExistingPdk keyed on the NEW name, so the old-named
+                    // entry would orphan in the file (and library) without this removal.
+                    TryRemoveRenamedOriginal(pdk.FilePath, _editingOriginalName);
+                    RenamedAwayComponentName = _editingOriginalName;
+                    _editingOriginalName = name;
+                }
 
-            // A migration whose removal threw already set an explanatory StatusText (the component
-            // now lives in both PDKs) — don't overwrite it with a plain save-success message.
-            if (!isMigration || MigratedFromPdkName != null)
-            {
-                var dropNote = droppedStoredSMatrix
-                    ? LocalizationService.Instance.Translate("NewComp.DroppedSMatrixNote")
-                    : "";
-                StatusText = MigratedFromPdkName != null
-                    ? string.Format(LocalizationService.Instance.Translate("NewComp.Moved"), name, pdk.Name, dropNote)
-                    : _computedModel is not null
-                        ? LocalizationService.Instance.Translate("NewComp.SavedWithFdtd")
-                        : sMatrix is not null
-                            ? LocalizationService.Instance.Translate("NewComp.SavedKeptStored")
-                            : string.Format(
-                                LocalizationService.Instance.Translate("NewComp.SavedBlackBox"), dropNote, StatusText).Trim();
+                // A migration whose removal threw already set an explanatory StatusText (the component
+                // now lives in both PDKs) — don't overwrite it with a plain save-success message.
+                if (!isMigration || MigratedFromPdkName != null)
+                {
+                    var dropNote = droppedStoredSMatrix
+                        ? LocalizationService.Instance.Translate("NewComp.DroppedSMatrixNote")
+                        : "";
+                    StatusText = MigratedFromPdkName != null
+                        ? string.Format(LocalizationService.Instance.Translate("NewComp.Moved"), name, pdk.Name, dropNote)
+                        : _computedModel is not null
+                            ? LocalizationService.Instance.Translate("NewComp.SavedWithFdtd")
+                            : sMatrix is not null
+                                ? LocalizationService.Instance.Translate("NewComp.SavedKeptStored")
+                                : string.Format(
+                                    LocalizationService.Instance.Translate("NewComp.SavedBlackBox"), dropNote, StatusText).Trim();
+                }
+                Saved?.Invoke(this, EventArgs.Empty);
             }
-            Saved?.Invoke(this, EventArgs.Empty);
+            if (permission is null) CommitSave(); else permission.Commit(CommitSave);
         }
         catch (OperationCanceledException) when (_work.IsStopping || stop.IsCancellationRequested) { }
         catch (Exception ex)

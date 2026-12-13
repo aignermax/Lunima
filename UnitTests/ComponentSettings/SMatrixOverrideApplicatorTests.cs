@@ -502,4 +502,25 @@ public class SMatrixOverrideApplicatorTests
         result.PerComponent["A"].Applied.ShouldBe(1);
         result.PerComponent["B"].Applied.ShouldBe(1);
     }
+
+    [Fact]
+    public void InstanceSource_IgnoresLegacyIdentifierAndTemplateModels_ButAcceptsItsGeometryModel()
+    {
+        var component = TestComponentFactory.CreateSimpleTwoPortComponent();
+        component.SourceOverride = new("corrected source", "nazca", 20, 1, []);
+        var store = new Dictionary<string, ComponentSMatrixData>
+        {
+            [component.Identifier] = MakeData("1550", 2),
+            ["pdk::type"] = MakeData("1550", 2)
+        };
+        var before = component.WaveLengthToSMatrixMap;
+        var result = SMatrixOverrideApplicator.ApplyAll([component], store,
+            templateKeyResolver: _ => "pdk::type", geometryKeyResolver: ComponentGeometryKey.For);
+        result.PerComponent.ShouldBeEmpty();
+        component.WaveLengthToSMatrixMap.ShouldBeSameAs(before);
+        store[ComponentGeometryKey.For(component)] = MakeData("1550", 2);
+        result = SMatrixOverrideApplicator.ApplyAll([component], store,
+            templateKeyResolver: _ => "pdk::type", geometryKeyResolver: ComponentGeometryKey.For);
+        result.PerComponent[component.Identifier].Applied.ShouldBe(1);
+    }
 }
