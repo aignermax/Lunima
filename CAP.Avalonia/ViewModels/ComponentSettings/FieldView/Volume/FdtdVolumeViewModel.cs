@@ -117,10 +117,12 @@ public partial class FdtdVolumeViewModel : ObservableObject
             ViewImage = null;
             return;
         }
+        _suppressRefresh = true;
+        // A list bound while empty dropped its selection; a real change lets it select again.
+        SelectedComponentIndex = -1;
         foreach (var component in volume.AvailableComponents)
             ComponentLabels.Add(component);
         _camera = FdtdVolumeCamera.Default;
-        _suppressRefresh = true;
         SelectedComponentIndex = 0;
         IsLogScale = false;
         AxisIndex = (int)FdtdVolumeAxis.Z;
