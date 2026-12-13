@@ -12,6 +12,26 @@ namespace UnitTests.Components.AddCustomComponent;
 
 public sealed partial class CustomPdkSaveJourneyTests
 {
+    [AvaloniaFact]
+    public async Task ComponentSourceBridge_InstanceWarningSurvivesWriteAndRead()
+    {
+        Seed();
+        var initial = await FreshLibrary();
+        var template = initial.Library.AllTemplates.Single(t => t.Name == Guide);
+        initial.Canvas.AddComponent(ComponentTemplates.CreateFromTemplate(template, 10, 10), Guide, PdkName);
+        var id = initial.Canvas.Components[0].Component.Identifier;
+        const string warning = "Polygon support is unavailable.";
+        var renderer = new Mock<IPdkGeometryRenderer>(MockBehavior.Strict);
+        renderer.Setup(r => r.RenderRawCodeAsync(CorrectCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Preview(20, warning));
+        var bridge = Bridge(initial, new ComponentGeometryExtractor(renderer.Object, renderer.Object));
+        var written = Payload(await bridge.Call("set_component_source", new { id, code = CorrectCode }));
+        written.GetProperty("source").GetProperty("diagnostics").GetProperty("message").GetString().ShouldContain(warning);
+        var read = Payload(await bridge.Call("get_component_source", new { id }));
+        read.GetProperty("diagnostics").GetProperty("message").GetString().ShouldContain(warning);
+        read.GetProperty("diagnostics").GetProperty("accepted").GetBoolean().ShouldBeTrue();
+    }
+
     /// <summary>A duplicate human-editable identifier cannot select an arbitrary instance.</summary>
     [AvaloniaFact]
     public async Task ComponentSourceBridge_AmbiguousIdentifier_DoesNotEditEitherInstance()

@@ -48,6 +48,7 @@ internal sealed class InstanceSourceWriter(AgentDesignSession session, Component
             session.Commands.ExecuteCommand(new SetInstanceSourceCommand(session.Canvas, view, source));
         });
         await operation.RouteAsync();
-        return AgentToolResult.Text("Preview and process/pin validation succeeded. Geometry-dependent S-matrices were cleared.");
+        return AgentToolResult.Text(("Preview and process/pin validation succeeded. Geometry-dependent S-matrices were cleared.\n"
+            + preview.Raw.PolygonWarning).TrimEnd());
     }
 }

@@ -192,8 +192,9 @@ public sealed partial class CustomPdkSaveJourneyTests : IDisposable
         return new ComponentGeometryExtractor(renderer.Object, renderer.Object);
     }
 
-    private static NazcaPreviewResult Preview(double width) => new()
+    private static NazcaPreviewResult Preview(double width, string? warning = null) => new()
     {
+        PolygonWarning = warning,
         Success = true, XMin = 0, XMax = width, YMin = 0, YMax = 0.5,
         Pins = new List<NazcaPreviewPin>()
         {
