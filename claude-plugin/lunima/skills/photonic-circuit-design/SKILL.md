@@ -67,6 +67,12 @@ Keep the user's read/fix/preview goal throughout the loop. Call
 invitation to infer it from the function name.
 Check `pin_diagnostics` for existing recovery errors (pin, axis, position and limit)
 even before the first write. `diagnostics_available` covers these and the last write attempt.
+Inspect `diagnostics.findings` after each write and subsequent read: `pin_name`,
+`message`, `is_error` (error versus warning), and nullable one-based source `line`.
+Locations refer to `diagnostics.attempted_code`; generated/ambiguous declarations
+may have no line. A corrected preview clears these findings. Saving with findings
+does not imply FDTD readiness. Attempt diagnostics are session-only and remain the
+last attempt after undo/redo, so compare the attempted and current source.
 
 Send complete replacement `code` with the same selector to `set_component_source`.
 The editor preview and process/pin validation run before commit. On rejection,

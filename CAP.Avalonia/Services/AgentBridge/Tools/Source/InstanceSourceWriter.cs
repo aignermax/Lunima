@@ -2,13 +2,15 @@ using CAP.Avalonia.Services.AddCustomComponent;
 using CAP_Core.Components.Core;
 using CAP_DataAccess.Components.ComponentDraftMapper;
 using CAP_DataAccess.Components.ComponentDraftMapper.DTOs;
+using CAP.Avalonia.Services.PinGeometry;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Source;
 
 internal sealed class InstanceSourceWriter(AgentDesignSession session, ComponentGeometryExtractor extractor,
     IPdkReader reader, CAP.Avalonia.ViewModels.Panels.LeftPanelViewModel library)
 {
-    public async Task<AgentToolResult> WriteAsync(ComponentSourceTarget target, string code, AgentToolContext context)
+    public async Task<AgentToolResult> WriteAsync(ComponentSourceTarget target, string code, AgentToolContext context,
+        List<EditorDiagnostic> findings)
     {
         var view = target.Instance!;
         var component = view.Component;
@@ -22,6 +24,7 @@ internal sealed class InstanceSourceWriter(AgentDesignSession session, Component
         await using var operation = new AgentDocumentOperation(session.Canvas, context);
         var reference = GeometryReference.RawCode(backend == "nazca" ? GeometryBackend.Nazca : GeometryBackend.GdsFactory, code);
         var preview = await extractor.ExtractAsync(reference, context.CancellationToken);
+        findings.AddRange(await Task.Run(() => EditorDiagnostic.FromPreview(code, preview.Raw), context.CancellationToken));
         operation.EnsureCurrent();
         if (!preview.Success) return AgentToolResult.Error(preview.Error ?? "Preview failed.");
         var draft = CustomComponentDraftFactory.Build(target.Template.Name, reference, preview, null, code, backend);

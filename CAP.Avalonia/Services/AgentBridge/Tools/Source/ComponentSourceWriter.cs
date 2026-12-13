@@ -3,6 +3,7 @@ using CAP.Avalonia.ViewModels.Components.AddCustomComponent;
 using CAP_DataAccess.Components.AddCustomComponent;
 using CAP_DataAccess.Components.ComponentDraftMapper;
 using CAP_DataAccess.Import;
+using CAP.Avalonia.Services.PinGeometry;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Source;
 
@@ -16,11 +17,12 @@ public sealed class ComponentSourceWriter(AgentDesignSession session, ComponentG
 
     internal async Task<AgentToolResult> WriteAsync(ComponentSourceTarget target, string code, AgentToolContext context)
     {
+        var findings = new List<EditorDiagnostic>();
         try
         {
-            var result = await WriteCoreAsync(target, code, context);
+            var result = await WriteCoreAsync(target, code, context, findings);
             context.Commit(() => diagnostics.Set(target, code, !result.IsError,
-                result.Content[0].Text!));
+                result.Content[0].Text!, findings));
             return result.IsError ? result : AgentToolResult.Json(new
             {
                 Applied = true, Persistence = target.Instance is null ? "user_pdk_saved" : "design_save_required",
@@ -31,16 +33,17 @@ public sealed class ComponentSourceWriter(AgentDesignSession session, ComponentG
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
-            context.Commit(() => diagnostics.Set(target, code, false, ex.Message));
+            context.Commit(() => diagnostics.Set(target, code, false, ex.Message, findings));
             return AgentToolResult.Error(ex.Message);
         }
     }
 
-    private async Task<AgentToolResult> WriteCoreAsync(ComponentSourceTarget target, string code, AgentToolContext context)
+    private async Task<AgentToolResult> WriteCoreAsync(ComponentSourceTarget target, string code, AgentToolContext context,
+        List<EditorDiagnostic> findings)
     {
         context.ThrowIfStopped();
         if (target.Instance is not null)
-            return await new InstanceSourceWriter(session, extractor, reader, library).WriteAsync(target, code, context);
+            return await new InstanceSourceWriter(session, extractor, reader, library).WriteAsync(target, code, context, findings);
         var rows = library.PdkManager.LoadedPdks.Where(p => p.Name == target.Template.PdkSource).ToList();
         if (rows.Count != 1 || rows[0].IsBundled)
             return AgentToolResult.Error("Bundled or ambiguous definition: use the component editor's normal fork path first.");
@@ -64,7 +67,8 @@ public sealed class ComponentSourceWriter(AgentDesignSession session, ComponentG
         if (!loaded) return AgentToolResult.Error(editor.StatusText);
         editor.Saved += (_, _) => library.RegisterSavedCustomComponent(editor.SavedDraft!, pdk.Name, pdk.FilePath);
         editor.Code = code;
-        await editor.SaveSourceAsync(context, context.CancellationToken);
+        try { await editor.SaveSourceAsync(context, context.CancellationToken); }
+        finally { findings.AddRange(editor.Diagnostics); }
         context.ThrowIfStopped();
         if (editor.SavedDraft is null) return AgentToolResult.Error(editor.StatusText);
         if (target.Recovery is not null)

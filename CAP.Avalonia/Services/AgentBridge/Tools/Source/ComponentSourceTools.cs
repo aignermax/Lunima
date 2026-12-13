@@ -11,6 +11,7 @@ public sealed class GetComponentSourceTool(AgentDesignSession session, Component
     public string Name => "get_component_source";
     /// <inheritdoc/>
     public string Description => "Read stored Nazca/gdsfactory source, backend and pins including widths. " +
+        "Includes the last attempt's diagnostics.findings (pin_name, is_error severity, message, optional source line). " +
         "Select an instance id or library type and optional pdk. Missing source is explicit; reads never execute Python.";
     /// <inheritdoc/>
     public object InputSchema => ComponentSourceSchema.Create(false);
@@ -27,6 +28,7 @@ public sealed class SetComponentSourceTool(AgentDesignSession session, Component
     /// <inheritdoc/>
     public string Description => "Replace user component source and run the editor preview/save validation. " +
         "Use type and optional pdk for a definition, id for an undoable instance override. " +
+        "Returns editor pin findings in source.diagnostics.findings; findings do not change editor save/FDTD policy. " +
         "Bundled definitions require the normal editor fork path. Existing bridge authorization applies.";
     /// <inheritdoc/>
     public object InputSchema => ComponentSourceSchema.Create(true);

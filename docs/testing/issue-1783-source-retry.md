@@ -12,9 +12,13 @@ without manually copying source into chat. Retain this goal across a rejected ed
 3. Submit an invalid correction. Inspect diagnostics and confirm source, identity
    and PDK file bytes remain unchanged.
 4. Correct the definition; inspect pins including widths and preview diagnostics.
+   For misplaced, inward and width-mismatched pins, confirm `diagnostics.findings`
+   identifies the pin, severity and source line where available. Read the same
+   finding back, correct the source, then confirm a second read has no findings.
    Start a fresh library session, place it, and save/reopen the normal `.lun` design.
 5. Correct one instance, undo and redo. Confirm the other instance and definition
    stay unchanged, then save/reopen the instance override.
+   Repeat the finding/read/correct/read loop for this instance selector.
    Check electrical/TM pins and port roles after reopening. Loaded overrides must
    not execute during automatic canvas preview, even after retry or a cache hit.
    Review the source and submit an authorized source write to enable its preview
@@ -23,8 +27,8 @@ without manually copying source into chat. Retain this goal across a rejected ed
    missing source, invalid selectors, backend errors and cancellation are explicit.
 
 Use the configured local Nazca/gdsfactory preview backend. No paid/live FDTD,
-console access (#1792), or window capture (#1793) is required. Integrate #1782's
-richer diagnostics after that PR merges, without coupling these independent tools.
+console access (#1792), or window capture (#1793) is required. Both source tools
+reuse the editor diagnostics from the shared pin checker.
 
 ## Local implementation evidence (Windows)
 
@@ -56,3 +60,18 @@ Automatic preview authorization is session-only and keyed by snapshot reference,
 not serialized data or code equality. Loaded source remains readable; re-submitting
 reviewed code through an authorized, validated bridge write enables its preview.
 No live Python/FDTD run or macOS/Linux execution was performed for this correction.
+
+## Shared pin-diagnostic integration evidence (Windows)
+
+- `dotnet build CAP.Desktop/CAP.Desktop.csproj --nologo -v q -m:1`: passed
+  with a 300-second timeout.
+- `py scripts/run_tests.py --filter 'FullyQualifiedName~CustomPdkSaveJourneyTests|FullyQualifiedName~PythonDiagnosticLocationTests|FullyQualifiedName~PreviewPinGeometryTests|FullyQualifiedName~VerticalSliceConventionTests' --timeout 900 --lock-timeout 60`:
+  72 passed, zero failed/skipped. Eight new dispatch cases cover misplaced,
+  inward and width-mismatched pins in both scopes, read/repair/read, rejected
+  updates, nullable source locations, instance undo/redo and normal persistence.
+- The tests use deterministic preview renderers and the production shared
+  checker/editor diagnostic model. Existing preview warning, process validation,
+  explicit-preview trust, isolation and cancellation journeys remain selected.
+- Source-size and whitespace checks passed. No UI changed, no live/paid solver
+  ran, and macOS/Linux remain unverified locally. Independent customer acceptance
+  remains pending while automation is disabled.

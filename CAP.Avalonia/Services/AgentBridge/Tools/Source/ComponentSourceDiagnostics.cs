@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using CAP.Avalonia.Services.PinGeometry;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Source;
 
@@ -12,9 +13,10 @@ public sealed class ComponentSourceDiagnostics
         ? _instances.TryGetValue(instance.Component, out var attempt) ? attempt : null
         : _definitions.GetValueOrDefault((target.Template.PdkSource, target.Template.Name));
 
-    internal void Set(ComponentSourceTarget target, string attemptedCode, bool accepted, string message)
+    internal void Set(ComponentSourceTarget target, string attemptedCode, bool accepted, string message,
+        IReadOnlyList<EditorDiagnostic> findings)
     {
-        var value = new SourceAttempt(attemptedCode, accepted, message);
+        var value = new SourceAttempt(attemptedCode, accepted, message, findings.ToArray());
         if (target.Instance is { } instance)
         {
             _instances.Remove(instance.Component);
@@ -24,4 +26,5 @@ public sealed class ComponentSourceDiagnostics
     }
 }
 
-internal sealed record SourceAttempt(string AttemptedCode, bool Accepted, string Message);
+internal sealed record SourceAttempt(string AttemptedCode, bool Accepted, string Message,
+    IReadOnlyList<EditorDiagnostic> Findings);
