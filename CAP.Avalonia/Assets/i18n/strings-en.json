@@ -1,4 +1,9 @@
 {
+  "PdkLock.ProcessCaption": "Process: {0} · current chiplet/design: {1}",
+  "PdkLock.Explanation": "Each chiplet uses one fabrication process; this PDK is unavailable in the current chiplet selection.",
+  "PdkLock.AddChiplet": "Add a chiplet with this process",
+  "PdkLock.NewDesign": "Start a new design with this process",
+  "PdkLock.Why": "Why one process per chiplet?",
   "CompSettings.FdtdPortWidthFallback": "Warning: FDTD port '{0}' has no declared width or core polygon at its pin; using {1} µm.",
   "FabCheck.Registers": "Registers are unsupported; remove registers or use a stateful simulation.",
   "FabCheck.Nonlinear": "Nonlinear models are unsupported; use a passive linear model for this check.",

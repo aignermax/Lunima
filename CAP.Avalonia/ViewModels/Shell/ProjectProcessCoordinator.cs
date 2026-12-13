@@ -10,8 +10,11 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
 {
     public Func<IReadOnlyList<ProcessGroup>, Task<ActiveProcessSelection?>>? ShowPicker { get; set; }
 
-    public async Task NewProjectAsync()
+    public string? PreselectedPdkName { get; private set; }
+
+    public async Task NewProjectAsync(string? pdkName = null)
     {
+        PreselectedPdkName = pdkName;
         guidance.ChoosingNewProjectProcess = true;
         try
         {
@@ -19,7 +22,7 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
             if (!await files.TryNewProjectAsync()) return;
             await PickAsync();
         }
-        finally { guidance.ChoosingNewProjectProcess = false; }
+        finally { guidance.ChoosingNewProjectProcess = false; PreselectedPdkName = null; }
         guidance.AfterNewProject();
     }
 

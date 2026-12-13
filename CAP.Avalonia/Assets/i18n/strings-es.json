@@ -1,4 +1,9 @@
 {
+  "PdkLock.ProcessCaption": "Proceso: {0} · chiplet/diseño actual: {1}",
+  "PdkLock.Explanation": "Cada chiplet usa un solo proceso de fabricación; este PDK no está disponible en la selección del chiplet actual.",
+  "PdkLock.AddChiplet": "Añadir un chiplet con este proceso",
+  "PdkLock.NewDesign": "Iniciar un diseño con este proceso",
+  "PdkLock.Why": "¿Por qué un proceso por chiplet?",
   "CompSettings.FdtdPortWidthFallback": "Advertencia: el puerto FDTD '{0}' no tiene un ancho declarado ni un polígono del núcleo en su pin; se usan {1} µm.",
   "FabCheck.Registers": "Los registros no son compatibles; elimínelos o use una simulación con estado.",
   "FabCheck.Nonlinear": "Los modelos no lineales no son compatibles; use un modelo pasivo lineal para esta comprobación.",

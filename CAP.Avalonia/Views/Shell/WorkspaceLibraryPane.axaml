@@ -453,13 +453,22 @@
                                             </Button>
                                         </StackPanel>
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <CheckBox IsChecked="{Binding IsEnabled}"
+                                            <CheckBox IsVisible="{Binding !IsLockedByProcess}" IsChecked="{Binding IsEnabled}"
                                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                                       ToolTip.Tip="{Binding Name}"
                                                       AutomationProperties.Name="{Binding Name}"
                                                       IsEnabled="{Binding !IsLockedByProcess}">
                                                 <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                             </CheckBox>
+                                            <Button Classes="menuItem" IsVisible="{Binding IsLockedByProcess}"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    Click="LockedPdk_Click" ToolTip.Tip="{Binding LockedProcessCaption}"
+                                                    AutomationProperties.Name="{Binding Name}">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                    <TextBlock Classes="caption" Text="{Binding LockedProcessCaption}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Button>
                                             <controls:Icon Grid.Column="1" Margin="6,0,0,0" Data="{StaticResource Icon.Lock}" Size="12"
                                                            Foreground="{DynamicResource Brush.Text.Tertiary}"
                                                            VerticalAlignment="Center"

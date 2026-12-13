@@ -8,6 +8,10 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
+## Locked PDK recovery
+
+- [ ] **auto/manual** Locked PDK rows show both process names without hover; keyboard/click opens a flyout with chiplet creation, preselected File → New and PDK help. Chiplet creation is undoable and unlocks the selected PDK; save cancellation preserves the design. (`LockedPdkActionsTests`, `Issue1781LockedPdkScreenshotTests`; manual: native macOS/Linux)
+
 ## Component FDTD entry points
 
 - [ ] **auto/manual** Tidy3D records bounded real Hz time samples on the core plane of the first existing task only; estimate and solve use identical monitors. The existing field viewer plays, steps and seeks with physical time in ps, a global-peak field legend and a sampling limitation in five languages. Missing/malformed time data preserves static wavelength maps, mode-power checks and S-parameters (`Tidy3dTimePipelineTests`, `Issue1758TimePlaybackScreenshotTests`, `scripts/tests/test_tidy3d_time_capture.py`, `scripts/tests/test_tidy3d_field_capture.py`). Developer evidence: [issue-1758](pr-media/issue-1758/README.md). No live cloud run or physical-accuracy claim.

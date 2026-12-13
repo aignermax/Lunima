@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:dies="using:CAP.Avalonia.ViewModels.Dies"
+ xmlns:loc="using:CAP.Avalonia.Services.Localization"
+ x:Class="CAP.Avalonia.Views.Panels.WorkspaceRail.NewDieEditor"
+ x:DataType="dies:NewDieViewModel">
+    <StackPanel Spacing="8" Width="260" Margin="4" x:DataType="dies:NewDieViewModel">
+        <TextBlock Classes="strong" Text="{loc:Localize Dies.NewDie}"/>
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize Dies.NewDieHint}"/>
+        <TextBlock Classes="label" Text="{loc:Localize Dies.Properties.Process}"/>
+        <ComboBox x:Name="NewDieProcess" HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding ProcessOptions}"
+                  SelectedItem="{Binding SelectedProcess}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="dies:DieProcessOption">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Brush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Name}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Classes="label" Text="{loc:Localize Dies.Properties.Size}"/>
+        <ComboBox x:Name="NewDieSize" HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding SizeOptions}"
+                  SelectedItem="{Binding SelectedSize}"/>
+        <Grid ColumnDefinitions="*,Auto,*" IsVisible="{Binding IsCustomSize}">
+            <NumericUpDown Value="{Binding CustomWidthMillimeters}" Minimum="0.05" Maximum="100"
+                           Increment="0.5" FormatString="0.##" ShowButtonSpinner="False"/>
+            <TextBlock Grid.Column="1" Text=" × " VerticalAlignment="Center"/>
+            <NumericUpDown Grid.Column="2" Value="{Binding CustomHeightMillimeters}" Minimum="0.05" Maximum="100"
+                           Increment="0.5" FormatString="0.##" ShowButtonSpinner="False"/>
+        </Grid>
+        <Button x:Name="CreateDieButton" Classes="primary" HorizontalAlignment="Stretch"
+                Content="{loc:Localize Dies.Create}"
+                Command="{Binding CreateCommand}"
+                Click="Create_Click"/>
+    </StackPanel>
+</UserControl>
