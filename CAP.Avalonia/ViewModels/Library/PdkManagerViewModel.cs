@@ -197,6 +197,18 @@ public partial class PdkInfoViewModel : ObservableObject
     [ObservableProperty]
     private bool _shadowsBundledPdk;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LockedProcessCaption))]
+    private string _processName = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LockedProcessCaption))]
+    private string _scopeProcessName = "";
+
+    /// <summary>Visible process context, including the currently scoped chiplet.</summary>
+    public string LockedProcessCaption => string.Format(
+        LocalizationService.Instance.Translate("PdkLock.ProcessCaption"), ProcessName, ScopeProcessName);
+
     public string Name { get; }
     public string? FilePath { get; }
     public bool IsBundled { get; }
@@ -258,6 +270,7 @@ public partial class PdkInfoViewModel : ObservableObject
             {
                 self.OnPropertyChanged(nameof(SourceType));
                 self.OnPropertyChanged(nameof(SourceBadge));
+                self.OnPropertyChanged(nameof(LockedProcessCaption));
             }
             else
             {

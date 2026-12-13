@@ -8,6 +8,10 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
+## Locked PDK recovery
+
+- [ ] **auto/manual** Locked PDK rows show both process names without hover; keyboard/click opens a flyout with chiplet creation, preselected File → New and PDK help. Chiplet creation is undoable and unlocks the selected PDK; save cancellation preserves the design. (`LockedPdkActionsTests`, `Issue1781LockedPdkScreenshotTests`; manual: native macOS/Linux)
+
 ## Component FDTD entry points
 
 - [ ] **auto/manual** Component preview lists invalid pin positions/directions and width warnings below the code; known source lines and Python traceback lines are underlined. Both FDTD hosts reject invalid pins before local solving or cloud estimation, in five languages (`PinGeometryCheckTests`, `PythonDiagnosticLocationTests`, `Issue1782PinGeometryTests`; manual: native desktop on macOS/Linux).
@@ -139,6 +143,8 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] Create a custom PDK via the left-panel `+` button → PDK file is written and selectable. `(auto: CreateCustomPdkFlowTests)`
 - [ ] Delete a custom PDK and restore it from the trash panel. `(auto: PdkTrashViewModelTests)`
 - [ ] Edit a PDK's process / layers / materials (forks bundled PDKs as custom). `(manual)`
+- [ ] Process window (Library → PDKs → pencil on a PDK row): the wafer is drawn cut open from the PDK's own data, sizes the PDK does not give are hatched, and the legend says "not to scale". Hovering a part shows a plain-language card and lights the same row in "What the chip is made of"; clicking in the drawing or the list selects it in both and fills the inspector. Check CornerStone SiN, SiEPIC EBeam and the demo PDK (no optical waveguide type: banner, schematic core, no width handle) in English and German, and at the minimum size 900×600. `(auto: ProcessCutAwayScreenshotTests, ProcessCutAwayViewModelTests, ProcessStackSceneBuilderTests, CutAwayLayoutTests)`
+- [ ] Process window editing: drag the core thickness and width handles (one 10 nm / 0.05 µm step per pixel, Shift for 1 nm / 0.01 µm, Esc cancels), drag the minimum and recommended bend radius in the bend top view and the minimum gap in the gap top view, or type exact values (comma accepted; out-of-range input is refused with the limit). Ctrl+Z / Ctrl+Y undo and redo each drag as one step. A thickness change beyond 5 nm or another core/cladding material shows the "different process" warning after release. Saving a bundled PDK writes a custom copy with exactly these values; the bundled file is unchanged. `(auto: ProcessCutAwayJourneyTests, ProcessValueEditorTests, ProcessIdentityCheckTests; manual: native drag feel on macOS/Linux/Windows)`
 - [ ] Process lock prevents mixing incompatible PDKs on the same design. `(auto: PdkManagerProcessLockTests)`
 - [ ] Active process label in the status bar reflects the current design process. `(auto: MainViewModelProcessTests)`
 

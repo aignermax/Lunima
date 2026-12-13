@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels"
+             xmlns:rows="using:CAP.Avalonia.ViewModels.Process.CutAway.Rows"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Process.ProcessValueTables"
+             x:DataType="vm:ProcessManagementViewModel">
+    <!-- Every value as a compact table for people who want numbers in rows; edits show up in the drawing at once. -->
+    <StackPanel Spacing="18" Margin="0,8,0,0">
+        <StackPanel Spacing="8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding AddXsectionCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:Icon Data="{StaticResource Icon.Plus}"/>
+                            <TextBlock Text="{loc:Localize ProcessManagement.AddXsection}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding AddMetalXsectionCommand}" ToolTip.Tip="{loc:Localize ProcessManagement.AddMetalTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:Icon Data="{StaticResource Icon.Zap}"/>
+                            <TextBlock Text="{loc:Localize ProcessManagement.AddMetal}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Classes="subtitle" VerticalAlignment="Center" Text="{loc:Localize ProcessManagement.CrossSectionsTitle}"/>
+            </DockPanel>
+            <Grid ColumnDefinitions="2*,1*,1*,1.2*,1.4*,2*">
+                <TextBlock Grid.Column="0" Classes="label" Text="{loc:Localize ProcessManagement.ColName}"/>
+                <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize ProcessManagement.ColKind}"/>
+                <TextBlock Grid.Column="2" Classes="label" Text="{loc:Localize ProcessManagement.ColWidth}"/>
+                <TextBlock Grid.Column="3" Classes="label" Text="{loc:Localize ProcessManagement.ColMinR}"/>
+                <TextBlock Grid.Column="4" Classes="label" Text="{loc:Localize ProcessManagement.ColRecR}"/>
+                <TextBlock Grid.Column="5" Classes="label" Text="{loc:Localize ProcessManagement.ColDescription}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding XsectionRows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="rows:ProcessXsectionRowViewModel">
+                        <Grid ColumnDefinitions="2*,1*,1*,1.2*,1.4*,2*" Margin="0,2">
+                            <TextBox Grid.Column="0" Classes="compact" Text="{Binding Name}" Margin="0,0,4,0"/>
+                            <ComboBox Grid.Column="1" Classes="compact" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                                      ItemsSource="{x:Static vm:ProcessManagementViewModel.XsectionKinds}"
+                                      SelectedItem="{Binding Kind}" ToolTip.Tip="{loc:Localize ProcessManagement.KindTip}"/>
+                            <TextBox Grid.Column="2" Classes="compact mono" Text="{Binding WidthUm}" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="3" Classes="compact mono" Text="{Binding MinRadiusUm}" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="4" Classes="compact mono" Text="{Binding RecommendedRadiusUm}" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="5" Classes="compact" Text="{Binding Description}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <CheckBox IsChecked="{Binding MetalMayCrossPhotonic}" ToolTip.Tip="{loc:Localize ProcessManagement.MetalMayCrossPhotonicTip}">
+                <TextBlock TextWrapping="Wrap" Text="{loc:Localize ProcessManagement.MetalMayCrossPhotonic}"/>
+            </CheckBox>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Command="{Binding AddCompanionLayerCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:Icon Data="{StaticResource Icon.Plus}"/>
+                        <TextBlock Text="{loc:Localize ProcessManagement.AddCompanionLayer}"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Classes="subtitle" VerticalAlignment="Center" Text="{loc:Localize ProcessManagement.CompanionLayersTitle}"/>
+            </DockPanel>
+            <Grid ColumnDefinitions="2*,1*,1*,1.4*,1.2*,1.2*,2*,Auto">
+                <TextBlock Grid.Column="0" Classes="label" Text="{loc:Localize ProcessManagement.ColName}"/>
+                <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize ProcessManagement.ColLayer}"/>
+                <TextBlock Grid.Column="2" Classes="label" Text="{loc:Localize ProcessManagement.ColDatatype}"/>
+                <TextBlock Grid.Column="3" Classes="label" Text="{loc:Localize ProcessManagement.ColRole}"/>
+                <TextBlock Grid.Column="4" Classes="label" Text="{loc:Localize ProcessManagement.ColOffsetEachSide}"/>
+                <TextBlock Grid.Column="5" Classes="label" Text="{loc:Localize ProcessManagement.ColTotalWidth}"/>
+                <TextBlock Grid.Column="6" Classes="label" Text="{loc:Localize ProcessManagement.ColDescription}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding CompanionLayers}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProcessCompanionLayerRowViewModel">
+                        <Grid ColumnDefinitions="2*,1*,1*,1.4*,1.2*,1.2*,2*,Auto" Margin="0,2">
+                            <TextBox Grid.Column="0" Classes="compact" Text="{Binding Name}" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="1" Classes="compact mono" Text="{Binding Layer}" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="2" Classes="compact mono" Text="{Binding Datatype}" Margin="0,0,4,0"/>
+                            <ComboBox Grid.Column="3" Classes="compact" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                                      ItemsSource="{x:Static vm:ProcessManagementViewModel.CompanionRoles}"
+                                      SelectedItem="{Binding Role}" ToolTip.Tip="{loc:Localize ProcessManagement.CompanionRoleTip}"/>
+                            <TextBox Grid.Column="4" Classes="compact mono" Text="{Binding OffsetText}" Margin="0,0,4,0"
+                                     ToolTip.Tip="{loc:Localize ProcessManagement.CompanionOffsetTip}"/>
+                            <TextBox Grid.Column="5" Classes="compact mono" Text="{Binding WidthText}" Margin="0,0,4,0"
+                                     ToolTip.Tip="{loc:Localize ProcessManagement.CompanionWidthTip}"/>
+                            <TextBox Grid.Column="6" Classes="compact" Text="{Binding Description}" Margin="0,0,4,0"/>
+                            <Button Grid.Column="7" Classes="icon"
+                                    Command="{CompiledBinding $parent[ItemsControl].((vm:ProcessManagementViewModel)DataContext).RemoveCompanionLayerCommand}"
+                                    CommandParameter="{Binding}" ToolTip.Tip="{loc:Localize ProcessManagement.RemoveCompanionLayerTip}">
+                                <controls:Icon Data="{StaticResource Icon.X}"/>
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize ProcessManagement.CompanionLayersNote}"/>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Command="{Binding AddMaterialCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:Icon Data="{StaticResource Icon.Plus}"/>
+                        <TextBlock Text="{loc:Localize ProcessManagement.AddMaterial}"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Classes="subtitle" VerticalAlignment="Center" Text="{loc:Localize ProcessManagement.Materials}"/>
+            </DockPanel>
+            <Grid ColumnDefinitions="*,*">
+                <TextBlock Grid.Column="0" Classes="label" Text="{loc:Localize ProcessManagement.ColName}"/>
+                <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize ProcessManagement.ColRole}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding MaterialRows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="rows:ProcessMaterialRowViewModel">
+                        <Grid ColumnDefinitions="*,*" Margin="0,2">
+                            <TextBox Grid.Column="0" Classes="compact" Text="{Binding Name}" Margin="0,0,4,0"/>
+                            <TextBox Grid.Column="1" Classes="compact" Text="{Binding Role}"
+                                     ToolTip.Tip="{loc:Localize ProcessCutAway.MaterialRoleTip}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize ProcessManagement.MaterialsNote}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

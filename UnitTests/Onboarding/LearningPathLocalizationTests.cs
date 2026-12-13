@@ -1,7 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using CAP.Avalonia.Services;
+using CAP_Core.Preferences;
+using Moq;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.Onboarding.LearningPath;
 using Shouldly;
@@ -16,10 +17,12 @@ public sealed class LearningPathLocalizationTests
     [AvaloniaFact]
     public async Task BackgroundLanguageChange_RefreshesBoundCommandsOnUiThread()
     {
-        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var preferences = new Mock<ILearningPreferences>();
+        preferences.Setup(p => p.GetCompletedLearningChapters()).Returns(Array.Empty<int>());
+        preferences.Setup(p => p.GetLastLearningChapter()).Returns(1);
         var localization = LocalizationService.Instance;
         var originalLanguage = localization.ActiveLanguageCode;
-        var model = new LearningPathViewModel(new UserPreferencesService(path));
+        var model = new LearningPathViewModel(preferences.Object);
         var button = new Button { Command = model.ContinueCommand };
         var notifications = new List<bool>();
         model.ContinueCommand.CanExecuteChanged += OnCanExecuteChanged;
@@ -29,13 +32,13 @@ public sealed class LearningPathLocalizationTests
             Dispatcher.UIThread.RunJobs();
             notifications.ShouldNotBeEmpty();
             notifications.ShouldAllBe(onUiThread => onUiThread);
+            model.CurrentTitle.ShouldBe(localization.Translate("Home.Learn.FirstSteps"));
         }
         finally
         {
             button.Command = null;
             model.ContinueCommand.CanExecuteChanged -= OnCanExecuteChanged;
             localization.SetLanguage(originalLanguage);
-            File.Delete(path);
         }
 
         void OnCanExecuteChanged(object? sender, EventArgs args) =>

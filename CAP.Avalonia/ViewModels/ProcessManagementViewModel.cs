@@ -54,7 +54,8 @@ public partial class ProcessManagementViewModel : ObservableObject
     private List<int> _passThroughAllowedAngles = new();
     private string? _passThroughFoundry;
     private string? _passThroughVersion;
-    private double? _passThroughCoreThicknessNm;
+    private string? _passThroughDrcSource;
+    private CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? _passThroughPhotodetector;
 
     /// <summary>The cross-section kinds offered in the editor (Optical / Metal).</summary>
     public static IReadOnlyList<XsectionKind> XsectionKinds { get; } =
@@ -117,11 +118,13 @@ public partial class ProcessManagementViewModel : ObservableObject
         _importers = importers;
         _pdkSaver = pdkSaver;
         _userPdkStore = userPdkStore;
+        CutAway = CreateCutAway();
     }
 
     /// <summary>Populates the editable collections from a process definition.</summary>
     public void Load(ProcessDefinition process)
     {
+        _loading = true;
         ProcessName = process.Name;
         Replace(Layers, process.Layers);
         Replace(Xsections, process.Xsections);
@@ -133,10 +136,14 @@ public partial class ProcessManagementViewModel : ObservableObject
         _passThroughAllowedAngles = new List<int>(process.AllowedAngles);
         _passThroughFoundry = process.Foundry;
         _passThroughVersion = process.Version;
-        _passThroughCoreThicknessNm = process.CoreThicknessNm;
+        _passThroughDrcSource = process.DrcSource;
+        _passThroughPhotodetector = process.Photodetector;
+        LoadProcessLevelValues(process);
         MetalMayCrossPhotonic = process.ElectricalBridgeRequired != true;
         MarkAllRowsOwned();
         HasProcess = true;
+        _loading = false;
+        CutAway.ResetForLoad();
     }
 
     /// <summary>
@@ -231,7 +238,12 @@ public partial class ProcessManagementViewModel : ObservableObject
         Name = ProcessName,
         Foundry = _passThroughFoundry,
         Version = _passThroughVersion,
-        CoreThicknessNm = _passThroughCoreThicknessNm,
+        Photodetector = _passThroughPhotodetector,
+        CoreThicknessNm = CoreThicknessNm,
+        WidthToleranceNm = WidthToleranceNm,
+        ThicknessToleranceNm = ThicknessToleranceNm,
+        MinWaveguideSpacingUm = MinWaveguideSpacingUm,
+        DrcSource = _passThroughDrcSource,
         Layers = Layers.ToList(),
         Xsections = Xsections.ToList(),
         Materials = Materials.ToList(),
@@ -305,6 +317,7 @@ public partial class ProcessManagementViewModel : ObservableObject
             if (Materials.All(m => !m.Name.Equals(mat.Name, StringComparison.OrdinalIgnoreCase)))
                 Materials.Add(mat);
 
+        MergeProcessLevelValues(process);
         HasProcess = true;
     }
 
@@ -439,9 +452,11 @@ public partial class ProcessManagementViewModel : ObservableObject
         try
         {
             var writer = _pdkSaver ?? throw new InvalidOperationException("PDK saving requires a configured writer.");
-            // Preserve the fingerprint-bearing fields (thickness, foundry, angles); only the
-            // user-editable stack/xsections/materials change, and update the in-memory draft so
-            // the next export uses the new metal cross-section without a reload.
+            // Foundry, version and angles are preserved; the stack, cross-sections, materials and
+            // the process-wide values the editor shows are written, and the in-memory draft is
+            // updated so the next export uses them without a reload. A changed core thickness or
+            // material changes the process identity: the editor warns before this save, and
+            // ProcessSaved re-applies the design's process lock so existing parts get flagged.
             var process = draft.Process ?? new ProcessDefinition { Name = ProcessName };
             // Reflect a process rename made in the editor — draft.Process (when it already
             // existed) still carries its OLD name until this assignment (issue #733 review,
@@ -452,6 +467,7 @@ public partial class ProcessManagementViewModel : ObservableObject
             process.Materials = Materials.Where(m => _ownedRows.Contains(m)).ToList();
             process.ElectricalBridgeRequired = MetalMayCrossPhotonic ? null : true;
             process.WaveguideCompanionLayers = CompanionLayersForSave();
+            WriteProcessLevelValues(process);
             draft.Process = process;
 
             writer.SaveToFile(draft, path);

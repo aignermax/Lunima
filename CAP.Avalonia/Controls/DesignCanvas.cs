@@ -162,8 +162,10 @@ public partial class DesignCanvas : Control
     // Redraw the code-drawn HUD (mode indicator, status line) in the newly chosen language.
     private void OnLocalizationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (Dispatcher.UIThread.CheckAccess()) InvalidateVisual();
-        else Dispatcher.UIThread.Post(InvalidateVisual);
+        if (Dispatcher.UIThread.CheckAccess())
+            InvalidateVisual();
+        else
+            Dispatcher.UIThread.Post(InvalidateVisual);
     }
 
     // ── Rendering ──────────────────────────────────────────────────────────

@@ -48,6 +48,14 @@ public partial class LearningPathViewModel : ObservableObject
         LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.RefreshLanguage());
     }
 
+    private void RefreshLanguage()
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            Refresh();
+        else
+            Dispatcher.UIThread.Post(Refresh);
+    }
+
     public void Activate(int number)
     {
         if (_starting && _cancelPendingStart) return;
@@ -96,12 +104,6 @@ public partial class LearningPathViewModel : ObservableObject
         IsCelebrating = false;
         Pause();
         IsVisible = false;
-    }
-
-    private void RefreshLanguage()
-    {
-        if (Dispatcher.UIThread.CheckAccess()) Refresh();
-        else Dispatcher.UIThread.Post(Refresh);
     }
 
     private void Refresh()

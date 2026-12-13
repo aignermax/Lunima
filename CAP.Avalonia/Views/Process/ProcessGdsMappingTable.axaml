@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels"
+             xmlns:rows="using:CAP.Avalonia.ViewModels.Process.CutAway.Rows"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Process.ProcessGdsMappingTable"
+             x:DataType="vm:ProcessManagementViewModel">
+    <!-- The GDS numbers the fab reads, kept out of the main view and explained in one sentence each. -->
+    <StackPanel Spacing="8" Margin="0,8,0,0">
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize ProcessCutAway.GdsExplainLayer}"/>
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize ProcessCutAway.GdsExplainField}"/>
+        <DockPanel Margin="0,4,0,0">
+            <Button DockPanel.Dock="Right" Command="{Binding AddLayerCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <controls:Icon Data="{StaticResource Icon.Plus}"/>
+                    <TextBlock Text="{loc:Localize ProcessManagement.AddLayer}"/>
+                </StackPanel>
+            </Button>
+            <Grid ColumnDefinitions="2*,1*,1*,1*,3*" VerticalAlignment="Bottom" Margin="0,0,12,0">
+                <TextBlock Grid.Column="0" Classes="label" Text="{loc:Localize ProcessManagement.ColName}"/>
+                <TextBlock Grid.Column="1" Classes="label" Text="{loc:Localize ProcessCutAway.ColGdsLayer}"/>
+                <TextBlock Grid.Column="2" Classes="label" Text="{loc:Localize ProcessManagement.ColDatatype}"/>
+                <TextBlock Grid.Column="3" Classes="label" Text="{loc:Localize ProcessManagement.ColField}"/>
+                <TextBlock Grid.Column="4" Classes="label" Text="{loc:Localize ProcessManagement.ColDescription}"/>
+            </Grid>
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding LayerRows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="rows:ProcessLayerRowViewModel">
+                    <Grid ColumnDefinitions="2*,1*,1*,1*,3*" Margin="0,2">
+                        <TextBox Grid.Column="0" Classes="compact" Text="{Binding Name}" Margin="0,0,4,0"/>
+                        <TextBox Grid.Column="1" Classes="compact mono" Text="{Binding Layer}" Margin="0,0,4,0"/>
+                        <TextBox Grid.Column="2" Classes="compact mono" Text="{Binding Datatype}" Margin="0,0,4,0"/>
+                        <TextBox Grid.Column="3" Classes="compact mono" Text="{Binding Field}" Margin="0,0,4,0"/>
+                        <TextBox Grid.Column="4" Classes="compact" Text="{Binding Description}"/>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

@@ -25,8 +25,19 @@ internal static class OwnedToolProcessScenarios
     {
         using var deadline = new CancellationTokenSource(ControlledSolverProcess.GuardTimeout);
         var path = Path.Combine(Path.GetDirectoryName(child.ScriptPath)!, "descendant.pid");
-        while (!File.Exists(path) || !int.TryParse(await File.ReadAllTextAsync(path, deadline.Token), out _))
+        while (true)
+        {
+            try
+            {
+                if (File.Exists(path) && int.TryParse(await File.ReadAllTextAsync(path, deadline.Token), out _))
+                    return;
+            }
+            catch (IOException)
+            {
+                // Atomic publication can briefly hold a Windows sharing lock after the path appears.
+            }
             await Task.Delay(10, deadline.Token);
+        }
     }
 
     internal static async Task CleanupAsync(ControlledSolverProcess child, Task running)
