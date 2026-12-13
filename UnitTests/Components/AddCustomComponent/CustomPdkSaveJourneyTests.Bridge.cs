@@ -46,15 +46,26 @@ public sealed partial class CustomPdkSaveJourneyTests
         read.GetProperty("code").GetString().ShouldBe(InvalidCode);
         read.GetProperty("backend").GetString().ShouldBe("gdsfactory");
         read.GetProperty("pins").GetArrayLength().ShouldBe(2);
+        read.GetProperty("diagnostics_available").GetBoolean().ShouldBeTrue();
+        var failure = read.GetProperty("pin_diagnostics").EnumerateArray().Single();
+        failure.GetProperty("pin").GetString().ShouldBe("b0");
+        failure.GetProperty("axis").GetString().ShouldBe("X");
+        failure.GetProperty("position").GetDouble().ShouldBe(20);
+        failure.GetProperty("limit").GetDouble().ShouldBe(0.5);
         (await bridge.Call("set_component_source", new { type = Guide, pdk = PdkName, code = InvalidCode }))
             .GetProperty("isError").GetBoolean().ShouldBeTrue();
         File.ReadAllBytes(path).ShouldBe(before);
         initial.Library.PdkManager.LoadedPdks.Single().HasRecovery.ShouldBeTrue();
+        var rejected = Payload(await bridge.Call("get_component_source", new { type = Guide, pdk = PdkName }));
+        rejected.GetProperty("diagnostics").GetProperty("accepted").GetBoolean().ShouldBeFalse();
+        rejected.GetProperty("pin_diagnostics").GetArrayLength().ShouldBe(1);
         var corrected = Payload(await bridge.Call("set_component_source",
             new { type = Guide, pdk = PdkName, code = CorrectCode }));
         corrected.GetProperty("source").GetProperty("code").GetString().ShouldBe(CorrectCode);
         corrected.GetProperty("source").GetProperty("diagnostics").GetProperty("accepted").GetBoolean().ShouldBeTrue();
         initial.Library.PdkManager.LoadedPdks.Single().HasRecovery.ShouldBeFalse();
+        Payload(await bridge.Call("get_component_source", new { type = Guide, pdk = PdkName }))
+            .GetProperty("pin_diagnostics").GetArrayLength().ShouldBe(0);
         File.ReadAllBytes(otherPath).ShouldBe(otherBytes);
         File.Delete(otherPath);
         await AssertFreshPlacementRoundTrip(path);

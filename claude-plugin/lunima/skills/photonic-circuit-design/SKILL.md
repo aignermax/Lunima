@@ -65,6 +65,8 @@ Keep the user's read/fix/preview goal throughout the loop. Call
 `get_component_source {type, pdk}` for a library definition. Inspect `source_scope`,
 `source_available`, backend, pins/widths, and diagnostics. Missing source is not an
 invitation to infer it from the function name.
+Check `pin_diagnostics` for existing recovery errors (pin, axis, position and limit)
+even before the first write. `diagnostics_available` covers these and the last write attempt.
 
 Send complete replacement `code` with the same selector to `set_component_source`.
 The editor preview and process/pin validation run before commit. On rejection,

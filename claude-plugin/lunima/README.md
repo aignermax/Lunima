@@ -47,4 +47,6 @@ instance `id`, read the stored source, then submit replacement `code` and inspec
 preview/validation diagnostics. Definition writes save managed user PDKs through
 the editor; bundled definitions require its normal fork path. Instance overrides
 are undoable and persist with `save_design`. Missing source is reported explicitly.
+Reads include existing recovery pin errors in `pin_diagnostics` before any write;
+`diagnostics` separately records the last bridge write attempt.
 See [the bridge source contract](../../docs/AGENT_BRIDGE.md#reading-and-repairing-component-source).

@@ -346,10 +346,14 @@ public partial class GdsFactoryExporter
         {
             if (source.Backend != "gdsfactory")
                 throw new InvalidOperationException("Nazca instance source requires mixed-backend export.");
-            sb.AppendLine("_source_scope = {}");
+            sb.AppendLine("_source_scope = {'gf': gf}");
             sb.AppendLine($"exec({System.Text.Json.JsonSerializer.Serialize(source.Code)}, _source_scope)");
-            sb.AppendLine("_source_cell = _source_scope.get('component', _source_scope.get('cell'))");
-            sb.AppendLine("_source_cell = _source_cell() if callable(_source_cell) else _source_cell");
+            sb.AppendLine("_source_cell = next((_source_scope[k] for k in ('component', 'c') if isinstance(_source_scope.get(k), gf.Component)), None)");
+            sb.AppendLine("if _source_cell is None:");
+            sb.AppendLine("    _source_candidates = [v for v in _source_scope.values() if isinstance(v, gf.Component)]");
+            sb.AppendLine("    if len(_source_candidates) != 1:");
+            sb.AppendLine("        raise ValueError(\"No gdsfactory Component found. Assign your component to a variable named 'component'.\")");
+            sb.AppendLine("    _source_cell = _source_candidates[0]");
             sb.AppendLine($"_source_aligned_{refIndex} = gf.Component()");
             sb.AppendLine($"_source_ref = _source_aligned_{refIndex}.add_ref(_source_cell)");
             sb.AppendLine("_source_ref.dmove((-_source_ref.dxmin, -_source_ref.dymin))");

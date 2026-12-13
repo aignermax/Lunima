@@ -65,6 +65,7 @@ internal sealed record ComponentSourceTarget(ComponentTemplate Template, Compone
             WidthUm = p.WaveguideWidthMicrometers, p.Layer
         }),
         Diagnostics = diagnostics?.Get(this),
-        DiagnosticsAvailable = diagnostics?.Get(this) is not null
+        PinDiagnostics = Recovery?.Failures ?? [],
+        DiagnosticsAvailable = diagnostics?.Get(this) is not null || Recovery?.Failures.Count > 0
     };
 }

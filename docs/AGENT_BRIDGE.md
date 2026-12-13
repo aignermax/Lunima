@@ -324,8 +324,11 @@ the tool never invents source from a function name or executes Python on read.
 The backend stays unchanged. Preview and the editor's process/pin checks run before
 commit. Preview/validation rejection retains source, identity and PDK bytes. The next read
 includes the last bridge attempt's `diagnostics` (`attempted_code`, `accepted`,
-`message`); `diagnostics_available: false` means no bridge attempt exists in this
-session, not that preview passed. These diagnostics are not persisted.
+`message`). Existing recovery pin failures are returned separately as
+`pin_diagnostics` (`pin`, `axis`, `position`, `limit`, in micrometers), including
+on the first read before any write. `diagnostics_available: false` means neither
+recovery failures nor a bridge attempt are available, not that preview passed.
+Bridge attempt diagnostics are not persisted.
 
 - **Definition:** only a uniquely loaded managed user PDK is writable. Saving uses
   the component editor and its validated PDK store, preserving sibling definitions.
