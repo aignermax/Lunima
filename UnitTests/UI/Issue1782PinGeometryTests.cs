@@ -33,8 +33,16 @@ public class Issue1782PinGeometryTests
         try
         {
             var preview = Preview();
-            var service = LocalService();
-            await using var host = new PortWidthWarningHost(true, false, service.Object, () => preview);
+            var service = Service();
+            service.Setup(s => s.EstimateCostAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FdtdCostEstimate { Success = true, EstimatedCredits = 1, SimulationCount = 2 });
+            service.Setup(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FdtdSMatrixResult
+                {
+                    Success = true, Ports = ["a0", "b0"], Wavelengths = [1.55],
+                    Entries = [new() { Key = "b0@0,a0@0", Values = [new System.Numerics.Complex(0.9, 0)] }]
+                });
+            await using var host = new PortWidthWarningHost(true, true, service.Object, () => preview);
             var editor = (NewComponentViewModel)host.Window.DataContext!;
             editor.SelectedBackend = GeometryBackend.Nazca;
             editor.Code = Code;
@@ -54,7 +62,15 @@ public class Issue1782PinGeometryTests
             host.Run.SolverStatus.ShouldBe(diagnostic.Message);
             service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(),
                 It.IsAny<CancellationToken>()), Times.Never);
+            service.Verify(s => s.EstimateCostAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<CancellationToken>()), Times.Never);
             Capture(host.Window, "preflight", "FDTD stops before solving and shows the same pin diagnostic.");
+            LocalizationService.Instance.SetLanguage("de");
+            editor.Code = Code + "\n";
+            await editor.RunPreviewCommand.ExecuteAsync(null);
+            await host.Run.RecalculateSMatrixCommand.ExecuteAsync(null);
+            editor.Diagnostics.Single().Message.ShouldContain("19,5 µm");
+            Capture(host.Window, "german-diagnostic", "The existing editor displays the pin error and source underline in German.");
+            LocalizationService.Instance.SetLanguage("en");
 
             editor.Code = Code.Replace("put(20, 0, 0)", "put(0.5, 0, 180)");
             editor.Diagnostics.ShouldBeEmpty();
@@ -82,6 +98,18 @@ public class Issue1782PinGeometryTests
             editor.Diagnostics.ShouldBeEmpty();
             AssertUnderline(host.Window, null);
             Capture(host.Window, "corrected", "After correcting the pin, the preview has no pin diagnostics.");
+            await host.Run.RecalculateSMatrixCommand.ExecuteAsync(null);
+            host.Run.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue(host.Run.SolverStatus);
+            service.Verify(s => s.EstimateCostAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+            service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
+            Capture(host.Window, "estimate", "The repaired cell reaches one cloud estimate and waits for confirmation.");
+            await host.Run.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+            host.HasResult().ShouldBeTrue(host.Run.SolverStatus);
+            service.Verify(s => s.EstimateCostAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+            service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Once);
+            Dispatcher.UIThread.RunJobs();
+            host.Window.FindControl<ScrollViewer>("InspectorScroll")!.ScrollToEnd();
+            Capture(host.Window, "solved", "Confirming the repaired cell publishes the result from exactly one solve.");
             WriteManifest();
         }
         finally { LocalizationService.Instance.SetLanguage(language); }
@@ -112,7 +140,12 @@ public class Issue1782PinGeometryTests
             service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
             local.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
             if (!definition && cloud)
-                Capture(host.Window, "instance-preflight", "The instance FDTD dialog also blocks the invalid pin before cloud estimation.", "08");
+            {
+                LocalizationService.Instance.SetLanguage("de");
+                await host.Run.RecalculateSMatrixCommand.ExecuteAsync(null);
+                host.Run.SolverStatus.ShouldContain("19,5 µm");
+                Capture(host.Window, "instance-preflight", "The instance FDTD dialog blocks cloud estimation with a German pin diagnostic.", "11");
+            }
         }
         finally { LocalizationService.Instance.SetLanguage(language); }
     }
@@ -207,7 +240,7 @@ public class Issue1782PinGeometryTests
     {
         var root = Environment.GetEnvironmentVariable("UI_SHOT_DIR");
         if (string.IsNullOrEmpty(root)) return;
-        _shots.Add(new { file = "08-instance-preflight.png", caption = "The instance FDTD dialog blocks the invalid pin before cloud estimation." });
+        _shots.Add(new { file = "11-instance-preflight.png", caption = "The instance FDTD dialog blocks cloud estimation with a German pin diagnostic." });
         File.WriteAllText(Path.Combine(root, "issue-1782", "manifest.json"),
             JsonSerializer.Serialize(_shots, new JsonSerializerOptions { WriteIndented = true }));
     }
