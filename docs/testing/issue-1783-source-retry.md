@@ -75,3 +75,14 @@ No live Python/FDTD run or macOS/Linux execution was performed for this correcti
 - Source-size and whitespace checks passed. No UI changed, no live/paid solver
   ran, and macOS/Linux remain unverified locally. Independent customer acceptance
   remains pending while automation is disabled.
+
+## Continuation verification (Windows, 2026-12-13)
+
+- `dotnet build UnitTests/UnitTests.csproj --nologo -v q`: passed, zero errors
+  (745 warnings); includes the desktop host and affected production projects.
+- `py scripts/run_tests.py --filter 'FullyQualifiedName~CustomPdkSaveJourneyTests|FullyQualifiedName~PythonDiagnosticLocationTests|FullyQualifiedName~PreviewPinGeometryTests|FullyQualifiedName~VerticalSliceConventionTests|FullyQualifiedName~GdsPreviewKeyTests|FullyQualifiedName~GdsPreviewRenderServiceTests' --timeout 900 --lock-timeout 600`:
+  104 passed, zero failed/skipped. Includes source repair/persistence journeys,
+  shared diagnostics and loaded-preview authorization regressions.
+- `py scripts/check_source_size.py` and `git diff --check`: passed.
+- No production correction was needed after this verification. Preview renderers
+  remain test doubles; live Python/FDTD and macOS/Linux were not run.
