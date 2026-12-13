@@ -11,6 +11,7 @@
       icon      square icon-only button (combine with ghost for toolbars)
       toolbar   30 px square ghost button for the main toolbar; :checked shows the mode
       link      inline text action
+    ListBox.segmented is the segmented control (one SelectedIndex, accent on the selection).
     State changes animate background and border over Motion.Fast.
   -->
 
@@ -176,6 +177,65 @@
   <!-- NumericUpDown forwards its alignment to the inner TextBox via TemplateBinding. -->
   <Style Selector="NumericUpDown">
     <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+
+  <!-- ── Segmented control ─────────────────────────────────────────────────
+       A ListBox with two to four ListBoxItems and one SelectedIndex binding (no pair of
+       inverse toggles that can disagree). Same 28 px height as buttons; the selected
+       segment carries the accent. Add `stretch` for equal-width segments filling the row. -->
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface.Base}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.M}"/>
+    <Setter Property="Padding" Value="2"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="SelectionMode" Value="Single,AlwaysSelected"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="2"/>
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.segmented.stretch">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <UniformGrid Rows="1"/>
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.segmented ListBoxItem">
+    <Setter Property="Height" Value="22"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Padding" Value="12,0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.S}"/>
+  </Style>
+  <Style Selector="ListBox.segmented ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}"/>
+  </Style>
+  <Style Selector="ListBox.segmented ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Hover}"/>
+  </Style>
+  <Style Selector="ListBox.segmented ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Brush.Accent.SubtleHover}"/>
+  </Style>
+  <Style Selector="ListBox.segmented ListBoxItem:selected">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="ListBox.segmented:disabled ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}"/>
   </Style>
 
   <!-- ── Icon inside buttons follows the button's text color ──────────────── -->

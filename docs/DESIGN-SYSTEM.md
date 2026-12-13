@@ -71,9 +71,22 @@ migrate a file, lower or remove its entry.
 | `TextBlock` | `display` `headline` `title` `subtitle` `body` `strong` `caption` `label` `secondary` `muted` `mono` `success` `warning` `danger` `accent` |
 | `Button` | *(none)* = secondary · `primary` · `ghost` · `danger` · `icon` · `toolbar` (+ `active`) · `link` |
 | `ToggleButton` | `ghost` · `icon` · `toolbar` (`:checked` shows the active mode) |
+| `ListBox` | `segmented` (+ `stretch` for equal-width segments filling the row) |
 | `TextBox` / `ComboBox` / `NumericUpDown` | `compact` · `mono` (TextBox) |
 | any control | `fade-in` + `Classes.shown="{Binding HasResult}"` fades a result area in (150 ms) |
-| `Border` | `panel` `card` (+ `interactive`) `toolbar` `statusbar` `overlay` `divider` `empty-state` `chip` (+ `success` `warning` `danger` `info` `accent`) |
+| `Border` | `panel` `card` (+ `interactive`) `toolbar` `statusbar` `overlay` (+ `compact`) `divider` `empty-state` `well` `callout` / `chip` (+ `success` `warning` `danger` `info` `accent`) |
+
+**Segmented control** — two to four mutually exclusive options (2D | 3D, Light field | 3D view,
+Heat map | Animation): a `ListBox.segmented` with `ListBoxItem`s and **one** `SelectedIndex`
+binding, so there is no pair of inverse toggles that can disagree. Same 28 px height as buttons;
+the selected segment carries the accent. Use it instead of a ComboBox when every option fits on
+screen; the main toolbar keeps its `Border.segmented` + `Button.toolbar.segment` group.
+
+**Callout** — an inline note inside a card (icon + text): `warning` for a confirmation or a
+missing key, `danger` for a blocked action. It replaces modal confirmations: the run buttons
+give way to the callout's own actions. **Well** — an inset block for read-only figures such as
+the run metrics. **`overlay compact`** — a floating toolbar or legend over a viewer (zoom,
+display mode, colour bar).
 
 ## Examples
 
@@ -88,6 +101,12 @@ migrate a file, lower or remove its entry.
   <Button Content="Cancel" Command="{Binding CancelCommand}"/>
   <Button Classes="primary" Content="Import" Command="{Binding ImportCommand}"/>
 </StackPanel>
+
+<!-- Segmented control: one SelectedIndex binding -->
+<ListBox Classes="segmented stretch" SelectedIndex="{Binding Mode.ModeIndex}">
+  <ListBoxItem Content="2D (fast)"/>
+  <ListBoxItem Content="3D (accurate)"/>
+</ListBox>
 
 <!-- Empty state -->
 <Border Classes="empty-state">

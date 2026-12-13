@@ -9,7 +9,9 @@
       chip         small pill for tags and state (add success/warning/danger/info/accent)
       empty-state  centered placeholder block for panels without content
       divider      1 px separator line (use on a Border with Height or Width 1)
-      overlay      floating card over the canvas (tour, probes, hints)
+      overlay      floating card over the canvas (tour, probes, hints); + compact for viewer toolbars
+      well         inset area inside a card for read-only figures
+      callout      inline note in a card (add success/warning/danger/info/accent)
   -->
   <Style Selector="Border.panel">
     <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}"/>
@@ -47,6 +49,29 @@
     <Setter Property="Padding" Value="{DynamicResource Padding.Card}"/>
     <Setter Property="BoxShadow" Value="0 8 24 0 #66000000"/>
   </Style>
+  <!-- Compact floating toolbar over a viewer (zoom, display options): tight padding, no big shadow -->
+  <Style Selector="Border.overlay.compact">
+    <Setter Property="Padding" Value="4"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.M}"/>
+    <Setter Property="BoxShadow" Value="0 2 8 0 #4D000000"/>
+  </Style>
+  <!-- Well: an inset area inside a card for read-only figures (run metrics, summaries) -->
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface.Base}"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.M}"/>
+    <Setter Property="Padding" Value="12,8"/>
+  </Style>
+  <!-- Callout: an inline note inside a card or pane (icon + text); add success/warning/danger/info/accent -->
+  <Style Selector="Border.callout">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.M}"/>
+    <Setter Property="Padding" Value="12,8"/>
+  </Style>
+  <Style Selector="Border.callout.success"><Setter Property="Background" Value="{DynamicResource Brush.Success.Subtle}"/></Style>
+  <Style Selector="Border.callout.warning"><Setter Property="Background" Value="{DynamicResource Brush.Warning.Subtle}"/></Style>
+  <Style Selector="Border.callout.danger"><Setter Property="Background" Value="{DynamicResource Brush.Danger.Subtle}"/></Style>
+  <Style Selector="Border.callout.info"><Setter Property="Background" Value="{DynamicResource Brush.Info.Subtle}"/></Style>
+  <Style Selector="Border.callout.accent"><Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}"/></Style>
   <Style Selector="Border.divider">
     <Setter Property="Background" Value="{DynamicResource Brush.Border.Subtle}"/>
     <Setter Property="MinHeight" Value="1"/>
