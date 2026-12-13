@@ -2,10 +2,11 @@
 
 ## Version boundary and correction
 
-On Windows x64, **CPython 3.13.5, Pydantic 2.14.4 and NumPy 2.5.5**, the unchanged
+On Windows x64, **CPython 3.13.5, Pydantic 2.14.4 and NumPy 2.4.6**, the unchanged
 `test_real_sdk_accepts_core_plane_and_bounded_monitor_without_web_calls` fails on
 Tidy3D **2.10.0** and passes on **2.10.1**. Only the Tidy3D wheel was replaced
-(`--no-deps`); all 54 other packages remained identical. The full environment is
+(`--no-deps`); all 55 other pinned packages remained identical, confirmed by
+comparing `pip freeze` output. Both installations pass `pip check`. The full environment is
 pinned in [requirements.txt](../../../scripts/tests/tidy3d_sdk/requirements.txt).
 The [exact traceback](2.10.0-traceback.txt) substitutes `<repo>` for the worktree path.
 
@@ -24,15 +25,19 @@ were changed; there is no fallback submission. No new UX copy or screenshots.
 ## Deterministic reproduction
 
 Run from the repository root (Windows; replace the interpreter path with
-`.venv-tidy1773/bin/python` on Linux/macOS):
+`.venv-tidy1773-review/bin/python` on Linux/macOS):
 
 ```powershell
-uv venv --python 3.13.5 .venv-tidy1773
-uv pip sync --python .venv-tidy1773/Scripts/python.exe scripts/tests/tidy3d_sdk/requirements.txt
-.venv-tidy1773/Scripts/python.exe scripts/tests/tidy3d_sdk/verify.py
-uv pip install --python .venv-tidy1773/Scripts/python.exe --no-deps tidy3d==2.10.0
-.venv-tidy1773/Scripts/python.exe scripts/tests/tidy3d_sdk/verify.py
-uv pip install --python .venv-tidy1773/Scripts/python.exe --no-deps tidy3d==2.10.1
+uv venv --python 3.13.5 --seed .venv-tidy1773-review
+.venv-tidy1773-review/Scripts/python.exe -m pip install -r scripts/tests/tidy3d_sdk/requirements.txt
+.venv-tidy1773-review/Scripts/python.exe -m pip check
+.venv-tidy1773-review/Scripts/python.exe -m pip freeze > .venv-tidy1773-review/freeze-2.10.1.txt
+.venv-tidy1773-review/Scripts/python.exe scripts/tests/tidy3d_sdk/verify.py
+.venv-tidy1773-review/Scripts/python.exe -m pip install --no-deps tidy3d==2.10.0
+.venv-tidy1773-review/Scripts/python.exe -m pip check
+.venv-tidy1773-review/Scripts/python.exe -m pip freeze > .venv-tidy1773-review/freeze-2.10.0.txt
+.venv-tidy1773-review/Scripts/python.exe scripts/tests/tidy3d_sdk/verify.py
+Compare-Object (Get-Content .venv-tidy1773-review/freeze-2.10.1.txt) (Get-Content .venv-tidy1773-review/freeze-2.10.0.txt)
 ```
 
 `verify.py` gives each test-file subprocess a **180-second timeout** and fails on
@@ -40,7 +45,8 @@ unexpected failures or skips. The 2.10.0 leg requires the original Port.center
 traceback, then checks the production rejection gate. The supported leg imports
 the SDK unconditionally: absence is a failure, never an optional skip.
 The dedicated [CI matrix](../../../.github/workflows/Tidy3dSdk.yaml) runs both
-wheels with Python 3.13.5 and the same dependency pins under a ten-minute job limit.
+wheels with Python 3.13.5 and the same dependency pins under a ten-minute job limit,
+including `pip check` after the SDK selection.
 CI results and Linux execution are not claimed by this local report.
 
 ## What the journey proves
@@ -71,7 +77,23 @@ CI results and Linux execution are not claimed by this local report.
 
 ## Local verification
 
-Executed on Windows with .NET **10.0.405** (selected by `global.json`):
+Review correction rerun on **2026-12-13**, Windows x64, uv **0.12.1**, pip
+**26.3.1**: the commands above installed all 56 pinned packages in a fresh venv
+with the normal pip resolver (no dependency bypass for the initial installation).
+Both `pip check` runs returned `No broken requirements found.` and both
+`verify.py` runs exited 0 with the outcomes below. The freeze comparison contained
+only `tidy3d==2.10.0` and `tidy3d==2.10.1`.
+
+This rerun supersedes the earlier SDK evidence from an inconsistent environment.
+The six incompatible pins were resolved to dask **2025.12.0**, NumPy **2.4.6**,
+pandas **2.3.3**, importlib-metadata **8.9.0**, responses **0.25.8**, and xarray
+**2025.12.0**; pandas also requires the newly pinned pytz **2026.6**. These satisfy
+the published [Tidy3D 2.10.1 package requirements](https://pypi.org/pypi/tidy3d/2.10.1/json).
+The traceback was recaptured in this environment. Source-size (4,902 files) and
+whitespace checks passed again. No application or test code changed in this
+correction; .NET tests/build were not repeated.
+
+Earlier verification on Windows with .NET **10.0.405** (selected by `global.json`):
 
 ```powershell
 dotnet build UnitTests/UnitTests.csproj --nologo -v q -m:1
