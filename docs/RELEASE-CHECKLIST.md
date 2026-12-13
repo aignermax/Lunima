@@ -26,6 +26,8 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ## How to use at release time
 
+- [ ] **auto/manual** After restart, a managed custom PDK with one raw-code pin-bounds failure offers “Recover component…” on its PDK row. The localized flyout names the component and exact coordinates in µm; its existing editor opens the stored code. Cancel and invalid saves preserve bytes; correction restores the guide alongside its sibling through placement and `.lun` reload (`CustomPdkSaveJourneyTests`, `PdkRecoveryTests`, `PdkRecoveryScreenshotTests`). Independent customer retry remains pending while customer automation is disabled; worker screenshots do not prove discoverability.
+
 - [ ] Library preview failures show a count and a console link, without duplicated diagnostics. Missing Python/Nazca/gdsfactory offers environment settings; definition errors offer the affected component editor; unknown errors offer only the console. Retry and definition changes clear stale counts. `(auto: PreviewFailureHintViewModelTests, Issue1743PreviewHintScreenshotTests; manual: native desktop on Windows/macOS/Linux)`
 
 - [ ] **auto** Declared-gain steady-state non-convergence reports no valid result and possible lasing feedback, with gain/loss guidance in all five locales; English/German console text wraps without clipping and cancellation stays silent (`NonConvergentCircuitMessageFormatterTests`, `DeclaredGainSteadyStateTests`, `Issue1695DeclaredGainScreenshotTests`).

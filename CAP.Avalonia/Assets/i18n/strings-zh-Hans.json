@@ -2723,5 +2723,10 @@
   "FdtdWindow.RowPdk": "PDK",
   "FdtdWindow.StoredResults": "已保存的结果",
   "FdtdWindow.Import": "导入…",
-  "FdtdWindow.Export": "导出…"
+  "FdtdWindow.Export": "导出…",
+  "PdkRecovery.Entry": "修复组件…",
+  "PdkRecovery.Hidden": "此组件在修正前不会显示在库中。",
+  "PdkRecovery.OpenEditor": "打开组件编辑器",
+  "PdkRecovery.Bounds": "引脚“{0}”的 {1}={2} µm 超出范围 [0, {3}] µm。",
+  "PdkRecovery.KeepIdentity": "请先在原始 PDK 中修正此组件，再重命名或移动。"
 }

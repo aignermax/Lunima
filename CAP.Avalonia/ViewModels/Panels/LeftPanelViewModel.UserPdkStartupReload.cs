@@ -139,6 +139,9 @@ public partial class LeftPanelViewModel
         }
 
         PdkManager.RegisterPdk(pdk.Name, path, false, addedCount);
+        var row = PdkManager.LoadedPdks.Last();
+        if (_userPdkLibrary?.GetComponentRecovery(path) is { } recovery)
+            row.Recovery = new(recovery, () => OpenRecoveredComponentAsync(row));
         MarkIfShadowsBundledPdk(pdk.Name);
         return true;
     }

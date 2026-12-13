@@ -22,6 +22,7 @@ using CAP_DataAccess.Persistence.NativeDesign;
 using Moq;
 using Shouldly;
 using Xunit;
+using Avalonia.Headless.XUnit;
 
 namespace UnitTests.Components.AddCustomComponent;
 
@@ -41,7 +42,7 @@ public sealed class CustomPdkSaveJourneyTests : IDisposable
     private UserPdkStore Store() => new(PdkRoot, new PdkJsonSaver(), new PdkLoader());
 
     /// <summary>A rejected edit leaves bytes intact; correction survives startup, placement and .lun reload.</summary>
-    [Fact]
+    [AvaloniaFact]
     public async Task RejectedSave_CorrectedInSameEditor_FreshLibraryAndCanvasRoundTrip()
     {
         var path = Seed();
@@ -93,23 +94,64 @@ public sealed class CustomPdkSaveJourneyTests : IDisposable
         await AssertFreshPlacementRoundTrip(path);
     }
 
-    /// <summary>Legacy invalid entries are hidden; the supported store replacement seam restores startup usability.</summary>
-    [Fact]
-    public async Task LegacyInvalidFile_StoreRepair_RestoresFreshLibraryAndPlacement()
+    /// <summary>The PDK recovery command reaches the editor and preserves bytes until a valid correction.</summary>
+    [AvaloniaFact]
+    public async Task LegacyInvalidFile_RecoveryCommand_RestoresFreshLibraryAndPlacement()
     {
         var path = Seed();
         var draft = new PdkLoader().LoadFromFileForEditing(path);
-        draft.Components.Single(c => c.Name == Guide).WidthMicrometers = 0.5;
-        draft.Components.Single(c => c.Name == Guide).Pins.Single(p => p.Name == "b0").OffsetXMicrometers = 20;
+        var guide = draft.Components.Single(c => c.Name == Guide);
+        guide.WidthMicrometers = 0.5;
+        guide.Pins.Single(p => p.Name == "b0").OffsetXMicrometers = 20;
+        guide.RawCode = InvalidCode;
         new PdkJsonSaver().SaveToFile(draft, path);
-        Should.Throw<PdkValidationException>(() => new PdkLoader().LoadFromFileForEditing(path));
+        var before = File.ReadAllBytes(path);
+        Should.Throw<PdkValidationException>(() => new PdkLoader().LoadFromFile(path));
         var hidden = await FreshLibrary(expectErrors: true);
         hidden.Library.AllTemplates.Select(t => t.Name).ShouldBe(new[] { Sibling });
-        await using var editor = Editor(new ErrorConsoleService());
-        editor.AvailableCustomPdks.ShouldBeEmpty();
+        var row = hidden.Library.PdkManager.LoadedPdks.ShouldHaveSingleItem();
+        var recovery = row.Recovery.ShouldNotBeNull();
+        var otherPath = Path.Combine(PdkRoot, "other-same-name.json");
+        var other = new PdkLoader().LoadFromFileUnvalidated(path);
+        other.Components = new() { Straight(Guide) };
+        new PdkJsonSaver().SaveToFile(other, otherPath);
+        var otherBytes = File.ReadAllBytes(otherPath);
+        recovery.ComponentName.ShouldBe(Guide);
+        recovery.Reason.ShouldContain("20 µm");
+        recovery.Reason.ShouldContain("[0, 0.5] µm");
+        NewComponentViewModel? opened = null;
+        hidden.Library.ShowNewComponentWindowAsync = vm => { opened = vm; return Task.CompletedTask; };
+        await recovery.OpenEditorCommand.ExecuteAsync(null);
+        var cancelled = opened.ShouldNotBeNull();
+        cancelled.Code.ShouldBe(InvalidCode);
+        cancelled.EditOriginalPdkKey.ShouldBe(path);
+        cancelled.EditingOriginalName.ShouldBe(Guide);
+        cancelled.SelectedProcess.ShouldNotBeNull().Name.ShouldBe(_process.Name);
+        cancelled.HasPreview.ShouldBeFalse();
+        await cancelled.DisposeAsync();
+        File.ReadAllBytes(path).ShouldBe(before);
 
-        Store().AppendToExistingPdk(path, Straight(Guide));
-
+        await recovery.OpenEditorCommand.ExecuteAsync(null);
+        await using var editor = opened.ShouldNotBeNull();
+        editor.ShouldNotBeSameAs(cancelled);
+        await editor.SaveCommand.ExecuteAsync(null);
+        editor.StatusText.ShouldContain(BoundsReason);
+        editor.SavedDraft.ShouldBeNull();
+        File.ReadAllBytes(path).ShouldBe(before);
+        row.HasRecovery.ShouldBeTrue();
+        editor.ComponentName = "renamed_guide";
+        await editor.SaveCommand.ExecuteAsync(null);
+        File.ReadAllBytes(path).ShouldBe(before);
+        editor.SavedDraft.ShouldBeNull();
+        editor.ComponentName = Guide;
+        editor.Code = CorrectCode;
+        await editor.SaveCommand.ExecuteAsync(null);
+        editor.SavedFilePath.ShouldBe(path);
+        row.HasRecovery.ShouldBeFalse();
+        row.ComponentCount.ShouldBe(2);
+        hidden.Library.AllTemplates.Single(t => t.Name == Guide).WidthMicrometers.ShouldBe(20);
+        File.ReadAllBytes(otherPath).ShouldBe(otherBytes);
+        File.Delete(otherPath);
         await AssertFreshPlacementRoundTrip(path);
     }
 
@@ -138,11 +180,16 @@ public sealed class CustomPdkSaveJourneyTests : IDisposable
 
     private NewComponentViewModel Editor(ErrorConsoleService errors)
     {
+        return new NewComponentViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
+            Extractor(), null, Store(), new[] { _process }, errors);
+    }
+
+    private static ComponentGeometryExtractor Extractor()
+    {
         var renderer = new Mock<IPdkGeometryRenderer>(MockBehavior.Strict);
         renderer.Setup(r => r.RenderRawCodeAsync(InvalidCode, It.IsAny<CancellationToken>())).ReturnsAsync(Preview(0.5));
         renderer.Setup(r => r.RenderRawCodeAsync(CorrectCode, It.IsAny<CancellationToken>())).ReturnsAsync(Preview(20));
-        return new NewComponentViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
-            new ComponentGeometryExtractor(renderer.Object, renderer.Object), null, Store(), new[] { _process }, errors);
+        return new ComponentGeometryExtractor(renderer.Object, renderer.Object);
     }
 
     private static NazcaPreviewResult Preview(double width) => new()
@@ -168,7 +215,9 @@ public sealed class CustomPdkSaveJourneyTests : IDisposable
         var errors = new ErrorConsoleService();
         var library = new LeftPanelViewModel(new BundledPdkCatalog(AppContext.BaseDirectory), canvas, groups,
             new PdkLoader(), preferences, preferences, new HierarchyPanelViewModel(canvas),
-            new PdkManagerViewModel(), new ComponentLibraryViewModel(groups), errors, userPdkLibrary: Store());
+            new PdkManagerViewModel(), new ComponentLibraryViewModel(groups), errors,
+            new AddCustomComponentDependencies(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
+                Extractor(), null, Store(), errors), userPdkLibrary: Store());
         await library.ReloadUserPdksAtStartupAsync(PdkRoot);
         if (expectErrors) errors.Entries.ShouldContain(e => e.Message.Contains(BoundsReason));
         else errors.Entries.ShouldBeEmpty();

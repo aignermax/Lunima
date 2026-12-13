@@ -8,6 +8,30 @@ namespace CAP.Avalonia.ViewModels.Panels;
 
 public partial class LeftPanelViewModel
 {
+    private async Task OpenRecoveredComponentAsync(PdkInfoViewModel row)
+    {
+        if (ShowNewComponentWindowAsync is null || _addCustomComponentDeps is null || row.FilePath is null) return;
+        var recovery = await Task.Run(() => _userPdkLibrary?.GetComponentRecovery(row.FilePath));
+        if (recovery is null)
+        {
+            row.Recovery = null;
+            return;
+        }
+        var vm = NewComponentWindowLauncher.BuildViewModel(
+            _addCustomComponentDeps, _pdkLoader, GetLoadedPdkDrafts(), RegisterSavedCustomComponent);
+        if (!vm.LoadForRecovery(recovery))
+        {
+            await vm.DisposeAsync();
+            return;
+        }
+        vm.Saved += (_, _) =>
+        {
+            row.Recovery = null;
+            row.ComponentCount = AllTemplates.Count(t => t.PdkSource == row.Name);
+        };
+        await ShowNewComponentWindowAsync(vm);
+    }
+
     [RelayCommand]
     private async Task OpenNewComponent()
     {

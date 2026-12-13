@@ -2723,5 +2723,10 @@
   "FdtdWindow.RowPdk": "PDK",
   "FdtdWindow.StoredResults": "Stored results",
   "FdtdWindow.Import": "Import…",
-  "FdtdWindow.Export": "Export…"
+  "FdtdWindow.Export": "Export…",
+  "PdkRecovery.Entry": "Recover component…",
+  "PdkRecovery.Hidden": "This component is hidden from the library until corrected.",
+  "PdkRecovery.OpenEditor": "Open component editor",
+  "PdkRecovery.Bounds": "Pin '{0}' {1}={2} µm is outside [0, {3}] µm.",
+  "PdkRecovery.KeepIdentity": "Correct this component in its original PDK before renaming or moving it."
 }

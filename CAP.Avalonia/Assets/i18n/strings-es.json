@@ -2723,5 +2723,10 @@
   "FdtdWindow.RowPdk": "PDK",
   "FdtdWindow.StoredResults": "Resultados guardados",
   "FdtdWindow.Import": "Importar…",
-  "FdtdWindow.Export": "Exportar…"
+  "FdtdWindow.Export": "Exportar…",
+  "PdkRecovery.Entry": "Recuperar componente…",
+  "PdkRecovery.Hidden": "Este componente está oculto en la biblioteca hasta que se corrija.",
+  "PdkRecovery.OpenEditor": "Abrir editor de componentes",
+  "PdkRecovery.Bounds": "El pin «{0}» {1}={2} µm está fuera de [0, {3}] µm.",
+  "PdkRecovery.KeepIdentity": "Corrige este componente en su PDK original antes de renombrarlo o moverlo."
 }

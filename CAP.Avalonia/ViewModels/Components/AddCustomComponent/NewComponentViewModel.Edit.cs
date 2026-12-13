@@ -9,6 +9,26 @@ namespace CAP.Avalonia.ViewModels.Components.AddCustomComponent;
 
 public partial class NewComponentViewModel
 {
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    private bool _isRecovery;
+
+    /// <summary>Opens the original stored code at its exact file identity without executing it.</summary>
+    public bool LoadForRecovery(PdkComponentRecovery recovery)
+    {
+        _pdkChoices = new() { PdkChoice.For(recovery.Pdk) };
+        OnPropertyChanged(nameof(PdkChoices));
+        var component = recovery.Component;
+        var loaded = LoadForEdit(new ComponentTemplate
+        {
+            Name = component.Name, PdkSource = recovery.Pdk.Name,
+            RawCode = component.RawCode, RawCodeBackend = component.RawCodeBackend,
+            SourceDraft = component, WidthMicrometers = component.WidthMicrometers,
+            HeightMicrometers = component.HeightMicrometers
+        }, recovery.Pdk.FilePath);
+        IsRecovery = loaded;
+        return loaded;
+    }
+
     private string? _editingOriginalName;
 
     private string? _pendingForkSourcePath;
@@ -93,9 +113,10 @@ public partial class NewComponentViewModel
     /// <see cref="StatusText"/>) when the template's PDK is not among the custom-PDK choices —
     /// callers must then NOT show the window (a half-initialized session would appear).
     /// </summary>
-    public bool LoadForEdit(ComponentTemplate template)
+    public bool LoadForEdit(ComponentTemplate template, string? filePath = null)
     {
-        var match = PdkChoices.FirstOrDefault(c => !c.IsNewPdk && c.Pdk?.Name == template.PdkSource);
+        var match = PdkChoices.FirstOrDefault(c => !c.IsNewPdk && c.Pdk?.Name == template.PdkSource
+            && (filePath is null || PathsEqual(c.Pdk.FilePath, filePath)));
         if (match is null)
         {
             StatusText = string.Format(

@@ -2723,5 +2723,10 @@
   "FdtdWindow.RowPdk": "PDK",
   "FdtdWindow.StoredResults": "保存済みの結果",
   "FdtdWindow.Import": "インポート…",
-  "FdtdWindow.Export": "エクスポート…"
+  "FdtdWindow.Export": "エクスポート…",
+  "PdkRecovery.Entry": "コンポーネントを修復…",
+  "PdkRecovery.Hidden": "修正されるまで、このコンポーネントはライブラリに表示されません。",
+  "PdkRecovery.OpenEditor": "コンポーネントエディターを開く",
+  "PdkRecovery.Bounds": "ピン「{0}」の {1}={2} µm は範囲 [0, {3}] µm の外です。",
+  "PdkRecovery.KeepIdentity": "名前の変更や移動の前に、元のPDKでこのコンポーネントを修正してください。"
 }

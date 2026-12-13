@@ -35,6 +35,11 @@ public partial class NewComponentViewModel
             return;
         }
         var pdk = SelectedCustomPdk;
+        if (IsRecovery && (name != _editingOriginalName || !PathsEqual(pdk?.FilePath, _editOriginalPdkFilePath)))
+        {
+            StatusText = LocalizationService.Instance.Translate("PdkRecovery.KeepIdentity");
+            return;
+        }
         if (pdk is null)
         {
             StatusText = LocalizationService.Instance.Translate("NewComp.SelectPdkBeforeSaving");

@@ -15,8 +15,6 @@
         MinWidth="960" MinHeight="640"
         WindowStartupLocation="CenterOwner">
 
-    <!-- Definition, simulation and S-matrix on the left (the code editor takes the free height),
-         the light-field viewer of the shared FDTD run on the right. -->
     <Grid RowDefinitions="*,Auto">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -47,7 +45,6 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Definition: target PDK, name, code, backend, preview -->
                             <Border Grid.Row="1" Classes="card" IsEnabled="{Binding !IsBusy}">
                                 <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="12">
                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
@@ -74,7 +71,7 @@
                                     <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12">
                                         <StackPanel Spacing="4">
                                             <TextBlock Classes="label" Text="PDK"/>
-                                            <ComboBox ItemsSource="{Binding PdkChoices}" SelectedItem="{Binding SelectedPdkChoice}"
+                                            <ComboBox ItemsSource="{Binding PdkChoices}" SelectedItem="{Binding SelectedPdkChoice}" IsEnabled="{Binding !IsRecovery}"
                                                       HorizontalAlignment="Stretch">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:PdkChoice">
@@ -93,7 +90,7 @@
 
                                     <StackPanel Grid.Row="2" Spacing="4">
                                         <TextBlock Classes="label" Text="{loc:Localize NewComponent.Name}"/>
-                                        <TextBox Text="{Binding ComponentName}"/>
+                                        <TextBox Text="{Binding ComponentName}" IsReadOnly="{Binding IsRecovery}"/>
                                     </StackPanel>
 
                                     <Grid Grid.Row="3" RowDefinitions="Auto,*" RowSpacing="4">
@@ -139,7 +136,6 @@
 
                             <run:FdtdSimulationCard Grid.Row="2" DataContext="{Binding FdtdRun}"/>
 
-                            <!-- S-matrix: import measured data, inspect stored matrices -->
                             <Border Grid.Row="3" Classes="card">
                                 <StackPanel Spacing="12">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">

@@ -207,6 +207,14 @@ public sealed class UserPdkStore : IUserPdkLibrary
         return result;
     }
 
+    /// <summary>Returns recovery metadata only for readable files owned by this store.</summary>
+    public PdkComponentRecovery? GetComponentRecovery(string filePath)
+    {
+        if (!IsInManagedRoot(filePath)) return null;
+        try { return PdkRecoveryReader.Read(_loader, filePath); }
+        catch (Exception) { return null; }
+    }
+
     public string SaveToNamedPdk(string pdkName, ProcessDefinition process, PdkComponentDraft component, string backend, string? routingCrossSection)
     {
         var path = ResolveNamedPath(pdkName);
