@@ -5,6 +5,8 @@ namespace CAP.Avalonia.Services;
 /// <summary>
 /// Provides AI-accessible operations for reading and manipulating the photonic circuit grid.
 /// The AI acts as a high-level planner while this service handles execution and validation.
+/// An operation that cannot be carried out throws <see cref="AiTools.AiToolFailureException"/>
+/// with the reason; returned strings always describe a success.
 /// </summary>
 public interface IAiGridService
 {
@@ -23,7 +25,7 @@ public interface IAiGridService
 
     /// <summary>
     /// Connects two components by automatically selecting compatible unconnected pins.
-    /// Returns a status message describing the connection or an error.
+    /// Returns a status message describing the connection.
     /// </summary>
     Task<string> CreateConnectionAsync(string fromComponentId, string toComponentId);
 

@@ -1,0 +1,135 @@
+{
+  "model": "L(R) = L_ref*exp(-(R-1um)/D) + 2*J_ref*(1um/R)^2, wavelength independent",
+  "reference": "Meep 1.25.0, 80 px/um, docs/benchmarks/bend-reference/raw",
+  "reference_radius_um": 1.0,
+  "calibrated_min_radius_um": 0.75,
+  "fitted": {
+    "radiation_db_per_90_at_reference": 0.21320049190228452,
+    "decay_length_um": 0.176,
+    "junction_db_at_reference": 0.32149606957927235
+  },
+  "published": {
+    "radiation_db_per_90_at_reference": 0.21,
+    "decay_length_um": 0.18,
+    "junction_db_at_reference": 0.32
+  },
+  "published_fit": {
+    "points": 21,
+    "agree": 21,
+    "max_abs_normalized_residual": 0.6364634494863709
+  },
+  "leave_one_wavelength_out": [
+    {
+      "wavelength_nm": 1500,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.24003472587259253,
+        "decay_length_um": 0.183,
+        "junction_db_at_reference": 0.31710544259304285
+      },
+      "points": 7,
+      "agree": 7,
+      "max_abs_normalized_residual": 0.5355963936551543
+    },
+    {
+      "wavelength_nm": 1550,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.2118765566222195,
+        "decay_length_um": 0.176,
+        "junction_db_at_reference": 0.32263739532372243
+      },
+      "points": 7,
+      "agree": 7,
+      "max_abs_normalized_residual": 0.5951787694315991
+    },
+    {
+      "wavelength_nm": 1600,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.18851231909495525,
+        "decay_length_um": 0.168,
+        "junction_db_at_reference": 0.32465768396546923
+      },
+      "points": 7,
+      "agree": 7,
+      "max_abs_normalized_residual": 0.6846305313601329
+    }
+  ],
+  "leave_one_radius_out": [
+    {
+      "radius_um": 0.75,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.2754590667929801,
+        "decay_length_um": 0.05,
+        "junction_db_at_reference": 0.3235314822586092
+      },
+      "points": 3,
+      "agree": 0,
+      "max_abs_normalized_residual": 83.06578733357748
+    },
+    {
+      "radius_um": 1,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.005572806550522831,
+        "decay_length_um": 0.05,
+        "junction_db_at_reference": 0.323535860420764
+      },
+      "points": 3,
+      "agree": 1,
+      "max_abs_normalized_residual": 1.4174191501460514
+    },
+    {
+      "radius_um": 1.5,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.24296429083717963,
+        "decay_length_um": 0.214,
+        "junction_db_at_reference": 0.33772434548439145
+      },
+      "points": 3,
+      "agree": 3,
+      "max_abs_normalized_residual": 0.9719748950951339
+    },
+    {
+      "radius_um": 2,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.2291275620164638,
+        "decay_length_um": 0.181,
+        "junction_db_at_reference": 0.31387072470188176
+      },
+      "points": 3,
+      "agree": 3,
+      "max_abs_normalized_residual": 0.35881844326186135
+    },
+    {
+      "radius_um": 3,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.23728298251679525,
+        "decay_length_um": 0.185,
+        "junction_db_at_reference": 0.31181374528216527
+      },
+      "points": 3,
+      "agree": 3,
+      "max_abs_normalized_residual": 0.40844355609155125
+    },
+    {
+      "radius_um": 5,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.21854590947766456,
+        "decay_length_um": 0.178,
+        "junction_db_at_reference": 0.3193064903781297
+      },
+      "points": 3,
+      "agree": 3,
+      "max_abs_normalized_residual": 0.5267922044722961
+    },
+    {
+      "radius_um": 10,
+      "coefficients": {
+        "radiation_db_per_90_at_reference": 0.21130578353209853,
+        "decay_length_um": 0.175,
+        "junction_db_at_reference": 0.3219638284272207
+      },
+      "points": 3,
+      "agree": 3,
+      "max_abs_normalized_residual": 0.22048573318134887
+    }
+  ]
+}

@@ -70,7 +70,7 @@ public class LogicCellInstanceAssemblyTests : IDisposable
         string id1 = first.GroupName;
         string id2 = second.GroupName;
         id1.ShouldNotBe(id2, "each placed instance gets its own group name");
-        network.Gates.Keys.ShouldBe(
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(
             new[] { $"{id1}/{FirstGate}", $"{id1}/{SecondGate}", $"{id2}/{FirstGate}", $"{id2}/{SecondGate}" },
             ignoreOrder: true,
             customMessage: "two prefab instances of a 2-gate cell assemble as 2×2 distinct gates");
@@ -109,13 +109,13 @@ public class LogicCellInstanceAssemblyTests : IDisposable
             $"{first.GroupName}/{FirstGate}", $"{first.GroupName}/{SecondGate}",
             $"{second.GroupName}/{FirstGate}", $"{second.GroupName}/{SecondGate}",
         };
-        before.Gates.Keys.ShouldBe(expectedIds, ignoreOrder: true);
+        before.Gates.Keys.Select(before.GateLabelOf).ShouldBe(expectedIds, ignoreOrder: true);
 
         await SaveDesign(mainVm);
         var freshCanvas = await LoadDesign();
 
         var after = await AssembleCanvas(freshCanvas);
-        after.Gates.Keys.ShouldBe(expectedIds, ignoreOrder: true,
+        after.Gates.Keys.Select(after.GateLabelOf).ShouldBe(expectedIds, ignoreOrder: true,
             customMessage: "the reloaded design assembles the identical gate ids");
         string networkInput = $"{first.GroupName}/{FirstGate}.a";
         after.InputPinNames.ShouldBe(new[] { networkInput });
@@ -124,16 +124,15 @@ public class LogicCellInstanceAssemblyTests : IDisposable
     }
 
     [Fact]
-    public async Task SameNamedGatesInSameNamedWrappers_ThrowAReadableError()
+    public async Task SameNamedGatesInSameNamedWrappers_StayTwoGatesWithDistinctLabels()
     {
         var firstCell = WrapperWith("CELL", RawBufferGate("G"));
         var secondCell = WrapperWith("CELL", RawBufferGate("G"));
 
-        var error = await Should.ThrowAsync<ArgumentException>(
-            () => Assemble(new Component[] { firstCell, secondCell }, Array.Empty<WaveguideConnection>()));
+        var network = await Assemble(new Component[] { firstCell, secondCell }, Array.Empty<WaveguideConnection>());
 
-        error.Message.ShouldContain("CELL/G");
-        error.Message.ShouldContain("must be unique");
+        network.Gates.Count.ShouldBe(2, "same-named cells are told apart by identifier, not by name");
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "CELL/G", "CELL/G#2" });
     }
 
     /// <summary>Saves the cell to the library, then reloads it from disk with a fresh manager.</summary>

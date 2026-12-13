@@ -9,6 +9,21 @@ namespace UnitTests.Services.Diagnostics;
 /// <summary>Checks the dispatcher after a command's first asynchronous yield.</summary>
 public class UiThreadWatchdogContinuationTests
 {
+    /// <summary>Sampler scheduling after a UI acknowledgement must not inflate queue latency.</summary>
+    [Fact]
+    public async Task ProbeAcknowledgedBeforeSamplerResumes_ReportsOnlyQueuedInterval()
+    {
+        var clock = new ManualClock();
+        var heartbeat = new DispatcherHeartbeat(acknowledge =>
+        {
+            clock.Timestamp = 5;
+            acknowledge();
+            clock.Timestamp = 5000;
+        }, clock);
+
+        (await heartbeat.CompleteAsync()).ShouldBe(TimeSpan.FromMilliseconds(5));
+    }
+
     [Fact]
     public async Task OperationEndsBeforeQueuedProbeRuns_ReportsOnlyOperationInterval()
     {

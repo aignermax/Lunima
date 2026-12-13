@@ -94,9 +94,9 @@ internal sealed class ComponentEditorWindowHost(
     private void WireNewComponentEditorHooks(NewComponentViewModel newComponentVm, NewComponentWindow window)
     {
         // Deep-link for the missing-key hint: opens Settings on the Tidy3D Cloud page.
-        if (newComponentVm.BackendSelection != null)
+        if (newComponentVm.FdtdRun.BackendSelection != null)
         {
-            newComponentVm.BackendSelection.OpenTidy3dSettingsPage = _openSolverSettings;
+            newComponentVm.FdtdRun.BackendSelection.OpenTidy3dSettingsPage = _openSolverSettings;
         }
         // Own-code mode's "Load from .py…" button (#custom-component-rawcode): the view model
         // only knows the file's already-read contents (PickPyFile's contract), never a path,
@@ -114,7 +114,7 @@ internal sealed class ComponentEditorWindowHost(
         {
             var template = _library.AllTemplates
                 .FirstOrDefault(t => t.Name == compName && t.PdkSource == pdkName);
-            _settings.Show($"{pdkName}::{compName}", compName, null, template);
+            _settings.Show($"{pdkName}::{compName}", compName, null, template, window);
             return System.Threading.Tasks.Task.CompletedTask;
         };
         // Confirm before overwriting an existing component name in the target PDK

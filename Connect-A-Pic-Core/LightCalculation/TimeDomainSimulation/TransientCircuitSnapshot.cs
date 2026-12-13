@@ -24,6 +24,8 @@ public sealed class TransientCircuitSnapshot
         {
             PinOwnerNames = context.PinOwnerNames?.ToImmutableDictionary(),
             PinOwnerInstanceIds = context.PinOwnerInstanceIds?.ToImmutableDictionary(),
+            DeclaredFieldGainByInstance = context.DeclaredFieldGainByInstance?.ToImmutableDictionary(),
+            InFlowPinIds = context.InFlowPinIds?.ToImmutableHashSet(),
             ExternallyObservablePinIds = context.ExternallyObservablePinIds?.ToImmutableArray(),
             SourcePinIds = context.SourcePinIds?.ToImmutableArray(),
             WavelengthNm = context.WavelengthNm

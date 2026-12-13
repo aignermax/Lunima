@@ -158,4 +158,15 @@ public class PowerBudgetAnalyzerTests
         after.Breakdown.Single(line => line.ElementId == wire.Id && line.Kind == "waveguide_bends")
             .SourceLabel.ShouldBe("generic");
     }
+
+    [Fact]
+    public void TwoDimensionalBendFit_IsNotLabelledLiterature()
+    {
+        var fixture = new PowerBudgetFixture();
+        var wire = fixture.Wires[1];
+        wire.BendLoss = BendLossPresets.SoiStrip2dEimReference;
+        var path = PowerBudgetAnalyzer.Analyze(fixture.Capture()).Paths.Single();
+        path.Breakdown.Single(line => line.ElementId == wire.Id && line.Kind == "waveguide_bends")
+            .SourceLabel.ShouldNotBe("literature");
+    }
 }

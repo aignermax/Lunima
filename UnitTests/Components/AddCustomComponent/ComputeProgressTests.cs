@@ -83,7 +83,7 @@ public class ComputeProgressTests : IDisposable
             .ReturnsAsync(SuccessResult());
 
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         fdtd.Verify(f => f.SolveAsync(
                 It.IsAny<FdtdSMatrixRequest>(),
@@ -114,7 +114,7 @@ public class ComputeProgressTests : IDisposable
             };
 
             await vm.RunPreviewCommand.ExecuteAsync(null);
-            await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+            await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
             seenStatuses.ShouldContain(s => s.Contains("Meep step 50%"));
         }
@@ -134,7 +134,7 @@ public class ComputeProgressTests : IDisposable
             .ReturnsAsync(FdtdSMatrixResult.Fail("solver blew up"));
 
         await vm.RunPreviewCommand.ExecuteAsync(null);
-        await vm.ComputeSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
 
         vm.StatusText.ShouldContain("solver blew up");
@@ -145,7 +145,7 @@ public class ComputeProgressTests : IDisposable
     public void CancelCompute_before_any_run_is_a_no_op()
     {
         var (vm, _) = Build();
-        Should.NotThrow(() => vm.CancelCompute());
+        Should.NotThrow(() => vm.FdtdRun.CancelRecalculate());
     }
 
     private sealed class InlineSynchronizationContext : SynchronizationContext

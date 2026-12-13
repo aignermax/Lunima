@@ -10,7 +10,7 @@ The API key is taken from the SIMCLOUD_APIKEY environment variable (set by the
 app from its settings). The user's existing ~/.tidy3d/config is only a fallback
 for direct CLI usage of this script — the app refuses to launch it keyless.
 
-Requires: pip install "tidy3d>=2.10" gdstk
+Requires: pip install "tidy3d>=2.10.1" gdstk
 
 Input JSON (stdin) - solve/estimate:
     {
@@ -49,8 +49,8 @@ PORT_MODE_SIZE_FACTOR = 3.0     # port plane extent relative to waveguide width
 Z_MARGIN = 1.0                  # um of cladding above/below the core
 RUN_TIME_PS = 20.0              # generous FDTD run time budget (auto shutoff ends earlier)
 
-# smatrix.ModalComponentModeler and run(verbose=...) only exist in tidy3d >= 2.10.
-MIN_TIDY3D_VERSION = (2, 10)
+# 2.10.0 fails Port.center validation when ModalComponentModeler shifts sources.
+MIN_TIDY3D_VERSION = (2, 10, 1)
 
 PROGRESS_PREFIX = "LUNIMA_PROGRESS:"
 PROGRESS_POLL_SECONDS = 15.0    # cloud batch status poll interval during solve
@@ -82,13 +82,20 @@ def _fail(message, missing_backend=None, missing_api_key=False):
 def _import_tidy3d():
     try:
         import tidy3d  # noqa: F401
-        return tidy3d
     except ImportError:
         _fail(
             "The tidy3d package is not installed in the selected Python "
             "environment. Install it with: pip install tidy3d gdstk",
             missing_backend="tidy3d",
         )
+    version = getattr(tidy3d, "__version__", "unknown")
+    if _tidy3d_version_too_old(version):
+        _fail(
+            f"tidy3d >= {'.'.join(map(str, MIN_TIDY3D_VERSION))} required "
+            f"(found {version}). Upgrade with: pip install -U tidy3d",
+            missing_backend="tidy3d",
+        )
+    return tidy3d
 
 
 def _import_gdstk():
@@ -105,13 +112,13 @@ def _import_gdstk():
 
 
 def _tidy3d_version_too_old(version_str):
-    """True when the installed tidy3d predates the ModalComponentModeler API
-    (MIN_TIDY3D_VERSION). Tolerant parse: an unparseable version counts as too old."""
+    """Reject SDKs preceding supported source shifting, including prereleases."""
+    from packaging.version import Version, InvalidVersion
     try:
-        parts = tuple(int(x) for x in str(version_str).split(".")[:2])
-    except (ValueError, AttributeError):
+        version = Version(str(version_str))
+    except InvalidVersion:
         return True
-    return parts < MIN_TIDY3D_VERSION
+    return version < Version(".".join(map(str, MIN_TIDY3D_VERSION)))
 
 
 def _api_key_configured():
@@ -124,12 +131,6 @@ def _api_key_configured():
 def check():
     td = _import_tidy3d()
     version = getattr(td, "__version__", "unknown")
-    if _tidy3d_version_too_old(version):
-        _fail(
-            f"tidy3d >= {MIN_TIDY3D_VERSION[0]}.{MIN_TIDY3D_VERSION[1]} required "
-            f"(found {version}). Upgrade with: pip install -U tidy3d",
-            missing_backend="tidy3d",
-        )
     _import_gdstk()
     if not _api_key_configured():
         _fail(
@@ -306,14 +307,14 @@ def _poll_batch_progress(web, jobs, last_statuses, last_done):
     return statuses, done
 
 
-def _run_modeler(modeler):
+def _run_modeler(modeler, simulations=None, captured=None):
     """Runs the modeler's cloud batch, emitting LUNIMA_PROGRESS lines meanwhile.
 
     tidy3d 2.10's modeler.run() is a blocking Batch run whose own progress bars
     vanish with verbose=False, so we reproduce its exact two steps (see
     tidy3d.plugins.smatrix.run._run_local) around a pollable Batch handle. Any
-    API drift falls back to the plain blocking run: progress degrades to
-    silence, never a failed solve.
+    Without field capture, API drift may fall back to the plain blocking run.
+    Field capture must keep the monitor configuration the user approved.
     """
     import threading
 
@@ -321,11 +322,13 @@ def _run_modeler(modeler):
         from tidy3d import web
         from tidy3d.plugins.smatrix.run import compose_modeler_data_from_batch_data
 
-        batch = web.Batch(simulations=modeler.sim_dict, verbose=False)
+        batch = web.Batch(simulations=simulations if simulations is not None else modeler.sim_dict, verbose=False)
         # Force the jobs cached_property on THIS thread so the poller shares the
         # same Job objects the run thread uploads (never builds a second set).
         jobs = batch.jobs
     except Exception:
+        if captured is not None:
+            raise
         return modeler.run(verbose=False)
 
     outcome = {}
@@ -335,6 +338,12 @@ def _run_modeler(modeler):
             batch_data = batch.run(path_dir=".")
             outcome["smatrix"] = compose_modeler_data_from_batch_data(
                 modeler=modeler, batch_data=batch_data).smatrix()
+            if captured is not None:
+                try:
+                    key = modeler.get_task_name(port=modeler.ports[0], mode_index=0)
+                    captured["data"] = batch_data[key]
+                except Exception as exc:
+                    captured["error"] = str(exc)
         except Exception as exc:  # re-raised on the main thread below
             outcome["error"] = exc
 
@@ -360,17 +369,27 @@ def estimate(spec):
     td = _import_tidy3d()
     from tidy3d import web
     modeler, _ = _build_modeler(td, spec)
-    sims = list(modeler.sim_dict.values())
+    from tidy3d_field_capture import monitor_simulations
+    sims = list(monitor_simulations(td, modeler, spec.get("capture_field", True)).values())
     _progress("Uploading simulation for cost estimate…")
-    task_id = web.upload(sims[0], task_name="lunima-estimate", verbose=False)
-    try:
-        total = float(web.estimate_cost(task_id, verbose=False)) * len(sims)
-    finally:
+    total = 0.0
+    for sim in sims:
+        task_id = web.upload(sim, task_name="lunima-estimate", verbose=False)
         try:
-            web.delete(task_id)
-        except Exception:
-            pass
+            total += float(web.estimate_cost(task_id, verbose=False))
+        finally:
+            try:
+                web.delete(task_id)
+            except Exception:
+                pass
     _emit({"success": True, "estimated_credits": total, "simulation_count": len(sims)})
+
+
+def preview_setup(spec):
+    from fdtd_setup import tidy3d_setup
+    modeler, lambdas = _build_modeler(_import_tidy3d(), spec)
+    _emit({"success": True, "is_3d": True,
+           "setup": tidy3d_setup(modeler, sum(lambdas) / len(lambdas))})
 
 
 def solve(spec):
@@ -379,7 +398,17 @@ def solve(spec):
 
     modeler, lambdas = _build_modeler(td, spec)
     _progress(f"Submitting {len(modeler.ports)} simulation(s) to the Tidy3D cloud…")
-    s_matrix = _run_modeler(modeler)
+    from tidy3d_field_capture import monitor_simulations, field_payload
+    from fdtd_setup import tidy3d_setup
+    setup, setup_error = None, None
+    try:
+        setup = tidy3d_setup(modeler, sum(lambdas) / len(lambdas))
+    except Exception as error:
+        setup_error = str(error)
+    capture = spec.get("capture_field", True)
+    simulations = monitor_simulations(td, modeler, capture)
+    captured = {}
+    s_matrix = _run_modeler(modeler, simulations, captured if capture else None)
 
     port_names = [p.name for p in modeler.ports]
     s_out, energy_sum = {}, {}
@@ -395,14 +424,22 @@ def solve(spec):
                 abs(arr[len(arr) // 2]) ** 2
             )
 
-    _emit({
+    payload = {
         "success": True,
         "is_3d": True,  # Tidy3D always runs full 3D
         "ports": port_names,
+        "setup": setup,
+        "setup_error": setup_error,
         "wavelengths": [float(x) for x in lambdas],
         "s": s_out,
         "energy_sum_per_input": energy_sum,
-    })
+    }
+    if capture:
+        try:
+            payload["field"] = field_payload(captured["data"], modeler, lambdas, s_out)
+        except Exception as exc:
+            payload["field_error"] = f"Optional Tidy3D field unavailable: {captured.get('error', str(exc))}"
+    _emit(payload)
 
 
 def main():
@@ -412,6 +449,8 @@ def main():
         check()
     elif mode == "estimate":
         estimate(spec)
+    elif mode == "setup":
+        preview_setup(spec)
     elif mode == "solve":
         solve(spec)
     else:

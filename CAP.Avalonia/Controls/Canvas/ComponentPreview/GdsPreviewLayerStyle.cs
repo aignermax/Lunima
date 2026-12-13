@@ -44,12 +44,16 @@ internal static class GdsPreviewLayerStyle
 
     /// <summary>
     /// The polygons to paint, in paint order under <paramref name="roles"/>:
-    /// footprint-filling outlines dropped, cores last.
+    /// footprint-filling outlines dropped, cores last. When every polygon fills the footprint
+    /// (a lone straight is its own bounding box) nothing is dropped, so a preview never
+    /// comes out empty.
     /// </summary>
     public static IEnumerable<NazcaPreviewPolygon> InDrawOrder(NazcaPreviewResult result, GdsPreviewLayerRoles roles)
     {
         double cellArea = (result.XMax - result.XMin) * (result.YMax - result.YMin);
         var visible = result.Polygons.Where(p => !FillsFootprint(p, cellArea, roles)).ToList();
+        if (visible.Count == 0)
+            visible = result.Polygons.ToList();
         return visible.Where(p => !roles.CoreLayers.Contains(p.Layer))
             .Concat(visible.Where(p => roles.CoreLayers.Contains(p.Layer)));
     }

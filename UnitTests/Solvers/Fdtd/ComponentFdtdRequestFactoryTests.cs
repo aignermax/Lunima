@@ -42,6 +42,32 @@ public class ComponentFdtdRequestFactoryTests
         var result = ComponentFdtdRequestFactory.BuildPolygons(polys, siliconLayer: 1);
 
         result.Count.ShouldBe(2); // no layer-1 polygons → keep everything rather than render nothing
+        result.ShouldAllBe(p => p.Layer == 1);
+    }
+
+    /// <summary>
+    /// A user's Nazca cell drawn without a layer lands on Nazca's default layer 1111. The Meep
+    /// bridge only gives the core layer a material, so the request must carry that geometry on
+    /// the core layer, or the run simulates empty cladding under a drawn outline.
+    /// </summary>
+    [Fact]
+    public void BuildFromPreview_UserCellOnNazcaDefaultLayer_IsSimulatedAsTheCore()
+    {
+        var preview = new NazcaPreviewResult
+        {
+            Success = true,
+            Polygons = new[] { Poly(1111) },
+            Pins = new[]
+            {
+                new NazcaPreviewPin { Name = "a0", X = 0, Y = 0, Angle = 180 },
+                new NazcaPreviewPin { Name = "b0", X = 20, Y = 0, Angle = 0 },
+            },
+        };
+
+        var request = ComponentFdtdRequestFactory.BuildFromPreview(preview, new[] { "a0", "b0" });
+
+        request.Polygons.Count.ShouldBe(1);
+        request.Polygons.ShouldAllBe(p => p.Layer == request.LayerNumber);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using CAP_Core.Solvers.Fdtd;
+using CAP_Core.Solvers.Fdtd.RunPlanning;
 using CAP_DataAccess.Persistence.PIR;
 
 namespace CAP.Avalonia.Services.Solvers;
@@ -26,7 +27,11 @@ public static class FdtdSMatrixConverter
             index[ports[i]] = i;
 
         var n = ports.Count;
-        var data = new ComponentSMatrixData { SourceNote = sourceNote };
+        var data = new ComponentSMatrixData
+        {
+            SourceNote = sourceNote,
+            Dimensionality = FdtdDimensionalityTag.For(result.Is3D),
+        };
 
         for (int w = 0; w < result.Wavelengths.Count; w++)
         {

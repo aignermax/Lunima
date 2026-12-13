@@ -14,12 +14,20 @@ namespace CAP.Avalonia.Controls.Canvas.ComponentPreview;
 public sealed record GdsPreviewLayerRoles(IReadOnlySet<int> CoreLayers, IReadOnlySet<int> MetalLayers)
 {
     /// <summary>
+    /// Nazca's default interconnect layer: a waveguide drawn without an explicit cross-section
+    /// (<c>nd.strt(length, width)</c>) lands here, so process-less user code would otherwise
+    /// render its only waveguide in the faint "other" grey.
+    /// </summary>
+    public const int NazcaDefaultInterconnectLayer = 1111;
+
+    /// <summary>
     /// The bundled demo PDK's layer roles: 1 = deep-etch / Si core, 3 = shallow-etch core,
-    /// 10 = metal / heater. Used whenever a component's process cannot be resolved, keeping
-    /// the pre-#1494 behaviour for the demo PDK and process-less components.
+    /// <see cref="NazcaDefaultInterconnectLayer"/> = Nazca's default waveguide, 10 = metal /
+    /// heater. Used whenever a component's process cannot be resolved: the demo PDK and
+    /// process-less components such as user-written Nazca code.
     /// </summary>
     public static GdsPreviewLayerRoles Default { get; } =
-        new(new HashSet<int> { 1, 3 }, new HashSet<int> { 10 });
+        new(new HashSet<int> { 1, 3, NazcaDefaultInterconnectLayer }, new HashSet<int> { 10 });
 
     /// <summary>
     /// Stable string identity of the role assignment. Included in the rasterised-bitmap

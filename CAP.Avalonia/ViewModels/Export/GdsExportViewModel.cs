@@ -459,10 +459,11 @@ public partial class GdsExportViewModel : ObservableObject, IAsyncDisposable
 
             if (found.Count > 0)
             {
-                // Auto-select first one if no path is set
+                // Auto-select first one if no path is set. Not persisted: a found interpreter is no
+                // user choice, and persisting it would stop the managed environment from taking over.
                 if (string.IsNullOrEmpty(CustomPythonPath))
                 {
-                    await SetPythonPathCoreAsync(found[0].Path, found[0].Source, operation);
+                    await SetPythonPathCoreAsync(found[0].Path, found[0].Source, operation, persist: false);
                 }
             }
             else
@@ -504,12 +505,13 @@ public partial class GdsExportViewModel : ObservableObject, IAsyncDisposable
     public Task SetPythonPathAsync(string pythonPath) =>
         RunEnvironmentAsync(operation => SetPythonPathCoreAsync(pythonPath, "Custom", operation));
 
-    private async Task SetPythonPathCoreAsync(string pythonPath, string source, GdsEnvironmentOperation operation)
+    private async Task SetPythonPathCoreAsync(string pythonPath, string source, GdsEnvironmentOperation operation,
+        bool persist = true)
     {
         operation.Publish(() => CustomPythonPath = pythonPath);
         operation.Publish(() => PythonPathSource = source);
         operation.Publish(() => _exportService.SetCustomPythonPath(pythonPath));
-        operation.Publish(() => OnPythonPathChanged?.Invoke(pythonPath));
+        if (persist) operation.Publish(() => OnPythonPathChanged?.Invoke(pythonPath));
         await CheckEnvironmentCoreAsync(operation);
     }
 

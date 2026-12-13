@@ -171,7 +171,7 @@ public class LogicGateRam2x2ExampleTests
                 + "EN0/EN1, D0/D1 drive their load arms — without a wire");
         _fixture.Network.OutputPinNames.ShouldContain(LowReadTap);
         _fixture.Network.OutputPinNames.ShouldContain(HighReadTap);
-        _fixture.Network.RegisterState.Keys.ShouldBe(
+        _fixture.Network.ByLabel(_fixture.Network.RegisterState.Keys).ShouldBe(
             RegisterNames.Select(name => new LogicPinRef(name, "Y")).ToArray(),
             ignoreOrder: true,
             customMessage: "all four word bits power up as state elements, committed "

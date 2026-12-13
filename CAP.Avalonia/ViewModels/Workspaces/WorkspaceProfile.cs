@@ -47,13 +47,13 @@ public sealed record WorkspaceProfile(
 
     private static readonly WorkspaceProfile LogicProfile = new(
         Workspace.Logic,
-        [AnalysisDockTab.Logic],
+        [AnalysisDockTab.Logic, AnalysisDockTab.FabCheck],
         "Workspace.RunLogic", "Workspace.RunLogicTip",
         WorkspacePresentation.Neutral, WorkspaceToolSet.Logic);
 
     private static readonly WorkspaceProfile SystemProfile = new(
         Workspace.System,
-        [AnalysisDockTab.Checks, AnalysisDockTab.Logic, AnalysisDockTab.Spectrum],
+        [AnalysisDockTab.Checks, AnalysisDockTab.Logic, AnalysisDockTab.FabCheck, AnalysisDockTab.Spectrum],
         "Workspace.RunSystem", "Workspace.RunSystemTip",
         WorkspacePresentation.Neutral, WorkspaceToolSet.System,
         LocksDieContent: true);

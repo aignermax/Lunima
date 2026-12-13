@@ -19,7 +19,7 @@ public static class InlineNazcaCode
     {
         if (string.IsNullOrWhiteSpace(functionName)) return null;
         var template = templates.FirstOrDefault(t =>
-            string.Equals(t.NazcaFunctionName, functionName, StringComparison.Ordinal)
+            string.Equals(ComponentPdkSourceResolver.NazcaFunctionOf(t), functionName, StringComparison.Ordinal)
             && string.Equals(t.NazcaModuleName ?? "", moduleName ?? "", StringComparison.Ordinal)
             && !string.IsNullOrWhiteSpace(t.RawCode)
             && !string.Equals(t.RawCodeBackend, GdsFactoryBackend, StringComparison.OrdinalIgnoreCase));

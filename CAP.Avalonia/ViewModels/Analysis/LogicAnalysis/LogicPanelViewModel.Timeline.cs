@@ -60,7 +60,7 @@ public partial class LogicPanelViewModel
         SelectedTimelineEvent = null;
         TimelineEvents.Clear();
         foreach (var e in events)
-            TimelineEvents.Add(new LogicTimelineEventViewModel(e));
+            TimelineEvents.Add(new LogicTimelineEventViewModel(e, _network?.GateLabelOf(e.GateId)));
         HasTimelineEvents = TimelineEvents.Count > 0;
         _previousInputBits = currentBits;
         ClockStepCount = 0;
@@ -96,7 +96,7 @@ public partial class LogicPanelViewModel
             // The divider label rides on the block's first row — it is display
             // metadata, so the row itself stays a normal selectable event.
             TimelineEvents.Add(new LogicTimelineEventViewModel(
-                e with { TimePicoseconds = e.TimePicoseconds + offset })
+                e with { TimePicoseconds = e.TimePicoseconds + offset }, _network?.GateLabelOf(e.GateId))
             {
                 ClockBoundaryText = isBlockFirst ? divider : "",
             });
@@ -127,7 +127,7 @@ public partial class LogicPanelViewModel
             return;
         _replayBeforeResult = preResetResult;
         foreach (var e in resetEvents)
-            TimelineEvents.Add(new LogicTimelineEventViewModel(e));
+            TimelineEvents.Add(new LogicTimelineEventViewModel(e, _network?.GateLabelOf(e.GateId)));
         HasTimelineEvents = true;
         PreviousTimelineEventCommand.NotifyCanExecuteChanged();
         NextTimelineEventCommand.NotifyCanExecuteChanged();

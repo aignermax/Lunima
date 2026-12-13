@@ -21,7 +21,8 @@ public sealed class SimulationInputSnapshot
 {
     internal SimulationInputSnapshot(ImmutableArray<Guid> componentIds, ImmutableArray<Guid> connectionIds,
         ImmutableArray<ComponentMatrixSnapshot> components, ImmutableArray<SimulationSourceInput> sources,
-        ImmutableDictionary<int, ImmutableArray<SimulationTransfer>> transfers, bool combineIncoherently)
+        ImmutableDictionary<int, ImmutableArray<SimulationTransfer>> transfers, bool combineIncoherently,
+        bool hasDeclaredGain = false)
     {
         ComponentIds = componentIds;
         ConnectionIds = connectionIds;
@@ -29,6 +30,7 @@ public sealed class SimulationInputSnapshot
         Sources = sources;
         Transfers = transfers;
         CombineIncoherently = combineIncoherently;
+        HasDeclaredGain = hasDeclaredGain;
     }
     public ImmutableArray<Guid> ComponentIds { get; }
     public ImmutableArray<Guid> ConnectionIds { get; }
@@ -36,6 +38,7 @@ public sealed class SimulationInputSnapshot
     internal ImmutableArray<SimulationSourceInput> Sources { get; }
     internal ImmutableDictionary<int, ImmutableArray<SimulationTransfer>> Transfers { get; }
     internal bool CombineIncoherently { get; }
+    internal bool HasDeclaredGain { get; }
 }
 
 /// <summary>Completed worker-owned fields and diagnostic matrix.</summary>

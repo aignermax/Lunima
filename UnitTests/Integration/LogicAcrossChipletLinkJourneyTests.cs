@@ -223,7 +223,7 @@ public class LogicAcrossChipletLinkJourneyTests
 
     /// <summary>The NOT gate's weakest 1-level power, straight from its assembled table.</summary>
     private static double WeakestNotOnePower(LogicNetworkEvaluator network) =>
-        network.Gates[LogicAcrossChipletLinkJourneyDesign.NotGateId].TruthTable.Rows
+        network.Gates[network.GateIdOf(LogicAcrossChipletLinkJourneyDesign.NotGateId)].TruthTable.Rows
             .Where(row => row.Outputs["Y"].IsOne)
             .Min(row => row.Outputs["Y"].Power);
 

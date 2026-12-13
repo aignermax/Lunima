@@ -3,6 +3,8 @@ namespace CAP_Core.Documents;
 /// <summary>Owns admission and revision-scoped publication for one open design.</summary>
 public sealed class DocumentSession
 {
+    /// <summary>Notifies result views after content, scope, identity or lifetime changes.</summary>
+    public event EventHandler? RevisionChanged;
     private readonly object _sync = new();
     private readonly HashSet<DocumentOperation> _active = new();
     private Guid _document = Guid.NewGuid();
@@ -129,6 +131,7 @@ public sealed class DocumentSession
         }
         // Cancellation callbacks are untrusted work. They run outside the document lock.
         _ = CancelAsync(obsolete);
+        RevisionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     internal bool IsCurrent(DocumentOperation operation)
@@ -170,6 +173,7 @@ public sealed class DocumentSession
     {
         ArgumentNullException.ThrowIfNull(commit);
         DocumentOperation[] obsolete = [];
+        var changed = false;
         try
         {
             lock (_sync)
@@ -178,6 +182,7 @@ public sealed class DocumentSession
                 if (!CanPublish(operation)) return false;
                 _commitOwner = operation;
                 operation.Revision = ++_revision; // Revoke peers before any observer can see the batch.
+                changed = true;
                 var succeeded = false;
                 try
                 {
@@ -199,6 +204,7 @@ public sealed class DocumentSession
         {
             _ = CancelAsync(obsolete);
             RunDeferredReactions();
+            if (changed) RevisionChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -249,6 +255,7 @@ public sealed class DocumentSession
             _retirement = completion.Task;
         }
         _ = DrainAsync(operations, completion);
+        RevisionChanged?.Invoke(this, EventArgs.Empty);
         return completion.Task;
     }
 

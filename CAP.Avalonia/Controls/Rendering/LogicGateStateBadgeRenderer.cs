@@ -72,7 +72,7 @@ internal static class LogicGateStateBadgeRenderer
             return placements;
 
         var badgesByGroup = badges
-            .GroupBy(badge => badge.GroupName)
+            .GroupBy(badge => badge.GateId)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<LogicGateBadgeViewModel>)group.ToList());
 
         foreach (var (gateId, group) in canvas.LogicGateStates.GateGroupsById(canvas.Components))

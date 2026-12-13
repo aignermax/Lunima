@@ -20,6 +20,8 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.LogicAnalysis.GateBuilding", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.LogicAnalysis.GateView", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveLogicReport", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MeasuredSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);
@@ -61,6 +63,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.LightCalculation.LaserSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.MaterialDispersion", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.Photodetection", RepositoryModules.Domain);
+        yield return new("CAP_Core.LightCalculation.Amplification", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.PowerFlow", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.Snapshots", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.TimeDomainSimulation", RepositoryModules.Domain);
@@ -91,6 +94,10 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Routing.Snapshots", RepositoryModules.Application);
         yield return new("CAP_Core.Routing.WaveguideCompanions", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.Fdtd", RepositoryModules.Domain);
+        yield return new("CAP_Core.Solvers.Fdtd.FieldView", RepositoryModules.Domain);
+        yield return new("CAP_Core.Solvers.Fdtd.FieldView.Volume", RepositoryModules.Domain);
+        yield return new("CAP_Core.Solvers.Fdtd.RunPlanning", RepositoryModules.Domain);
+        yield return new("CAP_Core.Solvers.Fdtd.Setup", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.ModeProbe", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.ModeSolver", RepositoryModules.Domain);
         yield return new("CAP_Core.Solvers.Protocol", RepositoryModules.Application);

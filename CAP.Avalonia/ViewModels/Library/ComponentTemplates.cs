@@ -135,6 +135,7 @@ public static class ComponentTemplates
 
         component.SimulationModelStatus = template.SourceDraft?.ImportedModelStatus;
         component.Photodetector = template.Photodetector;
+        component.Amplifier = template.Amplifier;
         component.PhysicalX = x;
         component.PhysicalY = y;
         component.WidthMicrometers = template.WidthMicrometers;
@@ -221,6 +222,9 @@ public partial class ComponentTemplate : ObservableObject
 
     /// <summary>Resolved receiver assumptions from the PDK process and compact model.</summary>
     public CAP_Core.LightCalculation.Photodetection.PhotodetectorDescription? Photodetector { get; set; }
+
+    /// <summary>Amplifier declaration from the PDK component's <c>amplifier</c> section; null when passive.</summary>
+    public CAP_Core.LightCalculation.Amplification.SoaDescription? Amplifier { get; set; }
 
     /// <summary>
     /// Wavelength-dependent waveguide dispersion of this template's PDK (root

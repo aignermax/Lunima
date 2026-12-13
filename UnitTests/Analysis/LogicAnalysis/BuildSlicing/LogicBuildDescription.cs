@@ -34,7 +34,7 @@ internal static class LogicBuildDescription
             "input-rows|" + string.Join(",", panel.InputRows.Select(DescribeInputRow)),
             "output-rows|" + string.Join(",", panel.OutputRows.Select(DescribeOutputRow)),
             $"gates|{network.Gates.Count}",
-            $"critical-path|{Number(network.CriticalPathDelayPicoseconds)}|{string.Join(",", network.CriticalPathGateIds)}",
+            $"critical-path|{Number(network.CriticalPathDelayPicoseconds)}|{string.Join(",", network.CriticalPathGateIds.Select(network.GateLabelOf))}",
             "critical-path-text|" + panel.CriticalPathText,
             $"wire-delays|{network.WireDelaysPicoseconds.Count}|{Number(network.WireDelaysPicoseconds.Values.Sum())}",
             $"fan-out|{panel.HasFanOutWarnings}|{panel.HasSplitFanOutWarnings}|{panel.FanOutWarnings.Count}",
@@ -46,7 +46,7 @@ internal static class LogicBuildDescription
         var badges = vm.Canvas.LogicGateStates.Badges;
         lines.Add($"badges|{badges.Count}");
         lines.AddRange(network.Gates.Select(gate => DescribeGate(gate.Key, gate.Value, network) + "|badges " +
-            string.Join(" ", badges.Where(badge => badge.GroupName == gate.Key).Select(DescribeBadge))));
+            string.Join(" ", badges.Where(badge => badge.GateId == gate.Key).Select(DescribeBadge))));
         lines.AddRange(DriveVector(vm));
         lines.Add(Step(panel, network));
         return lines;
@@ -59,7 +59,7 @@ internal static class LogicBuildDescription
         {
             "inputs|" + string.Join(",", network.InputPinNames),
             "outputs|" + string.Join(",", network.OutputPinNames),
-            $"critical-path|{Number(network.CriticalPathDelayPicoseconds)}|{string.Join(",", network.CriticalPathGateIds)}",
+            $"critical-path|{Number(network.CriticalPathDelayPicoseconds)}|{string.Join(",", network.CriticalPathGateIds.Select(network.GateLabelOf))}",
         };
         lines.AddRange(network.Gates.Select(gate => DescribeGate(gate.Key, gate.Value, network)));
         return lines;
@@ -83,9 +83,9 @@ internal static class LogicBuildDescription
         var stepEnabled = panel.StepClockCommand.CanExecute(null);
         var events = network.Step();
         var registers = network.RegisterState
-            .OrderBy(pair => pair.Key.GateId, StringComparer.Ordinal)
+            .OrderBy(pair => network.GateLabelOf(pair.Key.GateId), StringComparer.Ordinal)
             .ThenBy(pair => pair.Key.PinName, StringComparer.Ordinal)
-            .Select(pair => $"{pair.Key.GateId}.{pair.Key.PinName}={(pair.Value ? 1 : 0)}");
+            .Select(pair => $"{network.FormatPin(pair.Key)}={(pair.Value ? 1 : 0)}");
         return $"step|enabled={stepEnabled}|registers={panel.RegisterStates.Count}|events={events.Count}|{string.Join(",", registers)}";
     }
 
@@ -98,7 +98,7 @@ internal static class LogicBuildDescription
             string.Concat(gate.InputPinNames.Select(pin => row.InputBits[pin] ? '1' : '0')) + ">" +
             string.Join("/", gate.OutputPinNames.Select(pin =>
                 (row.Outputs[pin].IsOne ? "1:" : "0:") + Number(row.Outputs[pin].Power))));
-        return $"gate|{gateId}|{Number(network.GateDelaysPicoseconds[gateId])}|" +
+        return $"gate|{network.GateLabelOf(gateId)}|{Number(network.GateDelaysPicoseconds[gateId])}|" +
             $"{string.Join(",", gate.InputPinNames)}>{string.Join(",", gate.OutputPinNames)}|{string.Join(" ", rows)}";
     }
 

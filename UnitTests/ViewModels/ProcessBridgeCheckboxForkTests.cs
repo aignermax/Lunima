@@ -97,7 +97,15 @@ public class ProcessBridgeCheckboxForkTests : IDisposable
         {
             Name = "SiEPIC EBeam",
             FilePath = bundledPath,
-            Components = { new PdkComponentDraft { Name = "SomeCell" } },
+            // A loadable cell: the fork is written only if the library can load it again.
+            Components =
+            {
+                new PdkComponentDraft
+                {
+                    Name = "SomeCell", WidthMicrometers = 1, HeightMicrometers = 1,
+                    Pins = { new PhysicalPinDraft { Name = "o1", OffsetYMicrometers = 0.5, AngleDegrees = 180 } },
+                },
+            },
             Process = new ProcessDefinition
             {
                 Name = "SiEPIC EBeam",

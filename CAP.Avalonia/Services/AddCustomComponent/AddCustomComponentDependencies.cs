@@ -14,4 +14,5 @@ public sealed record AddCustomComponentDependencies(
     ComponentGeometryExtractor Extractor, IFdtdSMatrixService? Fdtd, IUserPdkLibrary UserPdkStore,
     ErrorConsoleService? ErrorConsole = null,
     FdtdBackendRegistry? BackendRegistry = null, IUrlLauncher? UrlLauncher = null,
-    Lifetime.ApplicationWorkCoordinator? ApplicationWork = null);
+    Lifetime.ApplicationWorkCoordinator? ApplicationWork = null,
+    CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? MemoryBudget = null);

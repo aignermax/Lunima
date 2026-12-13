@@ -7,4 +7,10 @@ public interface IUpdatePreferences
     void SetSkippedUpdateVersion(SemanticVersion version);
     bool ShouldCheckToday();
     void SkipToday();
+
+    /// <summary>Whether the updater also offers preview builds from <c>dev</c> (off by default).</summary>
+    bool GetReceivePrereleaseUpdates();
+
+    /// <summary>Persists the pre-release channel choice.</summary>
+    void SetReceivePrereleaseUpdates(bool enabled);
 }

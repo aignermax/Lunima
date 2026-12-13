@@ -25,7 +25,17 @@ public static class BendLossPresets
         Source = "Generic (calibrated to the former 0.05 dB per 90° bend at R = 10 µm)",
     };
 
-    /// <summary>SOI 220 nm strip: negligible radiation above ~3 µm; junctions dominate.</summary>
+    /// <summary>
+    /// SOI 220 nm strip (TE, 1550 nm), anchored to 3D data: fitted to the measured 445 × 220 nm
+    /// wires of Vlasov &amp; McNab, Opt. Express 12, 1622 (2004), whose 0.086 dB per 90° at
+    /// R = 1 µm is the measured corner TOTAL, split here into 0.056 dB radiation + 2 × 0.015 dB
+    /// straight↔bend junctions (0.013 dB total at 2 µm). Corner totals: 0.086 dB at 1 µm,
+    /// 0.013 at 2, 0.0012 at 5, 0.0003 at 10. Full-vector 3D FEM (Kakihara et al., Opt.
+    /// Express 14, 11128 (2006)) suggests ≈ 0.0026 dB at 10 µm for 500 nm wires, so large
+    /// radii are likely underestimated; that is left to the planned 3D FDTD reference.
+    /// This is the production default; the 2D effective-index FDTD fit is
+    /// <see cref="SoiStrip2dEimReference"/>, which is opt-in only.
+    /// </summary>
     public static BendLossModel SoiStrip { get; } = new()
     {
         Family = WaveguideFamily.SoiStrip,
@@ -36,6 +46,27 @@ public static class BendLossPresets
         JunctionLossDbAtReference = 0.015,
         JunctionReferenceRadiusMicrometers = 1.0,
         Source = "SOI 220 nm strip — fit to Vlasov & McNab, Opt. Express 12, 1622 (2004)",
+    };
+
+    /// <summary>
+    /// Opt-in, not a default: SOI 500 nm strip fitted to the normalized 2D effective-index Meep
+    /// reference in <c>docs/benchmarks/bend-reference/</c> (<c>scripts/bend_reference/calibrate.py</c>;
+    /// all 21 points at 0.75–10 µm and 1500–1600 nm within max(0.02 dB, 25 %)). The 2D reduction
+    /// overestimates real 3D strip bend loss about 10× at 1 µm and about 20× at R ≥ 5 µm, so this
+    /// preset reproduces that 2D model, not a fabricated device. It is never returned by
+    /// <see cref="ForFamily"/>; a PDK opts in by copying the coefficients into its
+    /// <c>bendLoss</c> block.
+    /// </summary>
+    public static BendLossModel SoiStrip2dEimReference { get; } = new()
+    {
+        Family = WaveguideFamily.SoiStrip,
+        RadiationLossDbPer90AtReference = 0.21,
+        RadiationReferenceRadiusMicrometers = 1.0,
+        RadiationDecayLengthMicrometers = 0.18,
+        CalibratedMinRadiusMicrometers = 0.75,
+        JunctionLossDbAtReference = 0.32,
+        JunctionReferenceRadiusMicrometers = 1.0,
+        Source = "SOI strip — fit to the 2D effective-index Meep bend reference (not a 3D or measured model)",
     };
 
     /// <summary>Silicon nitride strip (~300 nm core): radiation significant below ~50 µm.</summary>

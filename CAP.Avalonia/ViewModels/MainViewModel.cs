@@ -73,6 +73,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         _shellState.PropertyChanged -= ShellStateChanged;
         _shellState.Dispose();
         _localizationSubscription?.Dispose();
+        PreviewFailureHint.Dispose();
         UnwireDies();
         UnwireWorkspaces();
         UnwireWorkspaceContext();
@@ -106,6 +107,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         RightPanel.TruthTable.StopAsync(), RightPanel.Sweep.StopAsync(), RightPanel.MakeGate.StopAsync(), RightPanel.CompressLayout.StopAsync(),
         BottomPanel.Analysis.Transient.StopAsync(), BottomPanel.Analysis.Eye.StopAsync(),
         BottomPanel.Analysis.Optimization.StopAsync(), BottomPanel.Analysis.MonteCarlo.StopAsync(),
+        BottomPanel.Analysis.FabCheck.StopAsync(),
         FileOperations.GdsExport.StopAsync(), GdsFactoryExport.StopAsync());
     public async ValueTask DisposeAsync() { try { await StopAsync(); } finally { Dispose(); } }
 
@@ -173,6 +175,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     /// <summary>Left icon rail: which section (library, hierarchy, PDKs) fills the left pane.</summary>
     public Shell.LeftRailViewModel LeftRail { get; } = new();
+
+    /// <summary>Phone/tablet layout: collapsed side panels on narrow viewports, larger touch targets.</summary>
+    public Shell.CompactLayoutViewModel CompactLayout { get; } = new(HostCapabilities.Current.IsBrowser);
 
     /// <summary>Status-bar mode and selection fields.</summary>
     public Shell.StatusBarViewModel StatusBar { get; private set; } = null!;
@@ -278,6 +283,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     /// <summary>Canvas geometry preview service and repaint notifications.</summary>
     public GdsPreviewRenderService GdsPreviewRenderService { get; }
 
+    /// <summary>Recovery actions for unavailable component previews.</summary>
+    public Library.PreviewFailureHintViewModel PreviewFailureHint { get; }
+
     /// <summary>Optional application-lifetime crossing-insertion binder; DI owns its lifetime.</summary>
     public ViewModels.Canvas.CrossingInsertion.CrossingInsertionCanvasBinder? CrossingInsertionBinder { get; }
 
@@ -350,6 +358,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         LeftPanel = leftPanel;
         RightPanel = rightPanel;
         BottomPanel = bottomPanel;
+        PreviewFailureHint = new(gdsPreviewRenderService, () => LeftPanel.AllTemplates,
+            LeftPanel.CanEditTemplate, template => LeftPanel.EditCustomComponentCommand.Execute(template),
+            () => BottomPanel.ErrorConsole.IsVisible = true, OpenPreviewPythonSettings);
         _analysisDocumentBinding = new Shell.PersistentAnalysisDocumentBinding(
             canvas, bottomPanel.Analysis, rightPanel.CompressLayout);
         Registry = registryBrowser;
@@ -945,7 +956,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
             // already-localized guard message instead of a raw exception string.
             var message = Analysis.NonConvergentCircuitMessageFormatter.Format(ex);
             ReportSimulationFailure(message, isLiveRun);
-            BottomPanel.ErrorConsole.Log($"Simulation blocked: {message}", CAP_Contracts.Logger.LogLevel.Error, ex);
+            if (ex.Kind == CAP_Core.LightCalculation.NonConvergentCircuitKind.DeclaredGainNonConvergence)
+                BottomPanel.ErrorConsole.Log(message);
+            else
+                BottomPanel.ErrorConsole.Log($"Simulation blocked: {message}", CAP_Contracts.Logger.LogLevel.Error, ex);
         }
         catch (Exception ex)
         {

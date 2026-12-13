@@ -58,6 +58,7 @@ public static class FdtdSMatrixToDraftConverter
             WavelengthNm = entries[0].WavelengthNm,
             WavelengthData = entries,
             SourceNote = data.SourceNote,
+            Dimensionality = data.Dimensionality,
             SourceTimestampUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
         };
     }

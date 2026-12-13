@@ -32,20 +32,39 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
             return pdk;
         }
 
+        /// <summary>
+        /// Reads a PDK file without validating it, for a write that replaces or removes one
+        /// component and validates the result: a component stored invalid stays repairable.
+        /// </summary>
+        public PdkDraft LoadFromFileUnvalidated(string filePath)
+        {
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException($"PDK file not found: {filePath}");
+            }
+
+            var pdk = Deserialize(File.ReadAllText(filePath));
+            pdk.FilePath = filePath;
+            return pdk;
+        }
+
+        /// <summary>Applies the rules the library uses when it loads user PDKs.</summary>
+        /// <exception cref="PdkValidationException">Lists every problem found.</exception>
+        public void ValidateForEditing(PdkDraft pdk) => ValidatePdk(pdk, requireNazcaOffset: false);
+
         public PdkDraft LoadFromJson(string json)
             => LoadFromJson(json, requireNazcaOffset: true);
 
         private PdkDraft LoadFromJson(string json, bool requireNazcaOffset)
         {
-            var pdk = JsonSerializer.Deserialize<PdkDraft>(json, JsonOptions);
-            if (pdk == null)
-            {
-                throw new InvalidOperationException("Failed to deserialize PDK JSON");
-            }
-
+            var pdk = Deserialize(json);
             ValidatePdk(pdk, requireNazcaOffset);
             return pdk;
         }
+
+        private static PdkDraft Deserialize(string json) =>
+            JsonSerializer.Deserialize<PdkDraft>(json, JsonOptions)
+            ?? throw new InvalidOperationException("Failed to deserialize PDK JSON");
 
         public List<PdkDraft> LoadFromDirectory(string directoryPath)
         {
@@ -165,11 +184,11 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
                     const double tolerance = 1.0;
                     if (pin.OffsetXMicrometers < -tolerance || pin.OffsetXMicrometers > comp.WidthMicrometers + tolerance)
                     {
-                        errors.Add($"[{pdkName}/{compLabel}] Pin '{pin.Name}' X={pin.OffsetXMicrometers} outside bounds [0, {comp.WidthMicrometers}]");
+                        errors.Add(FormattableString.Invariant($"[{pdkName}/{compLabel}] Pin '{pin.Name}' X={pin.OffsetXMicrometers} outside bounds [0, {comp.WidthMicrometers}] µm (component width)"));
                     }
                     if (pin.OffsetYMicrometers < -tolerance || pin.OffsetYMicrometers > comp.HeightMicrometers + tolerance)
                     {
-                        errors.Add($"[{pdkName}/{compLabel}] Pin '{pin.Name}' Y={pin.OffsetYMicrometers} outside bounds [0, {comp.HeightMicrometers}]");
+                        errors.Add(FormattableString.Invariant($"[{pdkName}/{compLabel}] Pin '{pin.Name}' Y={pin.OffsetYMicrometers} outside bounds [0, {comp.HeightMicrometers}] µm (component height)"));
                     }
 
                     if (!CAP_Core.Components.Core.PolarizationRules.TryParse(pin.Polarization, out _))

@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Analysis.LogicAnalysis;
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
@@ -28,7 +29,7 @@ public class LogicNetworkAssemblerRegisterTests
 
         var network = await Assemble(new Component[] { first, second }, connections);
 
-        network.RegisterState.Keys.ShouldBe(new[] { new LogicPinRef("OR2", "y") },
+        network.ByLabel(network.RegisterState.Keys).ShouldBe(new[] { new LogicPinRef("OR2", "y") },
             "only the designated gate carries committed state");
 
         // OR1.y = OR(OR2.y_committed, OR1.b): with OR1.b on, OR1.y rises while the

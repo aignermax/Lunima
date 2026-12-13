@@ -72,6 +72,9 @@ public class ComponentData
     /// <summary>Saved receiver assumptions; absent in legacy files, which use the library template.</summary>
     public PhotodetectorDescription? Photodetector { get; set; }
 
+    /// <summary>Saved amplifier declaration; absent for passive components and in legacy files.</summary>
+    public CAP_Core.LightCalculation.Amplification.SoaDescription? Amplifier { get; set; }
+
     public bool? IsLocked { get; set; }
 
     /// <summary>

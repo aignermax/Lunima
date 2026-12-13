@@ -42,6 +42,30 @@ public sealed class ReleaseSigningInteropTests
     }
 
     [Fact]
+    public void PythonPreviewEnvelope_VerifiesWithDotNet_AboveStableAndBelowTheRelease()
+    {
+        // Same disposable-key setup as above, signed by sign_manifest for preview 2.4.0-dev.17.
+        using var stream = typeof(ReleaseSigningInteropTests).Assembly
+            .GetManifestResourceStream("Lunima.Tests.PythonSignedPreview.json")!;
+        using var fixture = JsonDocument.Parse(stream);
+        var verifier = new ReleaseManifestVerifier(new Dictionary<string, string>
+        {
+            ["python-test-only"] = fixture.RootElement.GetProperty("publicKey").GetString()!
+        });
+        var envelope = Encoding.UTF8.GetBytes(fixture.RootElement.GetProperty("envelope").GetRawText());
+        const string msi = "Lunima-Setup-2.4.0-dev.17.msi";
+
+        var artifact = verifier.Verify(envelope, "v2.4.0-dev.17", SemanticVersion.Parse("2.3.4"), "win-x64", msi);
+        artifact.Version.ShouldBe("2.4.0-dev.17");
+        artifact.Sha256.ShouldBe(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(msi))).ToLowerInvariant());
+        verifier.Verify(envelope, "v2.4.0-dev.17", SemanticVersion.Parse("2.4.0-dev.16"), "osx-arm64",
+            "Lunima-2.4.0-dev.17-osx-arm64.zip").RuntimeIdentifier.ShouldBe("osx-arm64");
+
+        Should.Throw<InvalidDataException>(() =>
+            verifier.Verify(envelope, "v2.4.0-dev.17", SemanticVersion.Parse("2.4.0"), "win-x64", msi));
+    }
+
+    [Fact]
     public void EmbeddedPublisherRegistry_MatchesTheCheckedInResource()
     {
         using var stream = typeof(ReleasePublisherKeys).Assembly

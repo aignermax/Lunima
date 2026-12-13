@@ -6,5 +6,5 @@ namespace UnitTests.Helpers;
 internal static class SParameterImportTestCatalog
 {
     internal static ISParameterImportCatalog Create(IReadOnlyList<ISParameterImporter>? importers = null) =>
-        new SParameterImportCatalog(importers ?? [new LumericalSParameterImporter(), new TouchstoneImporter()]);
+        new SParameterImportCatalog(importers ?? [new LumericalSParameterImporter(), new TouchstoneImporter(), new SMatrixFile()]);
 }

@@ -48,10 +48,17 @@ public sealed class FanOutLevelCalculator
     private const int PowerToDbFactor = 10;
 
     private readonly IReadOnlyDictionary<string, LogicGateModel> _gates;
+    private readonly Func<LogicPinRef, string> _formatPin;
 
     /// <summary>Creates a calculator reading driver powers and thresholds from the network's gate models.</summary>
-    public FanOutLevelCalculator(IReadOnlyDictionary<string, LogicGateModel> gates) =>
+    /// <param name="gates">The network's gate models, keyed by gate id.</param>
+    /// <param name="formatPin">Renders a load pin for display; defaults to <c>gateId.pin</c>.</param>
+    public FanOutLevelCalculator(
+        IReadOnlyDictionary<string, LogicGateModel> gates, Func<LogicPinRef, string>? formatPin = null)
+    {
         _gates = gates ?? throw new ArgumentNullException(nameof(gates));
+        _formatPin = formatPin ?? (pin => $"{pin.GateId}.{pin.PinName}");
+    }
 
     /// <summary>Builds the level report for a gate-output fan-out site.</summary>
     /// <param name="driver">The driving gate output pin.</param>
@@ -149,5 +156,5 @@ public sealed class FanOutLevelCalculator
         _gates[load.GateId].TruthTable.PowerThreshold;
 
     /// <summary>Renders a gate pin the way network inputs and taps are named: <c>gate.pin</c>.</summary>
-    private static string FormatPin(LogicPinRef pin) => $"{pin.GateId}.{pin.PinName}";
+    private string FormatPin(LogicPinRef pin) => _formatPin(pin);
 }

@@ -1,0 +1,20 @@
+{
+  "mode": "solve",
+  "gds_path": "",
+  "polygons": [{"layer": 1, "points": [[0, -0.25], [4, -0.4], [4, 0.4], [0, 0.25]]}],
+  "ports": [
+    {"name": "in", "x": 0, "y": 0, "orientation": 180, "width": 0.5},
+    {"name": "out", "x": 4, "y": 0, "orientation": 0, "width": 0.8}
+  ],
+  "layer": [1, 0],
+  "wavelength_start": 1.5,
+  "wavelength_stop": 1.6,
+  "wavelength_points": 2,
+  "resolution": 20,
+  "is_3d": true,
+  "ymargin": 2,
+  "xmargin": 2,
+  "capture_field": true,
+  "stack_3d": {"core_height": 0.22, "core_index": 3.476, "cladding_index": 1.444,
+               "vertical_padding": 1, "pml": 1, "z_symmetric": true}
+}

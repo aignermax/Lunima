@@ -26,6 +26,7 @@ internal static class RepositoryBoundaryOwnership
         yield return new("CAP_DataAccess.Import.SParameterConverter", RepositoryModules.Application);
         yield return new("CAP_DataAccess.Persistence.ComponentGroupSerializer", RepositoryModules.Application);
         yield return new("CAP_Core.Export.PythonEnvironmentManager.EnvironmentNaming", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.PythonEnvironmentManager.PythonStartupPlanner", RepositoryModules.Application);
         yield return new("CAP_Core.Export.PdkResolution.NazcaFunctionPath", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.AgentBridge.Protocol.McpJsonRpcDispatcher", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.AiToolAdapter", RepositoryModules.Application);
@@ -43,6 +44,9 @@ internal static class RepositoryBoundaryOwnership
         yield return new("CAP_Core.Export.PythonEnvironmentManager.PythonEnvironment", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.PythonEnvironmentManager.PythonEnvironmentStatus", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.PythonEnvironmentManager.IManagedPythonProvisioner", RepositoryModules.Contracts);
+        yield return new("CAP_Core.Export.PythonEnvironmentManager.PythonSetupProgress", RepositoryModules.Contracts);
+        yield return new("CAP_Core.Export.PythonEnvironmentManager.PythonStartupAction", RepositoryModules.Contracts);
+        yield return new("CAP_Core.Export.PythonEnvironmentManager.ExternalInterpreterState", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.FoundryDrc.IFoundryDrcRunner", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.FoundryDrc.FoundryDrcResult", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.FoundryDrc.DrcRuleSummary", RepositoryModules.Contracts);
@@ -52,6 +56,7 @@ internal static class RepositoryBoundaryOwnership
         yield return new("CAP_Core.Export.PdkResolution.PdkResolutionResult", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.PdkResolution.PdkResolutionReport", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Import.ISParameterImporter", RepositoryModules.Contracts);
+        yield return new("CAP_DataAccess.Import.ISMatrixFileWriter", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Import.SParameterImportException", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Import.ImportedSParameters", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Components.AddCustomComponent.UserPdkInfo", RepositoryModules.Contracts);
@@ -66,6 +71,7 @@ internal static class RepositoryBoundaryOwnership
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.AgentToolContent", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.AiTools.IAiTool", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.AiTools.IAiToolRegistry", RepositoryModules.Contracts);
+        yield return new("CAP.Avalonia.Services.AiTools.AiToolFailureException", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.ComponentRegistry.RegistryArtifactChoice", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.ComponentRegistry.RegistryDownloadResult", RepositoryModules.Contracts);
         yield return new("CAP.Avalonia.Services.AgentBridge.Registration.CliRunResult", RepositoryModules.Contracts);

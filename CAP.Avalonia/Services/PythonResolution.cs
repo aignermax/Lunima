@@ -17,27 +17,33 @@ namespace CAP.Avalonia.Services;
 public static class PythonResolution
 {
     /// <summary>
-    /// Validates a user-saved custom Python path: a real interpreter file is trusted
-    /// as-is; a bare command on Windows is rejected (may be a Store execution-alias
-    /// stub whose <see cref="Process.Start(ProcessStartInfo)"/> blocks indefinitely);
-    /// otherwise it's probed for an importable nazca. Returns null when unusable.
+    /// Validates a user-saved custom Python path by probing it for an importable nazca: an
+    /// existing file alone proves nothing (a system Python may have lost Nazca since it was
+    /// saved). A bare command on Windows is rejected (may be a Store execution-alias stub whose
+    /// <see cref="Process.Start(ProcessStartInfo)"/> blocks indefinitely). Returns null when unusable.
     /// </summary>
-    public static string? ValidatedNazcaPython(string? customPath)
+    public static string? ValidatedNazcaPython(string? customPath) =>
+        ValidatedNazcaPython(customPath, new PythonDiscoveryService());
+
+    /// <inheritdoc cref="ValidatedNazcaPython(string?)"/>
+    /// <param name="customPath">The saved interpreter path or command.</param>
+    /// <param name="discovery">Probes the interpreter.</param>
+    public static string? ValidatedNazcaPython(string? customPath, CAP_Core.Export.Contracts.IPythonDiscovery discovery)
     {
         if (string.IsNullOrWhiteSpace(customPath))
             return null;
-
-        if (File.Exists(customPath))
-            return customPath;
-
-        if (OperatingSystem.IsWindows())
+        var exists = File.Exists(customPath);
+        if (!exists && OperatingSystem.IsWindows())
             return null;
         try
         {
-            var discovery = new PythonDiscoveryService();
             // Task.Run avoids a UI-thread deadlock — see DiscoverNazcaPython.
             var info = Task.Run(() => discovery.CheckPythonInstallation(customPath, "Custom")).GetAwaiter().GetResult();
             return info?.HasNazca == true ? customPath : null;
+        }
+        catch (TimeoutException) when (exists)
+        {
+            return customPath; // inconclusive: keep the user's interpreter rather than guess
         }
         catch
         {
@@ -49,11 +55,14 @@ public static class PythonResolution
     /// Discovers the first interpreter that can <c>import nazca</c> via
     /// <see cref="PythonDiscoveryService"/>, or null when none is found.
     /// </summary>
-    public static string? DiscoverNazcaPython()
+    public static string? DiscoverNazcaPython() => DiscoverNazcaPython(new PythonDiscoveryService());
+
+    /// <inheritdoc cref="DiscoverNazcaPython()"/>
+    /// <param name="discovery">Finds the interpreter.</param>
+    public static string? DiscoverNazcaPython(CAP_Core.Export.Contracts.IPythonDiscovery discovery)
     {
         try
         {
-            var discovery = new PythonDiscoveryService();
             // Task.Run offloads to the thread pool. Calling .Result on the UI thread would
             // deadlock: awaits inside capture the UI SynchronizationContext, but that thread
             // is blocked here. FindFirst… short-circuits at the first nazca-capable interpreter.

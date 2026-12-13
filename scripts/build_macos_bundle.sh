@@ -7,11 +7,20 @@
 # distribution to machines where the developer controls quarantine removal.
 #
 # Usage:
-#   scripts/build_macos_bundle.sh [RID] [--output DIR]
+#   scripts/build_macos_bundle.sh [RID] [--output DIR] [--version V --bundle-version N]
 #
 # Arguments:
 #   RID          Runtime identifier (default: osx-arm64; also: osx-x64)
 #   --output DIR Output directory for Lunima.app (default: <repo>/dist)
+#   --version V  App version stamped into the build (default: the .csproj <Version>),
+#                e.g. a preview build's 0.25.0-dev.53
+#   --bundle-version N
+#                Numeric CFBundleVersion (default: the version); CFBundleShortVersionString
+#                keeps the real version (e.g. 0.25.0-dev.53) for Finder / About.
+#                A preview passes the same number as its MSI (0.24.10053, see
+#                scripts/release/build_version.py): it sorts between the previous and the
+#                next stable release, which Launch Services uses to pick the newest
+#                Lunima.app for lunima:// links and .lun files.
 #
 # After distributing to another Mac, the recipient must run:
 #   xattr -dr com.apple.quarantine /path/to/Lunima.app
@@ -35,6 +44,8 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # ---------------------------------------------------------------------------
 RID="osx-arm64"
 OUTPUT_DIR="${REPO_ROOT}/dist"
+VERSION_OVERRIDE=""
+BUNDLE_VERSION=""
 
 # ---------------------------------------------------------------------------
 # Argument parsing
@@ -53,9 +64,17 @@ while [[ $# -gt 0 ]]; do
       OUTPUT_DIR="$2"
       shift 2
       ;;
+    --version|--bundle-version)
+      if [[ -z "${2-}" ]]; then
+        echo "ERROR: $1 requires a value." >&2
+        exit 1
+      fi
+      if [[ "$1" == "--version" ]]; then VERSION_OVERRIDE="$2"; else BUNDLE_VERSION="$2"; fi
+      shift 2
+      ;;
     *)
       echo "ERROR: Unknown argument: $1" >&2
-      echo "Usage: $0 [osx-arm64|osx-x64] [--output DIR]" >&2
+      echo "Usage: $0 [osx-arm64|osx-x64] [--output DIR] [--version V --bundle-version N]" >&2
       exit 1
       ;;
   esac
@@ -83,6 +102,16 @@ else
 fi
 APP_VERSION="${APP_VERSION:-0.7.0}"
 APP_VERSION="${APP_VERSION//[[:space:]]/}"  # strip any whitespace
+PUBLISH_VERSION_ARGS=()
+if [[ -n "${VERSION_OVERRIDE}" ]]; then
+  APP_VERSION="${VERSION_OVERRIDE}"
+  PUBLISH_VERSION_ARGS=("-p:Version=${APP_VERSION}")
+fi
+BUNDLE_VERSION="${BUNDLE_VERSION:-${APP_VERSION}}"
+if [[ ! "${BUNDLE_VERSION}" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+  echo "ERROR: CFBundleVersion must be numeric (got ${BUNDLE_VERSION}); pass --bundle-version." >&2
+  exit 1
+fi
 
 # ---------------------------------------------------------------------------
 # Banner
@@ -94,6 +123,7 @@ echo "  Repo root   : ${REPO_ROOT}"
 echo "  Project     : ${PROJECT}"
 echo "  RID         : ${RID}"
 echo "  Version     : ${APP_VERSION}"
+echo "  Bundle ver. : ${BUNDLE_VERSION}"
 echo "  Output dir  : ${OUTPUT_DIR}"
 echo "  App bundle  : ${APP_BUNDLE}"
 echo "============================================================"
@@ -108,6 +138,7 @@ dotnet publish "${PROJECT}" \
   -r "${RID}" \
   --self-contained \
   -p:PublishSingleFile=false \
+  ${PUBLISH_VERSION_ARGS[@]+"${PUBLISH_VERSION_ARGS[@]}"} \
   -o "${PUBLISH_DIR}"
 echo "      Publish output: ${PUBLISH_DIR}"
 
@@ -169,7 +200,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key>
   <string>${APP_VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>${APP_VERSION}</string>
+  <string>${BUNDLE_VERSION}</string>
   <key>LSMinimumSystemVersion</key>
   <string>11.0</string>
   <key>NSHighResolutionCapable</key>

@@ -1,0 +1,54 @@
+[
+  {
+    "file": "01-editor.png",
+    "caption": "The component editor exposes its stored S-matrices."
+  },
+  {
+    "file": "02-definition-de.png",
+    "caption": "The German viewer opens with definition provenance and export."
+  },
+  {
+    "file": "03-definition-en.png",
+    "caption": "The English viewer identifies the definition source."
+  },
+  {
+    "file": "04-definition-es.png",
+    "caption": "The Spanish viewer identifies the definition source."
+  },
+  {
+    "file": "05-definition-ja.png",
+    "caption": "The Japanese viewer identifies the definition source."
+  },
+  {
+    "file": "06-definition-zh-Hans.png",
+    "caption": "The Chinese viewer identifies the definition source."
+  },
+  {
+    "file": "07-override-en.png",
+    "caption": "The stored override source occupies its own readable row."
+  },
+  {
+    "file": "08-narrow-provenance.png",
+    "caption": "Long provenance wraps within a 400-pixel viewer."
+  },
+  {
+    "file": "09-pdk-en.png",
+    "caption": "A component without stored provenance identifies the PDK default."
+  },
+  {
+    "file": "10-accepted-override.png",
+    "caption": "The accepted override changes only the matching wavelength."
+  },
+  {
+    "file": "11-accepted-reimported.png",
+    "caption": "Export and reimport preserve the accepted matrix and source."
+  },
+  {
+    "file": "12-rejected-override.png",
+    "caption": "Rejected port names leave the effective definition matrix unchanged."
+  },
+  {
+    "file": "13-rejected-reimported.png",
+    "caption": "Export and reimport preserve the definition matrix after rejection."
+  }
+]

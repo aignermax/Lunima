@@ -16,8 +16,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="Solvers\Fdtd\FieldView\tidy3d-field.json" Link="tidy3d-field.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\scripts\tests\tidy3d_sdk\request.json" Link="tidy3d-sdk-request.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Solvers\Fdtd\FieldView\tidy3d-time-field.json" Link="tidy3d-time-field.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Solvers\Fdtd\Setup\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\docs\benchmarks\bend-reference\comparison.csv"
+             Link="BendReference\comparison.csv" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Update\Fixtures\python-signed-release.json" LogicalName="Lunima.Tests.PythonSignedRelease.json" />
+    <EmbeddedResource Include="Update\Fixtures\python-signed-preview.json" LogicalName="Lunima.Tests.PythonSignedPreview.json" />
   </ItemGroup>
 
   <ItemGroup>

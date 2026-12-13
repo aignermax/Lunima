@@ -13,13 +13,8 @@ namespace CAP.Avalonia.Controls.Canvas.GateView;
 /// </summary>
 internal static class GateSymbolPainter
 {
-    private const double BubbleShare = 0.075;
     private const double XorGapShare = 0.12;
-    private const double OrBackDepthShare = 0.22;
     private const double ClockShare = 0.16;
-
-    /// <summary>Depth of the curved OR back at a typical pin height, as a share of the full back depth.</summary>
-    private const double CurvedBackInset = 0.42;
 
     /// <summary>Draws one symbol: pin stubs, body and inversion bubble.</summary>
     public static void Draw(DrawingContext context, GateSymbolPlacement symbol, IBrush fill, IPen outline)
@@ -32,36 +27,21 @@ internal static class GateSymbolPainter
             context.DrawGeometry(null, outline, OrBack(body, -body.Height * XorGapShare));
         if (kind == GateSymbolKind.Register)
             context.DrawGeometry(null, outline, ClockMark(body));
-        if (IsInverting(kind))
+        if (symbol.BubbleRadius > 0)
         {
-            var radius = body.Height * BubbleShare;
-            foreach (var pin in symbol.OutputPins)
-                context.DrawEllipse(fill, outline, new Point(body.Right + radius, pin.Y), radius, radius);
+            var radius = symbol.BubbleRadius;
+            for (var i = 0; i < symbol.OutputPins.Count; i++)
+                context.DrawEllipse(fill, outline, symbol.OutputBubbleCenter(i), radius, radius);
         }
     }
 
-    /// <summary>True for the functions drawn with an output inversion bubble.</summary>
-    public static bool IsInverting(GateSymbolKind kind) =>
-        kind is GateSymbolKind.Not or GateSymbolKind.Nand or GateSymbolKind.Nor or GateSymbolKind.Xnor;
-
     private static void DrawStubs(DrawingContext context, GateSymbolPlacement symbol, IPen pen)
     {
-        var body = symbol.Body;
-        var inset = InputInset(symbol.Node.Kind, body);
-        foreach (var pin in symbol.InputPins)
-            context.DrawLine(pen, pin, new Point(body.Left + inset, pin.Y));
-        var bubble = IsInverting(symbol.Node.Kind) ? 2 * body.Height * BubbleShare : 0;
-        foreach (var pin in symbol.OutputPins)
-            context.DrawLine(pen, new Point(body.Right + bubble, pin.Y), pin);
+        for (var i = 0; i < symbol.InputPins.Count; i++)
+            context.DrawLine(pen, symbol.InputPins[i], symbol.StubEnd(false, i));
+        for (var i = 0; i < symbol.OutputPins.Count; i++)
+            context.DrawLine(pen, symbol.StubEnd(true, i), symbol.OutputPins[i]);
     }
-
-    /// <summary>How far an input stub reaches into the body (OR-family backs are curved).</summary>
-    private static double InputInset(GateSymbolKind kind, Rect body) => kind switch
-    {
-        GateSymbolKind.Or or GateSymbolKind.Nor or GateSymbolKind.Xor or GateSymbolKind.Xnor
-            => body.Height * OrBackDepthShare * CurvedBackInset,
-        _ => 0,
-    };
 
     private static Geometry BodyGeometry(GateSymbolKind kind, Rect body) => kind switch
     {
@@ -89,7 +69,7 @@ internal static class GateSymbolPainter
     private static Geometry OrShape(Rect body, double shift)
     {
         var left = body.Left + shift;
-        var depth = body.Height * OrBackDepthShare;
+        var depth = body.Height * GateSymbolPlacement.OrBackDepthShare;
         var tip = new Point(body.Right, body.Center.Y);
         var control = left + (body.Right - left) * 0.55;
         var geometry = new StreamGeometry();
@@ -106,7 +86,7 @@ internal static class GateSymbolPainter
     private static Geometry OrBack(Rect body, double shift)
     {
         var left = body.Left + shift + body.Height * XorGapShare;
-        var depth = body.Height * OrBackDepthShare;
+        var depth = body.Height * GateSymbolPlacement.OrBackDepthShare;
         var geometry = new StreamGeometry();
         using var ctx = geometry.Open();
         ctx.BeginFigure(new Point(left, body.Top), false);

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Notifications;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Solvers;
 
@@ -17,10 +18,13 @@ internal sealed class ComponentSettingsDialogFactory(
     CAP.Avalonia.Services.Solvers.IDockerSetupDialogService? dockerSetupDialog,
     INotificationService? notificationService,
     CAP.Avalonia.Services.Solvers.FdtdBackendRegistry? fdtdBackendRegistry, IUrlLauncher? urlLauncher,
-    Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null)
+    Services.Lifetime.ApplicationWorkCoordinator? applicationWork = null,
+    CAP_Core.Solvers.Fdtd.FieldView.FdtdFieldStore? fieldStore = null,
+    CAP_Core.Solvers.Fdtd.RunPlanning.FdtdMemoryBudget? memoryBudget = null,
+    CAP_DataAccess.Import.ISMatrixFileWriter? matrixWriter = null)
 {
     public (ComponentSettingsDialogViewModel Dialog, FdtdBackendSelectionViewModel? Backend) Create(
-        Func<Task<ComponentTemplate?>>? resetToPdkOriginal, Action openSolverSettings)
+        Func<Task<ComponentTemplate?>>? resetToPdkOriginal, Action openSolverSettings, Window? dialogOwner = null)
     {
         // FDTD "Recalculate S-matrix": wire the solver service and a factory that
         // renders the component's geometry/pins into an FDTD request. Both are
@@ -50,16 +54,15 @@ internal sealed class ComponentSettingsDialogFactory(
 
         var dialogVm = new ComponentSettingsDialogViewModel(
             importCatalog,
-            new FileDialogService(owner),
+            new FileDialogService(dialogOwner ?? owner),
             errorConsole,
             portMappingDialog: portMappingDialog,
-            fdtdService: fdtdService,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService, backendSelection, dockerSetupDialog,
+                fieldStore, memoryBudget, errorConsole, notificationService),
             fdtdRequestFactory: fdtdRequestFactory,
-            notificationService: notificationService,
-            dockerSetupDialog: dockerSetupDialog,
-            backendSelection: backendSelection,
             resetToPdkOriginal: resetToPdkOriginal,
-            applicationWork: applicationWork);
+            applicationWork: applicationWork,
+            matrixWriter: matrixWriter);
 
         return (dialogVm, backendSelection);
     }

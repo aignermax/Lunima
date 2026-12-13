@@ -51,4 +51,20 @@ public sealed record TransitiveClosureContext
     /// continues. Null drops the warning (e.g. group building without a console).
     /// </summary>
     public Action<PassivityWarning>? PassivityWarningSink { get; init; }
+
+    /// <summary>
+    /// Declared gain elements: owner instance id (as in <see cref="PinOwnerInstanceIds"/>)
+    /// mapped to the largest FIELD gain |S| the instance may show (sqrt of its linear
+    /// small-signal power gain; for a group, the product over the amplifiers inside it).
+    /// The passivity check accepts a declared block up to this bound and rejects it above;
+    /// undeclared instances keep the strict passive check. Null or empty: fully passive.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, double>? DeclaredFieldGainByInstance { get; init; }
+
+    /// <summary>
+    /// In-flow ids of the pins (the flow ids connections write into). Lets the passivity
+    /// check keep connection entries inside a declared gain block at |t| ≤ 1. Null: entries
+    /// within one instance are covered by its block check only (passive behaviour unchanged).
+    /// </summary>
+    public IReadOnlyCollection<Guid>? InFlowPinIds { get; init; }
 }

@@ -28,7 +28,7 @@ public sealed class ComponentSettingsAdmissionTests
             else await document.RetireAsync().WaitAsync(TimeSpan.FromSeconds(5));
 
             if (import) await model.LoadFromFileCommand.ExecuteAsync(null);
-            else await model.RecalculateSMatrixCommand.ExecuteAsync(null);
+            else await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
             fixture.Solver.Verify(service => service.CheckAvailabilityAsync(It.IsAny<CancellationToken>()), Times.Never);
             fixture.Files.Invocations.ShouldBeEmpty();
@@ -65,7 +65,7 @@ public sealed class ComponentSettingsAdmissionTests
             }
             else
             {
-                await model.RecalculateSMatrixCommand.ExecuteAsync(null);
+                await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
                 fixture.Solver.Verify(service => service.CheckAvailabilityAsync(It.IsAny<CancellationToken>()), Times.Once);
                 fixture.Store.ShouldContainKey("component");
             }

@@ -156,7 +156,7 @@ public partial class LogicPanelViewModel : ObservableObject, IAsyncDisposable
             var tap = network.OutputTaps[name];
             Outputs.Add(new LogicNetworkOutputViewModel(name)
             {
-                RawPinName = $"{tap.GateId}.{tap.PinName}",
+                RawPinName = network.FormatPin(tap),
                 DelayText = string.Format(
                     Translate("LogicPanel.GateDelay"),
                     network.GateDelaysPicoseconds[tap.GateId]),
@@ -282,15 +282,20 @@ public partial class LogicPanelViewModel : ObservableObject, IAsyncDisposable
         _canvas.LogicGateStates.ShowStates(BadgeStatesOf(result, inputBits));
     }
 
-    /// <summary>The persisted input signal names per gate group of the design (issue #1025).</summary>
-    private Dictionary<string, IReadOnlyDictionary<string, string>> PersistedInputSignalNamesByGate() =>
-        _canvas!.Components
-            .Select(c => c.Component)
-            .OfType<ComponentGroup>()
-            .Where(group => group.TruthTablePinAssignment?.InputSignalNames != null)
+    /// <summary>
+    /// The persisted input signal names per top-level gate group of the design (issue #1025),
+    /// keyed by the gate id the network uses.
+    /// </summary>
+    private Dictionary<string, IReadOnlyDictionary<string, string>> PersistedInputSignalNamesByGate()
+    {
+        var topLevel = _canvas!.Components.Select(c => c.Component).ToList();
+        var topLevelSet = topLevel.ToHashSet(ReferenceEqualityComparer.Instance);
+        return LogicGateCollector.Collect(topLevel)
+            .Where(gate => topLevelSet.Contains(gate.Group) && gate.Group.TruthTablePinAssignment?.InputSignalNames != null)
             .ToDictionary(
-                group => group.GroupName,
-                group => (IReadOnlyDictionary<string, string>)group.TruthTablePinAssignment!.InputSignalNames!);
+                gate => gate.GateId,
+                gate => (IReadOnlyDictionary<string, string>)gate.Group.TruthTablePinAssignment!.InputSignalNames!);
+    }
 
     /// <summary>
     /// One badge per named input pin of the gate: the signal name next to the live bit
@@ -298,6 +303,7 @@ public partial class LogicPanelViewModel : ObservableObject, IAsyncDisposable
     /// network input (a wired named pin reads its wire instead) gets no badge.
     /// </summary>
     private static IEnumerable<LogicGateBadgeState> NamedInputBadges(
+        LogicNetworkEvaluator network,
         string gateId,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> signalNamesByGate,
         IReadOnlyDictionary<string, bool> inputBits)
@@ -307,7 +313,7 @@ public partial class LogicPanelViewModel : ObservableObject, IAsyncDisposable
         foreach (var (pinName, signalName) in signalNames)
         {
             if (inputBits.TryGetValue(signalName, out var bit))
-                yield return new LogicGateBadgeState(gateId, pinName, bit, signalName);
+                yield return new LogicGateBadgeState(gateId, pinName, bit, signalName, network.GateLabelOf(gateId));
         }
     }
 

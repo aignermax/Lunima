@@ -7,18 +7,54 @@ on:
   repository_dispatch:
     types:
       - release-from-auto-tag
+  # Run on `dev` = a signed preview build X.Y.Z-dev.N for the pre-release update channel
+  # (scripts/release/build_version.py). Run on any other ref = an unsigned manual -build.N page.
   workflow_dispatch:
     inputs:
       full-tests:
         description: Run the test suite even if the same source tree already passed it
         type: boolean
         default: false
+  # Optional nightly preview, off by default. A schedule runs main's copy of this file with
+  # github.ref = main, so enabling it needs a scheduled job that dispatches this workflow on
+  # dev ("gh workflow run Build_Exe.yaml --ref dev") rather than a bare cron trigger here.
+
+# Read-only by default; only the release job writes (tag + GitHub release).
+permissions:
+  contents: read
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_NOLOGO: true
 
 jobs:
+  # One version for every artifact of this run: the project <Version> for stable and manual
+  # builds, X.Y.Z-dev.N for a preview from dev, plus the numeric MSI / CFBundleVersion.
+  version:
+    name: Resolve build version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      msi_version: ${{ steps.resolve.outputs.msi_version }}
+      channel: ${{ steps.resolve.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
+          # Tags: a preview leads up to the minor after the newest stable vX.Y.Z tag.
+          fetch-depth: 0
+      # A re-dispatched older tag predates build_version.py: it is a stable build of its
+      # project version, exactly as before.
+      - id: resolve
+        run: |
+          if [ -f scripts/release/build_version.py ]; then
+            python3 -m scripts.release.build_version
+          else
+            version=$(grep -oE '<Version>[^<]+</Version>' CAP.Desktop/CAP.Desktop.csproj | sed 's|<[^>]*>||g' | xargs)
+            printf 'version=%s\nmsi_version=%s\nchannel=stable\n' "$version" "$version" | tee -a "$GITHUB_OUTPUT"
+          fi
+
   # The dev -> main release merge has the same tree as the dev commit whose push run just
   # passed the full suite (Heavy included). Reuse that result instead of re-running ~20 min
   # of identical tests; any doubt (no run, red or partial run, API error) runs them.
@@ -34,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
       - id: lookup
         # A lookup that cannot even start (e.g. re-dispatching an old tag without this
         # script) must not block the release: no output means the tests run.
@@ -60,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -131,8 +167,8 @@ jobs:
 
   build:
     name: Build ${{ matrix.rid }}
-    needs: [tested, test]
-    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
+    needs: [version, tested, test]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
     strategy:
       matrix:
         include:
@@ -148,7 +184,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -164,8 +200,10 @@ jobs:
       # merged in beside it (the Home screen's Examples section and the ISA playground find
       # them by walking up from the app base directory). PackagedAppSmoke.yaml publishes
       # pull requests through the same script, so the two cannot drift.
+      # A preview stamps X.Y.Z-dev.N into the app (its updater channel and "Current: v...");
+      # stable builds keep the project version exactly as before.
       - name: Publish portable build
-        run: bash scripts/publish_desktop.sh portable ${{ matrix.rid }} publish
+        run: bash scripts/publish_desktop.sh portable ${{ matrix.rid }} publish ${{ needs.version.outputs.channel == 'preview' && format('-p:Version={0}', needs.version.outputs.version) || '' }}
         shell: bash
 
       # Start the binary users download before it is uploaded: a build that does not start,
@@ -181,27 +219,18 @@ jobs:
 
   build-msi:
     name: Build MSI Installer
-    needs: [tested, test]
-    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
+    needs: [version, tested, test]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-
-      - name: Extract version from csproj
-        id: version
-        shell: pwsh
-        run: |
-          [xml]$csproj = Get-Content CAP.Desktop/CAP.Desktop.csproj
-          $version = $csproj.Project.PropertyGroup.Version
-          echo "version=$version" >> $env:GITHUB_OUTPUT
-          echo "Extracted version: $version"
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -226,7 +255,7 @@ jobs:
       # installs them next to CAP.Desktop.exe (same discovery as portable). Shared with
       # PackagedAppSmoke.yaml's MSI-folder leg.
       - name: Publish app for MSI
-        run: bash scripts/publish_desktop.sh msi win-x64 publish/win-x64-msi -p:Version=${{ steps.version.outputs.version }}
+        run: bash scripts/publish_desktop.sh msi win-x64 publish/win-x64-msi -p:Version=${{ needs.version.outputs.version }}
         shell: bash
 
       # The folder the MSI installs, started before it is harvested.
@@ -238,16 +267,20 @@ jobs:
         run: |
           pwsh -ExecutionPolicy Bypass -File Installer/Generate-HarvestedFiles.ps1 -PublishDir publish/win-x64-msi -OutputFile HarvestedFiles.wxs
 
+      # ProductVersion is numeric and Windows Installer compares only its first three fields:
+      # a preview X.Y.0-dev.N installs as X.(Y-1).(10000+N), between the previous stable
+      # release and the next one, so MajorUpgrade replaces stable -> preview -> newer preview
+      # -> next stable in place (scripts/release/build_version.py). Stable: equal to version.
       - name: Build MSI
         shell: pwsh
         run: |
           $publishPath = "${{ github.workspace }}\publish\win-x64-msi\"
-          dotnet build Installer/Installer.wixproj -c Release -p:PublishDir=$publishPath -p:ProductVersion=${{ steps.version.outputs.version }}
+          dotnet build Installer/Installer.wixproj -c Release -p:PublishDir=$publishPath -p:ProductVersion=${{ needs.version.outputs.msi_version }}
 
       - name: Rename MSI with version
         shell: pwsh
         run: |
-          $version = "${{ steps.version.outputs.version }}"
+          $version = "${{ needs.version.outputs.version }}"
           Copy-Item Installer/bin/Release/Lunima-Setup.msi "Lunima-Setup-$version.msi"
           echo "Created Lunima-Setup-$version.msi"
 
@@ -259,8 +292,8 @@ jobs:
 
   build-macos:
     name: Build macOS .dmg (${{ matrix.rid }})
-    needs: [tested, test]
-    if: ${{ !cancelled() && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
+    needs: [version, tested, test]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.tested.result == 'success' && needs.tested.outputs.skip == 'true')) }}
     strategy:
       matrix:
         include:
@@ -277,19 +310,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-
-      - name: Extract version from csproj
-        id: version
-        run: |
-          version=$(grep '<Version>' CAP.Desktop/CAP.Desktop.csproj | sed 's/.*<Version>\(.*\)<\/Version>.*/\1/' | xargs)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Extracted version: $version"
 
       - name: Setup Python (for .icns generation)
         uses: actions/setup-python@v5
@@ -305,7 +331,7 @@ jobs:
         continue-on-error: true
 
       - name: Build Lunima.app bundle (self-contained, unsigned)
-        run: bash scripts/build_macos_bundle.sh ${{ matrix.rid }}
+        run: bash scripts/build_macos_bundle.sh ${{ matrix.rid }} ${{ needs.version.outputs.channel == 'preview' && format('--version {0} --bundle-version {1}', needs.version.outputs.version, needs.version.outputs.msi_version) || '' }}
 
       # Start the bundled executable before packaging. The cross-compiled osx-x64 slice runs
       # through `arch -x86_64`; without Rosetta 2 the script logs an explicit skip warning.
@@ -317,7 +343,7 @@ jobs:
       # users clear quarantine with `xattr -dr com.apple.quarantine` on first launch.
       - name: Package unsigned .dmg
         run: |
-          DMG="Lunima-${{ steps.version.outputs.version }}-${{ matrix.rid }}.dmg"
+          DMG="Lunima-${{ needs.version.outputs.version }}-${{ matrix.rid }}.dmg"
           STAGING="$(mktemp -d)"
           cp -R dist/Lunima.app "$STAGING/"
           ln -s /Applications "$STAGING/Applications"
@@ -335,7 +361,7 @@ jobs:
       # .dmg above remains the artifact for first-time manual installs.
       - name: Package .app zip (for in-place auto-update)
         run: |
-          ZIP="Lunima-${{ steps.version.outputs.version }}-${{ matrix.rid }}.zip"
+          ZIP="Lunima-${{ needs.version.outputs.version }}-${{ matrix.rid }}.zip"
           ditto -c -k --sequesterRsrc --keepParent dist/Lunima.app "$ZIP"
           echo "Created $ZIP"
 
@@ -347,7 +373,7 @@ jobs:
 
   release:
     name: Create Release
-    needs: [build, build-msi, build-macos]
+    needs: [version, build, build-msi, build-macos]
     # Explicit: a skipped test job upstream must not skip the release by default.
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.build-msi.result == 'success' && needs.build-macos.result == 'success' }}
     runs-on: ubuntu-latest
@@ -359,7 +385,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.ref }}
+          ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.sha || github.sha }}
           # Full history (not a shallow depth-1 clone) so the changelog step's
           # `git log <prev-tag>..<curr-tag>` can see every commit in the range.
           # With the default shallow checkout only the tip commit is present, so
@@ -380,6 +406,8 @@ jobs:
 
       - name: Compute release info
         id: info
+        env:
+          BUILD_VERSION: ${{ needs.version.outputs.version }}
         run: python -m scripts.release.prepare_release
 
       - name: Download Windows build
@@ -441,8 +469,29 @@ jobs:
           artifact_inventory(target, version)
           PY
 
-      - name: Sign stable publisher manifest
-        if: steps.info.outputs.stable == 'true'
+      # Defense in depth before the key is reachable, inline so it also guards a re-dispatched
+      # older tag whose prepare_release.py predates the check: a stable release must be a
+      # commit already on main (a v* tag pushed on any other commit is refused), a preview
+      # must be a run on dev.
+      - name: Require a reviewed source (stable on main, preview from dev)
+        env:
+          STABLE: ${{ steps.info.outputs.stable }}
+          CHANNEL: ${{ steps.info.outputs.channel }}
+          SOURCE_COMMIT: ${{ steps.info.outputs.commit }}
+        run: |
+          if [ "$STABLE" = "true" ]; then
+            git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main
+            git merge-base --is-ancestor "$SOURCE_COMMIT" origin/main \
+              || { echo "::error::Stable release source $SOURCE_COMMIT is not on main"; exit 1; }
+          elif [ "$CHANNEL" = "preview" ] && [ "$GITHUB_REF" != "refs/heads/dev" ]; then
+            echo "::error::Preview builds are signed only for runs on dev"; exit 1
+          fi
+
+      # Stable releases and dev previews are signed with the same pinned publisher key; a
+      # preview's tag does not exist yet (the release below creates it), so it is bound to the
+      # dispatched dev commit instead of a tag commit.
+      - name: Sign publisher manifest
+        if: steps.info.outputs.stable == 'true' || steps.info.outputs.channel == 'preview'
         env:
           # Only this step receives the secret. Never echo it, pass it as argv, or write it to disk.
           LUNIMA_RELEASE_SIGNING_KEY_PEM: ${{ secrets.LUNIMA_RELEASE_SIGNING_KEY_PEM }}
@@ -452,10 +501,14 @@ jobs:
           SOURCE_COMMIT: ${{ steps.info.outputs.commit }}
           EXPECTED_COMMIT: ${{ steps.info.outputs.expected_commit }}
           TAG_COMMIT: ${{ steps.info.outputs.tag_commit }}
+          CHANNEL: ${{ steps.info.outputs.channel }}
         run: |
+          # Only previews pass --channel, so re-dispatching an older stable tag keeps working.
+          channel_args=()
+          if [ "$CHANNEL" = "preview" ]; then channel_args=(--channel preview); fi
           python -m scripts.release.sign_manifest --directory release-assets \
             --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" --commit "$SOURCE_COMMIT" \
-            --expected-commit "$EXPECTED_COMMIT" --tag-commit "$TAG_COMMIT" \
+            --expected-commit "$EXPECTED_COMMIT" --tag-commit "$TAG_COMMIT" "${channel_args[@]}" \
             --key-id "$KEY_ID" --output release-assets/release-manifest.json
 
       - name: Generate Changelog
@@ -524,6 +577,8 @@ jobs:
           echo "$CHANGELOG" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
+      # A preview is created as a draft and published only after every asset, the signed
+      # manifest included, is uploaded: installed apps never see a preview without it.
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -531,9 +586,10 @@ jobs:
           name: Lunima v${{ steps.info.outputs.version }}
           target_commitish: ${{ steps.info.outputs.commit }}
           prerelease: ${{ steps.info.outputs.stable != 'true' }}
+          draft: ${{ steps.info.outputs.channel == 'preview' }}
           fail_on_unmatched_files: true
           body: |
-            ${{ steps.info.outputs.stable == 'true' && 'Publisher-authenticated release: release-manifest.json binds all seven artifacts to this source commit.' || 'Manual build / prerelease: no stable publisher manifest; manual download only. Automatic updates will not install this build.' }}
+            ${{ steps.info.outputs.stable == 'true' && 'Publisher-authenticated release: release-manifest.json binds all seven artifacts to this source commit.' || steps.info.outputs.channel == 'preview' && '**Preview build from dev: unstable, for trying new features early.** Publisher-authenticated: release-manifest.json binds all seven artifacts to this source commit. Installed apps receive it only with Settings > Software Updates > "Receive pre-release versions" switched on.' || 'Manual build / prerelease: no stable publisher manifest; manual download only. Automatic updates will not install this build.' }}
 
             ${{ steps.changelog.outputs.changelog }}
 
@@ -570,3 +626,14 @@ jobs:
             **Commit:** ${{ steps.info.outputs.commit }}
           files: |
             release-assets/*
+
+      - name: Publish the preview after all assets are attached
+        if: steps.info.outputs.channel == 'preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.info.outputs.tag }}
+        run: |
+          assets=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          echo "$assets" | grep -qx 'release-manifest.json' || { echo "Signed manifest missing; preview stays a draft" >&2; exit 1; }
+          [ "$(echo "$assets" | wc -l)" -eq 8 ] || { echo "Expected 7 artifacts + manifest; preview stays a draft" >&2; exit 1; }
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false

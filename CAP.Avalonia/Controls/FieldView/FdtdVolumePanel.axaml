@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FieldView.Volume"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FieldView.FdtdVolumePanel"
+             x:DataType="vm:FdtdVolumeViewModel">
+
+    <!-- 3D field of a 3D run filling the viewer: an axis slice (fixed colour scale, linear or dB,
+         any component) beside a rotatable 3D view, both over the waveguide outline. -->
+    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasVolume}">
+        <Border Padding="12,8" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1">
+            <StackPanel Spacing="8">
+                <WrapPanel Orientation="Horizontal">
+                    <TextBlock Classes="label" Text="{loc:Localize FieldView.Volume.Component}"
+                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox ItemsSource="{Binding ComponentLabels}" SelectedIndex="{Binding SelectedComponentIndex}"
+                              MinWidth="80" Margin="0,0,16,0" ToolTip.Tip="{loc:Localize FieldView.Volume.ComponentTip}"/>
+                    <TextBlock Classes="label" Text="{loc:Localize FieldView.Volume.Axis}"
+                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox ItemsSource="{Binding AxisLabels}" SelectedIndex="{Binding AxisIndex}"
+                              MinWidth="60" Margin="0,0,16,0" ToolTip.Tip="{loc:Localize FieldView.Volume.AxisTip}"/>
+                    <CheckBox Content="{loc:Localize FieldView.Volume.LogScale}" IsChecked="{Binding IsLogScale}"
+                              ToolTip.Tip="{loc:Localize FieldView.Volume.LogScaleTip}"/>
+                </WrapPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Slider Minimum="0" Maximum="{Binding SliceMaximum}" Value="{Binding SliceIndex}"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Localize FieldView.Volume.SliceTip}"/>
+                    <TextBlock Grid.Column="1" Classes="caption mono" Text="{Binding SliceText}"
+                               VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,1,*">
+            <Grid>
+                <fv:FdtdFieldCanvas Field="{Binding SliceFrame}" Image="{Binding SliceImage}"/>
+                <Border Classes="overlay compact" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Margin="12" Padding="10,8" MaxWidth="280">
+                    <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                            <TextBlock Classes="caption" Text="{Binding ScaleMinText}" VerticalAlignment="Center"/>
+                            <fv:FdtdFieldScaleBar Grid.Column="1" Height="8" MinWidth="100" Signed="{Binding IsSignedComponent}"/>
+                            <TextBlock Grid.Column="2" Classes="caption" Text="{Binding ScaleMaxText}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize FieldView.Volume.ScaleLegend}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Grid.Column="1" Classes="divider"/>
+
+            <Grid Grid.Column="2" ToolTip.Tip="{loc:Localize FieldView.Volume.ViewTip}">
+                <fv:FdtdVolumeView ViewImage="{Binding ViewImage}"/>
+                <Border Classes="overlay compact" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12">
+                    <WrapPanel Orientation="Horizontal">
+                        <ComboBox SelectedIndex="{Binding RenderModeIndex}" MinWidth="120" Margin="0,0,4,0"
+                                  ToolTip.Tip="{loc:Localize FieldView.Volume.ViewModeTip}">
+                            <ComboBoxItem Content="{loc:Localize FieldView.Volume.ModeVolume}"/>
+                            <ComboBoxItem Content="{loc:Localize FieldView.Volume.ModeIso}"/>
+                        </ComboBox>
+                        <Slider Minimum="0.05" Maximum="0.95" Width="100" Value="{Binding IsoLevel}"
+                                IsVisible="{Binding IsIsoSurface}" Margin="4,0,8,0" VerticalAlignment="Center"
+                                ToolTip.Tip="{loc:Localize FieldView.Volume.IsoLevelTip}"/>
+                        <Button Classes="ghost" Content="{loc:Localize FieldView.Volume.ResetView}"
+                                Command="{Binding ResetCameraCommand}"/>
+                    </WrapPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Padding="12,8" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                <Button Content="{loc:Localize FieldView.Volume.ExportPng}" Command="{Binding ExportSlicePngCommand}"
+                        ToolTip.Tip="{loc:Localize FieldView.Volume.ExportPngTip}"/>
+                <Button Grid.Column="1" Content="{loc:Localize FieldView.Volume.ExportRaw}"
+                        Command="{Binding ExportRawDataCommand}" ToolTip.Tip="{loc:Localize FieldView.Volume.ExportRawTip}"/>
+                <TextBlock Grid.Column="2" Classes="caption" Text="{Binding ExportStatus}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

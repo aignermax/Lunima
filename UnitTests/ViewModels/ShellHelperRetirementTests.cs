@@ -33,9 +33,10 @@ public sealed class ShellHelperRetirementTests
         var stopping = hint.StopAsync();
         try
         {
-            await Task.WhenAny(cancelled.Task, Task.Delay(250));
-            cancelled.Task.IsCompleted.ShouldBeTrue();
+            // CancelAsync queues callbacks; scheduler latency is not part of the retirement contract.
+            await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(30));
             stopping.IsCompleted.ShouldBeFalse();
+            hint.PendingHide.IsCompleted.ShouldBeFalse();
         }
         finally { release.TrySetResult(); await Task.WhenAll(hint.PendingHide, stopping); }
     }

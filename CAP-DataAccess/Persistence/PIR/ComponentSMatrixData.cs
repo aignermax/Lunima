@@ -10,6 +10,7 @@ public class ComponentSMatrixData
     public ComponentSMatrixData Copy() => new()
     {
         SourceNote = SourceNote,
+        Dimensionality = Dimensionality,
         Wavelengths = Wavelengths.ToDictionary(pair => pair.Key, pair => pair.Value.Copy(), Wavelengths.Comparer)
     };
 
@@ -24,6 +25,12 @@ public class ComponentSMatrixData
     /// Examples: "Lumerical FDTD v2024", "PDK default", "Tidy3D sweep"
     /// </summary>
     public string? SourceNote { get; set; }
+
+    /// <summary>
+    /// "2D" or "3D" for an S-matrix computed by an FDTD run, null for imported or PDK data.
+    /// Kept apart from <see cref="SourceNote"/> so a 2D result is never shown as 3D.
+    /// </summary>
+    public string? Dimensionality { get; set; }
 }
 
 /// <summary>

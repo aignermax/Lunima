@@ -34,7 +34,7 @@ public partial class NewComponentViewModel
 
     private async Task LoadSMatrixFromFileCoreAsync(CancellationToken stop)
     {
-        if (IsBusy || PickSMatrixFile is null) return;
+        if (IsBusy || IsAwaitingCloudConfirmation || PickSMatrixFile is null) return;
         IsBusy = true;
         try
         {
@@ -64,6 +64,7 @@ public partial class NewComponentViewModel
 
             _computedModel = SParameterConverter.ToComponentSMatrixData(resolved);
             _computedModel.SourceNote = LocalizationService.Instance.Translate("NewComp.SMatrixImportedNote");
+            await FdtdRun.FieldView.ShowAsync(null, null);
             RefreshSMatrixEntries();
             var remapNote = _portsMappedByPosition
                 ? LocalizationService.Instance.Translate("NewComp.PortsAutoMapped")
@@ -112,7 +113,9 @@ public partial class NewComponentViewModel
         if (_computedModel is not null)
         {
             foreach (var kvp in _computedModel.Wavelengths.OrderBy(k => k.Key))
-                SMatrixEntries.Add(new SMatrixEntryViewModel(kvp.Key, kvp.Value, _computedModel.SourceNote));
+                SMatrixEntries.Add(new SMatrixEntryViewModel(kvp.Key, kvp.Value, _computedModel.SourceNote,
+                    CAP_Core.Solvers.Fdtd.RunPlanning.FdtdDimensionalityTag.Resolve(
+                        _computedModel.Dimensionality, _computedModel.SourceNote)));
         }
         HasSMatrix = SMatrixEntries.Count > 0;
     }

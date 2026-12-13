@@ -57,6 +57,12 @@ public class UserPreferences
     public DateTime? SkipTodayDate { get; set; }
 
     /// <summary>
+    /// Whether the updater offers preview builds from <c>dev</c> as well as stable releases.
+    /// Off by default; turning it off returns to the stable channel without a downgrade.
+    /// </summary>
+    public bool ReceivePrereleaseUpdates { get; set; }
+
+    /// <summary>
     /// Encrypted API key for the AI Design Assistant (Claude/Anthropic).
     /// Empty string means no key is configured.
     /// </summary>

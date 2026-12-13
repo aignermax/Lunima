@@ -30,24 +30,21 @@ public sealed class GateViewGraphExtractor
         ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(connections);
 
-        var gates = new List<(ComponentGroup Group, string GateId)>();
         var internalWires = new List<WaveguideConnection>();
-        LogicNetworkAssembler.CollectGates(components, ancestorPath: null, gates, internalWires);
+        var gates = LogicGateCollector.Collect(components, internalWires);
         if (gates.Count == 0)
             return GateViewGraph.Empty;
 
-        var nodes = gates
-            .GroupBy(gate => gate.GateId)
-            .Select(group => CreateNode(group.First().Group, group.Key))
-            .ToList();
+        var nodes = gates.Select(CreateNode).ToList();
         var pinIndex = BuildPinIndex(nodes);
         var allConnections = connections.Concat(internalWires).ToList();
         var drivers = DeriveDrivers(allConnections, pinIndex, cancellationToken);
         return new GateViewGraph(nodes, BuildNets(nodes, drivers));
     }
 
-    private static GateViewNode CreateNode(ComponentGroup group, string gateId)
+    private static GateViewNode CreateNode(LogicGateRef gate)
     {
+        var group = gate.Group;
         var assignment = group.TruthTablePinAssignment!;
         var inputs = assignment.InputPinNames
             .Select(pin => new GateViewPin(pin, Lookup(assignment.InputSignalNames, pin)))
@@ -55,7 +52,7 @@ public sealed class GateViewGraphExtractor
         var outputs = assignment.OutputPinNames
             .Select(pin => new GateViewPin(pin, Lookup(assignment.OutputSignalNames, pin)))
             .ToList();
-        return new GateViewNode(gateId, group, TopLevelOf(group), inputs, outputs, assignment.IsRegister);
+        return new GateViewNode(gate.GateId, group, TopLevelOf(group), inputs, outputs, assignment.IsRegister, gate.Label);
     }
 
     private static string? Lookup(IReadOnlyDictionary<string, string>? names, string pin) =>
@@ -153,6 +150,8 @@ public sealed class GateViewGraphExtractor
     private static List<GateViewNet> BuildNets(
         IReadOnlyList<GateViewNode> nodes, IReadOnlyDictionary<LogicPinRef, LogicPinRef> drivers)
     {
+        var labels = nodes.ToDictionary(node => node.GateId, node => node.Label);
+        string Format(LogicPinRef pin) => $"{labels[pin.GateId]}.{pin.PinName}";
         var loadsByDriver = drivers
             .GroupBy(pair => pair.Value, pair => pair.Key)
             .ToDictionary(group => group.Key, group => group.ToList());
@@ -172,6 +171,7 @@ public sealed class GateViewGraphExtractor
                 if (drivers.ContainsKey(load))
                     continue;
                 var name = input.SignalName ?? Format(load);
+                // Same-named primary inputs are one signal, as in the logic network, so they share a net.
                 if (!inputNets.TryGetValue(name, out var entry))
                     inputNets[name] = entry = (new List<LogicPinRef>(), input.SignalName != null);
                 entry.Loads.Add(load);
@@ -180,6 +180,4 @@ public sealed class GateViewGraphExtractor
         nets.AddRange(inputNets.Select(pair => new GateViewNet(pair.Key, null, pair.Value.Loads, pair.Value.Named)));
         return nets;
     }
-
-    private static string Format(LogicPinRef pin) => $"{pin.GateId}.{pin.PinName}";
 }

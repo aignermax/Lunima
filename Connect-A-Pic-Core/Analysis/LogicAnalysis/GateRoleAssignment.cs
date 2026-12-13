@@ -48,14 +48,15 @@ public sealed record GateRoleAssignment(
 /// <param name="Model">The evaluable logic model extracted from the group.</param>
 /// <param name="Roles">The pin roles matching the extraction the model came from.</param>
 /// <param name="GateId">
-/// The network-local gate id when it differs from the plain group name: a gate nested
-/// inside plain wrapper groups (a cell instance) is identified by the hierarchical path
-/// <c>&lt;topGroup&gt;/&lt;…&gt;/&lt;gateGroup&gt;</c> so two instances of one cell keep
-/// distinct gate identities without mutating <c>GroupName</c>. Null for a top-level
-/// gate — its id stays the plain <c>GroupName</c>.
+/// The network-local gate id, or null to key the gate by its <c>GroupName</c>. A repeated
+/// id gets a <c>#n</c> suffix, so two gates of one name stay distinct.
+/// </param>
+/// <param name="Label">
+/// The display label tap names, input names and messages use, or null to show the id.
 /// </param>
 public sealed record LogicGateInstance(
     ComponentGroup Group,
     LogicGateModel Model,
     GateRoleAssignment Roles,
-    string? GateId = null);
+    string? GateId = null,
+    string? Label = null);

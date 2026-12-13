@@ -17,7 +17,7 @@
         x:DataType="vm:MainViewModel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
 
     <Border Classes="toolbar" Height="44" Padding="8,0">
-        <Grid ColumnDefinitions="*,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <ScrollViewer Grid.Column="0"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled">
@@ -26,6 +26,21 @@
                     <Button Classes="toolbar" Command="{Binding ShowHomeCommand}"
                             ToolTip.Tip="{loc:Localize Home.ToolbarTip}">
                         <controls:Icon Data="{StaticResource Icon.House}"/>
+                    </Button>
+                    <!-- Compact (phone) layout only: the side panes are collapsed, these bring one back. -->
+                    <Button x:Name="CompactLibraryButton" Classes="toolbar"
+                            Classes.active="{Binding CompactLayout.IsLibraryOpen}"
+                            IsVisible="{Binding CompactLayout.IsCompact}"
+                            Command="{Binding CompactLayout.ToggleLibraryCommand}"
+                            ToolTip.Tip="{loc:Localize Toolbar.CompactLibraryTip}">
+                        <controls:Icon Data="{StaticResource Icon.PanelLeft}"/>
+                    </Button>
+                    <Button x:Name="CompactPropertiesButton" Classes="toolbar"
+                            Classes.active="{Binding CompactLayout.IsPropertiesOpen}"
+                            IsVisible="{Binding CompactLayout.IsCompact}"
+                            Command="{Binding CompactLayout.TogglePropertiesCommand}"
+                            ToolTip.Tip="{loc:Localize Toolbar.CompactPropertiesTip}">
+                        <controls:Icon Data="{StaticResource Icon.PanelRight}"/>
                     </Button>
                     <Button x:Name="ResumeVisualGuideButton" Classes="toolbar"
                             Command="{Binding LearningPath.RevealCommand}"
@@ -98,10 +113,12 @@
 
                     <!-- View -->
                     <Button Classes="toolbar" Command="{Binding ZoomOutCommand}"
+                            IsVisible="{Binding !CompactLayout.IsCompact}"
                             ToolTip.Tip="{loc:Localize Toolbar.ZoomOutTip}">
                         <controls:Icon Data="{StaticResource Icon.ZoomOut}"/>
                     </Button>
                     <Button Classes="toolbar" Command="{Binding ZoomInCommand}"
+                            IsVisible="{Binding !CompactLayout.IsCompact}"
                             ToolTip.Tip="{loc:Localize Toolbar.ZoomInTip}">
                         <controls:Icon Data="{StaticResource Icon.ZoomIn}"/>
                     </Button>
@@ -446,11 +463,33 @@
             </ScrollViewer>
 
             <!-- Web app only: like "Open in app" in Notion, always in the same place, one click. -->
-            <Button x:Name="OpenInDesktopButton" Grid.Column="1" Classes="toolbar openInApp"
+            <!-- Compact (phone) layout: the strip's Run sits past the edge, so the one primary
+                 action is pinned here as well. -->
+            <Button x:Name="CompactRunButton" Grid.Column="1" Classes="toolbar primary wsRun"
                     Margin="8,0,0,0" VerticalAlignment="Center"
-                    IsVisible="{Binding OpenInDesktop.IsAvailable}"
+                    IsVisible="{Binding CompactLayout.IsCompact}"
+                    Classes.active="{Binding WorkspaceSwitch.IsRunActive}"
+                    Command="{Binding RunWorkspaceCommand}"
+                    ToolTip.Tip="{Binding WorkspaceSwitch.RunTip}">
+                <Panel>
+                    <controls:Icon Data="{StaticResource Icon.Play}" Size="14"
+                                   IsVisible="{Binding !WorkspaceSwitch.IsRunActive}"/>
+                    <controls:Icon Data="{StaticResource Icon.Square}" Size="14"
+                                   IsVisible="{Binding WorkspaceSwitch.IsRunActive}"/>
+                </Panel>
+            </Button>
+
+            <Button x:Name="OpenInDesktopButton" Grid.Column="2" Classes="toolbar openInApp"
+                    Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenInDesktop.OpenCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.OpenInDesktopTip}">
+                <!-- Not on a phone: there is no desktop app to hand the design to. -->
+                <Button.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="OpenInDesktop.IsAvailable"/>
+                        <Binding Path="!CompactLayout.IsCompact"/>
+                    </MultiBinding>
+                </Button.IsVisible>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <controls:Icon Data="{StaticResource Icon.MonitorUp}"/>
                     <TextBlock Text="{loc:Localize Toolbar.OpenInDesktop}" VerticalAlignment="Center"/>
@@ -462,7 +501,7 @@
                 </Button.Flyout>
             </Button>
 
-            <Button Grid.Column="2" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
+            <Button Grid.Column="3" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenSettingsWindowCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.SettingsTip}">
                 <controls:Icon Data="{StaticResource Icon.Settings}"/>

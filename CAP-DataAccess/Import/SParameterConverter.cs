@@ -21,8 +21,11 @@ public static class SParameterConverter
     {
         var data = new ComponentSMatrixData
         {
-            SourceNote = sourceNote
-                ?? $"{imported.SourceFormat} — {Path.GetFileName(imported.SourceFilePath)}"
+            SourceNote = sourceNote ?? (imported.Metadata.TryGetValue(ImportedSParameters.SourceNoteMetadataKey, out var originalSource)
+                ? (originalSource.Length == 0 ? null : originalSource)
+                : $"{imported.SourceFormat} — {Path.GetFileName(imported.SourceFilePath)}"),
+            Dimensionality = imported.Metadata.TryGetValue(ImportedSParameters.DimensionalityMetadataKey, out var dimension)
+                && dimension.Length > 0 ? dimension : null
         };
 
         foreach (var (wavelengthNm, matrix) in imported.SMatricesByWavelengthNm)

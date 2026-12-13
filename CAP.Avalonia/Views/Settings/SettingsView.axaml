@@ -176,6 +176,18 @@
                             <TextBlock Classes="headline" Text="{loc:Localize Settings.Updates.Title}"/>
                             <TextBlock Classes="mono secondary" Text="{Binding CurrentVersionText}"/>
 
+                            <Border Classes="setting">
+                                <Grid ColumnDefinitions="*,24,Auto">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="strong" Text="{loc:Localize Settings.Updates.Prerelease}" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="caption" Text="{loc:Localize Settings.Updates.PrereleaseDescription}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" VerticalAlignment="Top"
+                                                  AutomationProperties.Name="{loc:Localize Settings.Updates.Prerelease}"
+                                                  IsChecked="{Binding ReceivePrereleaseUpdates}"/>
+                                </Grid>
+                            </Border>
+
                             <Button Content="{loc:Localize Settings.Updates.Check}"
                                     Command="{Binding CheckForUpdatesCommand}"
                                     HorizontalAlignment="Left"

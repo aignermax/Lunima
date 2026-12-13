@@ -3,6 +3,7 @@ using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP_Core.Components.Core;
 using CAP_Core.Solvers.Fdtd;
 using CAP_DataAccess.Persistence.PIR;
@@ -49,7 +50,7 @@ public class ComponentSettingsDialogFdtdTests
         vm.Configure("c", "c", "C", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        vm.CanRecalculate.ShouldBeFalse();
+        vm.FdtdRun.CanRecalculate.ShouldBeFalse();
     }
 
     [Fact]
@@ -64,18 +65,18 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        vm.CanRecalculate.ShouldBeTrue();
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        vm.FdtdRun.CanRecalculate.ShouldBeTrue();
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         store.ShouldContainKey("comp");
         store["comp"].Wavelengths.ShouldContainKey("1550");
-        vm.SolverStatus.ShouldContain("FDTD done");
-        vm.IsComputing.ShouldBeFalse();
+        vm.FdtdRun.SolverStatus.ShouldContain("FDTD done");
+        vm.FdtdRun.IsComputing.ShouldBeFalse();
     }
 
     [Fact]
@@ -103,18 +104,18 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.SolverStatus.ShouldContain("FDTD done");
-        vm.SolverStatus.ShouldContain("Not covered");
-        vm.SolverStatus.ShouldContain("980");
-        vm.SolverStatus.ShouldContain("1310");
-        vm.SolverStatus.ShouldNotContain("1550 nm"); // the covered wavelength is not stale
+        vm.FdtdRun.SolverStatus.ShouldContain("FDTD done");
+        vm.FdtdRun.SolverStatus.ShouldContain("Not covered");
+        vm.FdtdRun.SolverStatus.ShouldContain("980");
+        vm.FdtdRun.SolverStatus.ShouldContain("1310");
+        vm.FdtdRun.SolverStatus.ShouldNotContain("1550 nm"); // the covered wavelength is not stale
     }
 
     [Fact]
@@ -139,15 +140,15 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.SolverStatus.ShouldContain("FDTD done");
-        vm.SolverStatus.ShouldNotContain("Not covered");
+        vm.FdtdRun.SolverStatus.ShouldContain("FDTD done");
+        vm.FdtdRun.SolverStatus.ShouldNotContain("Not covered");
     }
 
     [Fact]
@@ -162,15 +163,15 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         store.ShouldNotContainKey("comp");
-        vm.SolverStatus.ShouldContain("docker");
+        vm.FdtdRun.SolverStatus.ShouldContain("docker");
     }
 
     [Fact]
@@ -186,17 +187,17 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins(),
             propagateToTemplate: data => { propagatedData = data; return true; });
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         // The sink receives exactly the stored data, so template + instance stay in sync.
         propagatedData.ShouldBeSameAs(store["comp"]);
-        vm.SolverStatus.ShouldContain("all instances of this component type");
+        vm.FdtdRun.SolverStatus.ShouldContain("all instances of this component type");
         vm.StatusText.ShouldContain("all instances of this component type");
     }
 
@@ -212,16 +213,16 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins(),
             propagateToTemplate: _ => false);
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         store.ShouldContainKey("comp");
-        vm.SolverStatus.ShouldNotContain("all instances");
+        vm.FdtdRun.SolverStatus.ShouldNotContain("all instances");
         vm.StatusText.ShouldNotContain("all instances");
     }
 
@@ -237,13 +238,13 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins(),
             propagateToTemplate: _ => propagateCalled = true);
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         propagateCalled.ShouldBeFalse();
     }
@@ -263,16 +264,16 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: (_, _) => throw new InvalidOperationException(factoryMessage));
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.SolverStatus.ShouldBe(factoryMessage);
+        vm.FdtdRun.SolverStatus.ShouldBe(factoryMessage);
         store.ShouldBeEmpty();
-        vm.IsComputing.ShouldBeFalse();
+        vm.FdtdRun.IsComputing.ShouldBeFalse();
         service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -285,15 +286,15 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(null));
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.SolverStatus.ShouldContain("Could not export this component's geometry");
-        vm.SolverStatus.ShouldContain("Settings → Python Environments"); // where to go next
+        vm.FdtdRun.SolverStatus.ShouldContain("Could not export this component's geometry");
+        vm.FdtdRun.SolverStatus.ShouldContain("Settings → Python Environments"); // where to go next
     }
 
     [Fact]
@@ -306,16 +307,16 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
-        vm.SolverStatus.ShouldContain("Docker Desktop");
+        vm.FdtdRun.SolverStatus.ShouldContain("Docker Desktop");
         store.ShouldNotContainKey("comp");
-        vm.IsComputing.ShouldBeFalse();
+        vm.FdtdRun.IsComputing.ShouldBeFalse();
         // The solver must not be invoked when the backend isn't available.
         service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -336,19 +337,18 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
-            fdtdRequestFactory: FakeFactory(),
-            dockerSetupDialog: setupDialog.Object);
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object, dockerSetupDialog: setupDialog.Object),
+            fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         setupDialog.Verify(d => d.ShowAsync(
             unavailable,
             It.IsAny<Func<CancellationToken, Task<FdtdAvailability>>>()), Times.Once);
         service.Verify(s => s.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
-        vm.SolverStatus.ShouldContain("Docker is not installed");
+        vm.FdtdRun.SolverStatus.ShouldContain("Docker is not installed");
     }
 
     [Fact]
@@ -369,15 +369,14 @@ public class ComponentSettingsDialogFdtdTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
-            fdtdRequestFactory: FakeFactory(),
-            dockerSetupDialog: setupDialog.Object);
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object, dockerSetupDialog: setupDialog.Object),
+            fdtdRequestFactory: FakeFactory());
         vm.Configure("comp", "comp", "Comp", store,
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
 
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
 
         store.ShouldContainKey("comp");
-        vm.SolverStatus.ShouldContain("FDTD done");
+        vm.FdtdRun.SolverStatus.ShouldContain("FDTD done");
     }
 }

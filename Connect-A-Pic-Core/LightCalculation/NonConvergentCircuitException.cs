@@ -29,6 +29,9 @@ public enum NonConvergentCircuitKind
     /// one (field round 4 final review, finding [2]).
     /// </summary>
     ConnectionGain,
+
+    /// <summary>No converged steady state was found with declared gain; lasing feedback is possible.</summary>
+    DeclaredGainNonConvergence,
 }
 
 /// <summary>

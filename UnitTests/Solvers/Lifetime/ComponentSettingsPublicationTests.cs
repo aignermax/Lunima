@@ -41,14 +41,14 @@ public sealed class ComponentSettingsPublicationTests
         try
         {
             await fixture.Barrier.AwaitStartAsync(running);
-            status = model.SolverStatus;
+            status = model.FdtdRun.SolverStatus;
             if (documentChanged) document.Invalidate();
             else stopping = model.StopAsync();
         }
         finally { await fixture.Barrier.FinishAsync(running, stopping); }
         try
         {
-            model.SolverStatus.ShouldBe(status, "obsolete completion must not overwrite the visible state");
+            model.FdtdRun.SolverStatus.ShouldBe(status, "obsolete completion must not overwrite the visible state");
             notifications.Invocations.ShouldBeEmpty();
             errors.Entries.ShouldBeEmpty();
         }
@@ -72,7 +72,7 @@ public sealed class ComponentSettingsPublicationTests
         try
         {
             await fixture.Barrier.AwaitStartAsync(running);
-            model.CancelRecalculate();
+            model.FdtdRun.CancelRecalculate();
         }
         finally { await fixture.Barrier.FinishAsync(running); }
         try { notifications.Verify(service => service.ShowInfo(It.IsAny<string>(), null), Times.Once); }

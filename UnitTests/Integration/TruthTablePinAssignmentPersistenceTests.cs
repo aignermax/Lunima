@@ -362,7 +362,7 @@ public class TruthTablePinAssignmentPersistenceTests : IDisposable
         group.EnsureSMatrixComputed();
         var network = await new LogicNetworkAssembler().AssembleAsync(
             new Component[] { group }, Array.Empty<WaveguideConnection>(), WavelengthNm);
-        network.RegisterState.Keys.ShouldBe(new[] { new LogicPinRef(group.GroupName, "Y") },
+        network.ByLabel(network.RegisterState.Keys).ShouldBe(new[] { new LogicPinRef(group.GroupName, "Y") },
             "the reloaded designation designates the register in the assembled network");
     }
 

@@ -12,8 +12,8 @@ namespace CAP_Core.Analysis.LogicAnalysis;
 /// the source of truth, see <see cref="LogicNetworkBuilder"/>). Groups without a
 /// persisted assignment are not gates: the assembler descends into them, so a gate
 /// nested inside a hierarchical cell instance joins the network like a top-level one
-/// — identified by its hierarchical path <c>&lt;topGroup&gt;/&lt;…&gt;/&lt;gateGroup&gt;</c>,
-/// so two instances of one cell template keep distinct gate identities — and each
+/// — every gate is identified by its group identifier path, never by its name (see
+/// <see cref="LogicGateCollector"/>), so pasted or same-named gates stay distinct — and each
 /// pin-bound frozen internal path of such a plain group
 /// becomes a virtual connection — the intra-cell wiring of a hierarchical design is
 /// frozen into the cell, never live on the canvas. A gate group's own internal paths
@@ -91,58 +91,4 @@ public class LogicNetworkAssembler : ILogicNetworkAssembler
     protected virtual Task<LogicNetworkEvaluator> SolveSnapshotAsync(
         LogicNetworkSnapshot snapshot, CancellationToken cancellationToken) =>
         Task.Run(() => snapshot.SolveAsync(_extractor, cancellationToken), cancellationToken);
-
-    /// <summary>
-    /// Collects the gates of one design level, descending into every group without a
-    /// persisted assignment: a hierarchical design nests its gates inside plain
-    /// cell-instance groups, and a cell's frozen internal paths carry the intra-cell
-    /// wiring physically, so each pin-bound path becomes a virtual connection — the
-    /// builder resolves its endpoint pins through the gate groups' external pins
-    /// exactly like a canvas connection. A group WITH a persisted assignment is a
-    /// gate: its subtree and internal paths are its own extracted behaviour.
-    /// A nested gate's id is the hierarchical path <c>&lt;topGroup&gt;/&lt;…&gt;/&lt;gateGroup&gt;</c>
-    /// built from the enclosing wrapper names, so two instances of one cell template
-    /// keep distinct gate identities (both contain a gate of the same name) without
-    /// mutating any <c>GroupName</c>; a top-level gate keeps its plain group name.
-    /// </summary>
-    internal static void CollectGates(
-        IEnumerable<Component> components,
-        string? ancestorPath,
-        ICollection<(ComponentGroup Group, string GateId)> gates,
-        ICollection<WaveguideConnection> internalWires)
-    {
-        foreach (var group in components.OfType<ComponentGroup>())
-        {
-            var groupPath = ancestorPath == null ? group.GroupName : $"{ancestorPath}/{group.GroupName}";
-            if (group.TruthTablePinAssignment != null)
-            {
-                gates.Add((group, groupPath));
-                continue;
-            }
-            foreach (var frozenPath in group.InternalPaths)
-            {
-                if (frozenPath.StartPin != null && frozenPath.EndPin != null)
-                {
-                    internalWires.Add(ToVirtualConnection(frozenPath));
-                }
-            }
-            CollectGates(group.ChildComponents, groupPath, gates, internalWires);
-        }
-    }
-
-    /// <summary>Wraps one frozen group-internal path as a connection between its endpoint pins.</summary>
-    private static WaveguideConnection ToVirtualConnection(FrozenWaveguidePath path)
-    {
-        var connection = new WaveguideConnection
-        {
-            StartPin = path.StartPin!,
-            EndPin = path.EndPin!,
-            PropagationLossDbPerCm = path.PropagationLossDbPerCm,
-            ExcessBendLossDbPer90Deg = path.ExcessBendLossDbPer90Deg,
-            BendLoss = path.ResolveBendLoss(),
-        };
-        connection.RestoreCachedPath(path.Path);
-        return connection;
-    }
-
 }

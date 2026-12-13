@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Panels.FabCheckHelp">
+    <StackPanel Spacing="12" MaxWidth="400">
+        <TextBlock Text="{loc:Localize FabCheck.Help}" TextWrapping="Wrap"/>
+        <Border Background="{DynamicResource Brush.Surface.Canvas}" CornerRadius="6" Padding="12">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{loc:Localize FabCheck.Attenuation}" TextWrapping="Wrap"/>
+                <Canvas Width="340" Height="60">
+                    <Canvas.Styles>
+                        <Style Selector="Ellipse.signal">
+                            <Style.Animations>
+                                <Animation Duration="0:0:3" IterationCount="INFINITE">
+                                    <KeyFrame Cue="0%"><Setter Property="TranslateTransform.X" Value="0"/><Setter Property="Opacity" Value="1"/><Setter Property="ScaleTransform.ScaleX" Value="1"/><Setter Property="ScaleTransform.ScaleY" Value="1"/></KeyFrame>
+                                    <KeyFrame Cue="90%"><Setter Property="TranslateTransform.X" Value="300"/><Setter Property="Opacity" Value="0.25"/><Setter Property="ScaleTransform.ScaleX" Value="0.35"/><Setter Property="ScaleTransform.ScaleY" Value="0.35"/></KeyFrame>
+                                    <KeyFrame Cue="100%"><Setter Property="TranslateTransform.X" Value="300"/><Setter Property="Opacity" Value="0"/></KeyFrame>
+                                </Animation>
+                            </Style.Animations>
+                        </Style>
+                    </Canvas.Styles>
+                    <Line StartPoint="10,30" EndPoint="330,30" Stroke="{DynamicResource Brush.Info}" StrokeThickness="3"/>
+                    <Rectangle Canvas.Left="95" Canvas.Top="12" Width="28" Height="36" Fill="{DynamicResource Brush.Border.Subtle}"/>
+                    <Rectangle Canvas.Left="215" Canvas.Top="12" Width="28" Height="36" Fill="{DynamicResource Brush.Border.Subtle}"/>
+                    <Ellipse Classes="signal" Canvas.Left="6" Canvas.Top="20" Width="20" Height="20" Fill="{DynamicResource Brush.Warning}"/>
+                </Canvas>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

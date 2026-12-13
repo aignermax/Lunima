@@ -34,7 +34,8 @@ public static class SimulationSnapshotSolver
             var sources = snapshot.Sources.Where(source => source.WavelengthNm == wavelength).ToList();
             var input = BuildInput(matrix, sources, source => source.Field);
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var fields = await matrix.CalcFieldAtPinsAfterStepsAsync(input, SMatrix.DefaultMaxIterations, stop)
+            var fields = await matrix.CalcFieldAtPinsAfterStepsAsync(input, SMatrix.DefaultMaxIterations, stop,
+                requireConvergence: snapshot.HasDeclaredGain)
                 .ConfigureAwait(false);
             // The legacy low-level solver returns empty on cancellation; never publish that as a completed run.
             cancellationToken.ThrowIfCancellationRequested();

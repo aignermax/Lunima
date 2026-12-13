@@ -61,7 +61,7 @@ public class LogicNetworkAssemblerTests
         var network = await Assemble(
             new Component[] { gate, unassigned, nonGroup }, Array.Empty<WaveguideConnection>());
 
-        network.Gates.Keys.ShouldBe(new[] { "OR1" },
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "OR1" },
             "only the group with a persisted assignment is a gate");
         network.Evaluate(Bits(("OR1.a", a), ("OR1.b", b)))["OR1.y"]
             .ShouldBe(a || b, $"the remaining gate still evaluates for a={a}, b={b}");
@@ -89,16 +89,21 @@ public class LogicNetworkAssemblerTests
     }
 
     [Fact]
-    public async Task AssembleAsync_DuplicateGateNames_PassesTheBuilderErrorThrough()
+    public async Task AssembleAsync_DuplicateGateNames_KeepsBothGatesApart()
     {
         var first = OrGate("OR1");
         var second = OrGate("OR1");
 
-        var error = await Should.ThrowAsync<ArgumentException>(
-            () => Assemble(new Component[] { first, second }, Array.Empty<WaveguideConnection>()));
+        var network = await Assemble(new Component[] { first, second }, Array.Empty<WaveguideConnection>());
 
-        error.Message.ShouldContain("'OR1'");
-        error.Message.ShouldContain("must be unique");
+        network.Gates.Keys.ShouldBe(new[] { first.Identifier, second.Identifier },
+            "gates are identified by group identifier, not by name");
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "OR1", "OR1#2" });
+        network.OutputPinNames.ShouldBe(new[] { "OR1.y", "OR1#2.y" });
+        var outputs = network.Evaluate(Bits(
+            ("OR1.a", true), ("OR1.b", false), ("OR1#2.a", false), ("OR1#2.b", false)));
+        outputs["OR1.y"].ShouldBeTrue();
+        outputs["OR1#2.y"].ShouldBeFalse("the second gate evaluates its own inputs");
     }
 
     [Fact]
@@ -134,7 +139,7 @@ public class LogicNetworkAssemblerTests
 
         var network = await Assemble(new Component[] { cell }, Array.Empty<WaveguideConnection>());
 
-        network.Gates.Keys.ShouldBe(new[] { "CELL/OR1", "CELL/OR2" },
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "CELL/OR1", "CELL/OR2" },
             "a nested gate's id is the path of enclosing group names, so two instances " +
             "of one cell keep distinct gate identities");
         network.InputPinNames.ShouldBe(new[] { "CELL/OR1.a", "CELL/OR1.b", "CELL/OR2.b" },
@@ -159,7 +164,7 @@ public class LogicNetworkAssemblerTests
 
         var network = await Assemble(new Component[] { cell }, Array.Empty<WaveguideConnection>());
 
-        network.Gates.Keys.ShouldBe(new[] { "CELL/OR1" });
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "CELL/OR1" });
         network.InputPinNames.ShouldBe(new[] { "CELL/OR1.a", "CELL/OR1.b" },
             "the pin-less outline wires nothing — both gate inputs stay network inputs");
     }
@@ -184,7 +189,7 @@ public class LogicNetworkAssemblerTests
 
         var network = await Assemble(new Component[] { cell }, Array.Empty<WaveguideConnection>());
 
-        network.Gates.Keys.ShouldBe(new[] { "CELL/MZ" });
+        network.Gates.Keys.Select(network.GateLabelOf).ShouldBe(new[] { "CELL/MZ" });
         network.InputPinNames.ShouldBe(new[] { "CELL/MZ.in" },
             "the gate's internal arm paths wire nothing — its input is the network input");
         network.Evaluate(Bits(("CELL/MZ.in", true)))["CELL/MZ.bright"]

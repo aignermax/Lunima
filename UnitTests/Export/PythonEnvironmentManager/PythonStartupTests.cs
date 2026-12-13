@@ -85,6 +85,8 @@ public sealed class PythonStartupTests : IDisposable
     public async Task ExplicitExternalInterpreter_IsNeverModifiedOrReplaced()
     {
         var custom = Path.Combine(_root, "external", "python.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(custom)!);
+        File.WriteAllText(custom, "");
         _preferences.SetCustomPythonPath(custom);
         await Create().StartOnceAsync();
         _preferences.GetCustomPythonPath().ShouldBe(custom);

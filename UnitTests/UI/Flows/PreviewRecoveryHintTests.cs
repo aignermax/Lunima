@@ -22,9 +22,9 @@ public class PreviewRecoveryHintTests
         var folder = Path.Combine(Path.GetTempPath(), "preview-hint-" + Guid.NewGuid().ToString("N"));
         var backend = new Mock<NazcaComponentPreviewService>("python", "script", null, null);
         backend.Setup(s => s.RenderAsync(It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(NazcaPreviewResult.Fail("Selected Python cannot import nazca"));
+            .ReturnsAsync(NazcaPreviewResult.Fail("No module named 'nazca'"));
         backend.Setup(s => s.RenderRawCodeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(NazcaPreviewResult.Fail("Selected Python cannot import gdsfactory"));
+            .ReturnsAsync(NazcaPreviewResult.Fail("No module named 'gdsfactory'"));
         var previews = new GdsPreviewRenderService(backend.Object, new GdsPreviewDiskCache(folder), backend.Object);
         try
         {

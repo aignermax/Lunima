@@ -148,6 +148,8 @@ internal static class CanvasAndPanelExtensions
         services.AddSingleton<LeftPanelViewModel>();
         services.AddSingleton<RightPanelViewModel>();
         services.AddSingleton<AnalysisDockViewModel>();
+        services.AddTransient<ViewModels.Analysis.FabCheck.FabCheckViewModel>();
+        services.AddSingleton<Services.Analysis.FabCheck.IFabCheckRunner, Services.Analysis.FabCheck.FabCheckRunner>();
         services.AddSingleton<BottomPanelViewModel>();
 
         return services;

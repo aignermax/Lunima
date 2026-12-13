@@ -117,7 +117,6 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
             _diskCache.InvalidateEnvironment();
             InvalidateMemory();
         }
-        PublishPreviewFailure(null, Volatile.Read(ref _environmentGeneration));
         RaisePreviewLoaded();
     }
 
@@ -143,6 +142,7 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
         _cache.Clear();
         _failedGeometryKeys.Clear();
         _layerRolesByFunction.Clear();
+        PublishPreviewFailure(null, _environmentGeneration);
     }
 
     /// <summary>
@@ -410,7 +410,7 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
                     else
                     {
                         _failedGeometryKeys[cacheKey] = generation;
-                        PublishPreviewFailure(result.Error ?? "Preview render failed.", generation);
+                        PublishPreviewFailure(result.Error ?? "Preview render failed.", generation, key);
                     }
                 }
                 // The weak handoff must not be kept alive by this completed async state machine.
@@ -427,7 +427,7 @@ public sealed partial class GdsPreviewRenderService : CommunityToolkit.Mvvm.Comp
                 if (generation == _environmentGeneration)
                 {
                     _failedGeometryKeys[cacheKey] = generation;
-                    PublishPreviewFailure(ex.Message, generation);
+                    PublishPreviewFailure(ex.Message, generation, key);
                 }
             }
         }

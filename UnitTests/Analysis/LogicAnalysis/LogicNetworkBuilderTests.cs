@@ -162,16 +162,15 @@ public class LogicNetworkBuilderTests
     }
 
     [Fact]
-    public void Build_DuplicateGroupNames_ThrowsNamingTheDuplicate()
+    public void Build_DuplicateGroupNames_KeepsBothGatesUnderDistinctIds()
     {
         var first = NotInstance("INV");
         var second = NotInstance("INV");
 
-        var error = Should.Throw<ArgumentException>(
-            () => new LogicNetworkBuilder().Build(new[] { first, second }, Array.Empty<WaveguideConnection>()));
+        var network = new LogicNetworkBuilder().Build(new[] { first, second }, Array.Empty<WaveguideConnection>());
 
-        error.Message.ShouldContain("'INV'");
-        error.Message.ShouldContain("must be unique");
+        network.Gates.Keys.ShouldBe(new[] { "INV", "INV#2" });
+        network.OutputPinNames.ShouldBe(new[] { "INV.Y", "INV#2.Y" });
     }
 
     [Fact]

@@ -11,6 +11,10 @@ jobs:
   create_version_pull_request:
     name: Create Version Pull Request
     runs-on: ubuntu-latest
+    # Pushes the version branch and opens the PR with GITHUB_TOKEN (the default token is read-only).
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4

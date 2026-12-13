@@ -54,6 +54,53 @@ public class GdsPreviewInlineNazcaCodeTests
         InlineNazcaCode.Find(templates, "otherfab", "demo_crossing").ShouldBeNull("a different PDK module");
     }
 
+    [Theory]
+    [InlineData("my_component")]
+    [InlineData("Test-Komponente")]
+    [InlineData("Ringe mit Ölheizung")]
+    public void Find_UserRawCodeComponent_ResolvesThroughItsPlacedName(string displayName)
+    {
+        var template = UserRawCodeTemplate(displayName);
+        var placed = ComponentTemplates.CreateFromTemplate(template, 0, 0);
+        var key = GdsPreviewKey.ForComponent(placed);
+
+        InlineNazcaCode.Find(new[] { template }, key.Module, key.Function).ShouldBe(Code,
+            "a raw-code component has no Nazca function; its preview must render its own code");
+    }
+
+    [Fact]
+    public async Task Geometry_OfPlacedUserRawCodeComponent_RendersItsCode_NeverTheDemoModule()
+    {
+        var template = UserRawCodeTemplate("my_component");
+        var nazca = new Mock<NazcaComponentPreviewService>("py", "s.py", (TimeSpan?)null, (ProcessLaunchFactory?)null);
+        nazca.Setup(s => s.RenderRawCodeAsync(Code, It.IsAny<CancellationToken>())).ReturnsAsync(Ok());
+        var diskDir = Path.Combine(Path.GetTempPath(), "lunima-inline-" + Guid.NewGuid().ToString("N"));
+        var service = new GdsPreviewRenderService(nazca.Object, new GdsPreviewDiskCache(diskDir))
+        {
+            InlineNazcaCodeLookup = (module, function) => InlineNazcaCode.Find(new[] { template }, module, function),
+        };
+        var key = GdsPreviewKey.ForComponent(ComponentTemplates.CreateFromTemplate(template, 0, 0));
+
+        service.TryGetGeometry(key).ShouldBeNull();
+        await service.WaitForPendingAsync();
+
+        service.TryGetGeometry(key).ShouldNotBeNull();
+        nazca.Verify(s => s.RenderAsync(It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never, "nazca.demofab has no function named after a user component");
+    }
+
+    private static ComponentTemplate UserRawCodeTemplate(string name) => new()
+    {
+        Name = name,
+        PdkSource = "my components",
+        WidthMicrometers = 20,
+        HeightMicrometers = 1,
+        RawCode = Code,
+        RawCodeBackend = "nazca",
+        CreateSMatrix = pins => new CAP_Core.LightCalculation.SMatrix(
+            pins.SelectMany(p => new[] { p.IDInFlow, p.IDOutFlow }).ToList(), new()),
+    };
+
     private static NazcaPreviewResult Ok() => new()
     {
         Success = true, XMin = 0, YMin = 0, XMax = 10, YMax = 10,

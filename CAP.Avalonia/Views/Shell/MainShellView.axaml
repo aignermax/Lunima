@@ -102,6 +102,50 @@
                         <TextBlock Text="{loc:Localize Routing.Status.Stop}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <!-- First-start Python setup: visible wherever the library pane is scrolled or collapsed. -->
+                <StackPanel DockPanel.Dock="Right" x:Name="PythonSetupProgressField" Orientation="Horizontal"
+                            Spacing="6" Margin="4,0"
+                            IsVisible="{Binding PythonStartup.IsRunning, FallbackValue=False}"
+                            ToolTip.Tip="{Binding PythonStartup.ProgressText}">
+                    <ProgressBar Width="64" Height="4" MinWidth="0" Minimum="0" Maximum="100"
+                                 VerticalAlignment="Center" Value="{Binding PythonStartup.ProgressPercent}"/>
+                    <TextBlock Classes="statusText" VerticalAlignment="Center">
+                        <Run Text="{loc:Localize PythonStartup.StatusRunning}"/>
+                        <Run Text="{Binding PythonStartup.ProgressPercent, StringFormat={}{0}%}"/>
+                    </TextBlock>
+                    <Button x:Name="PythonSetupCancelButton" Classes="statusChip"
+                            Command="{Binding PythonStartup.CancelSetupCommand}"
+                            ToolTip.Tip="{loc:Localize PythonStartup.CancelTip}">
+                        <controls:Icon Data="{StaticResource Icon.X}"/>
+                    </Button>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" x:Name="PythonSetupFailedChip" Classes="statusChip danger" Margin="4,0"
+                        IsVisible="{Binding PythonStartup.HasError, FallbackValue=False}"
+                        Command="{Binding OpenPreviewPythonSettingsCommand}"
+                        ToolTip.Tip="{Binding PythonStartup.ErrorText}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.TriangleAlert}"/>
+                        <TextBlock Text="{loc:Localize PythonStartup.StatusFailed}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Right" x:Name="PythonSetupResumeChip" Classes="statusChip" Margin="4,0"
+                        IsVisible="{Binding PythonStartup.WasCancelled, FallbackValue=False}"
+                        Command="{Binding PythonStartup.RetryCommand}"
+                        ToolTip.Tip="{loc:Localize PythonStartup.ResumeTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.RotateCcw}"/>
+                        <TextBlock Text="{loc:Localize PythonStartup.StatusCancelled}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Right" x:Name="PythonSetupAlternativeChip" Classes="statusChip" Margin="4,0"
+                        IsVisible="{Binding PythonStartup.HasManagedAlternative, FallbackValue=False}"
+                        Command="{Binding PythonStartup.UseManagedEnvironmentCommand}"
+                        ToolTip.Tip="{loc:Localize PythonStartup.AlternativeTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <controls:Icon Data="{StaticResource Icon.Package}"/>
+                        <TextBlock Text="{loc:Localize PythonStartup.StatusAlternative}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
                 <!-- Active workspace chip, in the workspace's hue. -->
                 <Border DockPanel.Dock="Left" x:Name="WorkspaceChip" Classes="wsChip"
@@ -131,7 +175,8 @@
         </Border>
 
         <!-- ══ Error console (collapsible, F12) ═════════════════════════════════ -->
-        <Border DockPanel.Dock="Bottom" Classes="dockFrame">
+        <!-- Not on a phone: the height belongs to the canvas (errors still reach the browser console). -->
+        <Border DockPanel.Dock="Bottom" Classes="dockFrame" IsVisible="{Binding !CompactLayout.IsCompact}">
             <StackPanel>
                 <DockPanel Classes="dockHeader">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2"
@@ -170,14 +215,14 @@
                     <ListBox x:Name="ErrorConsoleListBox"
                              Classes="console"
                              ItemsSource="{Binding BottomPanel.ErrorConsole.DisplayEntries}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="diagnostics:LogDisplayEntry">
                                 <TextBlock Classes="mono" Text="{Binding Text}"
                                            Foreground="{Binding Color}"
                                            FontSize="{DynamicResource FontSize.Caption}"
-                                           TextWrapping="NoWrap"/>
+                                           TextWrapping="Wrap"/>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
@@ -191,7 +236,8 @@
         <!-- ══ Left: icon rail + one full-height pane ═════════════════════════════ -->
         <panels:LearningPathPanel DockPanel.Dock="Left" DataContext="{Binding LearningPath}"
                                   IsVisible="{Binding IsVisible}"/>
-        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid">
+        <Grid DockPanel.Dock="Left" ColumnDefinitions="320,Auto" Name="LeftPanelGrid"
+              IsVisible="{Binding CompactLayout.ShowLibraryPanel}">
             <Border Grid.Column="0" Name="LeftPanelBorder" Classes="sidePanel left"
                     MinWidth="248" MaxWidth="800">
                 <shell:WorkspaceLibraryPane x:Name="LibraryPane"
@@ -211,7 +257,8 @@
         </Grid>
 
         <!-- ══ Right: properties of the current selection only ════════════════════ -->
-        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid">
+        <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="RightPanelGrid"
+              IsVisible="{Binding CompactLayout.ShowPropertiesPanel}">
             <GridSplitter Grid.Column="0" Classes="shellSplitter"
                           ResizeDirection="Columns"
                           HorizontalAlignment="Stretch"
@@ -497,7 +544,10 @@
     <!-- Home screen overlay: compact centered card over the dimmed editor, shown until a
          project is opened/created; reopenable via the Home button. -->
     <Border IsVisible="{Binding Home.IsHomeVisible}" Background="{DynamicResource Brush.Scrim}">
-        <views:HomeView DataContext="{Binding Home}"/>
+        <!-- Scrolls only when the card does not fit (a phone in landscape); centred otherwise. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <views:HomeView DataContext="{Binding Home}"/>
+        </ScrollViewer>
     </Border>
 
     <!-- Dialogs and tool windows on hosts without windows (the browser); empty on the desktop. -->

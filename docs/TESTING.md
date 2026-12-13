@@ -37,13 +37,21 @@ Use `--timeout <seconds>` to change the overall timeout for a selected run.
 If another worktree holds the lock, the helper waits up to 600 seconds before
 reporting a lock timeout. Use `--lock-timeout <seconds>` to change that wait;
 the test execution timeout starts after the lock is acquired. The default
-combined budget is 1500 seconds, within agent QA's 1800-second command timeout.
+combined budget is 1500 seconds for local runs.
 
 Agent QA uses the same helper through `.agent.toml`. Keep that entry point so QA
-shares the worktree lock and CPU settings. Check this wiring with
+shares the worktree lock and CPU settings. Its broad selection uses an explicit
+1800-second execution budget and 2100-second lock wait, within a 4200-second outer
+command timeout (including cleanup headroom). The lock wait accommodates one full
+QA run plus 300 seconds of cleanup headroom; multiple queued runs can still exceed
+that bounded wait. The local defaults remain 900 seconds for execution and 600
+seconds for the lock wait.
+The longer QA budget does not change test selection or turn timeouts into passes.
+Check this wiring and budget nesting with
 `python -m unittest scripts.tests.test_run_tests scripts.tests.test_run_tests_lock`.
 The architecture workflow runs these checks on Windows, Linux and macOS,
 including lock contention, timeout reporting and release after process termination.
+Pull requests skip the macOS leg (see [Architecture guardrails on macOS](#architecture-guardrails-on-macos)).
 A host-memory guard abort is
 an incomplete run, not a failed assertion or a passing test result; retry after
 host memory is available without lowering the guard's threshold.
@@ -88,6 +96,46 @@ is missing and fails when it carries a different `CAP.Avalonia` build than the t
 `.github/workflows/NativeProcessTests.yaml` builds it and requires the class to execute on
 Linux, both macOS runners and Windows.
 
+## Opt-in Docker provisioning freshness journey
+
+Run `py scripts/run_meep_provisioning_e2e.py` on Windows, or
+`python3 scripts/run_meep_provisioning_e2e.py` on Linux/macOS, from the repository root.
+It requires the selected .NET SDK, Python, a working Linux Docker engine capable of
+privileged Docker-in-Docker containers, and registry access for `docker:29-dind`
+and `python:3.12-alpine`. Missing prerequisites **fail** the command; a skip is not acceptance.
+
+The launcher takes the shared test lock, creates a uniquely named disposable daemon,
+binds its API only to a random loopback port, and verifies a random daemon label.
+The test independently checks that label and an empty inventory before provisioning.
+All scenario Docker commands are pinned to this daemon with a fresh temporary client
+configuration, clearing inherited context/TLS/Buildx overrides.
+Never set the `LUNIMA_DOCKER_TEST_*` variables manually against a personal
+daemon: production cleanup enumerates all `lunima-meep` tags. The outer engine only
+pulls the daemon image and creates/stops/removes the named fixture daemon and its
+anonymous volumes; it never prunes or force-removes images/containers. Privileged
+containers must be permitted by the host's policy. An interrupted launcher may leave
+its uniquely named daemon behind; stop and remove only that fixture by name.
+
+`MeepImageDockerJourneyTests` is both Slow and Heavy and explicitly skips without
+the launcher identity. Default desktop selections exclude it. The launcher selects
+only this class, uses the shared bounded test helper (600-second build/test timeout),
+and refuses success without an executed passing test. Logs and
+`TestResults/local/meep-provisioning.trx` retain counts, server information, tags and timing.
+
+The tiny fixture copies every production `MeepImageIdentity.CopiedScripts` name and
+uses the real `DockerFdtdSMatrixService.EnsureImageAsync` and real subprocess runner.
+Only `fdtd_field_helpers.py` changes between versions. Python executes that copied
+helper inside each container; an old running container remains responsive through
+the update. An unchanged context issues only an inspect, with no build invocation.
+After the old container stops, another changed build removes obsolete fixture tags
+while a foreign reference remains executable. LF/CRLF identity stays covered by
+`MeepImageIdentityTests`; `FdtdDockerContextShippedTests` still rejects any unlisted
+production COPY input. Once `fdtd_setup.py` joins the production list, this fixture
+copies it automatically. This is provisioning evidence only: no Meep physics,
+customer discoverability, screenshots or independent customer acceptance is claimed.
+
+See [the recorded isolated run](testing/meep-provisioning-e2e.md) for execution evidence.
+
 ## CI test pipeline
 
 `.github/workflows/xUnitTests.yaml` runs the suite on GitHub Actions in four parts:
@@ -95,17 +143,44 @@ Linux, both macOS runners and Windows.
 | Job | What it does |
 |-----|--------------|
 | `🧭 Select test shards` | Decides which shards this run needs (`scripts/ci/select_test_shards.py`). |
-| `🧪 <shard>` | One job per shard on its own runner: build, install the tools the shard needs, one `dotnet test --filter` process. |
+| `🧪 <shard>` | One job per shard on its own runner: build (in the background while the tools the shard needs install), one `dotnet test --filter` process. |
 | `🧮 Shard partition check` | Lists the tests each filter selects and fails unless every test is in exactly one shard (`scripts/ci/check_test_shards.py`). |
 | `🔍 xUnit Tests` | The required status check. Green when every selected shard and the partition check passed, or when the change needed no tests. |
 
 **Shards** are defined once in `scripts/ci/test-shards.json`: `fast-*` (`Category!=Slow`) and
-`slow-*` (`Category=Slow`), split by namespace. A new top-level namespace automatically falls
+`slow-*` (`Category=Slow`), split by namespace (and, for `UnitTests.Integration` and
+`UnitTests.UI`, by class-name prefix). A new top-level namespace automatically falls
 into `fast-rest` / `slow-rest`. Slow UI classes (`UnitTests.UI.*` with `Category=Slow`) always
 run alone in `slow-ui` — mixing them with other classes in one process deadlocked the Linux
 runner. Inside a shard, tests run serially (`xunit.runner.json`). To check the partition
 locally after a build: `python3 scripts/ci/check_test_shards.py` (it only lists tests, it does
 not run them).
+
+**Shard sizing.** The PR wall time is the slowest shard plus ~20 s for the selection and
+aggregation jobs. Every shard pays a fixed setup of ~2.5 min (checkout, .NET, NuGet cache,
+restore ~40 s, then the ~1.5 min build running in parallel with the test-tool install of
+~1–1.5 min). The tool setup caches the KLayout/NGSpice `.deb` files per runner image
+version, because the Ubuntu mirror sometimes trickles them for 2+ min. Splitting therefore
+only pays while a shard's test step is well above that setup; aim for a test step of ~3 min
+or less on a pull request (≈ 5 min per shard, ≈ 6 min wall). Keep the total at **12 shards or
+fewer**. The account runs at most 20 jobs at once, and a PR also starts the partition check,
+6 architecture jobs and the web smoke. A 14-shard trial left two shards waiting ~2–3 min for
+a runner, which cost more than the split saved. To find
+what to move, download the `testresults-<shard>` artifact of a recent run and sum the TRX
+durations per namespace or class. When a shard grows past the budget, split it by namespace
+or class prefix, give every new filter its complement in the remaining shard, and let the
+partition check prove it.
+
+Measured on PR runs before the December 2026 re-split, the two long poles had different
+causes: `fast-rest` held ~9,300 tests from every namespace no other shard claimed (Export,
+AgentBridge, Analysis, ViewModels, …; ~300 s in total, no single slow class), and `fast-ui`
+was dominated by `ResponsivenessBudgetTests` (~107 s for 23 tests) plus the `UI.Flows`
+journeys (~87 s). Both ran ~5.5–6 min of tests after ~3.5 min of sequential build and tool
+setup. They are now split into `fast-export-agentbridge-solvers` and `fast-rest`, and into
+`fast-ui-responsiveness`, `fast-ui-flows` and `fast-ui`. `fast-integration` is split the same
+way into `fast-integration-examples-logic` and `fast-integration`. To stay within 12 shards,
+`slow-export` and `slow-agentbridge-routing-components` (~1 min of tests each on a PR) became
+one shard, `slow-export-agentbridge-routing-components`.
 
 **Heavy tests.** Tests that take ~25 s or more carry `[Trait("Category", "Heavy")]` in addition
 to their other traits. Pull requests skip them (`&Category!=Heavy` is appended to every
@@ -121,8 +196,9 @@ commit) decide what runs:
   source names the file as a string literal, in which case everything runs. A PR that only
   touches docs-only paths gets a green check without running any shard.
 - *Narrow rules* (`narrowRules` in `test-shards.json`) run a subset. Today there is one: other
-  workflow files (e.g. `Build_Exe.yaml`) run only `fast-rest`, where the tests that read
-  workflow files live. The partition check fails if that stops being true.
+  workflow files (e.g. `Build_Exe.yaml`) run only `fast-rest` and
+  `fast-export-agentbridge-solvers`, where the tests that read workflow files live. The
+  partition check fails if that stops being true.
 - *Everything else* runs every shard. That includes all code, `UnitTests/**`, `*.csproj`,
   `Directory.Build.*`, `examples/**`, PDK JSON files, localization JSON, `scripts/**` and
   this workflow. All test code sits in one assembly that references every production
@@ -130,6 +206,16 @@ commit) decide what runs:
 
 When in doubt the selection runs everything. Each push to `dev` runs the full suite
 including Heavy, so anything a PR run skipped is caught right after merge.
+
+### Architecture guardrails on macOS
+
+`.github/workflows/architecture.yaml` runs the `Shared test lock` and `Local architecture
+hooks` jobs on Linux, Windows and macOS. macOS runners often queued 15 min or more, so pull
+requests run only the Linux and Windows legs; pushes to `dev`/`main`, the nightly schedule
+(02:45 UTC, checking out `dev`) and manual runs add macOS. GitHub reads `schedule` triggers
+only from the default branch (`main`), so this nightly starts running after the first
+`dev` → `main` release that contains it. None of these jobs is a required check (the rulesets
+require only `🔍 xUnit Tests`).
 
 ## Packaged-app smoke
 

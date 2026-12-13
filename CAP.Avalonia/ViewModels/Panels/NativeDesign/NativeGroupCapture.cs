@@ -153,6 +153,7 @@ public sealed class NativeGroupCapture
                 LaserOutputPowerMw = child.LaserOutputPowerMw == OpticalPower.DefaultLaserMilliwatts
                     ? null : child.LaserOutputPowerMw,
                 Photodetector = child.Photodetector,
+                Amplifier = child.Amplifier,
                 IsLocked = child.IsLocked ? true : null,
                 HumanReadableName = child.HumanReadableName
             });

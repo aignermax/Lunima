@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.Services;
+using CAP.Avalonia.Services.AiTools;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Hierarchy;
 using CAP.Avalonia.ViewModels.Library;
@@ -66,45 +67,50 @@ public class AiGridServiceTests
     }
 
     [Fact]
-    public async Task PlaceComponentAsync_UnknownType_ReturnsNotFoundMessage()
+    public async Task PlaceComponentAsync_UnknownType_FailsWithNotFoundReason()
     {
-        var result = await _svc.PlaceComponentAsync("NonExistentMMI", 100, 100);
+        var failure = await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.PlaceComponentAsync("NonExistentMMI", 100, 100));
 
-        result.ShouldContain("not found");
-        result.ShouldContain("NonExistentMMI");
+        failure.Message.ShouldContain("not found");
+        failure.Message.ShouldContain("NonExistentMMI");
     }
 
     [Fact]
     public async Task PlaceComponentAsync_UnknownType_IncludesAvailableTypesHint()
     {
         // With no templates loaded, the error hints at 0 available types
-        var result = await _svc.PlaceComponentAsync("X", 200, 200);
+        var result = (await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.PlaceComponentAsync("X", 200, 200))).Message;
 
         result.ShouldContain("not found");
     }
 
     [Fact]
-    public async Task CreateConnectionAsync_UnknownFromComponent_ReturnsNotFoundMessage()
+    public async Task CreateConnectionAsync_UnknownFromComponent_FailsWithNotFoundReason()
     {
-        var result = await _svc.CreateConnectionAsync("MMI_1", "WG_2");
+        var result = (await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.CreateConnectionAsync("MMI_1", "WG_2"))).Message;
 
         result.ShouldContain("not found");
         result.ShouldContain("MMI_1");
     }
 
     [Fact]
-    public async Task CreateConnectionAsync_UnknownToComponent_ReturnsNotFoundMessage()
+    public async Task CreateConnectionAsync_UnknownToComponent_FailsWithNotFoundReason()
     {
         // First register a fake component by adding it directly to the canvas
-        var result = await _svc.CreateConnectionAsync("MissingFrom_1", "MissingTo_2");
+        var result = (await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.CreateConnectionAsync("MissingFrom_1", "MissingTo_2"))).Message;
 
         result.ShouldContain("not found");
     }
 
     [Fact]
-    public async Task RunSimulationAsync_EmptyCanvas_ReturnsNoComponentsMessage()
+    public async Task RunSimulationAsync_EmptyCanvas_FailsWithNoComponentsReason()
     {
-        var result = await _svc.RunSimulationAsync();
+        var result = (await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.RunSimulationAsync())).Message;
 
         result.ShouldContain("No components");
     }
@@ -168,21 +174,21 @@ public class AiGridServiceTests
     // ── InspectGroup tests ──────────────────────────────────────────────────
 
     [Fact]
-    public void InspectGroup_NonExistentId_ReturnsErrorMessage()
+    public void InspectGroup_NonExistentId_FailsWithReason()
     {
-        var result = _svc.InspectGroup("does_not_exist");
+        var result = Should.Throw<AiToolFailureException>(() => _svc.InspectGroup("does_not_exist")).Message;
 
         result.ShouldContain("does_not_exist");
         result.ShouldNotStartWith("{");
     }
 
     [Fact]
-    public void InspectGroup_PlainComponent_ReturnsNotAGroupMessage()
+    public void InspectGroup_PlainComponent_FailsWithNotAGroupReason()
     {
         var comp = CreateTestComponent("plain_comp", 100, 100);
         _canvas.AddComponent(comp);
 
-        var result = _svc.InspectGroup(comp.Identifier);
+        var result = Should.Throw<AiToolFailureException>(() => _svc.InspectGroup(comp.Identifier)).Message;
 
         result.ShouldContain("not a group");
     }
@@ -310,9 +316,10 @@ public class AiGridServiceTests
     // ── CopyComponentAsync ────────────────────────────────────────────────
 
     [Fact]
-    public async Task CopyComponentAsync_UnknownSourceId_ReturnsNotFoundMessage()
+    public async Task CopyComponentAsync_UnknownSourceId_FailsWithNotFoundReason()
     {
-        var result = await _svc.CopyComponentAsync("nonexistent_1", 200, 200);
+        var result = (await Should.ThrowAsync<AiToolFailureException>(
+            () => _svc.CopyComponentAsync("nonexistent_1", 200, 200))).Message;
 
         result.ShouldContain("not found");
         result.ShouldContain("nonexistent_1");

@@ -34,15 +34,23 @@ public class SMatrixEntryViewModel
     /// </summary>
     public string MagnitudePreview { get; }
 
+    /// <summary>"2D" or "3D" when the matrix came from an FDTD run, otherwise null.</summary>
+    public string? DimensionalityTag { get; }
+
+    /// <summary>True when <see cref="DimensionalityTag"/> is set (drives the badge).</summary>
+    public bool HasDimensionalityTag => DimensionalityTag != null;
+
     /// <summary>
-    /// Initialises the entry from the raw DTO and optional source note.
+    /// Initialises the entry from the raw DTO, optional source note and FDTD dimensionality tag.
     /// </summary>
-    public SMatrixEntryViewModel(string wavelengthKey, SMatrixWavelengthEntry entry, string? sourceNote)
+    public SMatrixEntryViewModel(
+        string wavelengthKey, SMatrixWavelengthEntry entry, string? sourceNote, string? dimensionalityTag = null)
     {
         WavelengthKey = wavelengthKey;
         WavelengthLabel = $"{wavelengthKey} nm";
         Dimensions = $"{entry.Rows} × {entry.Cols}";
         SourceNote = sourceNote;
+        DimensionalityTag = dimensionalityTag;
 
         PortNamesDisplay = entry.PortNames != null && entry.PortNames.Count > 0
             ? string.Join(", ", entry.PortNames)

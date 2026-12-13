@@ -87,7 +87,7 @@ internal sealed class OpticalCircuitSnapshot
 
     internal SMatrix BuildMatrix(IReadOnlyList<Dictionary<int, SMatrix>> components, double wavelengthNm)
     {
-        var matrices = components.Select(component => WavelengthInterpolator.GetMatrix(component, wavelengthNm, out _)).ToList();
+        var matrices = SampleComponents(components, wavelengthNm).ToList();
         var transfers = _tileTransfers.ToDictionary(pair => pair.Key, pair => pair.Value);
         // Last-wins order matches the legacy builder: live routes followed by recursive frozen paths.
         foreach (var connection in _connections) connection.AddTransfers(transfers, wavelengthNm);
@@ -98,6 +98,9 @@ internal sealed class OpticalCircuitSnapshot
         matrices.Add(wires);
         return SMatrix.CreateSystemSMatrix(matrices);
     }
+
+    internal static IEnumerable<SMatrix> SampleComponents(IEnumerable<Dictionary<int, SMatrix>> components,
+        double wavelengthNm) => components.Select(component => WavelengthInterpolator.GetMatrix(component, wavelengthNm, out _));
 
     /// <summary>Hashes captured definitions and exact connection transfer at the requested sample, on the worker.</summary>
     internal void WriteIdentity(SnapshotPhysicsIdentity identity, double wavelengthNm)

@@ -54,8 +54,8 @@ public class LogicPanelResetRegistersTests
             "a settle phase carries no clock divider");
         vm.TimelineEvents.Count.ShouldBeGreaterThan(2,
             "the two commits ripple through the counter's copy gates");
-        vm.TimelineEvents[0].Event.GateId.ShouldBe("Q0");
-        vm.TimelineEvents[1].Event.GateId.ShouldBe("Q1");
+        vm.TimelineEvents[0].GateLabel.ShouldBe("Q0");
+        vm.TimelineEvents[1].GateLabel.ShouldBe("Q1");
         vm.TimelineEvents[0].Event.TimePicoseconds.ShouldBe(0.0);
         vm.TimelineEvents[1].Event.TimePicoseconds.ShouldBe(0.0);
         vm.TimelineEvents[0].Event.NewValue.ShouldBeFalse("both commits fall back to 0");

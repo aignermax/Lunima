@@ -197,17 +197,20 @@ public partial class AiAssistantViewModel : ObservableObject
 
     /// <summary>
     /// Executes a tool on the Avalonia UI thread to safely modify ObservableCollections.
+    /// A failed call throws <see cref="AiToolFailureException"/>, which the AI service reports
+    /// to the model as an error tool result.
     /// </summary>
     private Task<string> ExecuteToolOnUiThreadAsync(string toolName, string inputJson) =>
         Dispatcher.UIThread.InvokeAsync(async () => await DispatchToolAsync(toolName, inputJson));
 
     private async Task<string> DispatchToolAsync(string toolName, string inputJson)
     {
-        if (_toolRegistry == null) return LocalizationService.Instance.Translate("Ai.NoToolRegistry");
+        if (_toolRegistry == null)
+            throw new AiToolFailureException(LocalizationService.Instance.Translate("Ai.NoToolRegistry"));
 
-        var tool = _toolRegistry.GetTool(toolName);
-        if (tool == null)
-            return string.Format(LocalizationService.Instance.Translate("Ai.UnknownTool"), toolName);
+        var tool = _toolRegistry.GetTool(toolName)
+            ?? throw new AiToolFailureException(
+                string.Format(LocalizationService.Instance.Translate("Ai.UnknownTool"), toolName));
 
         StatusText = string.Format(LocalizationService.Instance.Translate("Ai.Executing"), toolName);
         try
@@ -215,10 +218,10 @@ public partial class AiAssistantViewModel : ObservableObject
             using var doc = JsonDocument.Parse(inputJson);
             return await tool.ExecuteAsync(doc.RootElement);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not AiToolFailureException)
         {
-            return string.Format(
-                LocalizationService.Instance.Translate("Ai.ToolFailed"), toolName, ex.Message);
+            throw new AiToolFailureException(string.Format(
+                LocalizationService.Instance.Translate("Ai.ToolFailed"), toolName, ex.Message), ex);
         }
         finally
         {

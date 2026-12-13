@@ -59,6 +59,18 @@ public class SelectionBoxGestureRecognizer : IGestureRecognizer
         }
 
         UpdateClickTime();
+        return BeginBox(canvasPoint, canvas, mainVm);
+    }
+
+    /// <summary>
+    /// Starts a selection box at <paramref name="canvasPoint"/> without the press checks of
+    /// <see cref="TryRecognize"/> (button, double click): the touch double-tap-drag asks for a box
+    /// explicitly, wherever the finger lands. Only in Select mode.
+    /// </summary>
+    /// <returns>True when the box started; the caller then forwards moves and the release.</returns>
+    public bool BeginBox(Point canvasPoint, DesignCanvasViewModel canvas, MainViewModel? mainVm)
+    {
+        if (mainVm?.CanvasInteraction.CurrentMode != InteractionMode.Select) return false;
         _activeCanvas = canvas;
         canvas.Selection.IsBoxSelecting = true;
         canvas.Selection.BoxStartX = canvasPoint.X;

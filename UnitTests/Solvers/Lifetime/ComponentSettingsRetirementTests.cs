@@ -32,8 +32,8 @@ public sealed class ComponentSettingsRetirementTests
         fixture.Store.ShouldBeEmpty();
         fixture.Propagations.ShouldBe(0);
         fixture.Changes.ShouldBe(changesBeforeRetirement);
-        model.IsAwaitingCloudConfirmation.ShouldBeFalse();
-        model.IsComputing.ShouldBeFalse();
+        model.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
+        model.FdtdRun.IsComputing.ShouldBeFalse();
     }
 
     [AvaloniaFact]
@@ -43,7 +43,7 @@ public sealed class ComponentSettingsRetirementTests
         fixture.Barrier.Release.TrySetResult();
         var model = fixture.Settings();
         await model.StopAsync();
-        await model.RecalculateSMatrixCommand.ExecuteAsync(null);
+        await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
         fixture.Solver.Verify(service => service.CheckAvailabilityAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -53,12 +53,12 @@ public sealed class ComponentSettingsRetirementTests
         var fixture = new ComponentJobFixture("solve", cloud: true);
         fixture.Barrier.Release.TrySetResult();
         var model = fixture.Settings();
-        await model.RecalculateSMatrixCommand.ExecuteAsync(null);
-        model.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        model.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
         await model.StopAsync();
-        await model.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        await model.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
         fixture.Solver.Verify(service => service.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
-        model.IsAwaitingCloudConfirmation.ShouldBeFalse();
+        model.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
     }
 
     [AvaloniaTheory]

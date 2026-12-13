@@ -11,6 +11,32 @@ namespace UnitTests.Architecture;
 public sealed class AgentBridgePresentationBoundaryTests
 {
     [Fact]
+    public async Task HostFailures_AreWiredToTheErrorConsole()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"lunima-bridge-error-{Guid.NewGuid():N}.json");
+        await using var services = ProductionContainerTestHelper.BuildWithTempPreferences(path);
+        var host = services.GetRequiredService<AgentBridgeHost>();
+        using var blocker = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        blocker.Start();
+        var preferences = services.GetRequiredService<CAP.Avalonia.Services.UserPreferencesService>();
+        preferences.SetAgentBridgePort(((System.Net.IPEndPoint)blocker.LocalEndpoint).Port);
+        preferences.SetAgentBridgeEnabled(true);
+        try
+        {
+            await host.ApplySettingsAsync();
+            host.IsRunning.ShouldBeFalse();
+            host.LastError.ShouldNotBeNullOrWhiteSpace();
+            services.GetRequiredService<CAP_Core.ErrorConsoleService>().Entries
+                .ShouldContain(entry => entry.Message.Contains(host.LastError!));
+        }
+        finally
+        {
+            await host.RetireAsync();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task SettingsCapabilities_ReuseTheConfiguredTransportAndRegistrationOwners()
     {
         await using var services = ProductionContainerTestHelper.BuildWithTempPreferences(

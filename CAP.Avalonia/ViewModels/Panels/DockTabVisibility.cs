@@ -17,6 +17,7 @@ public partial class DockTabVisibility : ObservableObject
     [ObservableProperty] private bool _sweep = true;
     [ObservableProperty] private bool _checks = true;
     [ObservableProperty] private bool _logic = true;
+    [ObservableProperty] private bool _fabCheck = true;
 
     /// <summary>Sets every flag from <paramref name="isShown"/>.</summary>
     public void Apply(Func<AnalysisDockTab, bool> isShown)
@@ -29,6 +30,7 @@ public partial class DockTabVisibility : ObservableObject
         Sweep = isShown(AnalysisDockTab.Sweep);
         Checks = isShown(AnalysisDockTab.Checks);
         Logic = isShown(AnalysisDockTab.Logic);
+        FabCheck = isShown(AnalysisDockTab.FabCheck);
     }
 
     /// <summary>Whether the header of <paramref name="tab"/> is currently shown.</summary>
@@ -42,6 +44,7 @@ public partial class DockTabVisibility : ObservableObject
         AnalysisDockTab.Sweep => Sweep,
         AnalysisDockTab.Checks => Checks,
         AnalysisDockTab.Logic => Logic,
+        AnalysisDockTab.FabCheck => FabCheck,
         _ => false,
     };
 }

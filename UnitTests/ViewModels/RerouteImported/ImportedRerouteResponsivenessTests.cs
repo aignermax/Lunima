@@ -2,10 +2,10 @@ using UnitTests.ViewModels.Canvas;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using CAP.Avalonia.Commands;
+using CAP.Avalonia.Services.Diagnostics;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Canvas.RerouteImported;
 using Shouldly;
-using System.Diagnostics;
 using CAP_Core.Routing;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Connections;
@@ -112,31 +112,24 @@ public partial class RerouteImportedRoutesViewModelTests
         detailed.Segments.AddRange(source.Segments.Skip(1));
         route.Connection.RestoreCachedPath(detailed);
         var vm = new RerouteImportedRoutesViewModel(canvas, new CommandManager()) { SelectedConnection = route };
-        var clock = Stopwatch.StartNew();
-        double last = 0, maximumGap = 0;
-        int pulses = 0;
-        bool done = false;
-        async Task Pulse()
+        Dispatcher.UIThread.CheckAccess().ShouldBeTrue();
+        var stalls = new List<UiStallMeasurement>();
+        void Capture(UiStallMeasurement stall) => stalls.Add(stall);
+        UiThreadWatchdog.StallDetected += Capture;
+        long elapsed;
+        try
         {
-            while (!done)
-            {
-                await Task.Delay(1);
-                var now = clock.Elapsed.TotalMilliseconds;
-                maximumGap = Math.Max(maximumGap, now - last);
-                last = now;
-                pulses++;
-            }
+            // Timer/thread-pool scheduling delays are not dispatcher queue latency.
+            elapsed = await UiThreadWatchdog.MeasureAsync(nameof(vm.RerouteSelectedCommand),
+                () => vm.RerouteSelectedCommand.ExecuteAsync(null));
         }
-        var heartbeat = Pulse();
-        try { await vm.RerouteSelectedCommand.ExecuteAsync(null); }
-        finally { done = true; await heartbeat; }
-        var measurement = $"Source segments {sourceSegments}; conversion {clock.Elapsed.TotalMilliseconds:F1} ms; "
-            + $"dispatcher pulses {pulses}; longest gap {maximumGap:F1} ms";
+        finally { UiThreadWatchdog.StallDetected -= Capture; }
+        var measurement = $"Source segments {sourceSegments}; conversion {elapsed} ms; "
+            + $"dispatcher budget {UiThreadWatchdog.BudgetMs} ms; stalls: {string.Join("; ", stalls)}";
         _output.WriteLine(measurement);
         if (Environment.GetEnvironmentVariable("LUNIMA_ROUTING_PROBE_LOG") is { Length: > 0 } log)
             await File.WriteAllTextAsync(log, measurement);
-        pulses.ShouldBeGreaterThan(1);
-        maximumGap.ShouldBeLessThan(100, "source preparation and completion must keep processing UI work");
+        stalls.ShouldBeEmpty("source preparation and completion must keep processing UI work: " + measurement);
         route.Connection.IsRouteFrozen.ShouldBeFalse();
     }
 

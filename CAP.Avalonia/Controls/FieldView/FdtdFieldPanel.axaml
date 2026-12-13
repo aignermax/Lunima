@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fv="using:CAP.Avalonia.Controls.FieldView"
+             xmlns:run="using:CAP.Avalonia.Controls.FdtdRun"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.ComponentSettings.FieldView"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Controls.FieldView.FdtdFieldPanel"
+             x:DataType="vm:FdtdFieldViewModel">
+
+    <!-- Light field of the component's last FDTD run filling the viewer: |E|² heat map per swept
+         wavelength or the time animation over the waveguide outline, zoomable (wheel at the
+         cursor, drag to pan, double-click to fit), with floating display, legend and zoom overlays. -->
+    <Grid>
+        <!-- FitMargin keeps the fitted drawing clear of the floating toolbar and mostly clear of the legend. -->
+        <fv:FdtdFieldCanvas x:Name="FieldCanvas" Field="{Binding Field}" Image="{Binding CurrentImage}"
+                            Setup="{Binding Setup}" PreviewOutline="{Binding PreviewOutline}"
+                            ShowSetup="{Binding ShowSetup}" Viewport="{Binding Viewport}"
+                            FitMargin="16,60,16,40"/>
+
+        <run:FieldViewerToolbar HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"/>
+
+        <Border Classes="overlay compact" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="12" Padding="10,8" MaxWidth="280">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                    <Binding Path="HasField"/>
+                    <Binding Path="ShowSetupDetails"/>
+                </MultiBinding>
+            </Border.IsVisible>
+            <StackPanel Spacing="6">
+                <!-- Colour scale built from the same ramps FdtdFieldColorMap paints the map with. -->
+                <StackPanel Spacing="4" IsVisible="{Binding HasField}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding !ShowAnimation}">
+                        <TextBlock Classes="caption" Text="0" VerticalAlignment="Center"/>
+                        <fv:FdtdFieldScaleBar Grid.Column="1" Height="8" MinWidth="120" Signed="False"/>
+                        <TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center"
+                                   Text="{loc:Localize FieldView.ScaleMax}"/>
+                    </Grid>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !ShowAnimation}"
+                               Text="{loc:Localize FieldView.LegendHeatMap}"/>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding ShowAnimation}">
+                        <TextBlock Classes="caption" VerticalAlignment="Center"
+                                   Text="{loc:Localize FieldView.ScaleMinusMax}"/>
+                        <fv:FdtdFieldScaleBar Grid.Column="1" Height="8" MinWidth="120" Signed="True"/>
+                        <TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center"
+                                   Text="{loc:Localize FieldView.ScalePlusMax}"/>
+                    </Grid>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding ShowAnimation}"
+                               Text="{loc:Localize FieldView.LegendAnimation}"/>
+                    <TextBlock Classes="caption mono" TextWrapping="Wrap" IsVisible="{Binding ShowAnimation}"
+                               Text="{Binding FrameText}"/>
+                </StackPanel>
+                <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding ShowSetupDetails}"
+                           Text="{loc:Localize FdtdSetup.Legend}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Vertical, map-style zoom cluster: stays clear of the legend in narrow viewers. -->
+        <Border x:Name="ZoomControls" Classes="overlay compact" HorizontalAlignment="Right"
+                VerticalAlignment="Bottom" Margin="12" IsVisible="{Binding HasContent}">
+            <StackPanel Spacing="2">
+                <Button Classes="icon ghost" Command="{Binding Viewport.ZoomInCommand}"
+                        ToolTip.Tip="{loc:Localize FdtdWindow.ZoomIn}"
+                        AutomationProperties.Name="{loc:Localize FdtdWindow.ZoomIn}">
+                    <controls:Icon Data="{StaticResource Icon.ZoomIn}"/>
+                </Button>
+                <TextBlock Classes="caption mono" TextAlignment="Center" HorizontalAlignment="Center"
+                           Text="{Binding Viewport.ZoomPercentText}" ToolTip.Tip="{loc:Localize FdtdWindow.ZoomHint}"/>
+                <Button Classes="icon ghost" Command="{Binding Viewport.ZoomOutCommand}"
+                        ToolTip.Tip="{loc:Localize FdtdWindow.ZoomOut}"
+                        AutomationProperties.Name="{loc:Localize FdtdWindow.ZoomOut}">
+                    <controls:Icon Data="{StaticResource Icon.ZoomOut}"/>
+                </Button>
+                <Border Classes="divider" Height="1" Margin="4,2"/>
+                <Button Classes="icon ghost" Command="{Binding Viewport.FitCommand}"
+                        ToolTip.Tip="{loc:Localize FdtdWindow.ZoomFit}"
+                        AutomationProperties.Name="{loc:Localize FdtdWindow.ZoomFit}">
+                    <controls:Icon Data="{StaticResource Icon.Maximize}"/>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

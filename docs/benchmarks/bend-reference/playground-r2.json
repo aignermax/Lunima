@@ -1,0 +1,131 @@
+{
+  "source": "https://www.kithminrw.com/silicon-photonics-lasers-tutorial/assets/playground/",
+  "hashes": {
+    "pg-core.js": "6a04591da62356afce1581f0df2f1c93b573137b98265282051e76246494ba50",
+    "pg-presets.js": "b052295e8ab9e54096fffd925217d7b9079c755a00881722428978640973f951",
+    "pg-materials.js": "81a386e3a3fc36a826d989ea8340032afbdab89863c0effeff5c159db4b24b98"
+  },
+  "node": "v24.14.0",
+  "utc": "2026-12-10T07:47:06.420Z",
+  "description": "R=2 um diagnostic; original preset planes, no equal-length straight normalization",
+  "scene": {
+    "size": [
+      7,
+      5
+    ],
+    "background": 1.444,
+    "structures": [
+      {
+        "type": "box",
+        "center": [
+          1.4,
+          1
+        ],
+        "size": [
+          4.8,
+          0.5
+        ],
+        "n": 2.848
+      },
+      {
+        "type": "arc",
+        "center": [
+          3.8,
+          3
+        ],
+        "radius": 2,
+        "width": 0.5,
+        "start": 270,
+        "end": 360,
+        "n": 2.848
+      },
+      {
+        "type": "box",
+        "center": [
+          5.8,
+          4.5
+        ],
+        "size": [
+          0.5,
+          3
+        ],
+        "n": 2.848
+      }
+    ],
+    "source": {
+      "center": [
+        0.6,
+        1
+      ],
+      "normal": "x",
+      "dir": "+",
+      "span": 1.8,
+      "port": "in"
+    },
+    "ports": [
+      {
+        "name": "in",
+        "center": [
+          1.2,
+          1
+        ],
+        "normal": "x",
+        "dir": "-",
+        "span": 1.8
+      },
+      {
+        "name": "out",
+        "center": [
+          5.8,
+          4.4
+        ],
+        "normal": "y",
+        "dir": "+",
+        "span": 1.8,
+        "modes": 2
+      }
+    ],
+    "wavelength": {
+      "min": 1.5,
+      "max": 1.6,
+      "n": 101
+    },
+    "grid": {
+      "cellsPerWavelength": 16
+    },
+    "pml": 12,
+    "courant": 0.5,
+    "run": {
+      "cw": false,
+      "decay": 0.00001,
+      "maxTime": 5000
+    }
+  },
+  "grid": {
+    "nx": 230,
+    "ny": 171,
+    "dx_um": 0.034015098314606744,
+    "steps": 7872,
+    "energy_ratio": 4.215598861524308e-8
+  },
+  "samples": [
+    {
+      "wavelength_nm": 1500,
+      "fundamental_transmission": 0.9649686227985548,
+      "total_transmission": 0.9838372482970016,
+      "input_power": 785.7815613024782
+    },
+    {
+      "wavelength_nm": 1550,
+      "fundamental_transmission": 0.964006392887774,
+      "total_transmission": 0.9834347323356525,
+      "input_power": 7032.371116619247
+    },
+    {
+      "wavelength_nm": 1600,
+      "fundamental_transmission": 0.9627162037145653,
+      "total_transmission": 0.9823185083475919,
+      "input_power": 1026.4665529088802
+    }
+  ]
+}

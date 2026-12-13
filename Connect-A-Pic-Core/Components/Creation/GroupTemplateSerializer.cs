@@ -213,6 +213,7 @@ public static class GroupTemplateSerializer
             NazcaModuleName = comp.NazcaModuleName,
             GdsFactoryFunction = comp.GdsFactoryFunction,
             Photodetector = comp.Photodetector,
+            Amplifier = comp.Amplifier,
             TypeNumber = comp.TypeNumber,
             PhysicalX = comp.PhysicalX,
             PhysicalY = comp.PhysicalY,
@@ -343,6 +344,7 @@ public static class GroupTemplateSerializer
             NazcaModuleName = dto.NazcaModuleName,
             GdsFactoryFunction = dto.GdsFactoryFunction,
             Photodetector = dto.Photodetector,
+            Amplifier = dto.Amplifier,
             HumanReadableName = dto.HumanReadableName,
             ParameterDefinitions = parameterDefinitions ?? Array.Empty<ParameterDefinition>()
         };
@@ -688,6 +690,9 @@ public class ChildComponentDto
 {
     /// <summary>Resolved receiver assumptions retained independently of the installed PDK.</summary>
     public PhotodetectorDescription? Photodetector { get; set; }
+
+    /// <summary>Amplifier declaration retained independently of the installed PDK.</summary>
+    public CAP_Core.LightCalculation.Amplification.SoaDescription? Amplifier { get; set; }
 
     public bool IsGroup { get; set; }
     public string? Identifier { get; set; }

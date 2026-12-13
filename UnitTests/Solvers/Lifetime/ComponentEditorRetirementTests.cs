@@ -21,14 +21,17 @@ public sealed class ComponentEditorRetirementTests
         try
         {
             await fixture.Barrier.AwaitStartAsync(running);
+            model.IsBusy.ShouldBeTrue();
             stopping = model.StopAsync();
             await fixture.Barrier.AssertDrainingAsync(stopping);
+            model.IsBusy.ShouldBeTrue("retirement must drain the active work before clearing busy state");
         }
         finally { await fixture.Barrier.FinishAsync(running, stopping); }
         if (stage == "preview") model.HasPreview.ShouldBeFalse();
         model.HasSMatrix.ShouldBeFalse();
-        model.IsAwaitingCloudConfirmation.ShouldBeFalse();
+        model.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
         model.IsBusy.ShouldBeFalse();
+        model.FdtdRun.IsComputing.ShouldBeFalse();
     }
 
     [AvaloniaFact]
@@ -48,11 +51,11 @@ public sealed class ComponentEditorRetirementTests
         var fixture = new ComponentJobFixture("solve", cloud: true);
         fixture.Barrier.Release.TrySetResult();
         using var model = fixture.NewEditor();
-        await model.ComputeSMatrixCommand.ExecuteAsync(null);
-        model.IsAwaitingCloudConfirmation.ShouldBeTrue();
+        await model.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        model.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
         await model.StopAsync();
-        await model.ConfirmCloudSubmitCommand.ExecuteAsync(null);
+        await model.FdtdRun.Cloud.ConfirmCloudSubmitCommand.ExecuteAsync(null);
         fixture.Solver.Verify(service => service.SolveAsync(It.IsAny<FdtdSMatrixRequest>(), It.IsAny<IProgress<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
-        model.IsAwaitingCloudConfirmation.ShouldBeFalse();
+        model.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
     }
 }

@@ -22,6 +22,7 @@ public sealed partial class LogicNetworkEvaluator
     private readonly IReadOnlyDictionary<string, LogicPinRef> _outputTaps;
     private readonly IReadOnlyList<string> _evaluationOrder;
     private readonly IReadOnlyDictionary<LogicWireEdge, LogicWireLinkLoss>? _wireLinkLosses;
+    private readonly IReadOnlyDictionary<string, string> _gateLabels;
 
     /// <summary>
     /// Assembles and validates a logic network.
@@ -54,6 +55,10 @@ public sealed partial class LogicNetworkEvaluator
     /// threshold surfaces a level warning naming the link; evaluation itself stays
     /// idealized. Edges without an entry cross no lossy link.
     /// </param>
+    /// <param name="gateLabels">
+    /// Optional display label per gate id. An assembled network keys its gates by group
+    /// identifier and labels them by name; gates without an entry show their id.
+    /// </param>
     /// <exception cref="ArgumentException">
     /// A gate, pin, or network input is unknown; a gate input is left undriven; or the
     /// wiring is otherwise inconsistent. The message names the offending element.
@@ -69,13 +74,15 @@ public sealed partial class LogicNetworkEvaluator
         IReadOnlyDictionary<string, double>? gateDelays = null,
         IReadOnlyDictionary<LogicWireEdge, double>? wireDelays = null,
         IReadOnlyCollection<string>? registerGateIds = null,
-        IReadOnlyDictionary<LogicWireEdge, LogicWireLinkLoss>? wireLinkLosses = null)
+        IReadOnlyDictionary<LogicWireEdge, LogicWireLinkLoss>? wireLinkLosses = null,
+        IReadOnlyDictionary<string, string>? gateLabels = null)
     {
         InputPinNames = inputPinNames ?? throw new ArgumentNullException(nameof(inputPinNames));
         Gates = gates ?? throw new ArgumentNullException(nameof(gates));
         _inputWiring = inputWiring ?? throw new ArgumentNullException(nameof(inputWiring));
         _outputTaps = outputTaps ?? throw new ArgumentNullException(nameof(outputTaps));
         _wireLinkLosses = wireLinkLosses;
+        _gateLabels = gateLabels ?? new Dictionary<string, string>();
 
         ValidateNetworkInputs();
         ValidateGates();
@@ -192,7 +199,7 @@ public sealed partial class LogicNetworkEvaluator
             var ready = remaining.Where(id => dependencies[id].IsSubsetOf(resolved)).ToList();
             if (ready.Count == 0)
                 throw new InvalidOperationException(
-                    $"The logic network contains a cycle involving gates: {string.Join(", ", remaining)}. " +
+                    $"The logic network contains a cycle involving gates: {string.Join(", ", remaining.Select(GateLabelOf))}. " +
                     "Only combinational networks (DAGs) can be evaluated; sequential logic is not supported.");
             foreach (var id in ready)
             {

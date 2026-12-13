@@ -14,12 +14,18 @@ public partial class LogicTimelineEventViewModel : ObservableObject
     private const string TimeFormat = "{0:0.0} ps";
 
     /// <summary>Wraps one switch event for display.</summary>
-    public LogicTimelineEventViewModel(LogicSwitchEvent switchEvent)
+    /// <param name="switchEvent">The switch event.</param>
+    /// <param name="gateLabel">The switching gate's display name; defaults to its gate id.</param>
+    public LogicTimelineEventViewModel(LogicSwitchEvent switchEvent, string? gateLabel = null)
     {
         Event = switchEvent;
         TimeText = string.Format(TimeFormat, switchEvent.TimePicoseconds);
-        GatePinText = $"{switchEvent.GateId}.{switchEvent.OutputPin}";
+        GateLabel = gateLabel ?? switchEvent.GateId;
+        GatePinText = $"{GateLabel}.{switchEvent.OutputPin}";
     }
+
+    /// <summary>The switching gate's display name (e.g. "H1SUM1"), never its identifier.</summary>
+    public string GateLabel { get; }
 
     /// <summary>The underlying switch event produced by <see cref="LogicEventTimeline.Compute"/>.</summary>
     public LogicSwitchEvent Event { get; }

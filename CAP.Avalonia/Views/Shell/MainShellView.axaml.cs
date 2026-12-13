@@ -104,6 +104,7 @@ public partial class MainShellView : UserControl
         WireViewBindings(vm);
         var maybePromptForProcess = WireInitialProcessPrompt(vm);
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
+        ShellTouchLayout.Attach(this, WorkspaceRoot, vm);
 
         // Startup project — LAST, after every service/callback above is wired (dialogs, hierarchy
         // override badges). The Home card is disabled while the load is in flight.

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "01-recovery-entry.png",
+    "caption": "Recovery entry and complete metadata at the 248 px minimum rail width."
+  },
+  {
+    "file": "02-validation-reason.png",
+    "caption": "The recovery flyout shows the exact invalid pin and bounds."
+  },
+  {
+    "file": "03-editor-correction.png",
+    "caption": "The existing editor previews the corrected guide."
+  },
+  {
+    "file": "04-recovered-library.png",
+    "caption": "The recovered guide and its sibling are available in the library."
+  },
+  {
+    "file": "05-long-name-german-entry.png",
+    "caption": "German metadata wraps beside reachable actions with an accessible long PDK name."
+  },
+  {
+    "file": "06-long-name-german-reason.png",
+    "caption": "The German recovery reason remains readable at minimum rail width."
+  }
+]

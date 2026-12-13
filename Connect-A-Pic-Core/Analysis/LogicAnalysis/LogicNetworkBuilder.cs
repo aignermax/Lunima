@@ -34,7 +34,8 @@ public sealed partial class LogicNetworkBuilder
     /// </summary>
     /// <param name="gates">
     /// The top-level gate groups, each with its logic model and role assignment.
-    /// Gate ids come from the group names and must be unique.
+    /// A gate without an explicit id is keyed by its group name; a repeated key or label
+    /// gets a <c>#n</c> suffix instead of being rejected, so same-named gates stay distinct.
     /// </param>
     /// <param name="connections">
     /// The design's waveguide connections. Only connections joining external pins of
@@ -50,7 +51,7 @@ public sealed partial class LogicNetworkBuilder
     /// </param>
     /// <returns>The validated, evaluation-ready network.</returns>
     /// <exception cref="ArgumentException">
-    /// A gate id is duplicated, a role assignment does not match its model or group,
+    /// A role assignment does not match its model or group,
     /// or a connection is logically invalid. The message names the offending pins.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -67,9 +68,13 @@ public sealed partial class LogicNetworkBuilder
         if (gates.Count == 0)
             throw new ArgumentException("A logic network needs at least one gate group.", nameof(gates));
 
-        var contexts = gates.Select(GateContext.Create).ToList();
+        var keys = LogicGateCollector.MakeUnique(gates.Select(gate => gate?.GateId ?? gate?.Group?.GroupName ?? "").ToList());
+        var labels = LogicGateCollector.MakeUnique(
+            gates.Select((gate, index) => gate?.Label ?? gate?.GateId ?? gate?.Group?.GroupName ?? keys[index]).ToList());
+        var contexts = gates.Select((gate, index) => GateContext.Create(gate, keys[index], labels[index])).ToList();
         var topology = CaptureTopology(contexts, connections, wavelengthNm ?? StandardWaveLengths.RedNM);
-        return topology.Build(gates.ToDictionary(gate => gate.GateId ?? gate.Group.GroupName, gate => gate.Model));
+        return topology.Build(gates.Select((gate, index) => (Key: keys[index], gate.Model))
+            .ToDictionary(gate => gate.Key, gate => gate.Model));
     }
 
     internal LogicNetworkTopology CaptureTopology(IReadOnlyList<LogicGateTopologyInput> gates,
@@ -79,8 +84,6 @@ public sealed partial class LogicNetworkBuilder
     private LogicNetworkTopology CaptureTopology(IReadOnlyList<GateContext> contexts,
         IReadOnlyList<WaveguideConnection> connections, double wavelengthNm)
     {
-        ThrowOnDuplicateGateIds(contexts);
-
         var endpoints = new EndpointIndex(contexts);
         var adjacency = LogicPinTracer.BuildPinAdjacency(connections);
         var drivers = new Dictionary<LogicPinRef, LogicPinRef>();
@@ -90,7 +93,7 @@ public sealed partial class LogicNetworkBuilder
             AddConnectionDrivers(endpoints, adjacency, connection, drivers, edgeConnections);
         }
 
-        return CaptureNetwork(contexts, drivers, edgeConnections, wavelengthNm);
+        return CaptureNetwork(contexts, endpoints.Labels, drivers, edgeConnections, wavelengthNm);
     }
 
     /// <summary>
@@ -141,11 +144,11 @@ public sealed partial class LogicNetworkBuilder
             second = traced.Value;
         }
 
-        var (source, load) = Classify(first, second);
+        var (source, load) = Classify(endpoints, first, second);
         if (drivers.TryGetValue(load, out var existing) && !existing.Equals(source))
             throw new ArgumentException(
-                $"Gate input '{Format(load)}' is driven by two different gate outputs: " +
-                $"'{Format(existing)}' and '{Format(source)}'. One logic wire needs exactly one driver.");
+                $"Gate input '{endpoints.Format(load)}' is driven by two different gate outputs: " +
+                $"'{endpoints.Format(existing)}' and '{endpoints.Format(source)}'. One logic wire needs exactly one driver.");
         drivers[load] = source;
         edgeConnections.TryAdd(load, path);
     }
@@ -167,19 +170,20 @@ public sealed partial class LogicNetworkBuilder
     {
         var traced = LogicPinTracer.Trace(
             endpoints.Resolve, adjacency, startPin, arrivalConnection, path, out var reason);
-        failure = reason == null ? null : UnresolvableMessage(gateEnd, startPin, reason);
+        failure = reason == null ? null : UnresolvableMessage(endpoints, gateEnd, startPin, reason);
         return traced;
     }
 
     /// <summary>Builds the diagnostic for a gate pin whose optical path resolves no unique driver.</summary>
-    private static string UnresolvableMessage(Endpoint gateEnd, PhysicalPin startPin, string reason) =>
-        $"Gate input '{Format(gateEnd.Pin)}' is wired towards '{LogicPinTracer.DescribePin(startPin)}', but the optical path {reason}. " +
+    private static string UnresolvableMessage(EndpointIndex endpoints, Endpoint gateEnd, PhysicalPin startPin, string reason) =>
+        $"Gate input '{endpoints.Format(gateEnd.Pin)}' is wired towards '{LogicPinTracer.DescribePin(startPin)}', but the optical path {reason}. " +
         "The input would silently become a network input — connect it to exactly one gate output " +
         "through a single optical path, or remove the wire.";
 
     /// <summary>Determines which endpoint drives which, rejecting logically invalid pairings.</summary>
-    private static (LogicPinRef Source, LogicPinRef Load) Classify(Endpoint first, Endpoint second)
+    private static (LogicPinRef Source, LogicPinRef Load) Classify(EndpointIndex endpoints, Endpoint first, Endpoint second)
     {
+        string Format(LogicPinRef pin) => endpoints.Format(pin);
         if (first.Role == PinRole.Bias || second.Role == PinRole.Bias)
             throw new ArgumentException(
                 $"Connection between '{Format(first.Pin)}' and '{Format(second.Pin)}' touches a bias pin. " +
@@ -197,8 +201,12 @@ public sealed partial class LogicNetworkBuilder
             "A gate output drives gate inputs; it cannot be driven itself.");
     }
 
-    /// <summary>Renders a gate pin the way network inputs and taps are named: <c>group.pin</c>.</summary>
-    private static string Format(LogicPinRef pin) => $"{pin.GateId}.{pin.PinName}";
+    /// <summary>
+    /// Renders a gate pin the way network inputs and taps are named: <c>label.pin</c>, where the
+    /// label is the gate's display name, never its identifier.
+    /// </summary>
+    private static string Format(LogicPinRef pin, IReadOnlyDictionary<string, string> labels) =>
+        $"{(labels.TryGetValue(pin.GateId, out var label) ? label : pin.GateId)}.{pin.PinName}";
 
     /// <summary>
     /// Maps one connection endpoint onto its gate pin and role, or null when no gate
@@ -211,16 +219,24 @@ public sealed partial class LogicNetworkBuilder
     {
         private readonly Dictionary<Component, GateContext> _groups = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<PhysicalPin, (GateContext Context, string Name)> _pins = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<string, string> _labels = new(StringComparer.Ordinal);
 
         public EndpointIndex(IEnumerable<GateContext> contexts)
         {
             foreach (var context in contexts)
             {
+                _labels.TryAdd(context.GateId, context.Label);
                 _groups.TryAdd(context.Group, context);
                 foreach (var external in context.Group.ExternalPins)
                     if (external.InternalPin is { } pin) _pins.TryAdd(pin, (context, external.Name));
             }
         }
+
+        /// <summary>The display label of every gate, keyed by gate id.</summary>
+        public IReadOnlyDictionary<string, string> Labels => _labels;
+
+        /// <summary>Renders a gate pin as <c>label.pin</c>.</summary>
+        public string Format(LogicPinRef pin) => LogicNetworkBuilder.Format(pin, _labels);
 
         public Endpoint? Resolve(PhysicalPin? pin)
         {
@@ -251,6 +267,7 @@ public sealed partial class LogicNetworkBuilder
     /// </summary>
     private LogicNetworkTopology CaptureNetwork(
         IReadOnlyList<GateContext> contexts,
+        IReadOnlyDictionary<string, string> labels,
         IReadOnlyDictionary<LogicPinRef, LogicPinRef> drivers,
         IReadOnlyDictionary<LogicPinRef, IReadOnlyList<WaveguideConnection>> edgeConnections,
         double wavelengthNm)
@@ -281,11 +298,11 @@ public sealed partial class LogicNetworkBuilder
                 var load = new LogicPinRef(context.GateId, pinName);
                 wiring[load] = drivers.TryGetValue(load, out var source)
                     ? new LogicNetDriver.GateOutput(source)
-                    : new LogicNetDriver.NetworkInput(NetworkInputName(networkInputs, inputMembers, context, load));
+                    : new LogicNetDriver.NetworkInput(NetworkInputName(networkInputs, inputMembers, context, load, labels));
             }
             foreach (var pinName in context.OutputPinNames)
             {
-                AddOutputTap(outputTaps, context, pinName);
+                AddOutputTap(outputTaps, context, pinName, labels);
             }
         }
 
@@ -296,7 +313,8 @@ public sealed partial class LogicNetworkBuilder
             .Select(context => context.GateId)
             .ToList();
         return new LogicNetworkTopology(
-            networkInputs, wiring, outputTaps, delays, wireDelays, registerGateIds, wireLinkLosses);
+            networkInputs, wiring, outputTaps, delays, wireDelays, registerGateIds, wireLinkLosses,
+            labels.ToDictionary(pair => pair.Key, pair => pair.Value));
     }
 
     /// <summary>
@@ -307,8 +325,10 @@ public sealed partial class LogicNetworkBuilder
     /// landing on one tap name are rejected with a message naming both.
     /// </summary>
     private static void AddOutputTap(
-        IDictionary<string, LogicPinRef> outputTaps, GateContext context, string pinName)
+        IDictionary<string, LogicPinRef> outputTaps, GateContext context, string pinName,
+        IReadOnlyDictionary<string, string> labels)
     {
+        string Format(LogicPinRef pin) => LogicNetworkBuilder.Format(pin, labels);
         var tap = new LogicPinRef(context.GateId, pinName);
         var tapName = context.OutputSignalNameOf(pinName) ?? Format(tap);
         if (outputTaps.TryGetValue(tapName, out var existing) && !existing.Equals(tap))
@@ -330,8 +350,10 @@ public sealed partial class LogicNetworkBuilder
         ICollection<string> networkInputs,
         IDictionary<string, List<string>> inputMembers,
         GateContext context,
-        LogicPinRef load)
+        LogicPinRef load,
+        IReadOnlyDictionary<string, string> labels)
     {
+        string Format(LogicPinRef pin) => LogicNetworkBuilder.Format(pin, labels);
         var name = context.SignalNameOf(load.PinName) ?? Format(load);
         if (!networkInputs.Contains(name))
             networkInputs.Add(name);

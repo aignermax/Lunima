@@ -26,18 +26,12 @@ internal static class PdkOffsetFeatureExtensions
         services.AddSingleton(sp =>
         {
             var prefs = sp.GetRequiredService<UserPreferencesService>();
-            // Resolution order: validated saved path → nazca-capable discovery
-            // (self-correcting a stale saved value) → naive PATH fallback. See
-            // PythonResolution for the rationale behind each step.
-            var saved = prefs.GetCustomPythonPath();
-            var python = PythonResolution.ValidatedNazcaPython(saved);
-            if (python == null)
-            {
-                var discovered = PythonResolution.DiscoverNazcaPython();
-                if (discovered != null && !string.IsNullOrEmpty(saved) && discovered != saved)
-                    prefs.SetCustomPythonPath(discovered);
-                python = discovered ?? PythonResolution.ResolvePythonExecutable();
-            }
+            var discovery = sp.GetService<CAP_Core.Export.Contracts.IPythonDiscovery>() ?? new PythonDiscoveryService();
+            // Resolution order: validated saved path → nazca-capable discovery → naive PATH
+            // fallback, resolved on the first render (off the UI thread), not at composition.
+            // A discovered interpreter is never persisted: the preference stays the user's
+            // choice, so a stale value still lets the managed Python setup take over.
+            var python = prefs.GetCustomPythonPath() ?? PythonResolution.ResolvePythonExecutable();
             var script = PythonResolution.FindScript("render_component_preview.py");
             // Share the DI-registered launch factory so the preview subprocess gets the
             // same platform-aware executable resolution / augmented PATH as everything else.
@@ -46,8 +40,8 @@ internal static class PdkOffsetFeatureExtensions
             {
                 GeometryCache = sp.GetRequiredService<PreviewGeometryCache>(),
                 PythonExecutableResolver = LiveInterpreter(prefs, python, path =>
-                    PythonResolution.ValidatedNazcaPython(path) ?? PythonResolution.DiscoverNazcaPython()
-                    ?? PythonResolution.ResolvePythonExecutable()),
+                    PythonResolution.ValidatedNazcaPython(path, discovery) ?? PythonResolution.DiscoverNazcaPython(discovery)
+                    ?? PythonResolution.ResolvePythonExecutable(), resolveFirst: true),
             };
             PreviewBackendConfiguration.Configure(backend, prefs, sp.GetService<PdkManagerViewModel>());
             return backend;
@@ -85,13 +79,13 @@ internal static class PdkOffsetFeatureExtensions
     // Discovery can probe several interpreters: repeat it only when the preference changes,
     // including clearing a custom interpreter to return to system-default selection.
     private static Func<string> LiveInterpreter(UserPreferencesService preferences, string initial,
-        Func<string?, string> resolve)
+        Func<string?, string> resolve, bool resolveFirst = false)
     {
         var selected = preferences.GetCustomPythonPath();
         var executable = initial;
         var gate = new object();
         var activation = 0;
-        var resolvedActivation = 0;
+        var resolvedActivation = resolveFirst ? -1 : 0;
         preferences.PythonInterpreterActivated += () => Interlocked.Increment(ref activation);
         return () =>
         {

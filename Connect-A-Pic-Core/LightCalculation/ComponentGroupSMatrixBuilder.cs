@@ -246,16 +246,36 @@ public class ComponentGroupSMatrixBuilder
         var owners = new Dictionary<Guid, string>();
         var ownerInstances = new Dictionary<Guid, Guid>();
         CollectPinOwnerNames(group, owners, ownerInstances);
+        var declaredGain = new Dictionary<Guid, double>();
+        foreach (var child in group.ChildComponents)
+            DeclaredGainCollector.Add(child, declaredGain);
 
         var externalPinIds = CollectExternalPinFlowIds(group);
         return new TransitiveClosureContext
         {
             PinOwnerNames = owners,
             PinOwnerInstanceIds = ownerInstances,
+            DeclaredFieldGainByInstance = declaredGain.Count > 0 ? declaredGain : null,
+            InFlowPinIds = declaredGain.Count > 0 ? CollectInFlowPinIds(group) : null,
             ExternallyObservablePinIds = externalPinIds,
             SourcePinIds = restrictSolveToExternalPins ? externalPinIds : null,
             WavelengthNm = wavelengthNm,
         };
+    }
+
+    /// <summary>In-flow ids of every child pin (nested groups: their external pins' internal pins).</summary>
+    private static HashSet<Guid> CollectInFlowPinIds(ComponentGroup group)
+    {
+        var inFlows = new HashSet<Guid>();
+        foreach (var child in group.ChildComponents)
+        {
+            var pins = child is ComponentGroup nested
+                ? nested.ExternalPins.Select(p => p.InternalPin)
+                : child.PhysicalPins;
+            foreach (var pin in pins)
+                if (pin?.LogicalPin is { } logical) inFlows.Add(logical.IDInFlow);
+        }
+        return inFlows;
     }
 
     /// <summary>Both flow ids of every external group pin backed by a logical pin.</summary>

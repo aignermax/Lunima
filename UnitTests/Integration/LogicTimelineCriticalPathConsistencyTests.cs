@@ -121,12 +121,12 @@ public class LogicTimelineCriticalPathConsistencyTests
             _fixture.InputBits(15, 0, true));
 
     /// <summary>The ripple must actually flip every stage's sum bit and the final carry.</summary>
-    private static void AssertFullRippleSensitized(IReadOnlyList<LogicSwitchEvent> events)
+    private void AssertFullRippleSensitized(IReadOnlyList<LogicSwitchEvent> events)
     {
         events.ShouldNotBeEmpty("the Cin 0→1 ripple must flip gates");
         for (var stage = 0; stage < 4; stage++)
-            events.ShouldContain(e => e.GateId == $"T{stage}H2SUM", $"stage {stage}'s sum bit must flip");
-        events.ShouldContain(e => e.GateId == "T3OROUT", "the final Cout must flip");
+            events.ShouldContain(e => _fixture.Network.GateLabelOf(e.GateId) == $"T{stage}H2SUM", $"stage {stage}'s sum bit must flip");
+        events.ShouldContain(e => _fixture.Network.GateLabelOf(e.GateId) == "T3OROUT", "the final Cout must flip");
     }
 
     /// <summary>Event times keyed by pin: a gate's arrival looks up its drivers here.</summary>

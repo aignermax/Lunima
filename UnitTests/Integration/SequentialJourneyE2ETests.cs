@@ -104,7 +104,7 @@ public class SequentialJourneyE2ETests : IClassFixture<LogicGateCounter2BitExamp
                 customMessage: $"step 4.{k}: the divider counts the clocks");
             block[0].ClockBoundaryText.ShouldNotBe(previousDivider,
                 $"step 4.{k}: every clock's divider reads differently");
-            block[0].Event.GateId.ShouldBeOneOf("Q0", "Q1",
+            block[0].GateLabel.ShouldBeOneOf("Q0", "Q1",
                 $"step 4.{k}: a register commit entry sits at the block start, right behind the divider");
             block.Skip(1).ShouldAllBe(row => !row.HasClockBoundary,
                 $"step 4.{k}: only the block's first row carries the divider");
@@ -225,12 +225,12 @@ public class SequentialJourneyE2ETests : IClassFixture<LogicGateCounter2BitExamp
     private Dictionary<string, bool> BadgeStates() =>
         _fixture.Canvas.LogicGateStates.Badges
             .Where(IsOutputChip)
-            .ToDictionary(b => $"{b.GroupName}.{b.PinName}", b => b.IsOne);
+            .ToDictionary(b => $"{b.GateId}.{b.PinName}", b => b.IsOne);
 
     /// <summary>True for a chip on a gate's output tap — anonymous or named (issue #1067).</summary>
     private bool IsOutputChip(LogicGateBadgeViewModel badge) =>
         _fixture.Network.OutputTaps.Values.Any(
-            p => p.GateId == badge.GroupName && p.PinName == badge.PinName);
+            p => p.GateId == badge.GateId && p.PinName == badge.PinName);
 
     /// <summary>Asserts the canvas badges show exactly the expected pin states.</summary>
     private void BadgesShouldShow(IReadOnlyDictionary<string, bool> expected, string because)

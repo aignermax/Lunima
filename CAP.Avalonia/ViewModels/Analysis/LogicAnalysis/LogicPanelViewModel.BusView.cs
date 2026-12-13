@@ -45,13 +45,13 @@ public partial class LogicPanelViewModel
         HasCellGroups = OutputRows.OfType<LogicCellGroupViewModel>().Any();
     }
 
-    /// <summary>The register gate ids per top-level cell instance, for the cell-group headers.</summary>
+    /// <summary>The register gate labels per top-level cell instance, for the cell-group headers.</summary>
     private IReadOnlyDictionary<string, IReadOnlySet<string>> RegisterGatesByCell()
     {
         var result = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
         if (_network == null)
             return result;
-        foreach (var gateId in _network.RegisterState.Keys.Select(pin => pin.GateId).Distinct())
+        foreach (var gateId in _network.RegisterState.Keys.Select(pin => _network.GateLabelOf(pin.GateId)).Distinct())
         {
             if (!CellGrouping.TryCellPrefix(gateId, out var prefix))
                 continue;

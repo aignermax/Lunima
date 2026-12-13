@@ -110,11 +110,12 @@ public partial class LogicPanelViewModel
         HasRegisters = network.RegisterState.Count > 0;
         foreach (var gatePins in network.RegisterState.Keys
                      .GroupBy(pin => pin.GateId)
-                     .OrderBy(group => group.Key, StringComparer.Ordinal))
+                     .OrderBy(group => network.GateLabelOf(group.Key), StringComparer.Ordinal))
         {
             var row = new LogicRegisterStateViewModel(
-                gatePins.Key,
-                gatePins.Select(pin => pin.PinName).OrderBy(name => name, StringComparer.Ordinal).ToList());
+                network.GateLabelOf(gatePins.Key),
+                gatePins.Select(pin => pin.PinName).OrderBy(name => name, StringComparer.Ordinal).ToList(),
+                gatePins.Key);
             row.Refresh(network.RegisterState);
             RegisterStates.Add(row);
         }

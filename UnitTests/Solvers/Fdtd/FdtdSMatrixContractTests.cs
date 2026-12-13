@@ -105,4 +105,18 @@ public class FdtdSMatrixContractTests
         root.GetProperty("ports")[1].GetProperty("orientation").GetDouble().ShouldBe(0);
         root.GetProperty("layer")[0].GetInt32().ShouldBe(1);
     }
+
+    [Fact]
+    public void SerialiseRequest_CarriesThe3DStackOfTheBenchmarkRecipe()
+    {
+        var json = FdtdJsonContract.SerialiseRequest(new FdtdSMatrixRequest { Is3D = true }, string.Empty);
+
+        using var doc = JsonDocument.Parse(json);
+        var stack = doc.RootElement.GetProperty("stack_3d");
+        stack.GetProperty("core_height").GetDouble().ShouldBe(0.22);
+        stack.GetProperty("core_index").GetDouble().ShouldBe(3.476);
+        stack.GetProperty("cladding_index").GetDouble().ShouldBe(1.444);
+        stack.GetProperty("vertical_padding").GetDouble().ShouldBe(1.0);
+        stack.GetProperty("pml").GetDouble().ShouldBe(1.0);
+    }
 }

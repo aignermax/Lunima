@@ -1,0 +1,31 @@
+Python 3.13.5 (main, Jun 12 2025, 12:42:35) [MSC v.1943 64 bit (AMD64)]; Tidy3D 2.10.0; Pydantic 2.14.4; NumPy 2.4.6
+
+Traceback (most recent call last):
+  File "<repo>\scripts\tests\test_tidy3d_field_capture.py", line 194, in test_real_sdk_accepts_core_plane_and_bounded_monitor_without_web_calls
+    sims = capture.monitor_simulations(td, modeler)
+  File "<repo>\scripts\tidy3d_field_capture.py", line 20, in monitor_simulations
+    simulations = dict(modeler.sim_dict.items())
+                       ^^^^^^^^^^^^^^^^
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\tidy3d\components\base.py", line 63, in cached_property_getter
+    computed_value = prop(self)
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\tidy3d\plugins\smatrix\component_modelers\modal.py", line 86, in sim_dict
+    port_source = self.shift_port(port=port)
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\tidy3d\plugins\smatrix\component_modelers\modal.py", line 246, in shift_port
+    port_shifted = port.copy(update={"center": center_shifted})
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\tidy3d\components\base.py", line 354, in copy
+    return self.validate(new_copy.dict())
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\pydantic\v1\main.py", line 734, in validate
+    return cls(**value)
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\tidy3d\components\base.py", line 187, in __init__
+    super().__init__(**kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "<repo>\.venv-tidy1773-review\Lib\site-packages\pydantic\v1\main.py", line 364, in __init__
+    raise validation_error
+pydantic.v1.error_wrappers.ValidationError: 3 validation errors for Port
+center -> 0
+  value is not a valid float (type=type_error.float)
+center -> 0
+  instance of Box expected (type=type_error.arbitrary_type; expected_arbitrary_type=Box)
+center
+  instance of Box expected (type=type_error.arbitrary_type; expected_arbitrary_type=Box)

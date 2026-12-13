@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.ComponentSettings;
+using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using CAP.Avalonia.Views;
 using CAP_Core.Solvers.Fdtd;
 using CAP_DataAccess.Persistence.PIR;
@@ -39,7 +40,7 @@ public class ComponentSettingsDialogSolverStatusTests
 
         var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(),
-            fdtdService: service.Object,
+            createFdtdRun: host => new FdtdRunViewModel(host, fdtdService: service.Object),
             fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(null));
         vm.Configure("comp", "comp", "Comp", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
@@ -47,8 +48,8 @@ public class ComponentSettingsDialogSolverStatusTests
         // Drive the recompute BEFORE showing the window: the status bar is visible from
         // the very first layout pass then — its collapsed→visible transition does not
         // reliably re-arrange on headless CI (flake: bounds stayed 0 there).
-        await vm.RecalculateSMatrixCommand.ExecuteAsync(null);
-        vm.SolverStatus.ShouldBe(DockerHint);
+        await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
+        vm.FdtdRun.SolverStatus.ShouldBe(DockerHint);
 
         var window = new ComponentSettingsDialog { DataContext = vm };
         try

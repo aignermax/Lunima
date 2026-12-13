@@ -1,4 +1,4 @@
-"""Sign exactly the seven stable-release artifacts. Never persist or print private keys."""
+"""Sign exactly the seven release artifacts (stable or dev preview). Never persist or print private keys."""
 import argparse
 import base64
 import hashlib
@@ -23,13 +23,27 @@ def validate_version(version):
         raise ValueError("Version exceeds the application version range")
 
 
+def validate_preview_version(version):
+    if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-dev\.(0|[1-9][0-9]*)", version):
+        raise ValueError("A preview major.minor.patch-dev.N version is required")
+    validate_version(version.split("-", 1)[0])
+
+
+def validate_release_version(version):
+    """A stable release or a preview build from dev; nothing else is ever signed."""
+    if "-" in version:
+        validate_preview_version(version)
+    else:
+        validate_version(version)
+
+
 def validate_commit(commit):
     if not re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", commit):
         raise ValueError("A full lowercase source commit is required")
 
 
 def expected_assets(version):
-    validate_version(version)
+    validate_release_version(version)
     return {
         f"Lunima-Setup-{version}.msi": "win-x64",
         f"Lunima-{version}-win-x64.zip": "win-x64",
@@ -92,6 +106,15 @@ def sign_release(directory, version, commit, key_id, registry, private_pem):
         signature=base64.b64encode(signature).decode("ascii"))) + b"\n"
 
 
+def validate_preview_identity(version, tag, commit, expected_commit):
+    """A preview is built from the dispatched dev commit; its tag is created with the release."""
+    validate_preview_version(version)
+    for value in (commit, expected_commit):
+        validate_commit(value)
+    if tag != "v" + version or commit != expected_commit:
+        raise ValueError("Preview tag, checked-out source, and triggering source identity must match exactly")
+
+
 def validate_identity(version, tag, commit, expected_commit, tag_commit):
     validate_version(version)
     for value in (commit, expected_commit, tag_commit):
@@ -102,11 +125,16 @@ def validate_identity(version, tag, commit, expected_commit, tag_commit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("directory", "version", "tag", "commit", "expected-commit", "tag-commit", "key-id", "output"):
+    for name in ("directory", "version", "tag", "commit", "expected-commit", "key-id", "output"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--tag-commit", default="")
+    parser.add_argument("--channel", choices=("stable", "preview"), default="stable")
     args = parser.parse_args()
     try:
-        validate_identity(args.version, args.tag, args.commit, args.expected_commit, args.tag_commit)
+        if args.channel == "preview":
+            validate_preview_identity(args.version, args.tag, args.commit, args.expected_commit)
+        else:
+            validate_identity(args.version, args.tag, args.commit, args.expected_commit, args.tag_commit)
         # The secret is passed through the environment only, never command arguments or a temporary key file.
         secret = os.environ.pop("LUNIMA_RELEASE_SIGNING_KEY_PEM", "")
         if not secret:

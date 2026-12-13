@@ -30,4 +30,6 @@ public enum AnalysisDockTab
 
     /// <summary>Logic network: build, toggle, clock.</summary>
     Logic = 7,
+    /// <summary>Passive cascade feasibility report.</summary>
+    FabCheck = 8,
 }

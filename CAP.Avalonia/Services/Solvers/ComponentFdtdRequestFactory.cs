@@ -119,21 +119,28 @@ public class ComponentFdtdRequestFactory
         ArgumentNullException.ThrowIfNull(portNames);
 
         sweep ??= FdtdWavelengthPlanner.Plan(Array.Empty<int>());
+        var polygons = BuildPolygons(preview.Polygons, siliconLayer);
+        var warnings = new List<FdtdPortWidthWarning>();
         return new FdtdSMatrixRequest
         {
-            Polygons = BuildPolygons(preview.Polygons, siliconLayer),
-            Ports = BuildPorts(preview.Pins, portNames, portWidthUm),
+            Polygons = polygons,
+            Ports = BuildPorts(preview.Pins, portNames, portWidthUm, polygons, warnings),
+            GeometryWarnings = warnings,
             LayerNumber = siliconLayer,
             Is3D = false, // 2D for a quick recompute; a 3D/accuracy toggle can come later
             WavelengthStart = sweep.StartUm,
             WavelengthStop = sweep.StopUm,
             WavelengthPoints = sweep.Points,
+            CaptureField = true,
         };
     }
 
     /// <summary>
-    /// Keeps only polygons on the optical layer (falls back to all layers when
-    /// none match, so a PDK that puts its guide on another layer still renders).
+    /// Selects the polygons the solver simulates as the waveguide core: those on the optical
+    /// layer, or every polygon when none is on it (a user's Nazca cell drawn on Nazca's default
+    /// layer, or a PDK that puts its guide elsewhere). The selection is moved onto the optical
+    /// layer because the Meep bridge gives material only to that layer; keeping the drawn
+    /// layer number would show the outline yet simulate empty cladding.
     /// </summary>
     internal static IReadOnlyList<FdtdPolygon> BuildPolygons(
         IReadOnlyList<NazcaPreviewPolygon> polygons, int siliconLayer)
@@ -142,7 +149,7 @@ public class ComponentFdtdRequestFactory
         var source = onLayer.Count > 0 ? onLayer : polygons;
         return source.Select(p => new FdtdPolygon
         {
-            Layer = p.Layer,
+            Layer = siliconLayer,
             Points = p.Vertices.Select(v => new FdtdPoint(v.X, v.Y)).ToList(),
         }).ToList();
     }
@@ -154,7 +161,8 @@ public class ComponentFdtdRequestFactory
     /// kept rather than guessed, so the override reports the mismatch instead of mislabelling.
     /// </summary>
     internal static IReadOnlyList<FdtdPort> BuildPorts(
-        IReadOnlyList<NazcaPreviewPin> pins, IReadOnlyList<string> componentPinNames, double portWidthUm)
+        IReadOnlyList<NazcaPreviewPin> pins, IReadOnlyList<string> componentPinNames, double portWidthUm,
+        IReadOnlyList<FdtdPolygon>? polygons = null, List<FdtdPortWidthWarning>? warnings = null)
     {
         bool useComponentNames = componentPinNames.Count == pins.Count;
         return pins.Select((pin, i) => new FdtdPort
@@ -163,7 +171,18 @@ public class ComponentFdtdRequestFactory
             X = pin.X,
             Y = pin.Y,
             Orientation = pin.Angle,
-            Width = portWidthUm,
+            Width = ResolveWidth(pin, polygons ?? Array.Empty<FdtdPolygon>(), portWidthUm,
+                useComponentNames ? componentPinNames[i] : pin.Name, warnings),
         }).ToList();
+    }
+
+    private static double ResolveWidth(NazcaPreviewPin pin, IReadOnlyList<FdtdPolygon> polygons,
+        double fallback, string name, List<FdtdPortWidthWarning>? warnings)
+    {
+        if (pin.Width is > 0 && double.IsFinite(pin.Width.Value)) return pin.Width.Value;
+        var width = PortPolygonCrossSection.Measure(pin.X, pin.Y, pin.Angle, polygons);
+        if (width is > 0 && double.IsFinite(width.Value)) return width.Value;
+        warnings?.Add(new FdtdPortWidthWarning(name, fallback));
+        return fallback;
     }
 }

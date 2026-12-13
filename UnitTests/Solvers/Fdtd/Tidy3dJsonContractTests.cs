@@ -8,6 +8,27 @@ namespace UnitTests.Solvers.Fdtd;
 
 public class Tidy3dJsonContractTests
 {
+    [Theory]
+    [InlineData("setup")]
+    [InlineData("estimate")]
+    [InlineData("solve")]
+    public void SerialiseRequest_MatchesRealSdkJourneyFixture(string mode)
+    {
+        var request = new FdtdSMatrixRequest
+        {
+            Is3D = true, CaptureField = true, WavelengthPoints = 2,
+            Polygons = [new FdtdPolygon { Layer = 1, Points = [
+                new(0, -.25), new(4, -.4), new(4, .4), new(0, .25)] }],
+            Ports = [new() { Name = "in", X = 0, Y = 0, Width = .5, Orientation = 180 },
+                     new() { Name = "out", X = 4, Y = 0, Width = .8, Orientation = 0 }]
+        };
+        var expected = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "tidy3d-sdk-request.json")))!;
+        expected["mode"] = mode;
+        var actual = System.Text.Json.Nodes.JsonNode.Parse(Tidy3dJsonContract.SerialiseRequest(request, mode));
+        System.Text.Json.Nodes.JsonNode.DeepEquals(expected, actual).ShouldBeTrue();
+    }
+
     private static FdtdSMatrixRequest SampleRequest() => new()
     {
         GdsPath = "/tmp/component.gds",
@@ -104,12 +125,11 @@ public class Tidy3dJsonContractTests
     [Fact]
     public void ParseCheck_OldTidy3dVersion_SurfacesUpgradeGuidance()
     {
-        // scripts/tidy3d_sparams.py gates on tidy3d >= 2.10 (ModalComponentModeler).
         var result = Tidy3dJsonContract.ParseCheck(
-            """{"success": false, "error": "tidy3d >= 2.10 required (found 2.7.0). Upgrade with: pip install -U tidy3d", "missing_backend": "tidy3d"}""");
+            """{"success": false, "error": "tidy3d >= 2.10.1 required (found 2.10.0). Upgrade with: pip install -U tidy3d", "missing_backend": "tidy3d"}""");
 
         result.IsAvailable.ShouldBeFalse();
-        result.Message.ShouldContain("2.10");
+        result.Message.ShouldContain("2.10.1");
         result.Message.ShouldContain("pip install -U tidy3d");
     }
 

@@ -62,7 +62,7 @@ public class LogicPanelReplayTests
         var firstTime = vm.TimelineEvents[0].Event.TimePicoseconds;
         var switched = vm.TimelineEvents
             .Where(e => e.Event.TimePicoseconds <= firstTime)
-            .Select(e => $"{e.Event.GateId}.{e.Event.OutputPin}")
+            .Select(e => _fixture.Network.FormatPin(new LogicPinRef(e.Event.GateId, e.Event.OutputPin)))
             .ToHashSet();
         foreach (var badge in _fixture.Canvas.LogicGateStates.Badges.Where(IsOutputChip))
         {
@@ -237,7 +237,7 @@ public class LogicPanelReplayTests
     /// <summary>True for a chip on a gate's output tap — anonymous or named (issue #1067).</summary>
     private bool IsOutputChip(LogicGateBadgeViewModel badge) =>
         _fixture.Network.OutputTaps.Values.Any(
-            p => p.GateId == badge.GroupName && p.PinName == badge.PinName);
+            p => p.GateId == badge.GateId && p.PinName == badge.PinName);
 
     /// <summary>Asserts the canvas badges show exactly the expected pin states.</summary>
     private void BadgesShouldShow(IReadOnlyDictionary<string, bool> expected, string because)
@@ -259,7 +259,7 @@ public class LogicPanelReplayTests
     /// </summary>
     private Dictionary<string, bool> ByGatePin(IReadOnlyDictionary<string, bool> tapKeyed) =>
         _fixture.Network.OutputTaps.ToDictionary(
-            tap => $"{tap.Value.GateId}.{tap.Value.PinName}", tap => tapKeyed[tap.Key]);
+            tap => _fixture.Network.FormatPin(tap.Value), tap => tapKeyed[tap.Key]);
 
     /// <summary>
     /// The independently derived state at time t: evaluate every gate output for the
@@ -279,7 +279,7 @@ public class LogicPanelReplayTests
         {
             if (e.TimePicoseconds > timePicoseconds)
                 break;
-            state[$"{e.GateId}.{e.OutputPin}"] = e.NewValue;
+            state[_fixture.Network.FormatPin(new LogicPinRef(e.GateId, e.OutputPin))] = e.NewValue;
         }
         return state;
     }
