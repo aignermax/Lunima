@@ -24,6 +24,7 @@ public sealed class PriorityToolbarPanel : Panel
     private Size _lastMeasure;
     private double _lastAvailableWidth;
     private ToolbarGroup? _revealedGroup;
+    private ToolbarGroup? _focusedGroup;
 
     /// <summary>Initializes a scroll-free desktop strip and its overflow flyout.</summary>
     public PriorityToolbarPanel()
@@ -43,7 +44,17 @@ public sealed class PriorityToolbarPanel : Panel
                 Dispatcher.UIThread.Post(_flyout.Hide);
         });
         AddHandler(global::Avalonia.Input.InputElement.GotFocusEvent,
-            (_, e) => Reveal(e.Source as Control));
+            (_, e) =>
+            {
+                _focusedGroup = (e.Source as Control)?.GetVisualAncestors().OfType<ToolbarGroup>().FirstOrDefault();
+                InvalidateMeasure();
+            });
+        AddHandler(global::Avalonia.Input.InputElement.LostFocusEvent,
+            (_, _) =>
+            {
+                _focusedGroup = null;
+                InvalidateMeasure();
+            });
     }
 
     /// <summary>Preserves the phone layout's swipeable toolbar.</summary>
@@ -88,7 +99,7 @@ public sealed class PriorityToolbarPanel : Panel
         _compressed = compress;
         var measures = groups.Select(g => new ToolbarGroupMeasure(
             g.DesiredSize.Width + GroupSpacing,
-            g == _revealedGroup ? int.MaxValue : g.Priority, CountActions(g))).ToArray();
+            g == _revealedGroup || g == _focusedGroup ? int.MaxValue : g.Priority, CountActions(g))).ToArray();
         _overflow = CompactMode ? new HashSet<int>() : ToolbarLayout.Calculate(
             availableSize.Width, measures, buttonWidth, _overflow, recoveryMargin);
         OverflowButton.IsVisible = _overflow.Count > 0;

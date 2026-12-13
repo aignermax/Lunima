@@ -180,6 +180,46 @@ public class ResponsiveToolbarTests
         finally { window.Close(); }
     }
 
+    /// <summary>Leaving the toolbar restores priorities without clearing an independent tour exemption.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FocusCanvasThenShrinkReleasesFocusPriorityButPreservesTour(bool revealForTour)
+    {
+        var viewButton = new Button { Content = "View" };
+        var viewGroup = new ToolbarGroup { Width = 100, Priority = 10,
+            Content = new StackPanel { Children = { viewButton, new Button { Content = "Grid" } } } };
+        var primaryGroup = new ToolbarGroup { Width = 100, Priority = 100,
+            Content = new StackPanel { Children = { new Button { Content = "Run" }, new Button { Content = "File" } } } };
+        var panel = new PriorityToolbarPanel { Children = { viewGroup, primaryGroup, new Button { Width = 20 } } };
+        var canvas = new global::Avalonia.Controls.Canvas { Focusable = true, Height = 100 };
+        var window = new Window { Width = 300, Height = 300,
+            Content = new StackPanel { Children = { panel, canvas } } };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            viewButton.Focus().ShouldBeTrue();
+            if (revealForTour) panel.Reveal(viewButton);
+            Dispatcher.UIThread.RunJobs();
+            window.Width = 160;
+            Dispatcher.UIThread.RunJobs();
+            panel.OverflowGroups.ShouldBe(new[] { 1 });
+            window.Width = 300;
+            Dispatcher.UIThread.RunJobs();
+            canvas.Focus().ShouldBeTrue();
+            Dispatcher.UIThread.RunJobs();
+            window.Width = 160;
+            Dispatcher.UIThread.RunJobs();
+            panel.OverflowGroups.ShouldBe(new[] { revealForTour ? 1 : 0 });
+            AssertFits(panel);
+            panel.Reveal(null);
+            Dispatcher.UIThread.RunJobs();
+            panel.OverflowGroups.ShouldBe(new[] { 0 });
+        }
+        finally { window.Close(); }
+    }
+
     private static void Show(Window window, MainToolbarView toolbar)
     {
         toolbar.Bind(CAP.Avalonia.Behaviors.WorkspaceAccentBehavior.WorkspaceProperty,

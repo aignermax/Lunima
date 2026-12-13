@@ -39,7 +39,7 @@ public static class ToolbarLayout
             width -= groups[index].Width;
             if (width + overflowWidth <= budget && overflow.Sum(i => groups[i].ItemCount) > 1) break;
         }
-        if (overflow.Sum(i => groups[i].ItemCount) == 1)
+        if (overflow.Count > 0 && (width + overflowWidth > budget || overflow.Sum(i => groups[i].ItemCount) == 1))
             overflow.Add(solitary);
         return overflow;
     }

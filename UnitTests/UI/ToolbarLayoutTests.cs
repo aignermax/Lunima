@@ -36,6 +36,16 @@ public class ToolbarLayoutTests
         (groups.Where((_, i) => !result.Contains(i)).Sum(g => g.Width) + 30).ShouldBeLessThanOrEqualTo(240);
     }
 
+    /// <summary>An oversized solitary candidate also yields when its replacement cannot free enough space.</summary>
+    [Fact]
+    public void SingletonReplacementMustStillFitWithinAvailableWidth()
+    {
+        ToolbarGroupMeasure[] groups = [new(200, 10, 1), new(50, 100, 2)];
+        var result = ToolbarLayout.Calculate(100, groups, 20);
+        result.ShouldBe(new[] { 0, 1 }, ignoreOrder: true);
+        (groups.Where((_, i) => !result.Contains(i)).Sum(g => g.Width) + 20).ShouldBeLessThanOrEqualTo(100);
+    }
+
     /// <summary>Two individual actions share overflow when neither can fit beside its entry point.</summary>
     [Fact]
     public void TwoSingleActionsStillFitWithoutAOneItemMenu()
