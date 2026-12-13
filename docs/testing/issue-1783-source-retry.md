@@ -15,6 +15,10 @@ without manually copying source into chat. Retain this goal across a rejected ed
    Start a fresh library session, place it, and save/reopen the normal `.lun` design.
 5. Correct one instance, undo and redo. Confirm the other instance and definition
    stay unchanged, then save/reopen the instance override.
+   Check electrical/TM pins and port roles after reopening. Loaded overrides must
+   not execute during automatic canvas preview, even after retry or a cache hit.
+   Review the source and submit an authorized source write to enable its preview
+   for this session; a rejected write must leave it unapproved.
 6. Confirm bundled-definition writes direct the user to the existing fork path;
    missing source, invalid selectors, backend errors and cancellation are explicit.
 
@@ -37,3 +41,18 @@ Preview renderers are deterministic test doubles; no live Python renderer or FDT
 solve was run. Export tests check emitted scripts, not a new live GDS render.
 macOS/Linux and the complete suite remain CI responsibilities. No new UI surface
 was introduced; the interaction is the documented bridge response/error contract.
+
+## QA blocker regression evidence (Windows)
+
+- Desktop build passed with the command above.
+- `py scripts/run_tests.py --filter 'FullyQualifiedName~CustomPdkSaveJourneyTests|FullyQualifiedName~GdsPreviewKeyTests|FullyQualifiedName~GdsPreviewRenderServiceTests|FullyQualifiedName~VerticalSliceConventionTests' --timeout 900 --lock-timeout 2100`:
+  80 passed, zero failed/skipped. Includes both backends, top-level/grouped `.lun`
+  loads, tampered source, forged trust flags, retry, rejected writes and undo/redo.
+  Pin kind, TM polarization and port roles survive changed library definitions;
+  legacy snapshots retain their historical defaults.
+- Whole-tree and staged source-size checks passed; `git diff --check` passed.
+
+Automatic preview authorization is session-only and keyed by snapshot reference,
+not serialized data or code equality. Loaded source remains readable; re-submitting
+reviewed code through an authorized, validated bridge write enables its preview.
+No live Python/FDTD run or macOS/Linux execution was performed for this correction.

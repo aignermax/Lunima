@@ -52,7 +52,8 @@ public static class ComponentTemplates
 
         var pinDefinitions = source == null ? template.PinDefinitions : source.Pins.Select(p =>
             new PinDefinition(p.Name, p.XUm, p.YUm, p.AngleDegrees,
-                waveguideWidthMicrometers: p.WidthUm, layer: p.Layer)).ToArray();
+                kind: p.Kind, polarization: p.Polarization,
+                waveguideWidthMicrometers: p.WidthUm, layer: p.Layer, portType: p.PortType)).ToArray();
         var logicalPins = new List<Pin>();
         for (int i = 0; i < pinDefinitions.Length; i++)
         {

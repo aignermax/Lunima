@@ -90,6 +90,10 @@ public sealed partial class CustomPdkSaveJourneyTests
         var initial = await FreshLibrary();
         var template = initial.Library.AllTemplates.Single(t => t.Name == Guide);
         var instance = ComponentTemplates.CreateFromTemplate(template, 10, 10);
+        instance.PhysicalPins[0].LogicalPin!.MatterType = MatterType.Electricity;
+        instance.PhysicalPins[0].PortType = "electrical";
+        instance.PhysicalPins[1].LogicalPin!.Polarization = PolarizationKind.TM;
+        instance.PhysicalPins[1].PortType = "optical";
         initial.Canvas.AddComponent(instance, Guide, PdkName);
         Payload(await Bridge(initial).Call("set_component_source", new { id = instance.Identifier, code = CorrectCode }));
         var savedPins = instance.SourceOverride!.Pins.ToArray();
@@ -124,6 +128,11 @@ public sealed partial class CustomPdkSaveJourneyTests
         restored.PhysicalPins.Select(p => p.LogicalPin!.Name).ShouldBe(new[] { "a0", "b0" });
         restored.PhysicalPins[1].GetAbsolutePosition().ShouldBe(instance.PhysicalPins[1].GetAbsolutePosition());
         restored.PhysicalPins[1].WaveguideWidthMicrometers.ShouldBe(0.5);
+        restored.PhysicalPins[0].LogicalPin!.MatterType.ShouldBe(MatterType.Electricity);
+        restored.PhysicalPins[0].PortType.ShouldBe("electrical");
+        restored.PhysicalPins[1].LogicalPin!.MatterType.ShouldBe(MatterType.Light);
+        restored.PhysicalPins[1].LogicalPin!.Polarization.ShouldBe(PolarizationKind.TM);
+        restored.PhysicalPins[1].PortType.ShouldBe("optical");
         restored.WidthMicrometers.ShouldBe(20);
         restored.WaveLengthToSMatrixMap.ShouldBeEmpty();
         ComponentTemplates.CreateFromTemplate(current, 60, 10).PhysicalPins.Select(p => p.Name)

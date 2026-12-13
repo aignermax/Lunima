@@ -48,7 +48,10 @@ public readonly record struct GdsPreviewKey(string? Module, string? Function, st
     public static GdsPreviewKey ForComponent(Component component)
     {
         if (component.SourceOverride is { } source)
+        {
+            if (!ComponentSourcePreviewTrust.IsAuthorized(source)) return default;
             return new GdsPreviewKey(null, null, null) { SourceCode = source.Code, SourceBackend = source.Backend };
+        }
         if (IsGdsFactoryNative(component.GdsFactoryFunction))
             return new GdsPreviewKey(component.NazcaModuleName, null, null)
             { GdsFactoryFunction = component.GdsFactoryFunction };

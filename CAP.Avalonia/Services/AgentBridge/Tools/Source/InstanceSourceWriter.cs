@@ -34,9 +34,19 @@ internal sealed class InstanceSourceWriter(AgentDesignSession session, Component
         if (!session.Canvas.CanPlaceComponent(view.X, view.Y, preview.WidthUm, preview.HeightUm, view))
             return AgentToolResult.Error("The corrected footprint would collide or leave the chip.");
         var source = new ComponentSource(code, backend, preview.WidthUm, preview.HeightUm,
-            preview.Pins.Select(p => new ComponentSourcePin(p.Name, p.OffsetXMicrometers, p.OffsetYMicrometers,
-                p.AngleDegrees, p.WaveguideWidthMicrometers, p.Layer)).ToArray());
-        operation.Commit(() => session.Commands.ExecuteCommand(new SetInstanceSourceCommand(session.Canvas, view, source)));
+            preview.Pins.Select(p =>
+            {
+                var existing = component.PhysicalPins.Single(pin => pin.Name == p.Name);
+                return new ComponentSourcePin(p.Name, p.OffsetXMicrometers, p.OffsetYMicrometers,
+                    p.AngleDegrees, p.WaveguideWidthMicrometers, p.Layer,
+                    existing.LogicalPin?.MatterType ?? MatterType.Light,
+                    existing.LogicalPin?.Polarization ?? PolarizationKind.TE, existing.PortType);
+            }).ToArray());
+        operation.Commit(() =>
+        {
+            ComponentSourcePreviewTrust.Authorize(source);
+            session.Commands.ExecuteCommand(new SetInstanceSourceCommand(session.Canvas, view, source));
+        });
         await operation.RouteAsync();
         return AgentToolResult.Text("Preview and process/pin validation succeeded. Geometry-dependent S-matrices were cleared.");
     }

@@ -77,5 +77,11 @@ Instance writes preserve port names, require an unlocked unrotated/unmirrored le
 are undoable, and need `save_design` for `.lun` persistence. Do not put source writes
 in `batch`. Use the reported persistence state rather than assuming a design was saved.
 
+Loaded instance source is readable but does not execute in automatic canvas previews.
+After reviewing it, an authorized `set_component_source` call with the complete code
+validates it and enables previews for that exact snapshot in the current session.
+Saving and reopening never carries this execution authorization into the new design.
+Pin kind, polarization and port role are preserved with the override geometry.
+
 No paid solver is needed for this loop. Customer automation is currently disabled;
 do not report the independent customer retry as accepted merely because tool tests pass.

@@ -31,7 +31,9 @@ internal sealed class SetInstanceSourceCommand : IUndoableCommand
         _previousUnrotatedHeight = component.UnrotatedHeightMicrometers;
         _previousGeometry = new("", next.Backend, component.WidthMicrometers, component.HeightMicrometers,
             component.PhysicalPins.Select(p => new ComponentSourcePin(p.Name, p.OffsetXMicrometers,
-                p.OffsetYMicrometers, p.AngleDegrees, p.WaveguideWidthMicrometers, p.Layer)).ToArray());
+                p.OffsetYMicrometers, p.AngleDegrees, p.WaveguideWidthMicrometers, p.Layer,
+                p.LogicalPin?.MatterType ?? MatterType.Light,
+                p.LogicalPin?.Polarization ?? PolarizationKind.TE, p.PortType)).ToArray());
     }
 
     public string Description => "Update instance component source";
