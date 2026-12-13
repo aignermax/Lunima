@@ -1,4 +1,8 @@
 {
+  "PinGeometry.Away": "Error: El pin '{0}' está a {1} µm del extremo de guía más cercano.",
+  "PinGeometry.NoEnd": "Error: El pin '{0}' no está en una cara final del núcleo con orientación hacia fuera.",
+  "PinGeometry.Inward": "Error: El pin '{0}' apunta hacia el núcleo; oriéntelo hacia fuera.",
+  "PinGeometry.Width": "Advertencia: El pin '{0}' declara un ancho de {2} µm; el núcleo mide {3} µm.",
   "CompSettings.RunDetails": "Detalles",
   "PdkLock.ProcessCaption": "Proceso: {0} · chiplet/diseño actual: {1}",
   "PdkLock.Explanation": "Cada chiplet usa un solo proceso de fabricación; este PDK no está disponible en la selección del chiplet actual.",

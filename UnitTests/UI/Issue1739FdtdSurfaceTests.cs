@@ -64,6 +64,7 @@ public class Issue1739FdtdSurfaceTests
             solver.Reset();
             vm.Mode.ModeIndex = 1;
             var run = vm.RecalculateSMatrixCommand.ExecuteAsync(null);
+            await solver.WaitForStartAsync(run);
             solver.Started.ShouldBeTrue();
             solver.Request!.Is3D.ShouldBeTrue();
             FindCancel(window, vm).Command!.Execute(null);
@@ -129,6 +130,7 @@ public class Issue1739FdtdSurfaceTests
         vm.Mode.ModeIndex = 0;
         var run = vm.RecalculateSMatrixCommand.ExecuteAsync(null);
         run.IsCompleted.ShouldBeFalse("the UI stays responsive while the solver runs");
+        await solver.WaitForStartAsync(run);
         solver.Started.ShouldBeTrue();
         solver.Request!.Is3D.ShouldBeFalse();
         solver.Request.CaptureField.ShouldBeTrue();
@@ -195,6 +197,7 @@ public class Issue1739FdtdSurfaceTests
     private sealed class ControlledSolver : IFdtdSMatrixService
     {
         private TaskCompletionSource<FdtdSMatrixResult> _completion = new();
+        private TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Started { get; private set; }
         public bool Cancelled { get; private set; }
         public FdtdSMatrixRequest? Request { get; private set; }
@@ -205,10 +208,21 @@ public class Issue1739FdtdSurfaceTests
         {
             Started = true;
             Request = request;
+            _started.TrySetResult();
             try { return await _completion.Task.WaitAsync(ct); }
             catch (OperationCanceledException) { Cancelled = true; throw; }
         }
-        public void Reset() { _completion = new(); Started = Cancelled = false; }
+        public async Task WaitForStartAsync(Task run)
+        {
+            await Task.WhenAny(_started.Task, run).WaitAsync(TimeSpan.FromSeconds(5));
+            Started.ShouldBeTrue("the pre-flight must allow the solver to start");
+        }
+        public void Reset()
+        {
+            _completion = new();
+            _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Started = Cancelled = false;
+        }
         public void Complete() => _completion.SetResult(new FdtdSMatrixResult
         {
             Success = true, Ports = new[] { "o1", "o2" }, Wavelengths = new[] { 1.55 },

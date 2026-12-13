@@ -28,6 +28,10 @@ public record FdtdSMatrixRequest
     /// <summary>Non-fatal geometry assumptions to display throughout the run.</summary>
     public IReadOnlyList<FdtdPortWidthWarning> GeometryWarnings { get; init; } = Array.Empty<FdtdPortWidthWarning>();
 
+    /// <summary>Pin diagnostics retained throughout run preparation and progress.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<PinGeometry.PinGeometryDiagnostic> PinDiagnostics { get; init; } = [];
+
     /// <summary>Silicon layer/datatype the waveguide geometry sits on (default 1/0).</summary>
     public int LayerNumber { get; init; } = 1;
 

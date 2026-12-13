@@ -37,14 +37,17 @@ internal sealed class FdtdWindowShotFixtures
         internal (string In, string Out) Ports { get; init; } = ("in", "out");
         public Task<FdtdAvailability> CheckAvailabilityAsync(CancellationToken ct = default) =>
             Task.FromResult(FdtdAvailability.Available("ready"));
-        public Task<FdtdSMatrixResult> SolveAsync(FdtdSMatrixRequest request, IProgress<string>? progress = null,
-            CancellationToken ct = default) => _next.Task.WaitAsync(ct);
+        public async Task<FdtdSMatrixResult> SolveAsync(FdtdSMatrixRequest request, IProgress<string>? progress = null,
+            CancellationToken ct = default)
+        {
+            try { return await _next.Task.WaitAsync(ct); }
+            finally { _next = new(TaskCreationOptions.RunContinuationsAsynchronously); }
+        }
         public Task<FdtdSMatrixResult> PreviewSetupAsync(FdtdSMatrixRequest request, CancellationToken ct = default) =>
             Task.FromResult(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup() });
         internal void Complete(bool is3D)
         {
             _next.SetResult(Result(is3D, Ports.In, Ports.Out));
-            _next = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
     }
 

@@ -1,4 +1,8 @@
 {
+  "PinGeometry.Away": "错误：引脚 '{0}' 距离最近波导端面 {1} µm。",
+  "PinGeometry.NoEnd": "错误：引脚 '{0}' 不在朝外的芯层端面上。",
+  "PinGeometry.Inward": "错误：引脚 '{0}' 指向芯层内部，请改为朝外。",
+  "PinGeometry.Width": "警告：引脚 '{0}' 声明的宽度为 {2} µm，芯层测量宽度为 {3} µm。",
   "CompSettings.RunDetails": "详情",
   "PdkLock.ProcessCaption": "工艺：{0} · 当前芯粒/设计：{1}",
   "PdkLock.Explanation": "每个芯粒使用一种制造工艺；此 PDK 在当前芯粒的选择中不可用。",

@@ -150,7 +150,13 @@ public class ComputeProgressTests : IDisposable
 
     private sealed class InlineSynchronizationContext : SynchronizationContext
     {
-        public override void Post(SendOrPostCallback d, object? state) => d(state);
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            var previous = Current;
+            SetSynchronizationContext(this);
+            try { d(state); }
+            finally { SetSynchronizationContext(previous); }
+        }
         public override void Send(SendOrPostCallback d, object? state) => d(state);
     }
 

@@ -108,8 +108,18 @@ internal sealed class FdtdRunWorkflow(
         if (request == null)
             return;
 
+        var diagnostics = request.PinDiagnostics;
+        if (diagnostics.Any(d => d.IsError))
+        {
+            run.SolverStatus = string.Join("\n", diagnostics.Select(Services.PinGeometry.PinDiagnosticText.Format));
+            errorConsole?.LogError(run.SolverStatus);
+            return;
+        }
+
         foreach (var warning in request.GeometryWarnings)
             errorConsole?.LogWarning(FdtdGeometryWarningText.Format(warning));
+        foreach (var warning in diagnostics)
+            errorConsole?.LogWarning(Services.PinGeometry.PinDiagnosticText.Format(warning));
         run.SolverStatus = FdtdGeometryWarningText.Append(request, run.SolverStatus);
 
         // Cloud backends cost credits: estimate first and wait for an explicit

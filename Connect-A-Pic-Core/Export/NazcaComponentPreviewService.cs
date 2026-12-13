@@ -9,6 +9,9 @@ public class NazcaPreviewPolygon
 {
     /// <summary>GDS layer number.</summary>
     public int Layer { get; init; }
+    /// <summary>Coordinate export grid in µm; defaults to the legacy 1 nm GDS grid.</summary>
+    public double CoordinateResolutionUm { get; init; } = 0.001;
+
     /// <summary>Polygon vertices in Nazca coordinate space (µm).</summary>
     public IReadOnlyList<(double X, double Y)> Vertices { get; init; } = Array.Empty<(double, double)>();
 }
@@ -370,7 +373,12 @@ public class NazcaComponentPreviewService : IPdkPreviewBackend
                     var c = v.EnumerateArray().ToArray();
                     if (c.Length >= 2) verts.Add((c[0].GetDouble(), c[1].GetDouble()));
                 }
-            list.Add(new NazcaPreviewPolygon { Layer = layer, Vertices = verts });
+            list.Add(new NazcaPreviewPolygon
+            {
+                Layer = layer, Vertices = verts,
+                CoordinateResolutionUm = poly.TryGetProperty("coordinate_resolution_um", out var grid)
+                    ? grid.GetDouble() : 0.001
+            });
         }
         return list;
     }

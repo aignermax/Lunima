@@ -66,7 +66,8 @@ def _extract(component):
         for poly in polys:
             verts = [[float(x), float(y)] for x, y in poly]
             if verts:
-                polygons.append({"layer": lidx, "vertices": verts})
+                polygons.append({"layer": lidx, "vertices": verts,
+                                 "coordinate_resolution_um": float(component.kcl.dbu)})
 
     pins = []
     for p in component.ports:
@@ -124,7 +125,8 @@ def main():
         component = _find_component(namespace)
         _emit(_extract(component))
     except Exception as exc:  # noqa: BLE001 — any failure becomes a structured error
-        _emit({"success": False, "error": str(exc)})
+        import traceback
+        _emit({"success": False, "error": str(exc) + "\n" + traceback.format_exc()})
 
 
 if __name__ == "__main__":

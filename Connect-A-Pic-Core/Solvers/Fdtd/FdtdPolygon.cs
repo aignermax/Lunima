@@ -11,6 +11,9 @@ public class FdtdPolygon
     /// <summary>GDS layer number the polygon sits on.</summary>
     public int Layer { get; init; }
 
+    /// <summary>Coordinate export grid in µm; defaults to the legacy 1 nm GDS grid.</summary>
+    public double CoordinateResolutionUm { get; init; } = 0.001;
+
     /// <summary>Polygon vertices in µm.</summary>
     public IReadOnlyList<FdtdPoint> Points { get; init; } = Array.Empty<FdtdPoint>();
 }

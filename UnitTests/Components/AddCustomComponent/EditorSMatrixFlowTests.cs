@@ -38,6 +38,7 @@ public class EditorSMatrixFlowTests : IDisposable
     private static NazcaPreviewResult RenderOk() => new()
     {
         Success = true, XMin = 0, YMin = 0, XMax = 10, YMax = 2,
+        Polygons = new List<NazcaPreviewPolygon> { new() { Layer = 1, Vertices = new List<(double, double)>() { (0, 0), (10, 0), (10, 2), (0, 2) } } },
         Pins = new List<NazcaPreviewPin> { new() { Name = "o1", X = 0, Y = 1, Angle = 180 }, new() { Name = "o2", X = 10, Y = 1, Angle = 0 } }
     };
 
