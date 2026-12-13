@@ -1,0 +1,30 @@
+[
+  {
+    "file": "01-instance-no-result.png",
+    "caption": "Before the first run: S-matrix and simulation cards, an empty viewer that says what to do."
+  },
+  {
+    "file": "02-instance-running.png",
+    "caption": "While solving, progress and Cancel replace the run buttons."
+  },
+  {
+    "file": "03-instance-2d-field.png",
+    "caption": "A 2D result fills the viewer: field, setup overlay, legend, zoom and notes."
+  },
+  {
+    "file": "04-instance-zoomed.png",
+    "caption": "Zoomed to 300 % at the bend; outline and setup scale with the field."
+  },
+  {
+    "file": "05-instance-3d-result.png",
+    "caption": "A 3D result tags the matrix 3D and offers a 3D tab next to the light field."
+  },
+  {
+    "file": "06-instance-3d-view.png",
+    "caption": "The 3D tab: an axis slice beside the rotatable volume, exports below."
+  },
+  {
+    "file": "09-instance-min-size.png",
+    "caption": "Minimum size 900 \u00D7 600: the inspector scrolls, the viewer keeps its overlays."
+  }
+]
