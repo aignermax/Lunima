@@ -1,4 +1,5 @@
 {
+  "CompSettings.RunDetails": "详情",
   "PdkLock.ProcessCaption": "工艺：{0} · 当前芯粒/设计：{1}",
   "PdkLock.Explanation": "每个芯粒使用一种制造工艺；此 PDK 在当前芯粒的选择中不可用。",
   "PdkLock.AddChiplet": "添加使用此工艺的芯粒",

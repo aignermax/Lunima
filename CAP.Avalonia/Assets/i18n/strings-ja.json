@@ -1,4 +1,5 @@
 {
+  "CompSettings.RunDetails": "詳細",
   "PdkLock.ProcessCaption": "プロセス: {0} · 現在のチップレット/設計: {1}",
   "PdkLock.Explanation": "各チップレットは1つの製造プロセスを使用します。このPDKは現在のチップレットの選択では使用できません。",
   "PdkLock.AddChiplet": "このプロセスのチップレットを追加",

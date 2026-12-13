@@ -26,6 +26,10 @@
                                          TextWrapping="Wrap" SelectionBrush="{DynamicResource Brush.Accent.Subtle}"/>
                 </Grid>
             </ScrollViewer>
+            <Button x:Name="RunDetails" Classes="ghost" HorizontalAlignment="Left"
+                    Content="{loc:Localize CompSettings.RunDetails}"
+                    IsVisible="{Binding RunLogPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Command="{Binding OpenRunDetailsCommand}"/>
 
             <!-- Cloud cost confirmation: Tidy3D runs consume credits, so nothing is submitted
                  until the estimate was reviewed. It takes the place of the run buttons. -->
