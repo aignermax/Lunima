@@ -33,9 +33,8 @@ namespace UnitTests.UI;
 [Collection("LocalizationSingleton")]
 public class Issue1682FieldViewScreenshotTests
 {
-    private const int DialogWidth = 680;
-    private const int DialogHeight = 1040;
-    private const double ScrollMarginTop = 40;
+    private const int DialogWidth = 1120;
+    private const int DialogHeight = 760;
 
     [AvaloniaFact]
     public async Task CaptureFieldViewWalkthrough()
@@ -156,10 +155,7 @@ public class Issue1682FieldViewScreenshotTests
         };
         dialog.Show();
         Dispatcher.UIThread.RunJobs();
-        var panel = dialog.GetVisualDescendants().OfType<FdtdFieldPanel>().Single();
-        var scroller = panel.FindAncestorOfType<ScrollViewer>()!;
-        var top = panel.TranslatePoint(new global::Avalonia.Point(0, 0), scroller)!.Value.Y;
-        scroller.Offset = scroller.Offset.WithY(scroller.Offset.Y + top - ScrollMarginTop);
+        dialog.GetVisualDescendants().OfType<FdtdFieldPanel>().Single().IsEffectivelyVisible.ShouldBeTrue();
         PumpRenderLoop();
         var bitmap = dialog.CaptureRenderedFrame();
         dialog.Close();

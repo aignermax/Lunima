@@ -28,6 +28,9 @@ public class EffectiveSMatrixEntryViewModel
     /// </summary>
     public string SourceTag { get; }
 
+    /// <summary>Short source chip of the row: "Override", "Definition" or "PDK"; the full tag is its tooltip.</summary>
+    public string SourceChip { get; }
+
     /// <summary>True when <see cref="SourceTag"/> is "Override active".</summary>
     public bool IsOverridden { get; }
 
@@ -64,6 +67,7 @@ public class EffectiveSMatrixEntryViewModel
         Dimensions = $"{pins.Count} × {pins.Count}";
         IsOverridden = isOverridden;
         SourceTag = BuildSourceTag(isOverridden, overrideSourceNote);
+        SourceChip = BuildSourceChip(isOverridden, overrideSourceNote);
         MagnitudePreview = BuildMagnitudePreview(sMatrix, pins);
     }
 
@@ -78,6 +82,11 @@ public class EffectiveSMatrixEntryViewModel
             : string.Format(Services.Localization.LocalizationService.Instance.Translate("CompSettings.SourceOverride"), overrideSourceNote);
     }
 
+    private static string BuildSourceChip(bool isOverridden, string? sourceNote) =>
+        Services.Localization.LocalizationService.Instance.Translate(
+            isOverridden ? "FdtdWindow.RowOverride"
+            : string.IsNullOrWhiteSpace(sourceNote) ? "FdtdWindow.RowPdk" : "FdtdWindow.RowDefinition");
+
     /// <summary>Displays an effective stored override, including wavelengths absent from the definition.</summary>
     public EffectiveSMatrixEntryViewModel(int wavelengthNm, CAP_DataAccess.Persistence.PIR.SMatrixWavelengthEntry entry,
         string? sourceNote)
@@ -86,6 +95,7 @@ public class EffectiveSMatrixEntryViewModel
         Dimensions = $"{entry.Rows} × {entry.Cols}";
         IsOverridden = true;
         SourceTag = BuildSourceTag(true, sourceNote);
+        SourceChip = BuildSourceChip(true, sourceNote);
         MagnitudePreview = new SMatrixEntryViewModel(wavelengthNm.ToString(CultureInfo.InvariantCulture), entry, sourceNote).MagnitudePreview;
     }
 

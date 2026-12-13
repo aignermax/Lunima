@@ -1,7 +1,7 @@
 [
   {
     "file": "01-instance-en-local-initial.png",
-    "caption": "The current host exposes the shared FDTD run panel."
+    "caption": "The current host exposes the shared FDTD action bar."
   },
   {
     "file": "02-instance-en-local-running.png",
@@ -13,7 +13,7 @@
   },
   {
     "file": "04-definition-en-local-initial.png",
-    "caption": "The current host exposes the shared FDTD run panel."
+    "caption": "The current host exposes the shared FDTD action bar."
   },
   {
     "file": "05-definition-en-local-running.png",
@@ -25,7 +25,7 @@
   },
   {
     "file": "07-instance-de-cloud-initial.png",
-    "caption": "The current host exposes the shared FDTD run panel."
+    "caption": "The current host exposes the shared FDTD action bar."
   },
   {
     "file": "08-instance-de-cloud-estimate.png",
@@ -45,7 +45,7 @@
   },
   {
     "file": "12-definition-de-cloud-initial.png",
-    "caption": "The current host exposes the shared FDTD run panel."
+    "caption": "The current host exposes the shared FDTD action bar."
   },
   {
     "file": "13-definition-de-cloud-estimate.png",

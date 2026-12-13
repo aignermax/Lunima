@@ -23,6 +23,10 @@ public partial class ComponentSettingsDialogViewModel
     [ObservableProperty]
     private bool _canResetToPdkOriginal;
 
+    /// <summary>Chip naming the effective matrix's source (PDK default, imported, FDTD 2D/3D).</summary>
+    [ObservableProperty]
+    private EffectiveSourceBadge _effectiveSource = EffectiveSourceBadge.Describe(null, null);
+
     /// <summary>Describes the effective matrix's source layer, including definition-level results.</summary>
     [ObservableProperty]
     private string _sourceSummary = string.Empty;
@@ -67,6 +71,8 @@ public partial class ComponentSettingsDialogViewModel
             : !string.IsNullOrWhiteSpace(_draftSourceNote) ? "CompSettings.SourceDefinition"
             : "CompSettings.SourcePdk";
         SourceSummary = string.Format(LocalizationService.Instance.Translate(key), provenance ?? "").TrimEnd(' ', '—');
+        EffectiveSource = EffectiveSourceBadge.Describe(
+            hasOverrides ? overrideData!.Dimensionality : _draftDimensionality, provenance);
         ExportSMatrixCommand.NotifyCanExecuteChanged();
         if (_effectiveSMatrices == null || _effectivePins == null)
         {

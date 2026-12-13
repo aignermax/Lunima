@@ -23,7 +23,7 @@ namespace UnitTests.UI;
 [Collection("LocalizationSingleton")]
 public class Issue1719FdtdModeScreenshotTests
 {
-    private const int DialogWidth = 680;
+    private const int DialogWidth = 1120;
     private const int DialogHeight = 760;
     private const long Gigabyte = 1L << 30;
     private const double BendFootprintUm = 12;

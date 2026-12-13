@@ -5,7 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using CAP.Avalonia.Controls;
+using CAP.Avalonia.Controls.FdtdRun;
 using CAP.Avalonia.Controls.FieldView;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.ViewModels.Components.AddCustomComponent;
@@ -88,7 +88,7 @@ public class Issue1739FdtdSurfaceTests
             }));
         settings.Configure("instance", "instance", "Placed component", stored, liveComponent: live);
         settings.FdtdRun.Mode.AvailableMemoryBytes = () => AmpleMemory;
-        var dialog = new ComponentSettingsDialog { DataContext = settings, Width = 700, Height = 900 };
+        var dialog = new ComponentSettingsDialog { DataContext = settings };
         dialog.Show();
         await CheckJourney(dialog, settings.FdtdRun, settings.SMatrixEntries, settingsSolver, "settings");
         stored["instance"].Dimensionality.ShouldBe("2D");
@@ -100,17 +100,20 @@ public class Issue1739FdtdSurfaceTests
     private async Task CheckJourney(Window window, FdtdRunViewModel vm,
         IEnumerable<SMatrixEntryViewModel> entries, ControlledSolver solver, string prefix)
     {
-        window.Width = 740;
-        window.Height = 1000;
-        var panel = window.GetVisualDescendants().OfType<FdtdRunPanel>().Single();
+        Dispatcher.UIThread.RunJobs();
+        var panel = window.GetVisualDescendants().OfType<FdtdSimulationCard>().Single();
         panel.DataContext.ShouldBeSameAs(vm);
+        window.GetVisualDescendants().OfType<FdtdResultsViewer>().Single().DataContext.ShouldBeSameAs(vm);
         vm.ShowModeSelector.ShouldBeTrue();
         vm.Mode.ModeIndex.ShouldBe(0);
         vm.Mode.RunEstimateText.ShouldNotBeNullOrWhiteSpace();
-        var selector = panel.GetVisualDescendants().OfType<ComboBox>().Single(c => ReferenceEquals(c.DataContext, vm));
+        var selector = panel.GetVisualDescendants().OfType<ListBox>().Single(c => ReferenceEquals(c.DataContext, vm));
         selector.IsEffectivelyVisible.ShouldBeTrue();
-        panel.GetVisualDescendants().OfType<TextBlock>()
-            .ShouldContain(t => t.Text == vm.Mode.RunEstimateText && t.IsEffectivelyVisible);
+        var metrics = panel.FindControl<Border>("RunMetrics")!;
+        metrics.IsEffectivelyVisible.ShouldBeTrue();
+        ToolTip.GetTip(metrics).ShouldBe(vm.Mode.RunEstimateText);
+        foreach (var metric in new[] { vm.Mode.RunTimeText, vm.Mode.MemoryText, vm.Mode.ResolutionText })
+            metrics.GetVisualDescendants().OfType<TextBlock>().ShouldContain(t => t.Text == metric && t.IsEffectivelyVisible);
         panel.BringIntoView();
         Snap(window, prefix + "-2d", "The existing window shows the fast 2D mode and its estimated cost.");
         selector.SelectedIndex = 1;
@@ -136,7 +139,8 @@ public class Issue1739FdtdSurfaceTests
         vm.FieldView.HasField.ShouldBeTrue();
         vm.FieldView.HasAnimation.ShouldBeTrue();
         entries.Single().DimensionalityTag.ShouldBe("2D");
-        var field = panel.GetVisualDescendants().OfType<FdtdFieldPanel>().Single();
+        var field = window.GetVisualDescendants().OfType<FdtdFieldPanel>().Single();
+        field.IsEffectivelyVisible.ShouldBeTrue();
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         field.BringIntoView();
