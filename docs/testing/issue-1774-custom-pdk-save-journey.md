@@ -24,6 +24,9 @@ unchanged sibling definition and absence of component footprint overlaps.
 
 ## Legacy recovery boundary
 
+Historical boundary at #1774: superseded by the editor entry in
+[issue #1777](issue-1777-custom-pdk-recovery.md).
+
 The legacy test writes an invalid draft using `PdkJsonSaver`, without manually
 editing JSON. Startup retains the valid sibling and hides the invalid guide.
 `UserPdkStore.ListCustomPdks` also omits that invalid PDK because it validates the

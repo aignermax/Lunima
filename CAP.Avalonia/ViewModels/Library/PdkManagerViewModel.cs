@@ -177,6 +177,13 @@ public partial class PdkManagerViewModel : ObservableObject
 public partial class PdkInfoViewModel : ObservableObject
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRecovery))]
+    private PdkRecoveryViewModel? _recovery;
+
+    /// <summary>Whether this PDK has a hidden component recoverable through the editor.</summary>
+    public bool HasRecovery => Recovery is not null;
+
+    [ObservableProperty]
     private bool _isEnabled = true;
 
     [ObservableProperty]
@@ -193,7 +200,9 @@ public partial class PdkInfoViewModel : ObservableObject
     public string Name { get; }
     public string? FilePath { get; }
     public bool IsBundled { get; }
-    public int ComponentCount { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayText))]
+    private int _componentCount;
 
     /// <summary>
     /// True for design-scoped component sets (GDS imports, issue #830): they live in

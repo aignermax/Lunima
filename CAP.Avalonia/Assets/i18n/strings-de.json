@@ -2707,5 +2707,10 @@
   "FieldView.NoTimeData": "Animation nicht verfügbar: keine gültigen Zeitdaten. Statische Felder bleiben verfügbar.",
   "FieldView.Tidy3dPowerBasis": "Portleistung: leistungsnormierte Tidy3D-Modenamplituden; Konsistenz mit S-Parametern, keine unabhängige Validierung. Gesamtfluss nicht verfügbar.",
   "FieldView.Unavailable": "Feld nicht verfügbar. S-Parameter bleiben nutzbar; Details stehen in der Fehlerkonsole.",
-  "FieldView.SliceZ": " · z = {0:0.###} µm"
+  "FieldView.SliceZ": " · z = {0:0.###} µm",
+  "PdkRecovery.Entry": "Komponente reparieren…",
+  "PdkRecovery.Hidden": "Diese Komponente bleibt bis zur Korrektur in der Bibliothek ausgeblendet.",
+  "PdkRecovery.OpenEditor": "Komponenteneditor öffnen",
+  "PdkRecovery.Bounds": "Pin „{0}“: {1}={2} µm liegt außerhalb von [0, {3}] µm.",
+  "PdkRecovery.KeepIdentity": "Korrigiere die Komponente im ursprünglichen PDK, bevor du sie umbenennst oder verschiebst."
 }

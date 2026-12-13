@@ -436,6 +436,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vmLib:PdkInfoViewModel">
                                 <Border Classes="pdkRow">
+                                  <StackPanel>
                                     <DockPanel>
                                         <StackPanel Classes="itemActions" DockPanel.Dock="Right"
                                                     Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -470,6 +471,16 @@
                                             </TextBlock>
                                         </StackPanel>
                                     </DockPanel>
+                                    <Button Margin="28,4,0,0" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left" IsVisible="{Binding HasRecovery}">
+                                        <TextBlock Text="{loc:Localize PdkRecovery.Entry}" TextWrapping="Wrap"/>
+                                        <Button.Flyout>
+                                            <Flyout>
+                                                <panels:PdkRecoveryFlyout DataContext="{Binding Recovery}"/>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                  </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

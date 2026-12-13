@@ -2707,5 +2707,10 @@
   "FieldView.NoTimeData": "动画不可用：没有有效的时间样本。静态场仍可查看。",
   "FieldView.Tidy3dPowerBasis": "端口功率：功率归一化的 Tidy3D 模态振幅；用于检查与 S 参数的一致性，并非独立验证。总通量不可用。",
   "FieldView.Unavailable": "场数据不可用。S 参数仍可使用；详情请查看错误控制台。",
-  "FieldView.SliceZ": " · z = {0:0.###} µm"
+  "FieldView.SliceZ": " · z = {0:0.###} µm",
+  "PdkRecovery.Entry": "修复组件…",
+  "PdkRecovery.Hidden": "此组件在修正前不会显示在库中。",
+  "PdkRecovery.OpenEditor": "打开组件编辑器",
+  "PdkRecovery.Bounds": "引脚“{0}”的 {1}={2} µm 超出范围 [0, {3}] µm。",
+  "PdkRecovery.KeepIdentity": "请先在原始 PDK 中修正此组件，再重命名或移动。"
 }

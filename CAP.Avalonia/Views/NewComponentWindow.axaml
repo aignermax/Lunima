@@ -36,7 +36,7 @@
                         <StackPanel Grid.Column="0" Spacing="4">
                             <TextBlock Classes="label" Text="PDK"/>
                             <ComboBox ItemsSource="{Binding PdkChoices}"
-                                      SelectedItem="{Binding SelectedPdkChoice}"
+                                      SelectedItem="{Binding SelectedPdkChoice}" IsEnabled="{Binding !IsRecovery}"
                                       HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:PdkChoice">
@@ -54,7 +54,7 @@
                     </Grid>
                     <StackPanel Spacing="4">
                         <TextBlock Classes="label" Text="{loc:Localize NewComponent.Name}"/>
-                        <TextBox Text="{Binding ComponentName}"/>
+                        <TextBox Text="{Binding ComponentName}" IsReadOnly="{Binding IsRecovery}"/>
                     </StackPanel>
                 </StackPanel>
 

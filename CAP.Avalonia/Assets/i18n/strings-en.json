@@ -2707,5 +2707,10 @@
   "FieldView.NoTimeData": "Animation unavailable: no valid time samples. Static fields remain available.",
   "FieldView.Tidy3dPowerBasis": "Port power: power-normalized Tidy3D mode amplitudes; consistency with S-parameters, not independent validation. Total flux is unavailable.",
   "FieldView.Unavailable": "Field unavailable. S-parameters remain usable; see the error console for details.",
-  "FieldView.SliceZ": " · z = {0:0.###} µm"
+  "FieldView.SliceZ": " · z = {0:0.###} µm",
+  "PdkRecovery.Entry": "Recover component…",
+  "PdkRecovery.Hidden": "This component is hidden from the library until corrected.",
+  "PdkRecovery.OpenEditor": "Open component editor",
+  "PdkRecovery.Bounds": "Pin '{0}' {1}={2} µm is outside [0, {3}] µm.",
+  "PdkRecovery.KeepIdentity": "Correct this component in its original PDK before renaming or moving it."
 }

@@ -2707,5 +2707,10 @@
   "FieldView.NoTimeData": "アニメーション利用不可：有効な時間サンプルがありません。静的な場は引き続き表示できます。",
   "FieldView.Tidy3dPowerBasis": "ポート電力：電力正規化されたTidy3Dモード振幅。Sパラメータとの整合性確認であり、独立した検証ではありません。全フラックスは利用できません。",
   "FieldView.Unavailable": "電界データを利用できません。Sパラメータは使用できます。詳細はエラーコンソールをご覧ください。",
-  "FieldView.SliceZ": " · z = {0:0.###} µm"
+  "FieldView.SliceZ": " · z = {0:0.###} µm",
+  "PdkRecovery.Entry": "コンポーネントを修復…",
+  "PdkRecovery.Hidden": "修正されるまで、このコンポーネントはライブラリに表示されません。",
+  "PdkRecovery.OpenEditor": "コンポーネントエディターを開く",
+  "PdkRecovery.Bounds": "ピン「{0}」の {1}={2} µm は範囲 [0, {3}] µm の外です。",
+  "PdkRecovery.KeepIdentity": "名前の変更や移動の前に、元のPDKでこのコンポーネントを修正してください。"
 }

@@ -8,6 +8,8 @@ public interface IUserPdkLibrary
     string RootDirectory { get; }
     IReadOnlyList<string> GetPdkFilePaths(string? directory = null);
     IReadOnlyList<UserPdkInfo> ListCustomPdks();
+    /// <summary>Finds one raw-code pin-bounds failure in a managed file, without writing or executing it.</summary>
+    PdkComponentRecovery? GetComponentRecovery(string filePath);
     string ResolvePath(ProcessDefinition process);
     string ResolveNamedPath(string pdkName);
     bool NamedPdkExists(string pdkName);
