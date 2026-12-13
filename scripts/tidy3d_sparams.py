@@ -10,7 +10,7 @@ The API key is taken from the SIMCLOUD_APIKEY environment variable (set by the
 app from its settings). The user's existing ~/.tidy3d/config is only a fallback
 for direct CLI usage of this script — the app refuses to launch it keyless.
 
-Requires: pip install "tidy3d>=2.10" gdstk
+Requires: pip install "tidy3d>=2.10.1" gdstk
 
 Input JSON (stdin) - solve/estimate:
     {
@@ -49,8 +49,8 @@ PORT_MODE_SIZE_FACTOR = 3.0     # port plane extent relative to waveguide width
 Z_MARGIN = 1.0                  # um of cladding above/below the core
 RUN_TIME_PS = 20.0              # generous FDTD run time budget (auto shutoff ends earlier)
 
-# smatrix.ModalComponentModeler and run(verbose=...) only exist in tidy3d >= 2.10.
-MIN_TIDY3D_VERSION = (2, 10)
+# 2.10.0 fails Port.center validation when ModalComponentModeler shifts sources.
+MIN_TIDY3D_VERSION = (2, 10, 1)
 
 PROGRESS_PREFIX = "LUNIMA_PROGRESS:"
 PROGRESS_POLL_SECONDS = 15.0    # cloud batch status poll interval during solve
@@ -82,13 +82,20 @@ def _fail(message, missing_backend=None, missing_api_key=False):
 def _import_tidy3d():
     try:
         import tidy3d  # noqa: F401
-        return tidy3d
     except ImportError:
         _fail(
             "The tidy3d package is not installed in the selected Python "
             "environment. Install it with: pip install tidy3d gdstk",
             missing_backend="tidy3d",
         )
+    version = getattr(tidy3d, "__version__", "unknown")
+    if _tidy3d_version_too_old(version):
+        _fail(
+            f"tidy3d >= {'.'.join(map(str, MIN_TIDY3D_VERSION))} required "
+            f"(found {version}). Upgrade with: pip install -U tidy3d",
+            missing_backend="tidy3d",
+        )
+    return tidy3d
 
 
 def _import_gdstk():
@@ -105,13 +112,13 @@ def _import_gdstk():
 
 
 def _tidy3d_version_too_old(version_str):
-    """True when the installed tidy3d predates the ModalComponentModeler API
-    (MIN_TIDY3D_VERSION). Tolerant parse: an unparseable version counts as too old."""
+    """Reject SDKs preceding supported source shifting, including prereleases."""
+    from packaging.version import Version, InvalidVersion
     try:
-        parts = tuple(int(x) for x in str(version_str).split(".")[:2])
-    except (ValueError, AttributeError):
+        version = Version(str(version_str))
+    except InvalidVersion:
         return True
-    return parts < MIN_TIDY3D_VERSION
+    return version < Version(".".join(map(str, MIN_TIDY3D_VERSION)))
 
 
 def _api_key_configured():
@@ -124,12 +131,6 @@ def _api_key_configured():
 def check():
     td = _import_tidy3d()
     version = getattr(td, "__version__", "unknown")
-    if _tidy3d_version_too_old(version):
-        _fail(
-            f"tidy3d >= {MIN_TIDY3D_VERSION[0]}.{MIN_TIDY3D_VERSION[1]} required "
-            f"(found {version}). Upgrade with: pip install -U tidy3d",
-            missing_backend="tidy3d",
-        )
     _import_gdstk()
     if not _api_key_configured():
         _fail(

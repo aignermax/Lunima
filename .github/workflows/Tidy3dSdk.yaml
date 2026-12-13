@@ -1,0 +1,33 @@
+name: Tidy3D offline SDK compatibility
+on:
+  pull_request:
+    paths:
+      - 'scripts/tidy3d*'
+      - 'scripts/fdtd*'
+      - 'scripts/tests/**'
+      - 'Connect-A-Pic-Core/Export/PythonEnvironmentManager/ManagedEnvironmentPackageSetup.cs'
+      - 'UnitTests/Solvers/Fdtd/**'
+      - '.github/workflows/Tidy3dSdk.yaml'
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['2.10.0', '2.10.1']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+          cache: pip
+          cache-dependency-path: scripts/tests/tidy3d_sdk/requirements.txt
+      - run: python -m pip install -r scripts/tests/tidy3d_sdk/requirements.txt
+      - run: python -m pip install --no-deps tidy3d==${{ matrix.sdk }}
+      - run: python scripts/tests/tidy3d_sdk/verify.py
