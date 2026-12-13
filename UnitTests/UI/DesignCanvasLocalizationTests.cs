@@ -22,6 +22,9 @@ public class DesignCanvasLocalizationTests
         try
         {
             window.Show();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             using var frame = window.CaptureRenderedFrame();
             frame.ShouldNotBeNull();
             await Task.Run(() => localization.SetLanguage(targetLanguage));
