@@ -1,6 +1,6 @@
 [
   {
     "file": "10-instance-cloud-confirm.png",
-    "caption": "Tidy3D: the credit estimate is confirmed inline in the card, not in a modal dialog."
+    "caption": "Tidy3D: the credit estimate is confirmed inline in the sticky action bar, not in a modal dialog; a fallback port width is reported above it."
   }
 ]

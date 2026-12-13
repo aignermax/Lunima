@@ -16,6 +16,10 @@
     "caption": "Zoomed to 300 % at the bend; outline and setup scale with the field."
   },
   {
+    "file": "04b-instance-animation.png",
+    "caption": "Time playback: play, step and seek in the toolbar; frame time and sampling note in the legend."
+  },
+  {
     "file": "05-instance-3d-result.png",
     "caption": "A 3D result tags the matrix 3D and offers a 3D tab next to the light field."
   },
@@ -25,6 +29,6 @@
   },
   {
     "file": "09-instance-min-size.png",
-    "caption": "Minimum size 900 \u00D7 600: the inspector scrolls, the viewer keeps its overlays."
+    "caption": "Minimum size 900 \u00D7 600: the inspector scrolls above the pinned Run bar; the viewer keeps its overlays."
   }
 ]
