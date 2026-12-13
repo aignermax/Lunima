@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cut="using:CAP.Avalonia.ViewModels.Process.CutAway"
+             xmlns:rows="using:CAP.Avalonia.ViewModels.Process.CutAway.Rows"
+             xmlns:pc="using:CAP.Avalonia.Controls.ProcessCutAway"
+             xmlns:top="using:CAP.Avalonia.Controls.ProcessCutAway.TopView"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Process.ProcessCutAwayPane"
+             x:DataType="cut:ProcessCutAwayViewModel">
+    <StackPanel Spacing="12">
+        <DockPanel IsVisible="{Binding HasOpticalXsections}">
+            <TextBlock DockPanel.Dock="Left" Classes="secondary" VerticalAlignment="Center" Margin="0,0,8,0"
+                       Text="{loc:Localize ProcessCutAway.WaveguideType}"/>
+            <ListBox x:Name="XsectionChooser" Classes="segmented" ItemsSource="{Binding OpticalXsections}"
+                     SelectedItem="{Binding SelectedXsection}"
+                     ToolTip.Tip="{loc:Localize ProcessCutAway.WaveguideTypeTip}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="rows:ProcessXsectionRowViewModel">
+                        <TextBlock Text="{Binding Name}"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <Border Classes="callout warning" IsVisible="{Binding !HasOpticalXsections}">
+            <TextBlock TextWrapping="Wrap" Text="{loc:Localize ProcessCutAway.NoOpticalXsectionBanner}"/>
+        </Border>
+
+        <!-- Hero: the cut-away wafer. -->
+        <Border Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="*,Auto">
+                <pc:ProcessCutAwayCanvas x:Name="CutAwayCanvas" Editor="{Binding}" Height="340"/>
+                <WrapPanel Grid.Row="1" Margin="14,0,14,10" Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,18,4">
+                        <pc:LegendSwatch Width="14" Height="14" VerticalAlignment="Center"/>
+                        <TextBlock Classes="caption" VerticalAlignment="Center" Text="{loc:Localize ProcessCutAway.LegendDeclared}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,18,4">
+                        <pc:LegendSwatch Hatched="True" Width="14" Height="14" VerticalAlignment="Center"/>
+                        <TextBlock Classes="caption" VerticalAlignment="Center" Text="{loc:Localize ProcessCutAway.LegendSchematic}"/>
+                    </StackPanel>
+                    <TextBlock Classes="caption" VerticalAlignment="Center" Margin="0,0,0,4"
+                               Text="{loc:Localize ProcessCutAway.LegendScale}"/>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- Top views: true to scale, with the radius and gap handles. -->
+        <Grid ColumnDefinitions="*,12,*">
+            <Border Classes="card">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="subtitle" Text="{loc:Localize ProcessCutAway.BendTitle}"/>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize ProcessCutAway.BendExplain}"/>
+                    <top:BendRadiusInset x:Name="BendInset" Editor="{Binding}" Height="150"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="subtitle" Text="{loc:Localize ProcessCutAway.GapTitle}"/>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize ProcessCutAway.GapExplain}"/>
+                    <top:WaveguideGapInset x:Name="GapInset" Editor="{Binding}" Height="150"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

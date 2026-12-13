@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cut="using:CAP.Avalonia.ViewModels.Process.CutAway"
+             xmlns:insp="using:CAP.Avalonia.ViewModels.Process.CutAway.Inspector"
+             xmlns:pc="using:CAP.Avalonia.Controls.ProcessCutAway"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Process.ProcessInspectorPanel"
+             x:DataType="cut:ProcessCutAwayViewModel">
+    <UserControl.Styles>
+        <Style Selector="Grid.part-row.hovered">
+            <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}"/>
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="12">
+        <!-- Inspector of the selected part: plain words first, exact numbers below. -->
+        <Border x:Name="InspectorCard" Classes="card">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="title" TextWrapping="Wrap" Text="{Binding Inspector.Title}"/>
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Inspector.What}"/>
+                <StackPanel Spacing="2" IsVisible="{Binding Inspector.Material, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Classes="label" Text="{loc:Localize ProcessCutAway.Inspector.Material}"/>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Inspector.Material}"/>
+                </StackPanel>
+                <ItemsControl x:Name="Fields" ItemsSource="{Binding Inspector.Fields}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="insp:ProcessFieldViewModel">
+                            <StackPanel Spacing="3" Margin="0,6,0,0">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Classes="chip" IsVisible="{Binding !IsDeclared}">
+                                        <TextBlock Text="{loc:Localize ProcessCutAway.Badge.NotSpecified}"/>
+                                    </Border>
+                                    <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding Label}"/>
+                                </DockPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Classes="secondary" Width="24" Margin="6,0,0,0"
+                                               VerticalAlignment="Center" Text="{Binding Unit}"/>
+                                    <TextBox Classes="mono process-field" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                             Watermark="{loc:Localize ProcessCutAway.Badge.NotSpecified}"
+                                             KeyDown="OnFieldKeyDown"/>
+                                </DockPanel>
+                                <TextBlock Classes="caption danger" TextWrapping="Wrap" Text="{Binding Error}"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding Hint}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding Inspector.Note}"
+                           IsVisible="{Binding Inspector.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <TextBlock Classes="caption tertiary" TextWrapping="Wrap" Text="{Binding Inspector.Identifier}"
+                           IsVisible="{Binding Inspector.Identifier, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Every part, in stack order; hover and selection are shared with the drawing. -->
+        <Border Classes="card">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="subtitle" Text="{loc:Localize ProcessCutAway.PartsTitle}"/>
+                <ListBox x:Name="PartsList" ItemsSource="{Binding Parts}" SelectedItem="{Binding SelectedPart}"
+                         AutoScrollToSelectedItem="False"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="cut:StackPartViewModel">
+                            <StackPanel>
+                                <TextBlock Classes="label" Margin="0,10,0,4" IsVisible="{Binding StartsOtherLayers}"
+                                           Text="{loc:Localize ProcessCutAway.OtherLayersHeading}"/>
+                                <Grid Classes="part-row" Classes.hovered="{Binding IsHovered}" ColumnDefinitions="16,10,*"
+                                      Background="Transparent" PointerEntered="OnRowPointerEntered" PointerExited="OnRowPointerExited">
+                                    <pc:PartSwatch Width="16" Height="16" VerticalAlignment="Center" Part="{Binding Part}"
+                                                   Scene="{CompiledBinding $parent[ListBox].((cut:ProcessCutAwayViewModel)DataContext).Scene}"/>
+                                    <StackPanel Grid.Column="2" Spacing="1" Margin="0,3">
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding Title}"/>
+                                        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding Summary}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

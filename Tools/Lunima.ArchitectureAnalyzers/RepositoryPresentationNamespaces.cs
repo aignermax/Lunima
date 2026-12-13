@@ -29,6 +29,8 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Controls.Handlers", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.FdtdRun", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.FieldView", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.ProcessCutAway", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.ProcessCutAway.TopView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Help", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.HelpAnimations", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.HelpAnimations.Isa", RepositoryModules.Presentation);
@@ -152,6 +154,11 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.PdkOffset", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.PdkResolution", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Process", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Editing", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Inspector", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Rows", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Scene", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties.Editors", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Settings", RepositoryModules.Presentation);
