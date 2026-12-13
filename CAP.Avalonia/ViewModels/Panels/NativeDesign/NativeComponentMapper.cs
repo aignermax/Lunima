@@ -75,7 +75,7 @@ public sealed class NativeComponentMapper
         if (template == null)
             return null;
 
-        var component = ComponentTemplates.CreateFromTemplate(template, compData.X, compData.Y);
+        var component = ComponentTemplates.CreateFromTemplate(template, compData.X, compData.Y, compData.SourceOverride);
         if (compData.SourceOverride is { } source)
             Services.AddCustomComponent.InstanceSourceGeometry.Apply(component, source);
 

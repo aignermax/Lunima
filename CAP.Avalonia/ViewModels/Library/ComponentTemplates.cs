@@ -37,9 +37,10 @@ public static class ComponentTemplates
     [Obsolete("Use JSON PDK files (demo-pdk.json, siepic-ebeam-pdk.json) as the source of component templates. This method returns an empty list.")]
     public static List<ComponentTemplate> GetAllTemplates() => new List<ComponentTemplate>();
 
-    public static Component CreateFromTemplate(ComponentTemplate template, double x, double y)
+    /// <summary>Creates an instance, using persisted source ports instead of definition ports when supplied.</summary>
+    public static Component CreateFromTemplate(ComponentTemplate template, double x, double y, ComponentSource? source = null)
     {
-        if (template.DetachedComponentFactory is { } detached)
+        if (source == null && template.DetachedComponentFactory is { } detached)
         {
             var captured = detached();
             captured.PhysicalX = x;
@@ -49,10 +50,13 @@ public static class ComponentTemplates
         // Interlocked: the crossing pass creates components on the routing thread.
         var instanceName = $"{template.Name}_{Interlocked.Increment(ref _componentCounter)}";
 
+        var pinDefinitions = source == null ? template.PinDefinitions : source.Pins.Select(p =>
+            new PinDefinition(p.Name, p.XUm, p.YUm, p.AngleDegrees,
+                waveguideWidthMicrometers: p.WidthUm, layer: p.Layer)).ToArray();
         var logicalPins = new List<Pin>();
-        for (int i = 0; i < template.PinDefinitions.Length; i++)
+        for (int i = 0; i < pinDefinitions.Length; i++)
         {
-            var def = template.PinDefinitions[i];
+            var def = pinDefinitions[i];
             var side = def.AngleDegrees switch
             {
                 0 => RectSide.Right,
@@ -79,7 +83,11 @@ public static class ComponentTemplates
         }
 
         Dictionary<int, SMatrix> wavelengthMap;
-        if (template.CreateWavelengthSMatrixMap != null)
+        if (source != null)
+        {
+            wavelengthMap = new();
+        }
+        else if (template.CreateWavelengthSMatrixMap != null)
         {
             wavelengthMap = template.CreateWavelengthSMatrixMap(logicalPins);
         }
@@ -102,9 +110,9 @@ public static class ComponentTemplates
         }
 
         var physicalPins = new List<PhysicalPin>();
-        for (int i = 0; i < template.PinDefinitions.Length; i++)
+        for (int i = 0; i < pinDefinitions.Length; i++)
         {
-            var def = template.PinDefinitions[i];
+            var def = pinDefinitions[i];
             physicalPins.Add(new PhysicalPin
             {
                 Name = def.Name,

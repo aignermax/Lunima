@@ -56,7 +56,7 @@ public sealed class NativeGroupLoader
                     continue;
 
                 var child = ComponentTemplates.CreateFromTemplate(
-                    template, childData.X, childData.Y);
+                    template, childData.X, childData.Y, childData.SourceOverride);
                 if (childData.SourceOverride is { } source)
                     Services.AddCustomComponent.InstanceSourceGeometry.Apply(child, source);
 

@@ -9,6 +9,8 @@ using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Creation;
 using CAP_Core.Export;
+using CAP_DataAccess.Components.ComponentDraftMapper;
+using CAP_DataAccess.Components.ComponentDraftMapper.DTOs;
 using Moq;
 using Shouldly;
 using Xunit;
@@ -18,12 +20,15 @@ namespace UnitTests.Components.AddCustomComponent;
 public sealed partial class CustomPdkSaveJourneyTests
 {
     /// <summary>Normalized override geometry aligns with canvas pins despite template calibration.</summary>
-    [AvaloniaFact]
-    public async Task ComponentSourceBridge_ExportUsesOverrideHeightInsteadOfTemplateAnchor()
+    [AvaloniaTheory]
+    [InlineData("nazca")]
+    [InlineData("gdsfactory")]
+    public async Task ComponentSourceBridge_ExportUsesOverrideHeightInsteadOfTemplateAnchor(string backend)
     {
         Seed();
         var initial = await FreshLibrary();
         var template = initial.Library.AllTemplates.Single(t => t.Name == Guide);
+        template.RawCodeBackend = backend;
         template.NazcaOriginOffsetX = 7;
         template.NazcaOriginOffsetY = -3;
         initial.Canvas.AddComponent(ComponentTemplates.CreateFromTemplate(template, 10, 10), Guide, PdkName);
@@ -47,12 +52,82 @@ public sealed partial class CustomPdkSaveJourneyTests
         var bridge = Bridge(initial, new ComponentGeometryExtractor(renderer.Object, renderer.Object));
         Payload(await bridge.Call("set_component_source", new { id = component.Identifier, code = CorrectCode }));
         component.SourceOverride.ShouldNotBeNull().HeightUm.ShouldBe(4);
-        var script = new GdsFactoryExporter().Export(initial.Canvas, new(GdsFactoryComponentMode.StandaloneStubs));
-        script.ShouldContain("_source_ref.dmove((-_source_ref.dxmin, -_source_ref.dymin))");
-        script.ShouldContain("ref_0.move((10.00, -14.00))");
+        if (backend == "nazca")
+        {
+            var script = new SimpleNazcaExporter().Export(initial.Canvas, library: initial.Library.AllTemplates);
+            script.ShouldContain(".put(-_bb[0], -_bb[1])");
+            script.ShouldContain("nd.Pin('a0').put(0.00, 2.00,");
+            script.ShouldContain("nd.Pin('b0').put(20.00, 2.00, 0)");
+            script.ShouldContain(".put('org', 10.00, -14.00, 0)");
+            var anchor = NazcaCoordinateMapper.GetStubAnchor(component);
+            anchor.ShouldBe((0d, 4d));
+            var placement = NazcaCoordinateMapper.GetCellPlacement(component, null);
+            // Raw polygon bounds normalize to (0, 0)-(20, 4), then occupy the canvas footprint.
+            (placement.X, placement.Y + 4).ShouldBe((component.PhysicalX, -component.PhysicalY));
+            foreach (var pin in component.PhysicalPins)
+                (placement.X + pin.OffsetXMicrometers - anchor.OffsetX,
+                    placement.Y + anchor.OffsetY - pin.OffsetYMicrometers)
+                    .ShouldBe(NazcaCoordinateMapper.GetPinNazcaPosition(pin));
+        }
+        else
+        {
+            var script = new GdsFactoryExporter().Export(initial.Canvas, new(GdsFactoryComponentMode.StandaloneStubs));
+            script.ShouldContain("_source_ref.dmove((-_source_ref.dxmin, -_source_ref.dymin))");
+            script.ShouldContain("ref_0.move((10.00, -14.00))");
+        }
         // The raw output port (14, 1) normalizes to (20, 2) before placement.
         NazcaCoordinateMapper.GetPinNazcaPosition(component.PhysicalPins.Single(p => p.Name == "b0"))
             .ShouldBe((10d + 20, -14d + 2));
+    }
+
+    /// <summary>Saved source ports survive definition pin renames and additions in both native loaders.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ComponentSourceBridge_ReloadAfterDefinitionPinsChange(bool grouped)
+    {
+        var path = Seed();
+        var initial = await FreshLibrary();
+        var template = initial.Library.AllTemplates.Single(t => t.Name == Guide);
+        var instance = ComponentTemplates.CreateFromTemplate(template, 10, 10);
+        initial.Canvas.AddComponent(instance, Guide, PdkName);
+        Payload(await Bridge(initial).Call("set_component_source", new { id = instance.Identifier, code = CorrectCode }));
+        var savedPins = instance.SourceOverride!.Pins.ToArray();
+        if (grouped)
+        {
+            initial.Canvas.Components.Clear();
+            var group = new ComponentGroup("Source group");
+            group.AddChild(instance);
+            initial.Canvas.AddComponent(group);
+        }
+        var file = Path.Combine(_root, "changed-definition.lun");
+        using var save = Files(initial.Canvas, initial.Library);
+        (await save.SaveDesignToPathAsync(file)).ShouldBeTrue();
+
+        var draft = new PdkLoader().LoadFromFileForEditing(path);
+        var definition = draft.Components.Single(c => c.Name == Guide);
+        definition.Pins[0].Name = "renamed_input";
+        definition.Pins.Add(new PhysicalPinDraft
+            { Name = "extra", OffsetXMicrometers = 5, OffsetYMicrometers = 0.25, AngleDegrees = 0 });
+        new PdkJsonSaver().SaveToFile(draft, path);
+        var fresh = await FreshLibrary();
+        var current = fresh.Library.AllTemplates.Single(t => t.Name == Guide);
+        current.PinDefinitions.Select(p => p.Name).ShouldBe(new[] { "renamed_input", "b0", "extra" });
+        using var load = Files(fresh.Canvas, fresh.Library);
+        (await load.LoadDesignFromPathAsync(file)).ShouldBeTrue();
+        var restored = fresh.Canvas.Components.ShouldHaveSingleItem().Component;
+        if (grouped) restored = ((ComponentGroup)restored).ChildComponents.ShouldHaveSingleItem();
+        restored.Id.ShouldBe(instance.Id);
+        restored.Identifier.ShouldBe(instance.Identifier);
+        restored.SourceOverride.ShouldNotBeNull().Pins.ShouldBe(savedPins);
+        restored.PhysicalPins.Select(p => p.Name).ShouldBe(new[] { "a0", "b0" });
+        restored.PhysicalPins.Select(p => p.LogicalPin!.Name).ShouldBe(new[] { "a0", "b0" });
+        restored.PhysicalPins[1].GetAbsolutePosition().ShouldBe(instance.PhysicalPins[1].GetAbsolutePosition());
+        restored.PhysicalPins[1].WaveguideWidthMicrometers.ShouldBe(0.5);
+        restored.WidthMicrometers.ShouldBe(20);
+        restored.WaveLengthToSMatrixMap.ShouldBeEmpty();
+        ComponentTemplates.CreateFromTemplate(current, 60, 10).PhysicalPins.Select(p => p.Name)
+            .ShouldBe(new[] { "renamed_input", "b0", "extra" });
     }
 
     /// <summary>Preview identity, solver geometry and export use the same instance source after repair.</summary>

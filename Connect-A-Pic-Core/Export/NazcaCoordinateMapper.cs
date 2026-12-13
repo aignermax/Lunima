@@ -120,7 +120,7 @@ public static class NazcaCoordinateMapper
     /// generator anchors its geometry and pins on this so the rendered cell pins land
     /// exactly where <see cref="GetPinNazcaPosition"/> places the app pins; computing it
     /// independently would re-introduce the dual-source drift this mapper removes.
-    /// Returns the calibrated/heuristic offset; raw-code overrides do not use it.
+    /// Source overrides use their normalized bbox; other components use calibrated/heuristic offsets.
     /// </summary>
     public static (double OffsetX, double OffsetY) GetStubAnchor(Component comp)
     {
@@ -184,7 +184,7 @@ public static class NazcaCoordinateMapper
     }
 
     /// <summary>
-    /// Origin offset (ox, oy) of a non-override component. Detection rules are
+    /// Origin offset (ox, oy), normalized for source overrides. Other detection rules are
     /// the established export heuristics:
     /// PDK name or explicit calibrated offset → stored NazcaOriginOffset (issue #355
     /// covers auto-generated names with a calibrated offset); parametric straights
@@ -193,6 +193,9 @@ public static class NazcaCoordinateMapper
     private static (double OffsetX, double OffsetY) GetOriginOffset(
         Component comp, double unrotatedHeight)
     {
+        if (comp.SourceOverride is { } source)
+            return (0, source.HeightUm);
+
         var funcName = comp.NazcaFunctionName;
 
         bool hasPdkFunctionName = !string.IsNullOrEmpty(funcName) &&
