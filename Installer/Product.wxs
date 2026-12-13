@@ -11,6 +11,7 @@
     - Optional, default-on "Connect Claude Code" feature (registers the
       MCP agent bridge with the Claude Code CLI for the installing user)
     - MajorUpgrade rule (prevents downgrades, handles upgrades cleanly)
+    - "Launch Lunima" checkbox on the final page (checked by default)
 
   IMPORTANT: Never change UpgradeCode after first release — it is the
   permanent identity used to locate installed versions for upgrades.
@@ -82,7 +83,23 @@
       "Connect Claude Code" feature (checked by default) and lets the
       user change the install directory (Browse, via ConfigurableDirectory).
     -->
-    <ui:WixUI Id="WixUI_FeatureTree" />
+    <UI>
+      <ui:WixUI Id="WixUI_FeatureTree" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchLunima"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+
+    <!--
+      Offered only after a first install or an upgrade, not after repair or removal. The in-app
+      updater installs with /qb, which never shows this page, and starts the app itself.
+      The action runs in the UI process, which a double-clicked MSI starts with the user's normal
+      token, so the app is not started elevated.
+    -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <SetProperty Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Lunima"
+                 Before="CostFinalize" Sequence="ui" Condition="NOT Installed" />
+    <CustomAction Id="LaunchLunima" Directory="INSTALLDIR"
+                  ExeCommand="&quot;[INSTALLDIR]CAP.Desktop.exe&quot;" Return="asyncNoWait" />
 
     <!-- ─────────────────────────────────────────────────────── -->
     <!-- Directory structure                                      -->
