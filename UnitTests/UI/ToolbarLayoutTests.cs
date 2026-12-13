@@ -65,6 +65,44 @@ public class ToolbarLayoutTests
         ToolbarLayout.Calculate(150, Groups, 30, collapsed, 12).Count.ShouldBeGreaterThan(collapsed.Count);
     }
 
+    /// <summary>Repeated measurements preserve visible groups even without recovery space.</summary>
+    [Theory]
+    [InlineData(210)]
+    [InlineData(220)]
+    [InlineData(150)]
+    public void RepeatedMeasurementsAtSameWidthPreserveLayout(double availableWidth)
+    {
+        var expected = ToolbarLayout.Calculate(availableWidth, Groups, 30);
+        var previous = expected;
+        for (var measurement = 0; measurement < 5; measurement++)
+        {
+            previous = ToolbarLayout.Calculate(availableWidth, Groups, 30, previous, 12);
+            previous.ShouldBe(expected, ignoreOrder: true);
+        }
+    }
+
+    /// <summary>Singleton avoidance remains stable when a different group supplies the overflow menu.</summary>
+    [Fact]
+    public void RepeatedMeasurementPreservesSingletonReplacement()
+    {
+        ToolbarGroupMeasure[] groups = [new(120, 100, 3), new(50, 10, 1), new(80, 40, 2)];
+        var previous = ToolbarLayout.Calculate(240, groups, 30);
+        previous.ShouldBe(new[] { 2 }, ignoreOrder: true);
+        ToolbarLayout.Calculate(240, groups, 30, previous, 12).ShouldBe(previous, ignoreOrder: true);
+    }
+
+    /// <summary>Partial recovery needs a reserve, while visible groups use the full available width.</summary>
+    [Fact]
+    public void RecoveryMarginAppliesOnlyToReturningGroups()
+    {
+        var collapsed = ToolbarLayout.Calculate(150, Groups, 30);
+        ToolbarLayout.Calculate(221, Groups, 30, collapsed, 12).ShouldBe(collapsed, ignoreOrder: true);
+        var recovered = ToolbarLayout.Calculate(222, Groups, 30, collapsed, 12);
+        recovered.ShouldBe(new[] { 1 }, ignoreOrder: true);
+        ToolbarLayout.Calculate(210, Groups, 30, recovered, 12).ShouldBe(recovered, ignoreOrder: true);
+        ToolbarLayout.Calculate(209, Groups, 30, recovered, 12).ShouldBe(collapsed, ignoreOrder: true);
+    }
+
     /// <summary>Empty and unbounded strips never require overflow.</summary>
     [Fact]
     public void EmptyAndUnboundedLayoutsAreStable()

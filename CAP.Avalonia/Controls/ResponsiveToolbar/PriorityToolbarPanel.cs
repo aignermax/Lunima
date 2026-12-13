@@ -100,8 +100,10 @@ public sealed class PriorityToolbarPanel : Panel
         var measures = groups.Select(g => new ToolbarGroupMeasure(
             g.DesiredSize.Width + GroupSpacing,
             g == _revealedGroup || g == _focusedGroup ? int.MaxValue : g.Priority, CountActions(g))).ToArray();
+        var restoringTarget = groups.Where((_, i) => _overflow.Contains(i))
+            .Any(g => g == _revealedGroup || g == _focusedGroup);
         _overflow = CompactMode ? new HashSet<int>() : ToolbarLayout.Calculate(
-            availableSize.Width, measures, buttonWidth, _overflow, recoveryMargin);
+            availableSize.Width, measures, buttonWidth, _overflow, restoringTarget ? 0 : recoveryMargin);
         OverflowButton.IsVisible = _overflow.Count > 0;
         var width = measures.Where((_, i) => !_overflow.Contains(i)).Sum(g => g.Width)
             + (_overflow.Count > 0 ? buttonWidth : 0);

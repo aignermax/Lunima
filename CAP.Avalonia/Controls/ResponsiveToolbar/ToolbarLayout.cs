@@ -11,10 +11,24 @@ public static class ToolbarLayout
         IReadOnlyList<ToolbarGroupMeasure> groups, double overflowWidth,
         IReadOnlySet<int>? previous = null, double recoveryMargin = 0)
     {
+        var overflow = SelectOverflow(availableWidth, groups, overflowWidth);
+        if (previous is not { Count: > 0 } || recoveryMargin <= 0 || previous.All(overflow.Contains)
+            || overflow.Any(i => !previous.Contains(i)))
+            return overflow;
+
+        var recovered = SelectOverflow(availableWidth - recoveryMargin, groups, overflowWidth);
+        if (recovered.All(previous.Contains)) return recovered;
+
+        var previousWidth = groups.Where((_, i) => !previous.Contains(i)).Sum(g => g.Width) + overflowWidth;
+        return previousWidth <= availableWidth ? new HashSet<int>(previous) : overflow;
+    }
+
+    private static IReadOnlySet<int> SelectOverflow(double availableWidth,
+        IReadOnlyList<ToolbarGroupMeasure> groups, double overflowWidth)
+    {
         var overflow = new HashSet<int>();
         var width = groups.Sum(g => g.Width);
-        var recovering = previous is { Count: > 0 };
-        var budget = Math.Max(0, availableWidth - (recovering ? recoveryMargin : 0));
+        var budget = Math.Max(0, availableWidth);
         if (width <= budget) return overflow;
 
         foreach (var index in Enumerable.Range(0, groups.Count)
