@@ -7,14 +7,14 @@
              x:DataType="vm:FdtdFieldViewModel">
 
     <!-- Floating display toolbar over the light field: heat map or animation, play, step and seek,
-         wavelength and the setup overlay. Frame time and sampling notes live in the legend; the
+         wavelength and the setup overlay. Frame time lives in the legend, the sampling note under the viewer; the
          zoom cluster lives in the opposite corner of the viewer. -->
     <Border Classes="overlay compact" IsVisible="{Binding HasContent}">
         <WrapPanel Orientation="Horizontal">
             <ListBox Classes="segmented" Margin="0,0,4,0" SelectedIndex="{Binding DisplayModeIndex}"
                      IsVisible="{Binding HasAnimation}">
-                <ListBoxItem Content="{loc:Localize FieldView.HeatMap}" ToolTip.Tip="{loc:Localize FieldView.HeatMapTip}"/>
-                <ListBoxItem Content="{loc:Localize FdtdWindow.Animation}" ToolTip.Tip="{loc:Localize FieldView.PlayTip}"/>
+                <ListBoxItem Padding="8,0" Content="{loc:Localize FieldView.HeatMap}" ToolTip.Tip="{loc:Localize FieldView.HeatMapTip}"/>
+                <ListBoxItem Padding="8,0" Content="{loc:Localize FdtdWindow.Animation}" ToolTip.Tip="{loc:Localize FieldView.PlayTip}"/>
             </ListBox>
             <Button Classes="icon ghost" Margin="0,0,4,0" Command="{Binding TogglePlayCommand}"
                     IsVisible="{Binding HasAnimation}" ToolTip.Tip="{Binding PlayPauseLabel}"
@@ -29,11 +29,11 @@
                     AutomationProperties.Name="{loc:Localize FieldView.Step}">
                 <controls:Icon Data="{StaticResource Icon.StepForward}"/>
             </Button>
-            <Slider Width="112" Margin="4,0,12,0" VerticalAlignment="Center" Minimum="0"
+            <Slider Width="112" Height="28" Margin="4,0,12,0" VerticalAlignment="Center" Minimum="0"
                     Maximum="{Binding LastFrameIndex}" Value="{Binding FrameIndex}" TickFrequency="1"
                     IsSnapToTickEnabled="True" IsVisible="{Binding ShowAnimation}"
                     ToolTip.Tip="{loc:Localize FieldView.Seek}" AutomationProperties.Name="{loc:Localize FieldView.Seek}"/>
-            <ComboBox Margin="0,0,4,0" MinWidth="104" VerticalAlignment="Center"
+            <ComboBox Margin="0,0,4,0" MinWidth="96" VerticalAlignment="Center"
                       ItemsSource="{Binding WavelengthLabels}" SelectedIndex="{Binding SelectedWavelengthIndex}"
                       IsVisible="{Binding HasField}" ToolTip.Tip="{loc:Localize FieldView.WavelengthTip}"/>
             <ToggleButton Classes="icon ghost" IsChecked="{Binding ShowSetup}" IsVisible="{Binding HasSetup}"

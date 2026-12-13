@@ -120,6 +120,12 @@
                             <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap"
                                        Text="{loc:Localize FieldView.Tidy3dPowerBasis}"/>
                         </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.ShowAnimation}">
+                            <controls:Icon Data="{StaticResource Icon.Info}" VerticalAlignment="Top"
+                                           Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                            <TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap"
+                                       Text="{loc:Localize FieldView.TimeSampling}"/>
+                        </Grid>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding FieldView.HasNoTimeDataNote}">
                             <controls:Icon Data="{StaticResource Icon.Info}" VerticalAlignment="Top"
                                            Size="{DynamicResource IconSize.Small}" Foreground="{DynamicResource Brush.Text.Tertiary}"/>

@@ -6,6 +6,7 @@
       card         a self-contained object on a panel — raised, Radius.L, subtle border
       toolbar      the main command bar — Surface.Panel with a bottom hairline
       statusbar    the bottom status strip
+      actionbar    sticky action strip at the bottom of a scrolling pane (run, cancel, confirm)
       chip         small pill for tags and state (add success/warning/danger/info/accent)
       empty-state  centered placeholder block for panels without content
       divider      1 px separator line (use on a Border with Height or Width 1)
@@ -40,6 +41,12 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}"/>
     <Setter Property="BorderThickness" Value="0,1,0,0"/>
     <Setter Property="MinHeight" Value="26"/>
+  </Style>
+  <Style Selector="Border.actionbar">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="16,12"/>
   </Style>
   <Style Selector="Border.overlay">
     <Setter Property="Background" Value="{DynamicResource Brush.Surface.Overlay}"/>

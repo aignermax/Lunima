@@ -102,7 +102,7 @@ public partial class FdtdFieldViewModel : ObservableObject
 
     /// <summary>True when the time animation is shown instead of the |E|² heat map.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DisplayModeIndex))]
+    [NotifyPropertyChangedFor(nameof(DisplayModeIndex), nameof(HasNotes))]
     private bool _showAnimation;
 
     /// <summary>Results tab: 0 = light field, 1 = 3D view (only offered with a 3D volume).</summary>
@@ -169,8 +169,8 @@ public partial class FdtdFieldViewModel : ObservableObject
     /// <summary>True when the field has no time snapshots, so no animation is offered.</summary>
     public bool HasNoTimeDataNote => HasField && !HasAnimation;
 
-    /// <summary>True when any note belongs under the viewer (setup hints, physics check, caveats).</summary>
-    public bool HasNotes => ShowSetupHints || HasPowerCheck || HasNonFundamentalNote
+    /// <summary>True when any note belongs under the viewer (setup hints, physics check, caveats, time sampling).</summary>
+    public bool HasNotes => ShowAnimation || ShowSetupHints || HasPowerCheck || HasNonFundamentalNote
         || IsTidy3d || HasNoTimeDataNote || IsUnavailable;
 
     /// <summary>Wavelengths of the heat maps, e.g. "1550 nm".</summary>

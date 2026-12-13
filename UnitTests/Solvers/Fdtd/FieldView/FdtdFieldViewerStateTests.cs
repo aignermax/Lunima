@@ -100,6 +100,7 @@ public class FdtdFieldViewerStateTests
         vm.DisplayModeIndex = 1;
         vm.ShowAnimation.ShouldBeTrue();
         vm.IsPlaying.ShouldBeFalse("choosing the animation shows it paused");
+        vm.HasNotes.ShouldBeTrue("the time-sampling note explains what the playback shows");
 
         vm.TogglePlayCommand.Execute(null);
         vm.DisplayModeIndex = 0;

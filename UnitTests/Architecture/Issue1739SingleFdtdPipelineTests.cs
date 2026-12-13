@@ -29,6 +29,7 @@ public class Issue1739SingleFdtdPipelineTests
             var xaml = File.ReadAllText(Path.Combine(root.FullName, "CAP.Avalonia", "Views", window + ".axaml"));
             xaml.ShouldContain("<run:FdtdSimulationCard");
             xaml.ShouldContain("<run:FdtdResultsViewer");
+            xaml.ShouldContain("<run:FdtdRunActionBar");
             xaml.ShouldNotContain("CancelRunCommand");
             xaml.ShouldNotContain("ModeIndex");
         }

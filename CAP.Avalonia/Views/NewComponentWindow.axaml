@@ -20,12 +20,15 @@
     <Grid RowDefinitions="*,Auto">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="520" MinWidth="420" MaxWidth="780"/>
+                <!-- Proportional panes: at the minimum width the inspector gives way first, so the
+                     viewer keeps room for its one-row toolbar. -->
+                <ColumnDefinition Width="2*" MinWidth="420" MaxWidth="780"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*" MinWidth="420"/>
+                <ColumnDefinition Width="3*" MinWidth="420"/>
             </Grid.ColumnDefinitions>
 
             <Border Classes="panel" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,1,0">
+              <Grid RowDefinitions="*,Auto">
                 <ScrollViewer x:Name="InspectorScroll" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <Border Padding="16" MinHeight="{Binding #InspectorScroll.Viewport.Height}">
@@ -198,6 +201,9 @@
                         </Grid>
                     </Border>
                 </ScrollViewer>
+                <!-- Outside the scroller so Run / Cancel stay visible however tall the definition grows. -->
+                <run:FdtdRunActionBar Grid.Row="1" DataContext="{Binding FdtdRun}"/>
+              </Grid>
             </Border>
 
             <GridSplitter Grid.Column="1" Classes="shellSplitter" ResizeDirection="Columns"/>

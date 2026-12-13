@@ -66,11 +66,26 @@ public class FdtdWindowRedesignScreenshotTests
             vm.SMatrixEntries.ShouldAllBe(e => e.DimensionalityTag == "2D");
             vm.EffectiveSource.Text.ShouldBe("FDTD 2D");
             FdtdWindowShotFixtures.AssertNothingClipped(dialog);
+            FdtdWindowShotFixtures.AssertRunActionPinned(dialog);
             _shots.Capture(dialog, "03-instance-2d-field", "A 2D result fills the viewer: field, setup overlay, legend, zoom and notes.");
 
             vm.FdtdRun.FieldView.Viewport.ZoomAt(430, 250, 3);
             vm.FdtdRun.FieldView.Viewport.IsZoomed.ShouldBeTrue();
             _shots.Capture(dialog, "04-instance-zoomed", "Zoomed to 300 % at the bend; outline and setup scale with the field.");
+
+            vm.FdtdRun.FieldView.Viewport.Reset();
+            vm.FdtdRun.FieldView.DisplayModeIndex = 1;
+            vm.FdtdRun.FieldView.StepFrameCommand.Execute(null);
+            vm.FdtdRun.FieldView.FrameIndex = 6;
+            FdtdWindowShotFixtures.Pump();
+            vm.FdtdRun.FieldView.FrameText.ShouldContain("ps");
+            var toolbar = dialog.GetVisualDescendants().OfType<FieldViewerToolbar>().Single();
+            toolbar.GetVisualDescendants().OfType<Slider>().Single().IsEffectivelyVisible.ShouldBeTrue("recorded frames can be sought");
+            toolbar.GetVisualDescendants().OfType<Button>()
+                .Single(b => ReferenceEquals(b.Command, vm.FdtdRun.FieldView.StepFrameCommand)).IsEffectivelyVisible.ShouldBeTrue();
+            FdtdWindowShotFixtures.AssertNothingClipped(dialog);
+            _shots.Capture(dialog, "04b-instance-animation", "Time playback: play, step and seek in the toolbar; frame time and sampling note in the legend.");
+            vm.FdtdRun.FieldView.DisplayModeIndex = 0;
 
             vm.FdtdRun.Mode.ModeIndex = 1;
             run = vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
@@ -93,7 +108,8 @@ public class FdtdWindowRedesignScreenshotTests
             dialog.Width = dialog.MinWidth;
             dialog.Height = dialog.MinHeight;
             FdtdWindowShotFixtures.AssertNothingClipped(dialog);
-            _shots.Capture(dialog, "09-instance-min-size", "Minimum size 900 × 600: the inspector scrolls, the viewer keeps its overlays.");
+            FdtdWindowShotFixtures.AssertRunActionPinned(dialog);
+            _shots.Capture(dialog, "09-instance-min-size", "Minimum size 900 × 600: the inspector scrolls above the pinned Run bar; the viewer keeps its overlays.");
         }
         finally
         {
@@ -156,7 +172,8 @@ public class FdtdWindowRedesignScreenshotTests
             new Dictionary<FdtdBackendType, IFdtdSMatrixService> { [FdtdBackendType.Tidy3D] = service.Object },
             new UserPreferencesService(preferences)));
         selection.SelectedBackend = FdtdBackendType.Tidy3D;
-        var vm = FdtdWindowShotFixtures.InstanceDialog(host => new FdtdRunViewModel(host, fdtdService: service.Object, backendSelection: selection));
+        var vm = FdtdWindowShotFixtures.InstanceDialog(host => new FdtdRunViewModel(host, fdtdService: service.Object, backendSelection: selection),
+            new[] { new FdtdPortWidthWarning("out", 0.5) });
         var dialog = new ComponentSettingsDialog { DataContext = vm };
         dialog.Show();
         try
@@ -164,13 +181,16 @@ public class FdtdWindowRedesignScreenshotTests
             await vm.FdtdRun.RecalculateSMatrixCommand.ExecuteAsync(null);
             vm.FdtdRun.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue();
             FdtdWindowShotFixtures.Pump();
-            var card = dialog.GetVisualDescendants().OfType<FdtdSimulationCard>().Single();
-            card.FindControl<global::Avalonia.Controls.Grid>("RunActions")!.IsEffectivelyVisible.ShouldBeFalse("the confirmation takes the place of the run buttons");
-            card.GetVisualDescendants().OfType<Button>()
+            var bar = dialog.GetVisualDescendants().OfType<FdtdRunActionBar>().Single();
+            bar.FindControl<global::Avalonia.Controls.Grid>("RunActions")!.IsEffectivelyVisible.ShouldBeFalse("the confirmation takes the place of the run buttons");
+            vm.FdtdRun.SolverStatus.ShouldContain("'out'");
+            bar.GetVisualDescendants().OfType<SelectableTextBlock>()
+                .ShouldContain(t => t.Text == vm.FdtdRun.SolverStatus && t.IsEffectivelyVisible, "the fallback port width is not lost");
+            bar.GetVisualDescendants().OfType<Button>()
                 .Single(b => ReferenceEquals(b.Command, vm.FdtdRun.Cloud.ConfirmCloudSubmitCommand)).IsEffectivelyVisible.ShouldBeTrue();
             dialog.OwnedWindows.ShouldBeEmpty("no modal dialog interrupts the run");
             FdtdWindowShotFixtures.AssertNothingClipped(dialog);
-            _shots.Capture(dialog, "10-instance-cloud-confirm", "Tidy3D: the credit estimate is confirmed inline in the card, not in a modal dialog.");
+            _shots.Capture(dialog, "10-instance-cloud-confirm", "Tidy3D: the credit estimate is confirmed inline in the sticky action bar, not in a modal dialog; a fallback port width is reported above it.");
             vm.FdtdRun.Cloud.CancelCloudSubmitCommand.Execute(null);
         }
         finally
@@ -213,12 +233,14 @@ public class FdtdWindowRedesignScreenshotTests
                     window.GetVisualDescendants().OfType<Button>()
                         .Single(b => ReferenceEquals(b.Command, editor.SaveCommand)).IsEffectivelyVisible.ShouldBeTrue();
                     FdtdWindowShotFixtures.AssertNothingClipped(window);
+                    FdtdWindowShotFixtures.AssertRunActionPinned(window);
                     _shots.Capture(window, name, "Definition editor: code fills the inspector, the run's light field fills the viewer.");
                     if (name.Contains("nazca"))
                     {
                         window.Width = window.MinWidth;
                         window.Height = window.MinHeight;
                         FdtdWindowShotFixtures.AssertNothingClipped(window);
+                        FdtdWindowShotFixtures.AssertRunActionPinned(window);
                         _shots.Capture(window, "13-editor-min-size", "Editor at its minimum size 960 × 640.");
                     }
                 }
@@ -235,7 +257,7 @@ public class FdtdWindowRedesignScreenshotTests
     private static global::Avalonia.Controls.Grid Running(Window window)
     {
         FdtdWindowShotFixtures.Pump();
-        return window.GetVisualDescendants().OfType<FdtdSimulationCard>().Single().FindControl<global::Avalonia.Controls.Grid>("RunProgressRow")!;
+        return window.GetVisualDescendants().OfType<FdtdRunActionBar>().Single().FindControl<global::Avalonia.Controls.Grid>("RunProgressRow")!;
     }
 
     private static ComponentTemplate AddNazcaDefinition(UiFlowTestHost host)

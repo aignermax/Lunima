@@ -102,7 +102,7 @@ public class Issue1768PortWidthWarningTests
         var prefix = (definition ? "definition" : "instance") + (cloud ? "-de-cloud" : "-en-local");
         try
         {
-            Capture(host.Window, prefix + "-initial", "The current host exposes the shared FDTD simulation card.");
+            Capture(host.Window, prefix + "-initial", "The current host exposes the shared FDTD action bar.");
             var run = vm.RecalculateSMatrixCommand.ExecuteAsync(null);
             if (cloud)
             {
@@ -149,13 +149,16 @@ public class Issue1768PortWidthWarningTests
     private void Capture(Window window, string name, string caption)
     {
         Dispatcher.UIThread.RunJobs();
-        var panel = window.GetVisualDescendants().OfType<FdtdSimulationCard>().Single();
-        panel.BringIntoView();
+        var bar = window.GetVisualDescendants().OfType<FdtdRunActionBar>().Single();
         for (var i = 0; i < 5; i++)
         {
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         }
+        var status = ((FdtdRunViewModel)bar.DataContext!).SolverStatus;
+        if (status.Length > 0)
+            bar.GetVisualDescendants().OfType<SelectableTextBlock>()
+                .ShouldContain(t => t.Text == status && t.IsEffectivelyVisible, "the run status stays in the pinned action bar");
         var root = Environment.GetEnvironmentVariable("UI_SHOT_DIR");
         if (string.IsNullOrEmpty(root)) return;
         var directory = Path.Combine(root, "issue-1768");

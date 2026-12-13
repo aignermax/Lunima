@@ -23,6 +23,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Classes="panel" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,1,0">
+              <Grid RowDefinitions="*,Auto">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="16" Spacing="16">
                         <Border x:Name="SMatrixCard" Classes="card">
@@ -143,6 +144,9 @@
                         <run:FdtdSimulationCard DataContext="{Binding FdtdRun}"/>
                     </StackPanel>
                 </ScrollViewer>
+                <!-- Outside the scroller so Run / Cancel stay visible however long the S-matrix list grows. -->
+                <run:FdtdRunActionBar Grid.Row="1" DataContext="{Binding FdtdRun}"/>
+              </Grid>
             </Border>
 
             <GridSplitter Grid.Column="1" Classes="shellSplitter" ResizeDirection="Columns"/>

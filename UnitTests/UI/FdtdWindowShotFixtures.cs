@@ -66,13 +66,21 @@ internal sealed class FdtdWindowShotFixtures
         };
     }
 
-    /// <summary>An instance dialog view model for a placed waveguide, wired to <paramref name="run"/>.</summary>
-    internal static ComponentSettingsDialogViewModel InstanceDialog(Func<IFdtdRunHost, FdtdRunViewModel> run)
+    /// <summary>
+    /// An instance dialog view model for a placed waveguide, wired to <paramref name="run"/>; its
+    /// requests carry <paramref name="geometryWarnings"/> like a port without a resolvable width.
+    /// </summary>
+    internal static ComponentSettingsDialogViewModel InstanceDialog(Func<IFdtdRunHost, FdtdRunViewModel> run,
+        IReadOnlyList<FdtdPortWidthWarning>? geometryWarnings = null)
     {
         var component = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
         var vm = new ComponentSettingsDialogViewModel(Helpers.SParameterImportTestCatalog.Create(),
             Mock.Of<IFileDialogService>(), createFdtdRun: run,
-            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest { CaptureField = true }));
+            fdtdRequestFactory: (_, _) => Task.FromResult<FdtdSMatrixRequest?>(new FdtdSMatrixRequest
+            {
+                CaptureField = true,
+                GeometryWarnings = geometryWarnings ?? Array.Empty<FdtdPortWidthWarning>(),
+            }));
         vm.Configure("bend90", "bend90", "Bend 90° R=2 µm", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
             effectivePins: component.GetAllPins());
@@ -109,6 +117,21 @@ internal sealed class FdtdWindowShotFixtures
                 (control.DesiredSize.Width - control.Margin.Left - control.Margin.Right)
                     .ShouldBeLessThanOrEqualTo(control.Bounds.Width + 1, label + " is squeezed");
         }
+    }
+
+    /// <summary>
+    /// The primary Run button sits in the sticky action bar: visible, inside the window and not
+    /// in any scroller, so it cannot slip below the fold however long the inspector grows.
+    /// </summary>
+    internal static void AssertRunActionPinned(Window window)
+    {
+        Pump();
+        var bar = window.GetVisualDescendants().OfType<CAP.Avalonia.Controls.FdtdRun.FdtdRunActionBar>().Single();
+        var run = bar.FindControl<Button>("RunButton")!;
+        run.IsEffectivelyVisible.ShouldBeTrue();
+        run.FindAncestorOfType<ScrollViewer>().ShouldBeNull("the action bar lies outside the inspector scroller");
+        var origin = run.TranslatePoint(new Point(0, 0), window)!.Value;
+        new Rect(window.ClientSize).Contains(new Rect(origin, run.Bounds.Size)).ShouldBeTrue("Run stays on screen");
     }
 
     /// <summary>Saves the rendered window as <paramref name="name"/>.png under UI_SHOT_DIR.</summary>

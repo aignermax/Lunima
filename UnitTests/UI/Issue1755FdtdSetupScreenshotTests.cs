@@ -71,7 +71,10 @@ public class Issue1755FdtdSetupScreenshotTests
             if (!cloud) Capture(window, "busy", "Der Aufbau wird erstellt und kann abgebrochen werden.");
             release.SetResult(new FdtdSMatrixResult { Success = true, Setup = FdtdSetupTests.Setup(cloud ? "tidy3d" : "meep") });
             await task.WaitAsync(TimeSpan.FromSeconds(10));
-            // The 3D section below the map has its own slice canvas; the setup overlay is on the map.
+            // The viewer only lays out (and so builds) the light-field panel once it has content.
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            // The 3D view has its own slice canvas; the setup overlay is on the light-field map.
             var canvas = panel.GetVisualDescendants().OfType<FdtdFieldCanvas>()
                 .Single(c => c.FindAncestorOfType<FdtdVolumePanel>() == null);
             canvas.Setup.ShouldBeSameAs(vm.FdtdRun.FieldView.Setup);
