@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using CAP.Avalonia.Controls.Canvas.AnalysisOutput;
 using CAP.Avalonia.Controls.Canvas.BendHandles;
 using CAP.Avalonia.Controls.Canvas.CrossingDrag;
@@ -160,7 +161,10 @@ public partial class DesignCanvas : Control
 
     // Redraw the code-drawn HUD (mode indicator, status line) in the newly chosen language.
     private void OnLocalizationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => InvalidateVisual();
+    {
+        if (Dispatcher.UIThread.CheckAccess()) InvalidateVisual();
+        else Dispatcher.UIThread.Post(InvalidateVisual);
+    }
 
     // ── Rendering ──────────────────────────────────────────────────────────
 
