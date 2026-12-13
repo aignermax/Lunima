@@ -119,7 +119,7 @@ public partial class FdtdRunViewModel : ObservableObject, IAsyncDisposable
     internal IFdtdSMatrixService? ActiveFdtdService => BackendSelection?.CurrentService ?? _fdtdService;
 
     /// <summary>Short backend label ("Meep", "Tidy3D Cloud") used in status texts and notes.</summary>
-    internal string SolverLabel => BackendSelection?.CurrentSolverLabel
+    public string SolverLabel => BackendSelection?.CurrentSolverLabel
         ?? FdtdBackendRegistry.SolverLabel(FdtdBackendType.MeepDocker);
 
     /// <summary>True while this surface is not retired and its host target is still current.</summary>
@@ -268,6 +268,7 @@ public partial class FdtdRunViewModel : ObservableObject, IAsyncDisposable
         if (e.PropertyName is nameof(FdtdBackendSelectionViewModel.CurrentSolverLabel))
         {
             OnPropertyChanged(nameof(RecalculateButtonLabel));
+            OnPropertyChanged(nameof(SolverLabel));
             RefreshRunEstimate();
         }
     }

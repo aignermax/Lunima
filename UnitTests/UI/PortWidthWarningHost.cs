@@ -83,8 +83,6 @@ internal sealed class PortWidthWarningHost : IAsyncDisposable
         Run.BackendSelection!.SelectedBackend = cloud ? FdtdBackendType.Tidy3D : FdtdBackendType.MeepDocker;
         Run.Mode.AvailableMemoryBytes = () => 64L << 30;
         Run.RefreshRunEstimate();
-        Window.Width = 760;
-        Window.Height = 1000;
         Window.Show();
     }
 

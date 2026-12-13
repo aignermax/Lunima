@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Avalonia.VisualTree;
-using CAP.Avalonia.Controls;
+using CAP.Avalonia.Controls.FdtdRun;
 using CAP.Avalonia.ViewModels.Components.AddCustomComponent;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.Views.Shell;
@@ -55,7 +55,7 @@ public class Issue1742FdtdModeScreenshotTests
         vm.Configure("waveguide", "waveguide", "Waveguide", new Dictionary<string, ComponentSMatrixData>(),
             liveComponent: component, effectiveSMatrices: component.WaveLengthToSMatrixMap,
             effectivePins: component.GetAllPins());
-        var dialog = new ComponentSettingsDialog { DataContext = vm, Width = 680, Height = 760 };
+        var dialog = new ComponentSettingsDialog { DataContext = vm };
         try
         {
             LocalizationService.Instance.SetLanguage("de");
@@ -69,8 +69,6 @@ public class Issue1742FdtdModeScreenshotTests
             ShellComponentEditing.OpenEditorOrSettings(placed, componentToEdit, host.Vm, null);
             Dispatcher.UIThread.RunJobs();
             var window = host.Window.OwnedWindows.OfType<NewComponentWindow>().Single();
-            window.Width = 740;
-            window.Height = 1000;
             var editor = (NewComponentViewModel)window.DataContext!;
             try
             {
@@ -94,11 +92,11 @@ public class Issue1742FdtdModeScreenshotTests
     private void CheckJourney(Window window, FdtdRunViewModel vm,
         FdtdBackendSelectionViewModel selection, string host)
     {
-        var panel = window.GetVisualDescendants().OfType<FdtdRunPanel>().Single();
+        var panel = window.GetVisualDescendants().OfType<FdtdSimulationCard>().Single();
         panel.DataContext.ShouldBeSameAs(vm);
         var fixedLine = panel.FindControl<StackPanel>("Fixed3DModeLine")!;
         var selector = panel.FindControl<StackPanel>("ModeSelectorPanel")!;
-        var combo = selector.GetVisualDescendants().OfType<ComboBox>().Single();
+        var combo = selector.GetVisualDescendants().OfType<ListBox>().Single();
         foreach (var backend in new[] { FdtdBackendType.Tidy3D, FdtdBackendType.MeepDocker, FdtdBackendType.Tidy3D })
         {
             selection.BackendItems.Single(i => i.Backend == backend).SelectCommand.Execute(null);

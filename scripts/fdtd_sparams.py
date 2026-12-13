@@ -42,9 +42,15 @@ as `python fdtd_sparams.py` or `mpirun -np N python fdtd_sparams.py`.
 
 import sys
 import json
+import math
 
 # The 3D core is centred on z = 0 (see stack_3d_settings), so its mid-plane is z = 0.
 CORE_MID_PLANE_Z = 0.0
+UNDEFINED_SPARAMS_ERROR = (
+    "No guided light could be launched at port(s) {ports}, so their S-parameters are undefined (0/0). "
+    "Every pin must sit on the end of a waveguide in the component geometry; "
+    "use 'Check setup' to see where the ports are.")
+NON_FINITE_OUTPUT_ERROR = "The FDTD solver produced non-finite numbers (NaN or infinity); no result was stored."
 
 
 def _is_master():
@@ -57,7 +63,27 @@ def _is_master():
 
 def _emit(obj):
     if _is_master():
-        print(json.dumps(obj))
+        print(_to_json(obj))
+
+
+def _to_json(obj):
+    """Strict JSON: a NaN or infinity would make the whole line unparseable for Lunima."""
+    try:
+        return json.dumps(obj, allow_nan=False)
+    except ValueError:
+        return json.dumps({"success": False, "error": NON_FINITE_OUTPUT_ERROR})
+
+
+def undefined_input_ports(s_out):
+    """Input ports (sorted) whose serialised S-parameters contain NaN or infinity.
+
+    Keys follow gplugins' "out@mode,in@mode"; values are [real, imag] pairs.
+    """
+    bad = set()
+    for key, values in s_out.items():
+        if any(not math.isfinite(part) for pair in values for part in pair):
+            bad.add(key.split(",")[1].split("@")[0])
+    return sorted(bad)
 
 
 def _fail(message, missing_backend=None):
@@ -202,6 +228,10 @@ def serialise(component, sp, spec, capture=None):
         s_out[k] = [[float(z.real), float(z.imag)] for z in arr]
         inp = k.split(",")[1]
         energy_sum[inp] = energy_sum.get(inp, 0.0) + float(abs(arr[len(arr) // 2]) ** 2)
+
+    undefined = undefined_input_ports(s_out)
+    if undefined:
+        return {"success": False, "error": UNDEFINED_SPARAMS_ERROR.format(ports=", ".join(undefined))}
 
     out = {
         "success": True,

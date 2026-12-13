@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CAP.Avalonia.Controls.FdtdRun;
 using CAP.Avalonia.Controls.FieldView;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.ViewModels.ComponentSettings.FieldView;
@@ -31,10 +32,11 @@ public class Issue1758TimePlaybackScreenshotTests
     {
         var localization = LocalizationService.Instance;
         var previousLanguage = localization.ActiveLanguageCode;
-        var vm = new FdtdFieldViewModel();
-        var panel = new FdtdFieldPanel { DataContext = vm, Margin = new(24) };
-        var window = new Window { Width = 760, Height = 760, Content = panel };
         var storage = Path.Combine(Path.GetTempPath(), "tidy3d-ui-" + Guid.NewGuid().ToString("N"));
+        var run = FieldDialogTestFactory.Create(new FdtdFieldStore(storage)).FdtdRun;
+        var vm = run.FieldView;
+        var panel = new FdtdResultsViewer { DataContext = run, Margin = new(24) };
+        var window = new Window { Width = 760, Height = 760, Content = panel };
         try
         {
             localization.SetLanguage(language);

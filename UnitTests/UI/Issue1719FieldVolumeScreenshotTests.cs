@@ -59,7 +59,7 @@ public class Issue1719FieldVolumeScreenshotTests
         Snap(window, Path.Combine(dir, "03-iso-surface-rotated.png"));
         window.Close();
 
-        var full = Open(new ScrollViewer { Content = new FdtdFieldPanel { DataContext = field } }, 1500);
+        var full = Open(new FdtdFieldPanel { DataContext = field }, PanelHeight);
         Snap(full, Path.Combine(dir, "04-field-section-2d-and-3d.png"));
         full.Close();
         Dispatcher.UIThread.RunJobs();

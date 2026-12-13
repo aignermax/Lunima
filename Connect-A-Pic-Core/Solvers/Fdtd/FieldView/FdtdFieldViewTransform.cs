@@ -49,6 +49,14 @@ public sealed class FdtdFieldViewTransform
             (viewWidth - spanX * scale) / 2, (viewHeight - spanY * scale) / 2);
     }
 
+    /// <summary>
+    /// This mapping followed by a view zoom: every view position is scaled by
+    /// <paramref name="zoom"/> and shifted by (<paramref name="panX"/>, <paramref name="panY"/>).
+    /// The field image and its overlays share the zoomed mapping, so they stay aligned.
+    /// </summary>
+    public FdtdFieldViewTransform Zoomed(double zoom, double panX, double panY) =>
+        new(_minX, _maxY, Scale * zoom, OffsetX * zoom + panX, OffsetY * zoom + panY);
+
     /// <summary>View position of a component point.</summary>
     public (double X, double Y) ToView(double xUm, double yUm) =>
         (OffsetX + (xUm - _minX) * Scale, OffsetY + (_maxY - yUm) * Scale);
