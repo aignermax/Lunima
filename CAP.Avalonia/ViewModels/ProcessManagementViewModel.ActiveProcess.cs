@@ -88,6 +88,7 @@ public partial class ProcessManagementViewModel
             ? string.Format(
                 LocalizationService.Instance.Translate("ProcessMgmt.Status.ActiveMerged"), definitions.Count)
             : LocalizationService.Instance.Translate("ProcessMgmt.Status.ActiveNoDetail");
+        CutAway.ResetForLoad();
     }
 
     private static IReadOnlyList<PdkDraft> MemberDrafts(
@@ -124,7 +125,9 @@ public partial class ProcessManagementViewModel
         Xsections.Clear();
         Materials.Clear();
         CompanionLayers.Clear();
+        LoadProcessLevelValues(new ProcessDefinition());
         _memberDrafts = new List<PdkDraft>();
         MarkAllRowsOwned();
+        CutAway.ResetForLoad();
     }
 }
