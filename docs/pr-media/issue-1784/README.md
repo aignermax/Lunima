@@ -42,3 +42,18 @@ macOS/Linux and real MPI warning volume remain manual checks.
 - The backend-warning regression fails against the original Python bridge.
 - Removing only the workflow busy guard makes both UI regression cases fail at
   the repeated command invocation; restoring it passes both cases.
+
+The lifetime regression checks the single start entry before invalidating the
+document or stopping the window, then verifies that completion adds no entries.
+This covers local/cloud runs and both successful and throwing backends, preserving
+the prohibition on obsolete status, notifications and errors while allowing the
+required start message.
+
+Review follow-up verification on Windows:
+
+- Desktop build passed with zero warnings and errors.
+- 18 focused publication, logging UI and raw-log tests passed.
+- `py scripts/run_tests.py --timeout 1800 --lock-timeout 2100`: 12,166 passed,
+  12 skipped, zero failures in 11m 51s (default Slow/Heavy exclusions).
+- `py scripts/check_source_size.py` and `git diff --check` passed.
+- macOS/Linux and real MPI execution were not rerun.
