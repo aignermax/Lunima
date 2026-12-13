@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:vm="using:CAP.Avalonia.ViewModels.Library"
+ xmlns:loc="using:CAP.Avalonia.Services.Localization"
+ xmlns:controls="using:CAP.Avalonia.Controls"
+ xmlns:panels="using:CAP.Avalonia.Views.Panels"
+ xmlns:rail="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
+ x:Class="CAP.Avalonia.Views.Panels.LockedPdkFlyout"
+ x:DataType="vm:LockedPdkActionsViewModel">
+ <StackPanel Width="300" Spacing="10">
+  <StackPanel Spacing="10" IsVisible="{Binding !IsAddingChiplet}">
+   <TextBlock Classes="strong" Text="{Binding Pdk.Name}" TextWrapping="Wrap"/>
+   <TextBlock Classes="caption" Text="{Binding Pdk.LockedProcessCaption}" TextWrapping="Wrap"/>
+   <TextBlock Text="{loc:Localize PdkLock.Explanation}" TextWrapping="Wrap"/>
+   <Button x:Name="AddChipletButton" HorizontalAlignment="Stretch" Command="{Binding AddChipletCommand}">
+    <TextBlock Text="{loc:Localize PdkLock.AddChiplet}" TextWrapping="Wrap"/>
+   </Button>
+   <Button x:Name="NewDesignButton" HorizontalAlignment="Stretch" Command="{Binding NewDesignCommand}">
+    <TextBlock Text="{loc:Localize PdkLock.NewDesign}" TextWrapping="Wrap"/>
+   </Button>
+   <StackPanel Orientation="Horizontal" Spacing="6">
+    <controls:HelpFlyoutButton Title="{loc:Localize PdkHelp.Title}">
+     <controls:HelpFlyoutButton.HelpContent><panels:PdkHelpFlyout/></controls:HelpFlyoutButton.HelpContent>
+    </controls:HelpFlyoutButton>
+    <TextBlock Text="{loc:Localize PdkLock.Why}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="260"/>
+   </StackPanel>
+  </StackPanel>
+  <Border IsVisible="{Binding IsAddingChiplet}">
+   <rail:NewDieEditor DataContext="{Binding NewDie}" Created="CreateDie_Click"/>
+  </Border>
+ </StackPanel>
+</UserControl>

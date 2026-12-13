@@ -142,12 +142,25 @@ public class SingleInstanceChannelTests
     {
         var listener = SingleInstanceChannel.Listen(UniquePipe(), _ => Task.CompletedTask);
         await listener.WhenStartedAsync();
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-
-        await listener.DisposeAsync();
-
-        watch.ElapsedMilliseconds.ShouldBeLessThan(1000);
+        // Allow scheduler contention while still detecting an uncancelled pipe wait.
+        await listener.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromMilliseconds(DeliveryTimeoutMs));
         listener.IsListening.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Dispose_WaitingInstance_CancelsTakeOverDelay()
+    {
+        var pipe = UniquePipe();
+        await using var owner = SingleInstanceChannel.Listen(pipe, _ => Task.CompletedTask);
+        (await owner.WhenStartedAsync()).ShouldBeTrue();
+        var waiting = SingleInstanceChannel.Listen(pipe, _ => Task.CompletedTask,
+            takeOverInterval: TimeSpan.FromMinutes(1));
+        (await waiting.WhenStartedAsync()).ShouldBeFalse();
+
+        await waiting.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromMilliseconds(DeliveryTimeoutMs));
+
+        waiting.IsListening.ShouldBeFalse();
+        owner.IsListening.ShouldBeTrue();
     }
 
     [Fact]

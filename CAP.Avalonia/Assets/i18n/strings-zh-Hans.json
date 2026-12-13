@@ -1,4 +1,9 @@
 {
+  "PdkLock.ProcessCaption": "工艺：{0} · 当前芯粒/设计：{1}",
+  "PdkLock.Explanation": "每个芯粒使用一种制造工艺；此 PDK 在当前芯粒的选择中不可用。",
+  "PdkLock.AddChiplet": "添加使用此工艺的芯粒",
+  "PdkLock.NewDesign": "使用此工艺开始新设计",
+  "PdkLock.Why": "为什么每个芯粒只能使用一种工艺？",
   "CompSettings.FdtdPortWidthFallback": "警告：FDTD 端口 '{0}' 未声明宽度，且其引脚处没有芯层多边形；将使用 {1} µm。",
   "FabCheck.Registers": "不支持寄存器：请移除寄存器，使用无源线性前馈门。",
   "FabCheck.Nonlinear": "不支持非线性模型：此检查请使用无源线性模型。",

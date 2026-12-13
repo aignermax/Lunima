@@ -771,7 +771,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     private async Task LoadDesign() => await FileOperations.LoadDesignCommand.ExecuteAsync(null);
 
     [RelayCommand]
-    private Task NewProject() => _projectProcess.NewProjectAsync();
+    private Task NewProject(string? pdkName = null) => _projectProcess.NewProjectAsync(pdkName);
+
+    /// <summary>PDK whose process is initially selected in File → New.</summary>
+    public string? PreselectedProcessPdkName => _projectProcess.PreselectedPdkName;
 
     /// <summary>Prompts for a baseline process only if no design or learning flow has established one.</summary>
     public Task PromptForInitialProcessAsync() => _projectProcess.PromptInitiallyAsync();

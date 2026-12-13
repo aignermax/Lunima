@@ -58,13 +58,15 @@ public partial class NewDieViewModel : ObservableObject
     public Action<ComponentGroup>? DieCreated { get; set; }
 
     /// <summary>Refreshes the process list from the live catalog (call when the flyout opens).</summary>
-    public void Prepare()
+    public void Prepare(string? pdkName = null)
     {
         ProcessOptions.Clear();
         foreach (var option in DieProcessOption.FromCatalog(_catalog()))
             ProcessOptions.Add(option);
         var design = _designProcess();
-        SelectedProcess = ProcessOptions.FirstOrDefault(o => o.Name != design?.DisplayName) ?? ProcessOptions.FirstOrDefault();
+        SelectedProcess = pdkName == null
+            ? ProcessOptions.FirstOrDefault(o => o.Name != design?.DisplayName) ?? ProcessOptions.FirstOrDefault()
+            : ProcessOptions.FirstOrDefault(o => o.Selection?.MemberPdkNames.Contains(pdkName, StringComparer.OrdinalIgnoreCase) == true);
     }
 
     partial void OnSelectedProcessChanged(DieProcessOption? value)

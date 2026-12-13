@@ -1,4 +1,9 @@
 {
+  "PdkLock.ProcessCaption": "プロセス: {0} · 現在のチップレット/設計: {1}",
+  "PdkLock.Explanation": "各チップレットは1つの製造プロセスを使用します。このPDKは現在のチップレットの選択では使用できません。",
+  "PdkLock.AddChiplet": "このプロセスのチップレットを追加",
+  "PdkLock.NewDesign": "このプロセスで新しい設計を開始",
+  "PdkLock.Why": "チップレットごとに1つのプロセスなのはなぜ？",
   "CompSettings.FdtdPortWidthFallback": "警告: FDTD ポート '{0}' のピンには幅の指定もコアポリゴンもないため、{1} µm を使用します。",
   "FabCheck.Registers": "レジスタは未対応です。レジスタを除き、受動線形の順方向ゲートを使用してください。",
   "FabCheck.Nonlinear": "非線形モデルは未対応です。このチェックには受動線形モデルを使用してください。",

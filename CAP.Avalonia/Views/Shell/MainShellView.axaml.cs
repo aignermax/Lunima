@@ -158,7 +158,7 @@ public partial class MainShellView : UserControl
             () => new PdkOffsetEditorWindow { DataContext = vm.PdkOffsetEditor }.Show(owner));
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
-            var selection = new ProcessSelectionViewModel(groups);
+            var selection = new ProcessSelectionViewModel(groups, vm.PreselectedProcessPdkName);
             await new ProcessSelectionDialog { DataContext = selection }.ShowDialog(owner);
             return selection.Result;
         });
@@ -196,7 +196,7 @@ public partial class MainShellView : UserControl
         WindowlessShellWiring.Wire(vm, _bindings, _desktopOnly, _host.Input, dialogs, _toolWindows.CreateSettingsModel);
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
-            var selection = new ProcessSelectionViewModel(groups);
+            var selection = new ProcessSelectionViewModel(groups, vm.PreselectedProcessPdkName);
             var title = Services.Localization.LocalizationService.Instance.Translate("ProcessSelection.Title");
             await dialogs.ShowModalAsync(new ShellDialogRequest(title, new Process.ProcessSelectionView { DataContext = selection })
             {
