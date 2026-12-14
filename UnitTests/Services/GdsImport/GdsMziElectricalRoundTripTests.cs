@@ -126,10 +126,10 @@ public class GdsMziElectricalRoundTripTests
         // — the four electrical connections are metal traces on (11, 0). Curved
         //   metal routing (#854) bends the traces at the process metal radius,
         //   so the routes carry arc segments in addition to the straight runs.
-        CountLines(script, "layer=(11, 0)").ShouldBe(29,
-            "the four metal routes emit 29 segments, including one zero-length terminal straight");
-        CountLines(script, "nd.strt(length=0.00, width=10.00, layer=(11, 0))").ShouldBe(1,
-            "a zero-length terminal straight has no polygon area in GDS");
+        CountLines(script, "layer=(11, 0)").ShouldBe(28,
+            "the four metal routes emit only non-degenerate segments");
+        CountLines(script, "nd.strt(length=0.00, width=10.00, layer=(11, 0))").ShouldBe(0,
+            "zero-length straights must not be exported");
         CountLines(script, ".put('org',").ShouldBe(12,
             "the ten canvas components plus the two wrapper-internal demofab puts");
 
@@ -150,7 +150,7 @@ public class GdsMziElectricalRoundTripTests
         // interconnect layer (1111, 0); the METAL TRACES land on (11, 0) —
         // the layer the pre-fix import never looked at.
         designCell.Elements.OfType<GdsPolygon>().Count(p => p.Layer == 11 && p.DataType == 0)
-            .ShouldBe(28, "the four curved metal routes, flattened (nazca omits zero-length segments)");
+            .ShouldBe(28, "the four curved metal routes, flattened without degenerate segments");
         // Curved metal traces are larger routing obstacles, so the optical
         // A* routes around them settle on different geometry; the contention
         // rip-up-and-reroute pass then re-routes the wires that the cascade left

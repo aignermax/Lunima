@@ -135,8 +135,8 @@ public static class DesignDescriber
             return DescribeFailure(connection.FailureReason);
         var blockers = connection.RoutedPath!.BlockingConnectionIds;
         return blockers.IsEmpty
-            ? "unknown: no routed waveguide identified in the failed corridor"
-            : $"contention: routed wire(s) {string.Join(", ", blockers)} block the corridor; reroute or make room";
+            ? "unknown: no search blocker identified"
+            : $"contention: routed wire(s) {string.Join(", ", blockers)} cross or lie near the fallback geometry; search blockers are unknown";
     }
 
     /// <summary>Snake-case failure reason with a short explanation the agent can act on.</summary>

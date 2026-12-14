@@ -29,7 +29,6 @@ internal sealed record RouteGeometryValue(ImmutableArray<RouteSegmentValue> Segm
     internal bool Matches(RoutedPath? path)
     {
         if (path == null || Blocked != path.IsBlockedFallback || Invalid != path.IsInvalidGeometry
-            || !BlockingConnectionIds.SequenceEqual(path.BlockingConnectionIds)
             || Placeholder != path.IsPlaceholderGeometry || Failure != path.FailureReason
             || ViolatesFloor != path.ViolatesProcessMinBendRadius || ThroughComponent != path.PassesThroughComponent
             || Direct != path.IsDirectStyledRoute || Style != path.DirectStyle || Segments.Length != path.Segments.Count)

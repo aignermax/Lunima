@@ -5,10 +5,16 @@ namespace CAP_Core.Routing;
 
 public partial class WaveguideRouter
 {
-    /// <summary>Records actual routed obstacles instead of inferring contention solely from a failed search.</summary>
+    /// <summary>Records contacts of real fallback geometry; these are not A* frontier diagnostics.</summary>
     internal void RefreshContentionDiagnostics(RoutedPath path, PhysicalPin startPin, PhysicalPin endPin)
     {
         path.BlockingConnectionIds = [];
+        if (path.IsPlaceholderGeometry)
+        {
+            if (path.FailureReason == RoutingFailureReason.Contention)
+                path.FailureReason = RoutingFailureReason.Unknown;
+            return;
+        }
         if (!path.IsBlockedFallback || PathfindingGrid == null || path.Segments.Count == 0)
             return;
         var bounds = path.Segments.Select(segment => PathSegmentBounds.Of(segment)).ToArray();

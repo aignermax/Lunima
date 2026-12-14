@@ -26,15 +26,16 @@ public class ContentionConvergenceTests
     }
 
     [Fact]
-    public void ManyIndependentFailures_AllConvergeInOneRepairPass()
+    public void ManyIndependentFailures_ConvergeAcrossBoundedPasses()
     {
         var (manager, router) = CreateScene(20);
-
-        manager.RepairContentionBlockedWires();
-
-        manager.Connections.ShouldAllBe(c => !c.IsBlockedFallback);
-        manager.LastContentionRepairAcceptCount.ShouldBe(20);
-        router.PathfindingGrid!.GetWaveguideGeometries().Count.ShouldBe(20);
+        foreach (int expected in new[] { 8, 16, 20 })
+        {
+            manager.RepairContentionBlockedWires();
+            manager.LastContentionRepairAttemptCount.ShouldBeLessThanOrEqualTo(8);
+            manager.Connections.Count(c => !c.IsBlockedFallback).ShouldBe(expected);
+            router.PathfindingGrid!.GetWaveguideGeometries().Count.ShouldBe(expected);
+        }
     }
 
     [Theory]
@@ -95,6 +96,7 @@ public class ContentionConvergenceTests
         DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain(routed.Id.ToString());
         var copy = RouteGeometryValue.Capture(failed.RoutedPath)!.Build();
         copy.BlockingConnectionIds.ShouldBe(failed.RoutedPath.BlockingConnectionIds);
+        DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain("fallback geometry");
     }
 
     [Fact]
@@ -137,7 +139,10 @@ public class ContentionConvergenceTests
         failed.RoutedPath!.BlockingConnectionIds.ShouldBe(blocks ? new[] { blockerId } : Array.Empty<Guid>());
         failed.RoutedPath.FailureReason.ShouldBe(blocks ? RoutingFailureReason.Contention : RoutingFailureReason.Unknown);
         if (blocks)
+        {
             DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain(blockerId.ToString());
+            DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain("cross or lie near");
+        }
 
         router.PathfindingGrid.RemoveWaveguideObstacle(blockerId);
         router.RefreshContentionDiagnostics(failed.RoutedPath, failed.StartPin, failed.EndPin);
@@ -145,7 +150,7 @@ public class ContentionConvergenceTests
         failed.RoutedPath.FailureReason.ShouldBe(RoutingFailureReason.Unknown);
     }
 
-    private static (WaveguideConnectionManager Manager, WaveguideRouter Router) CreateScene(int count)
+    internal static (WaveguideConnectionManager Manager, WaveguideRouter Router) CreateScene(int count)
     {
         var router = new WaveguideRouter { MinBendRadiusMicrometers = 10 };
         router.InitializePathfindingGrid(-50, -50, 400, count * 40 + 50, Array.Empty<Component>());

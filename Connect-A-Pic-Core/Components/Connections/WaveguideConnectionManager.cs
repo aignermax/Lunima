@@ -16,7 +16,7 @@ public partial class WaveguideConnectionManager
     public WaveguideConnectionManager(WaveguideRouter router)
     {
         _router = router;
-        _contentionRepair = new(router, SnapshotConnections, ObstacleWidthFor, IsCrossingParticipant);
+        _contentionRepair = new(router, SnapshotConnections, ObstacleWidthFor, IsCrossingParticipant, _connectionsSync);
     }
 
     public List<WaveguideConnection> Connections { get; } = new();
