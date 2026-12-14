@@ -56,7 +56,7 @@ public sealed class CrossingUndoJournal
                 || !_owners.TryGetValue(owner.Command, out var active) || !ReferenceEquals(owner, active)) return;
             var command = owner.Command;
             // A deletion snapshot already owns the complete pre-edit topology and geometry.
-            if (command is DeleteComponentCommand { RestoresCrossingTopology: true }) return;
+            if (CompositeCommand.OwnsCrossingTopology(command)) return;
             // Conversion snapshots include both root and group topology. Replaying these
             // changes against the currently open group's manager would target another scope.
             if (command is RerouteImportedRoutesStateCommand conversion)
@@ -117,7 +117,7 @@ public sealed class CrossingUndoJournal
             _orders.Remove(command, out order);
         }
         var manager = _canvas.ConnectionManager;
-        if (command is DeleteComponentCommand { RestoresCrossingTopology: true }) return;
+        if (CompositeCommand.OwnsCrossingTopology(command)) return;
         if (changes != null)
             Revert(changes, manager);
         if (order != null)

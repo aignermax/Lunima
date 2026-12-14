@@ -66,6 +66,21 @@ public class CrossingUndoRedoTests
         canvas.Connections.Select(vm => vm.Connection).ShouldBe(managed, ignoreOrder: true);
 
         var placed = canvas.Components.Select(vm => vm.Component).ToHashSet();
+        foreach (var crossing in placed.Where(CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing))
+        {
+            var records = canvas.ConnectionManager.CrossingService!.Records.Count(record => record.CrossingComponent == crossing);
+            if (records == 0)
+            {
+                // Routing chains, including single-crossing chains, are maintained structurally.
+                var docked = managed.Where(wire => wire.StartPin.ParentComponent == crossing ||
+                    wire.EndPin.ParentComponent == crossing).ToArray();
+                crossing.IsInsertedCrossing.ShouldBeTrue("unrecorded crossings must belong to routing chains");
+                foreach (var pin in crossing.PhysicalPins)
+                    docked.Count(wire => wire.StartPin == pin || wire.EndPin == pin)
+                        .ShouldBe(1, "chain crossings must remain fully connected");
+            }
+            else records.ShouldBe(1, "a crossing must not have duplicate records");
+        }
         foreach (var connection in managed)
         {
             placed.ShouldContain(connection.StartPin.ParentComponent, "no ghost start pins");
@@ -76,12 +91,76 @@ public class CrossingUndoRedoTests
     /// <summary>Waits until all routing triggered by the commands has settled.</summary>
     private static Task SettleAsync(DesignCanvasViewModel canvas) => canvas.RecalculateRoutesAsync();
 
+    [Fact]
+    public void ConsistencyCheck_RejectsCrossingWithoutRecord()
+    {
+        var fixture = BuildCanvas(connectHorizontalNet: true);
+        var orphan = CrossingTestCircuit.CreateCrossingComponent();
+        orphan.IsInsertedCrossing = true;
+        fixture.Canvas.AddComponent(orphan);
+        Should.Throw<ShouldAssertException>(() => AssertCanvasIsConsistent(fixture.Canvas));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [InlineData(false, true)]
+    public async Task MixedSelection_WithLockedComponent_RestoresBothHistoryBoundaries(bool switchScope, bool deleteWire = false)
+    {
+        var fixture = BuildCanvas(connectHorizontalNet: true);
+        var canvas = fixture.Canvas;
+        await SettleAsync(canvas);
+        WaveguideConnectionViewModel? extraWire = null;
+        if (deleteWire)
+        {
+            canvas.InitializeAStarRouting(0, 0, 1000, 400);
+            var left = CrossingTestCircuit.CreateTerminal("ExtraLeft", 500, 95, 0);
+            var right = CrossingTestCircuit.CreateTerminal("ExtraRight", 890, 95, 180);
+            canvas.AddComponent(left.Component);
+            canvas.AddComponent(right.Component);
+            canvas.ConnectPins(left.PhysicalPin, right.PhysicalPin);
+            await SettleAsync(canvas);
+            extraWire = canvas.Connections.Single(vm => vm.Connection.StartPin == left.PhysicalPin);
+        }
+        var locked = canvas.Components.Single(vm => vm.Component == fixture.BTop.Component);
+        locked.Component.IsLocked = true;
+        var terminal = canvas.Components.Single(vm => vm.Component == fixture.ALeft.Component);
+        var crossing = canvas.Components.Single(vm =>
+            CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing(vm.Component));
+        var other = new CAP_Core.Components.Core.ComponentGroup();
+        canvas.AddComponent(other);
+        var before = CaptureExactDesignAssertion(canvas);
+        var commands = new CommandManager();
+        fixture.Binder.UndoJournal.Attach(commands);
+        var steps = new List<IUndoableCommand> { new GroupDeleteCommand(canvas, [crossing, terminal, locked]) };
+        if (extraWire != null) steps.Add(new DeleteConnectionCommand(canvas, extraWire));
+        commands.ExecuteCommand(new CompositeCommand("Delete selection", steps));
+        await SettleAsync(canvas);
+        canvas.Components.ShouldNotContain(vm => vm.Component == terminal.Component);
+        canvas.Components.Count(vm => vm.Component == locked.Component).ShouldBe(1);
+        var after = CaptureExactDesignAssertion(canvas);
+        for (var cycle = 0; cycle < 3; cycle++)
+        {
+            if (switchScope)
+                using (canvas.Routing.SuspendAutomaticRouting()) canvas.EnterGroupEditMode(other);
+            (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Undo, () => commands.CanUndo)).ShouldBeTrue();
+            before();
+            (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Redo, () => commands.CanRedo)).ShouldBeTrue();
+            after();
+        }
+    }
+
     [Theory]
     [InlineData(false, 1, false)]
     [InlineData(true, 3, false)]
     [InlineData(true, 3, true)]
+    [InlineData(false, 3, false, true)]
+    [InlineData(true, 3, false, true)]
+    [InlineData(false, 3, true, true)]
+    [InlineData(true, 3, true, true)]
+    [InlineData(true, 3, false, true, true)]
     public async Task DeleteCrossings_AfterRoutingReinsertsThem_UndoRestoresExactDesign(
-        bool insideGroup, int crossingCount, bool sharedWire)
+        bool insideGroup, int crossingCount, bool sharedWire, bool multiSelect = false, bool composite = false)
     {
         var fixture = BuildCanvas(connectHorizontalNet: true);
         var canvas = fixture.Canvas;
@@ -91,7 +170,7 @@ public class CrossingUndoRedoTests
             if (sharedWire) AddVerticalNet(canvas, i == 1 ? 95 : 295);
             else AddCrossedNets(canvas, i * 500);
         }
-        if (insideGroup)
+        if (insideGroup || sharedWire)
         {
             using (canvas.Routing.SuspendAutomaticRouting())
             {
@@ -100,7 +179,14 @@ public class CrossingUndoRedoTests
                 canvas.EnterGroupEditMode(group.CreatedGroup!);
             }
             await SettleAsync(canvas);
+            if (!insideGroup)
+            {
+                var group = canvas.Groups.CurrentEditGroup!;
+                canvas.ExitGroupEditMode();
+                new UngroupCommand(canvas, group).Execute();
+            }
         }
+        await SettleAsync(canvas);
         var commands = new CommandManager();
         fixture.Binder.UndoJournal.Attach(commands);
         var components = canvas.Components.Select(vm => vm.Component).ToArray();
@@ -112,21 +198,40 @@ public class CrossingUndoRedoTests
         var delete = new CAP.Avalonia.Services.AgentBridge.Tools.Edit.DeleteComponentTool(session);
         var undo = new CAP.Avalonia.Services.AgentBridge.Tools.Edit.UndoTool(session);
         var deletionCount = 0;
-        for (var i = 0; i < 33; i++)
+        var repetitions = multiSelect ? 11 : 33;
+        for (var i = 0; i < repetitions; i++)
         {
             var crossings = canvas.Components.Where(vm =>
                 CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing(vm.Component))
                 .OrderBy(vm => vm.X).ToArray();
             if (crossings.Length == 0) break;
             var crossing = crossings[i % crossings.Length];
-            var result = await delete.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { id = crossing.Component.Identifier }));
-            result.IsError.ShouldBeFalse();
+            if (multiSelect)
+            {
+                canvas.Selection.ClearSelection();
+                foreach (var target in crossings)
+                    canvas.Selection.SelectInRectangle(canvas.Components, target.X, target.Y,
+                        target.X + target.Width, target.Y + target.Height, addToSelection: true);
+                canvas.Selection.SelectedComponents.ShouldBe(crossings, ignoreOrder: true);
+                if (composite)
+                    commands.ExecuteCommand(new CompositeCommand("Delete selection",
+                        [new GroupDeleteCommand(canvas, canvas.Selection.SelectedComponents.ToArray())]));
+                else
+                    new CAP.Avalonia.ViewModels.Panels.CanvasInteractionViewModel(canvas, commands)
+                        .DeleteSelectedCommand.Execute(null);
+                await SettleAsync(canvas);
+            }
+            else
+            {
+                var result = await delete.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { id = crossing.Component.Identifier }));
+                result.IsError.ShouldBeFalse();
+            }
             canvas.Components.ShouldNotContain(vm => vm.Component == crossing.Component);
             deletionCount++;
             states.Add(CaptureExactDesignAssertion(canvas));
         }
         deletionCount.ShouldBeGreaterThan(0);
-        if (!sharedWire) deletionCount.ShouldBe(33);
+        if (!sharedWire) deletionCount.ShouldBe(repetitions);
         for (var cycle = 0; cycle < 3; cycle++)
         {
             for (var i = deletionCount - 1; i >= 0; i--)
@@ -230,6 +335,7 @@ public class CrossingUndoRedoTests
 
     private static Action CaptureExactDesignAssertion(DesignCanvasViewModel canvas)
     {
+        var exactGeometry = UnitTests.Routing.GroupEditGeometrySnapshot.Capture(canvas);
         var components = canvas.Components.Select(vm => vm.Component).ToArray();
         var positions = components.Select(component => (component.PhysicalX, component.PhysicalY)).ToArray();
         var records = canvas.ConnectionManager.CrossingService!.Records.ToArray();
@@ -239,6 +345,7 @@ public class CrossingUndoRedoTests
             (segment.StartPoint, segment.EndPoint, segment.LengthMicrometers)).ToArray()).ToArray();
         return () =>
         {
+            exactGeometry.AssertPreserved(canvas);
             canvas.Components.Select(vm => vm.Component).ShouldBe(components, ignoreOrder: true);
             canvas.ConnectionManager.Connections.ShouldBe(wires);
             var actualRecords = canvas.ConnectionManager.CrossingService!.Records;

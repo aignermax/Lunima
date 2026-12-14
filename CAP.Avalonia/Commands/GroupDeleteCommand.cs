@@ -1,4 +1,5 @@
 using CAP.Avalonia.ViewModels.Canvas;
+using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
 using CAP_Core.Components;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Connections;
@@ -13,6 +14,9 @@ namespace CAP.Avalonia.Commands;
 public class GroupDeleteCommand : IUndoableCommand
 {
     private readonly DesignCanvasViewModel _canvas;
+    private CrossingDeletionSnapshot? _crossingSnapshot;
+    private CrossingDeletionSnapshot? _crossingRedoSnapshot;
+    internal bool RestoresCrossingTopology => _crossingSnapshot != null;
     private readonly List<DeletedComponentData> _deletedComponents = new();
 
     // Locked components are skipped on Execute and must not be re-added on Undo,
@@ -54,6 +58,14 @@ public class GroupDeleteCommand : IUndoableCommand
     /// <inheritdoc />
     public void Execute()
     {
+        if (_crossingRedoSnapshot != null)
+        {
+            RestoreCrossingTopology(_crossingRedoSnapshot, undo: false);
+            return;
+        }
+        if (_deletedComponents.Any(data => !data.Component.IsLocked &&
+                CrossingComponentCatalog.IsCrossing(data.Component)))
+            _crossingSnapshot = new CrossingDeletionSnapshot(_canvas);
         _removedComponents.Clear();
 
         // Remove all components (DeleteComponent also removes their connections)
@@ -69,7 +81,7 @@ public class GroupDeleteCommand : IUndoableCommand
             // the crossing, so restoring the subs would resurrect pins of a removed crossing.
             data.Connections.Clear();
             var scope = new ComponentWireScope(data.Component);
-            if (!ChainCrossingMaintenance.IsTemporaryCrossing(data.Component))
+            if (!CrossingComponentCatalog.IsCrossing(data.Component))
                 _canvas.DissolveInsertedCrossingChains(scope.Touches);
             foreach (var connVm in _canvas.Connections.ToList())
             {
@@ -87,6 +99,11 @@ public class GroupDeleteCommand : IUndoableCommand
     /// <inheritdoc />
     public void Undo()
     {
+        if (_crossingSnapshot != null)
+        {
+            RestoreCrossingTopology(_crossingSnapshot, undo: true);
+            return;
+        }
         // Re-add only the components Execute actually removed (locked ones stayed put)
         foreach (var data in _removedComponents)
         {
@@ -98,6 +115,28 @@ public class GroupDeleteCommand : IUndoableCommand
         _canvas.RestoreConnections(_removedComponents.SelectMany(d => d.Connections.Select(c => c.Connection)));
 
         _ = _canvas.RecalculateRoutesAsync();
+        _canvas.InvalidateSimulation();
+    }
+
+    private void RestoreCrossingTopology(CrossingDeletionSnapshot snapshot, bool undo)
+    {
+        _canvas.Routing.RestoreMove(() =>
+        {
+            snapshot.ActivateScope(_canvas);
+            if (undo) _crossingRedoSnapshot ??= new CrossingDeletionSnapshot(_canvas);
+            foreach (var data in _removedComponents.Where(data => !CrossingComponentCatalog.IsCrossing(data.Component)))
+            {
+                if (undo)
+                {
+                    data.Component.PhysicalX = data.X;
+                    data.Component.PhysicalY = data.Y;
+                    data.ViewModel = _canvas.AddComponent(data.Component, data.TemplateName, data.TemplatePdkSource);
+                }
+                else
+                    _canvas.DeleteComponent(data.ViewModel);
+            }
+            snapshot.Restore(_canvas);
+        }, () => { });
         _canvas.InvalidateSimulation();
     }
 

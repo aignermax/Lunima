@@ -1,0 +1,14 @@
+[
+  {
+    "file": "01-before-delete.png",
+    "caption": "CELL0 crossings are selected with design checks visible."
+  },
+  {
+    "file": "02-after-delete.png",
+    "caption": "Routing has settled after deleting the selected crossings."
+  },
+  {
+    "file": "03-after-undo.png",
+    "caption": "Undo restores the original CELL0 topology and geometry."
+  }
+]
