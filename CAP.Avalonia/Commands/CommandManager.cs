@@ -167,20 +167,11 @@ public class CommandManager : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
-            HistoryEntryRetired?.Invoke(command);
-            foreach (var retired in _redoStack) HistoryEntryRetired?.Invoke(retired);
-            _redoStack.Clear();
-            throw new UndoFailedException(command.Description, exception);
+            throw new UndoFailedException(command.Description, RetireFailedStep(command), exception);
         }
         finally
         {
-            NotifyPropertyChanged(nameof(CanUndo));
-            NotifyPropertyChanged(nameof(CanRedo));
-            NotifyPropertyChanged(nameof(UndoDescription));
-            NotifyPropertyChanged(nameof(RedoDescription));
-            NotifyPropertyChanged(nameof(UndoCount));
-            NotifyPropertyChanged(nameof(RedoCount));
-            StateChanged?.Invoke(this, EventArgs.Empty);
+            NotifyHistoryChanged();
         }
 
         return true;
@@ -196,10 +187,40 @@ public class CommandManager : INotifyPropertyChanged
             return false;
 
         var command = _redoStack.Pop();
-        Executing?.Invoke(command);
-        command.Execute();
-        _undoStack.AddLast(command);
+        try
+        {
+            Executing?.Invoke(command);
+            command.Execute();
+            _undoStack.AddLast(command);
+        }
+        catch (Exception exception)
+        {
+            throw new RedoFailedException(command.Description, RetireFailedStep(command), exception);
+        }
+        finally
+        {
+            NotifyHistoryChanged();
+        }
 
+        return true;
+    }
+
+    /// <summary>
+    /// Retires a step that threw while being undone or redone. Every redo entry depends on the
+    /// state that step should have produced, so they are retired with it.
+    /// </summary>
+    /// <returns>True if redo entries were discarded.</returns>
+    private bool RetireFailedStep(IUndoableCommand command)
+    {
+        HistoryEntryRetired?.Invoke(command);
+        var discardedRedo = _redoStack.ToArray();
+        _redoStack.Clear();
+        foreach (var retired in discardedRedo) HistoryEntryRetired?.Invoke(retired);
+        return discardedRedo.Length > 0;
+    }
+
+    private void NotifyHistoryChanged()
+    {
         NotifyPropertyChanged(nameof(CanUndo));
         NotifyPropertyChanged(nameof(CanRedo));
         NotifyPropertyChanged(nameof(UndoDescription));
@@ -207,8 +228,6 @@ public class CommandManager : INotifyPropertyChanged
         NotifyPropertyChanged(nameof(UndoCount));
         NotifyPropertyChanged(nameof(RedoCount));
         StateChanged?.Invoke(this, EventArgs.Empty);
-
-        return true;
     }
 
     /// <summary>
