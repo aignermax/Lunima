@@ -57,7 +57,7 @@ public class GroupEditContentionTests
 
     [AvaloniaFact]
     [Trait("Category", "Slow")]
-    public async Task RamCell_SmallGroupMove_DoesNotCascade_AndUndoRestoresBlockedSet()
+    public async Task RamCell_SmallGroupMove_PreservesGeometryAndCrossings_AndUndoRestoresEverything()
     {
         var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample("Logic Gate RAM 2x4.lun");
         await fileOps.PostLoadRouting;
@@ -72,6 +72,7 @@ public class GroupEditContentionTests
             .Single(g => g.GroupName == "CELL0");
         canvas.EnterGroupEditMode(cell);
         await canvas.Dies.PendingGridRebuild;
+        await canvas.Routing.DrainPendingWorkAsync().WaitAsync(TimeSpan.FromSeconds(60));
         var moved = canvas.Components.First(vm => vm.Component is ComponentGroup g && g.GroupName.StartsWith("H0", StringComparison.Ordinal));
         var before = BlockedIds(canvas);
         var holdScopes = cell.ChildComponents.OfType<ComponentGroup>()
@@ -85,16 +86,37 @@ public class GroupEditContentionTests
         var scope = new ComponentWireScope(moved.Component);
         int affected = canvas.ConnectionManager.Connections.Count(scope.Touches);
         affected.ShouldBeGreaterThan(0);
+        var affectedIds = canvas.ConnectionManager.Connections.Where(scope.Touches).Select(c => c.Id).ToHashSet();
+        var geometry = GroupEditGeometrySnapshot.Capture(canvas);
+        geometry.Crossings.Count.ShouldBe(33);
+        geometry.Wires.Count.ShouldBe(110);
+        var originalPosition = (moved.X, moved.Y);
+        var evidence = new GroupEditJourneyEvidence(canvas);
+        evidence.Capture("before");
 
         commands.ExecuteCommand(new MoveComponentCommand(canvas, moved, moved.X, moved.Y, moved.X + 20, moved.Y));
-        await canvas.RecalculateRoutesAsync();
+        geometry.AssertPreserved(canvas, affectedIds);
+        await canvas.Dies.PendingGridRebuild;
+        await canvas.Routing.DrainPendingWorkAsync().WaitAsync(TimeSpan.FromSeconds(60));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        moved.X.ShouldBe(originalPosition.X + 20);
+        canvas.ConnectionManager.Connections.Where(c => affectedIds.Contains(c.Id))
+            .ShouldAllBe(c => c.FrozenPathStillMatchesPins());
+        evidence.Capture("move");
+        geometry.AssertPreserved(canvas, affectedIds);
+        evidence.CaptureCorridor(straightIds.Intersect(affectedIds).Single());
 
         BlockedIds(canvas).Count.ShouldBeLessThanOrEqualTo(before.Count + affected);
         BlockedIds(canvas).Intersect(straightIds).ShouldBeEmpty();
         commands.Undo();
+        geometry.AssertPreserved(canvas);
+        (moved.X, moved.Y).ShouldBe(originalPosition);
         BlockedIds(canvas).Order().ShouldBe(before.Order());
         await canvas.Dies.PendingGridRebuild;
-        await canvas.RecalculateRoutesAsync();
+        await canvas.Routing.DrainPendingWorkAsync().WaitAsync(TimeSpan.FromSeconds(60));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        geometry.AssertPreserved(canvas);
+        evidence.Capture("undo");
         BlockedIds(canvas).Order().ShouldBe(before.Order());
     }
 
