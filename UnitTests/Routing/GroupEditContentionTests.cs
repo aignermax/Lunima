@@ -12,13 +12,49 @@ using Xunit;
 
 namespace UnitTests.Routing;
 
-/// <summary>
-/// A small move inside a group of the shipped RAM example keeps every untouched wire and
-/// crossing exactly as it was, re-routes the moved component's straight corridor, and undo
-/// restores the original state, including which wires are blocked.
-/// </summary>
+/// <summary>Group editing keeps free straight corridors routable and move undo restores failures.</summary>
 public class GroupEditContentionTests
 {
+    [AvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(10000)]
+    public async Task StraightGroupWires_SmallNeighbourMove_KeepTheirCorridors(double originX)
+    {
+        var group = new ComponentGroup("CELL");
+        for (int row = 0; row < 12; row++)
+        {
+            var source = new ComponentGroup($"H{row}") { PhysicalX = originX, PhysicalY = row * 40 };
+            var target = new ComponentGroup($"REG{row}") { PhysicalX = originX + 280, PhysicalY = row * 40 };
+            group.AddChild(source);
+            group.AddChild(target);
+            var start = new PhysicalPin { ParentComponent = source, AngleDegrees = 0 };
+            var end = new PhysicalPin { ParentComponent = target, AngleDegrees = 180 };
+            source.PhysicalPins.Add(start);
+            target.PhysicalPins.Add(end);
+            var path = new RoutedPath();
+            path.Segments.Add(new StraightSegment(originX, row * 40, originX + 280, row * 40, 0));
+            group.AddInternalPath(new FrozenWaveguidePath { StartPin = start, EndPin = end, Path = path });
+        }
+        var canvas = new DesignCanvasViewModel();
+        canvas.SetRootChipSize(Math.Max(5000, originX + 1000), 5000);
+        canvas.AddComponent(group);
+        canvas.EnterGroupEditMode(group);
+        await canvas.Dies.PendingGridRebuild;
+        canvas.Router.PathfindingGrid!.MaxX.ShouldBeGreaterThan(originX + 280);
+        canvas.ConnectionManager.Connections.Count.ShouldBe(12);
+        var moved = canvas.Components.First(vm => vm.Component is ComponentGroup { GroupName: "H0" });
+        var command = new MoveComponentCommand(canvas, moved, moved.X, moved.Y, moved.X + 20, moved.Y);
+
+        command.Execute();
+        await canvas.RecalculateRoutesAsync();
+
+        canvas.ConnectionManager.Connections.ShouldAllBe(c => !c.IsBlockedFallback);
+        command.Undo();
+        await canvas.Dies.PendingGridRebuild;
+        await canvas.RecalculateRoutesAsync();
+        canvas.ConnectionManager.Connections.ShouldAllBe(c => !c.IsBlockedFallback);
+    }
+
     [AvaloniaFact]
     [Trait("Category", "Slow")]
     public async Task RamCell_SmallGroupMove_PreservesGeometryAndCrossings_AndUndoRestoresEverything()

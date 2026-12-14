@@ -87,6 +87,20 @@ public class GdsMziElectricalRoundTripTests
             connVm.Connection.GetPathSegments().Count.ShouldBeGreaterThan(0,
                 "every connection of his design is a drawn route");
         }
+        foreach (var connection in canvas.Connections.Select(vm => vm.Connection).Where(c => c.IsElectrical))
+        {
+            var segments = connection.GetPathSegments();
+            var previous = connection.StartPin.GetAbsolutePosition();
+            foreach (var segment in segments)
+            {
+                segment.StartPoint.X.ShouldBe(previous.Item1, 0.001, "metal segments must form a continuous trace");
+                segment.StartPoint.Y.ShouldBe(previous.Item2, 0.001, "metal segments must form a continuous trace");
+                previous = segment.EndPoint;
+            }
+            var end = connection.EndPin.GetAbsolutePosition();
+            previous.Item1.ShouldBe(end.Item1, 0.001, "the metal trace must reach its destination pin");
+            previous.Item2.ShouldBe(end.Item2, 0.001, "the metal trace must reach its destination pin");
+        }
 
         // ── 2. Export with the app's own exporter; nothing may be skipped ──
         var script = _export.Script;
@@ -113,8 +127,9 @@ public class GdsMziElectricalRoundTripTests
         //   metal routing (#854) bends the traces at the process metal radius,
         //   so the routes carry arc segments in addition to the straight runs.
         CountLines(script, "layer=(11, 0)").ShouldBe(29,
-            "his four metal routes export one metal segment per routed path segment " +
-            "(the metal A* detours settle on fewer segments around the #888 wider optical arcs)");
+            "the four metal routes emit 29 segments, including one zero-length terminal straight");
+        CountLines(script, "nd.strt(length=0.00, width=10.00, layer=(11, 0))").ShouldBe(1,
+            "a zero-length terminal straight has no polygon area in GDS");
         CountLines(script, ".put('org',").ShouldBe(12,
             "the ten canvas components plus the two wrapper-internal demofab puts");
 
@@ -135,7 +150,7 @@ public class GdsMziElectricalRoundTripTests
         // interconnect layer (1111, 0); the METAL TRACES land on (11, 0) —
         // the layer the pre-fix import never looked at.
         designCell.Elements.OfType<GdsPolygon>().Count(p => p.Layer == 11 && p.DataType == 0)
-            .ShouldBe(27, "the four curved metal routes, flattened (nazca merges collinear runs)");
+            .ShouldBe(28, "the four curved metal routes, flattened (nazca omits zero-length segments)");
         // Curved metal traces are larger routing obstacles, so the optical
         // A* routes around them settle on different geometry; the contention
         // rip-up-and-reroute pass then re-routes the wires that the cascade left
@@ -320,9 +335,9 @@ public class GdsMziElectricalRoundTripTests
         r.Outcome.Infos.ShouldContain(i =>
             i.Contains("junction with 4 pins") && i.Contains("'anode'") && i.Contains("'cathode'")
             && i.Contains("'elec'"));
-        r.Outcome.TopCellWaveguidePolygons.Count.ShouldBe(25,
+        r.Outcome.TopCellWaveguidePolygons.Count.ShouldBe(23,
             "the optical + metal polygons of the two junction networks ride the group as frozen paths");
-        r.Report.FrozenRoutePathCount.ShouldBe(25);
+        r.Report.FrozenRoutePathCount.ShouldBe(23);
 
         // His ask: zero WARNINGS in the clean case (infos acceptable).
         r.Outcome.Warnings.ShouldBeEmpty(
@@ -354,7 +369,7 @@ public class GdsMziElectricalRoundTripTests
         var electrical = r.Outcome.Connections.Where(c => c.IsElectrical).ToList();
         electrical.Count.ShouldBe(2);
         electrical.ShouldAllBe(c => c.IsRouteDerived);
-        r.Outcome.TopCellWaveguidePolygons.Count.ShouldBe(25,
+        r.Outcome.TopCellWaveguidePolygons.Count.ShouldBe(23,
             "same frozen remainder as the stub scenario");
 
         // With the pins anchoring the placement, the marker-path bbox inflation

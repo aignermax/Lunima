@@ -6,10 +6,6 @@ using Shouldly;
 
 namespace UnitTests.Routing;
 
-/// <summary>
-/// Serialized wires, crossings and freeze states of the canvas, compared after a move (only the
-/// wires of the moved component may change) and after undo (everything must match exactly).
-/// </summary>
 internal sealed record GroupEditGeometrySnapshot(Dictionary<Guid, string> Wires, Dictionary<string, string> Crossings,
     Dictionary<Guid, bool> Frozen)
 {

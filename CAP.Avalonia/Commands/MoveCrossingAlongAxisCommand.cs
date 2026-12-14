@@ -157,7 +157,7 @@ public sealed class MoveCrossingAlongAxisCommand : IUndoableCommand
         if (grid == null) return;
         grid.RemoveWaveguideObstacle(piece.Id);
         if (piece.IsPathValid && piece.RoutedPath != null)
-            grid.AddWaveguideObstacle(piece.Id, piece.RoutedPath.Segments, _canvas.ConnectionManager.WaveguideWidthMicrometers);
+            grid.AddWaveguideObstacle(piece.Id, piece.RoutedPath, _canvas.ConnectionManager.WaveguideWidthMicrometers);
     }
 
     private void Refresh()

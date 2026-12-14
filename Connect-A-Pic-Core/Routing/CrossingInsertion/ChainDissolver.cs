@@ -196,7 +196,7 @@ internal static class ChainDissolver
                 {
                     manager.Connections.Add(m);
                     if (m.IsPathValid && m.RoutedPath != null)
-                        grid.AddWaveguideObstacle(m.Id, m.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                        grid.AddWaveguideObstacle(m.Id, m.RoutedPath, manager.WaveguideWidthMicrometers);
                 }
             }
         }
@@ -214,7 +214,7 @@ internal static class ChainDissolver
                 foreach (var p in pieces.Where(p => p.RoutedPath != null))
                 {
                     manager.Connections.Add(p);
-                    grid.AddWaveguideObstacle(p.Id, p.RoutedPath!.Segments, manager.WaveguideWidthMicrometers);
+                    grid.AddWaveguideObstacle(p.Id, p.RoutedPath!, manager.WaveguideWidthMicrometers);
                 }
             }
         }, Apply);

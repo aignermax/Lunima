@@ -105,7 +105,7 @@ public partial class WaveguideConnectionManager
             {
                 Connections.Add(connection);
                 if (connection.IsPathValid && connection.RoutedPath != null)
-                    grid?.AddWaveguideObstacle(connection.Id, connection.RoutedPath.Segments, WaveguideWidthMicrometers);
+                    grid?.AddWaveguideObstacle(connection.Id, connection.RoutedPath, WaveguideWidthMicrometers);
             }
         }
     }

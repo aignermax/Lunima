@@ -7,6 +7,16 @@ namespace CAP_Core.Routing.AStarPathfinder;
 /// </summary>
 public partial class PathfindingGrid
 {
+    /// <summary>Returns registered owners whose width-aware raster overlaps the sampled route cells.</summary>
+    internal IEnumerable<Guid> WaveguidesOccupyingCells(HashSet<(int x, int y)> routeCells)
+    {
+        lock (_waveguideCellsLock)
+        {
+            return _waveguideCells.Where(entry => entry.Value.Overlaps(routeCells))
+                .Select(entry => entry.Key).ToArray();
+        }
+    }
+
     /// <summary>
     /// The registered waveguides owning any of the cleared cells that were waveguide cells
     /// before clearing, with their exact geometry.

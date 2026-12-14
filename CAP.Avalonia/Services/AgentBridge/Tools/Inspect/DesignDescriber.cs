@@ -81,7 +81,7 @@ public static class DesignDescriber
             TopLevelOf(connection.EndPin.ParentComponent).Identifier,
             Round(connection.PathLengthMicrometers),
             blocked,
-            blocked ? DescribeFailure(connection.FailureReason) : null,
+            blocked ? DescribeFailure(connection) : null,
             isCrossingPiece,
             connection.IsLocked,
             DescribeLoss(connection.LossBreakdown),
@@ -128,6 +128,16 @@ public static class DesignDescriber
         loss.Family.ToString());
 
     private const int LossDecimals = 6;
+
+    private static string DescribeFailure(WaveguideConnection connection)
+    {
+        if (connection.FailureReason is not (RoutingFailureReason.Contention or RoutingFailureReason.Unknown))
+            return DescribeFailure(connection.FailureReason);
+        var blockers = connection.RoutedPath!.BlockingConnectionIds;
+        return blockers.IsEmpty
+            ? "unknown: no routed waveguide identified in the failed corridor"
+            : $"contention: routed wire(s) {string.Join(", ", blockers)} block the corridor; reroute or make room";
+    }
 
     /// <summary>Snake-case failure reason with a short explanation the agent can act on.</summary>
     public static string DescribeFailure(RoutingFailureReason reason) => reason switch

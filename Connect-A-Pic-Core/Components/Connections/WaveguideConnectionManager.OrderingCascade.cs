@@ -148,7 +148,7 @@ public partial class WaveguideConnectionManager
             {
                 grid.AddWaveguideObstacle(
                     connection.Id,
-                    connection.RoutedPath.Segments,
+                    connection.RoutedPath,
                     ObstacleWidthFor(connection));
             }
         }

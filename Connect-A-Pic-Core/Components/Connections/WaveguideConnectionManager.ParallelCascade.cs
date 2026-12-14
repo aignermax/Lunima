@@ -104,7 +104,7 @@ public partial class WaveguideConnectionManager
 
             if (proxy.IsPathValid && proxy.RoutedPath != null)
             {
-                grid.AddWaveguideObstacle(proxy.Id, proxy.RoutedPath.Segments, ObstacleWidthFor(proxy));
+                grid.AddWaveguideObstacle(proxy.Id, proxy.RoutedPath, ObstacleWidthFor(proxy));
                 if (proxy.IsBlockedFallback || RouteCrossingPolicy.CrossesAnyRoutedSibling(proxy, routedSoFar))
                 {
                     failedProxies.Add(proxy);
@@ -198,7 +198,7 @@ public partial class WaveguideConnectionManager
             {
                 grid.AddWaveguideObstacle(
                     connection.Id,
-                    connection.RoutedPath.Segments,
+                    connection.RoutedPath,
                     ObstacleWidthFor(connection));
             }
         }

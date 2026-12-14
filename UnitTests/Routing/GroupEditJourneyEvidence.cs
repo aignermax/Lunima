@@ -9,15 +9,8 @@ using UnitTests.UI;
 
 namespace UnitTests.Routing;
 
-/// <summary>
-/// Checks that the design-check findings stay unchanged across a group-edit journey and, only
-/// when <c>CAP_UPDATE_PR_MEDIA=1</c>, writes a screenshot and a JSON report per stage to
-/// <c>docs/pr-media/issue-1806</c>. Ordinary runs write no files.
-/// </summary>
 internal sealed class GroupEditJourneyEvidence(DesignCanvasViewModel canvas)
 {
-    private static readonly bool WriteMedia =
-        Environment.GetEnvironmentVariable(ScreenshotArtifacts.UpdatePrMediaVariable) == "1";
     private readonly string _directory = ScreenshotArtifacts.ResolvePrMediaDirectory("issue-1806");
     private readonly Rect _region = ScreenshotTool.DesignRegion(canvas);
     private string[]? _baselineIssues;
@@ -33,7 +26,6 @@ internal sealed class GroupEditJourneyEvidence(DesignCanvasViewModel canvas)
             .Order().ToArray();
         _baselineIssues ??= issueKeys;
         issueKeys.ShouldBe(_baselineIssues, $"DRC findings after {stage}");
-        if (!WriteMedia) return;
         var report = new
         {
             Stage = stage,
@@ -66,9 +58,9 @@ internal sealed class GroupEditJourneyEvidence(DesignCanvasViewModel canvas)
 
     private void SaveImage(string name, Rect region)
     {
-        if (!WriteMedia) return;
         Directory.CreateDirectory(_directory);
         var (png, _, _) = new CanvasSnapshotRenderer(() => null).Render(canvas, region, 2000);
         ScreenshotArtifacts.WriteBytes(Path.Combine(_directory, name + ".png"), png);
     }
 }
+

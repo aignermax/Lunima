@@ -197,4 +197,23 @@ public class AgentBridgeEditToolsTests
     {
         (await new UndoTool(_session).ExecuteAsync(Args("{}"))).IsError.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task Undo_WithStaleCommand_ReportsSkippedStepAndCanUndoEarlierEdit()
+    {
+        Body(await new DeleteComponentTool(_session).ExecuteAsync(Args("""{"id":"wgA"}""")));
+        var broken = new Moq.Mock<IUndoableCommand>();
+        broken.SetupGet(command => command.Description).Returns("Delete crossing");
+        broken.Setup(command => command.Undo()).Throws(new KeyNotFoundException("stale wire id"));
+        _commands.ExecuteCommand(broken.Object);
+
+        var failure = await new UndoTool(_session).ExecuteAsync(Args("{}"));
+
+        failure.IsError.ShouldBeTrue();
+        failure.Content[0].Text.ShouldContain("earlier undo steps are still available");
+        failure.Content[0].Text.ShouldNotContain("stale wire id");
+        _commands.UndoCount.ShouldBe(1);
+        Body(await new UndoTool(_session).ExecuteAsync(Args("{}")));
+        _canvas.Components.ShouldContain(vm => vm.Component == _a.Component);
+    }
 }

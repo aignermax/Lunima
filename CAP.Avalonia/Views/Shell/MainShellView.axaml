@@ -170,7 +170,7 @@
                 </StackPanel>
                 <Border DockPanel.Dock="Left" Classes="statusDivider"/>
                 <TextBlock Classes="statusText muted" Text="{Binding StatusText}" Margin="8,0"
-                           TextTrimming="CharacterEllipsis"/>
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}"/>
             </DockPanel>
         </Border>
 
