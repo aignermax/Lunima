@@ -16,7 +16,7 @@ namespace CAP.Avalonia.Commands;
 /// an incompatible pair (so no empty undo entry is created); this guard only catches a caller
 /// that skips that check.
 /// </summary>
-public class CreateConnectionCommand : IUndoableCommand
+public class CreateConnectionCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly DesignCanvasViewModel _canvas;
     private readonly PhysicalPin _startPin;
@@ -74,6 +74,12 @@ public class CreateConnectionCommand : IUndoableCommand
     /// True when both pins belong to the same signal domain and may be connected.
     /// </summary>
     public bool ArePinKindsCompatible => PinKindHelper.ArePlanarRoutingCompatible(_startPin, _endPin);
+
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit => WasCreated && ArePinKindsCompatible && !CrossesDieEdge
+        ? new("connect", new[] { _startPin.ParentComponent.Id, _endPin.ParentComponent.Id }.Distinct(),
+            new[] { _connection!.Id }.Concat(
+                _removedConnections?.Select(c => c.Id) ?? [])) : null;
 
     public void Execute()
     {

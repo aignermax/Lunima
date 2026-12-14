@@ -40,6 +40,7 @@ public sealed class AgentDesignSession
         _placement = placement ?? (() => CAP_Core.Components.Process.PlacementPolicyContext.Unrestricted);
         Canvas = canvas;
         Commands = commands;
+        commands.History.ObserveScope(canvas.Groups, commands);
         _fileOperations = fileOperations;
         Examples = examples;
         _templates = templates ?? (() => Array.Empty<ComponentTemplate>());

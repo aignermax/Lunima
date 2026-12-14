@@ -105,6 +105,7 @@ The bridge's own tools:
 | `delete_component` | Delete a component/group with its connections. Deleting a crossing component restores the two crossed nets. Undoable |
 | `delete_connection` | Delete one connection (a crossing piece dissolves its crossing). Undoable |
 | `undo` / `redo` | Undo the most recent step of the shared history (the same step Ctrl+Z would undo), or redo it |
+| `get_history` | Read bounded undo/redo descriptions and recent editing events, with affected IDs, UTC timestamps, scopes and depths |
 | `get_routing_timings` | Phase timings of the last routing pass (`LastRoutingPassTimings`) |
 | `screenshot` | PNG of the whole design, or of a µm region (`x`, `y`, `width`, `height`), returned as MCP image content; `width_px` up to 4096 |
 | `load_example` | Open a shipped example (e.g. `Logic Gate Counter 2-bit.lun`) as an untitled copy; without a name it lists the examples. Lunima still asks you about unsaved changes |
@@ -116,6 +117,47 @@ The bridge's own tools:
 | `shift_segment` | Shift straight `straight_index` of a routed wire perpendicular to itself by `offset_um` (the in-canvas segment-shift handle). Freezes that wire's route. One undo step |
 | `suggest_fixes` | For one blocked wire: try repair candidates on the live design, undo each, return them ranked (see below) |
 | `apply_suggestion` | Apply suggestion `s1`, `s2`, … of the last `suggest_fixes`. Refused if the design changed since, or if its trial ended with more blocked wires (unless `allow_worse=true`). One undo step (two for `reorder_neighbour`) |
+
+### Reading editing history
+
+Call `get_history {"limit":20}` to reconstruct recent work without changing the document,
+the undo/redo stacks or the event log. `undo` and `redo` list the next operation first;
+`events` lists the newest retained window in chronological order. Each event has a
+monotonic `sequence`, UTC `timestamp`, `action`, `entry`, `undo_depth`, `redo_depth`,
+and `scope_after`. Use sequence for ordering; wall-clock time can change.
+
+Entries contain the command's `description`, `kind`, `component_ids`, `connection_ids`,
+`edit_scope`, `metadata_status`, and `truncated`. Component IDs, connection IDs and scope path elements are complete GUIDs; component
+GUIDs are accepted by the existing bridge lookups. Descriptions retain readable component identifiers.
+Scopes run from outermost to innermost group; `[]` means root, `null` means unobserved.
+The recorded IDs describe direct command targets and known removed/replaced wires,
+not derived routing changes or a complete geometry diff. Move/connect/delete commands
+provide metadata. Other commands are explicitly `legacy_unknown`: empty ID lists in
+these entries do **not** prove that nothing changed. Known ineffective commands are
+`no_change`. Commands that throw, refused tool requests and canceled asynchronous
+reservations do not produce completed-command events.
+
+Events observe the shared production command manager, so UI and bridge edits both appear.
+Merged moves remain one undo entry but retain separate execution events. Direct group
+navigation produces `enter_group`/`leave_group` events for each crossed level; an undoable
+navigation command also produces its command-completion event. Navigation event depths
+are measured at the transition; command event depths are measured after stack updates.
+New/open and history clearing discard observations and change `history_generation`.
+There is no persistence, telemetry, source attribution or new history UI.
+
+Limits: `limit` defaults to 20 and must be an integer from 1 to 100 for **each** list.
+The event buffer retains 100 events independently of the existing 100-entry undo cap.
+Each identifier list/scope is capped at 100 complete GUIDs; description text is capped at 256 characters;
+`truncated=true` flags shortened entry fields (including an event's resulting scope).
+`undo_omitted`, `redo_omitted`, and `events_omitted` count retained items outside the requested
+window. `events_evicted` and `undo_entries_evicted` expose retention losses since reset.
+Limits are also returned as `event_retention_limit`, `identifier_limit`, and `text_limit`.
+Issue #1812 did not prescribe numeric thresholds; the product owner approved these
+technical bounds, including the requirement that IDs remain complete.
+
+Independent customer acceptance is **pending**: Mirko reconstructs Peter's recent
+move/delete/undo sequence without guessing (rungs 0/3, #537 E/G4). Customer automation
+is disabled; worker tests are not evidence of discoverability or customer acceptance.
 
 Authoring — build a design from nothing (all undoable):
 

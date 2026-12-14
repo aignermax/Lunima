@@ -94,6 +94,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         _learning.PropertyChanged -= LearningStateChanged;
         _learning.Dispose();
         CanvasInteraction.Dispose();
+        CommandManager.History.DetachScope();
         Canvas.DisposeDocumentBindings();
         FileOperations.Dispose();
     }
@@ -345,6 +346,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         Simulation = simulationService;
         CommandManager = commandManager;
         _canvas = canvas;
+        CommandManager.History.ObserveScope(canvas.Groups, CommandManager);
         PdkOffsetEditor = pdkOffsetEditor;
         GdsPreviewRenderService = gdsPreviewRenderService;
         ErrorConsole = errorConsoleService;
