@@ -9,6 +9,7 @@ using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Workspaces;
 using CAP_Core.Components.Core;
 using Shouldly;
+using UnitTests.Dies;
 using AvaloniaFactAttribute = Avalonia.Headless.XUnit.AvaloniaFactAttribute;
 
 namespace UnitTests.AgentBridge.Headless;
@@ -131,6 +132,43 @@ public class EditingContextTests
         selected = await Summary(session);
         selected.GetProperty("selection").GetProperty("connection_ids").GetArrayLength().ShouldBe(0);
         selected.GetProperty("selection").GetProperty("frozen_path_ids").GetArrayLength().ShouldBe(0);
+    }
+
+    [AvaloniaFact]
+    public async Task Summary_ReportsDieSurfaceClickSelection_AndLockedDieSelection()
+    {
+        await using var session = HeadlessAgentSession.Create(TextWriter.Null);
+        await Call(session, "new_design");
+        var main = session.Main;
+        var canvas = main.Canvas;
+        var part = DieTestFixtures.Part("surface-part", 100, 100);
+        var die = DieTestFixtures.Die("Die 1", 0, 0, 1000, 1000, children: [part]);
+        canvas.AddComponent(die);
+        main.WorkspaceSwitch.Current = Workspace.Layout;
+        main.CanvasInteraction.SetSelectModeCommand.Execute(null);
+        canvas.Surface.IsEditable.ShouldBeTrue();
+        var surfacePart = canvas.Surface.Items.Single();
+        canvas.Components.ShouldNotContain(surfacePart);
+
+        main.CanvasClicked(surfacePart.X + surfacePart.Width / 2, surfacePart.Y + surfacePart.Height / 2);
+        canvas.Selection.SelectedComponents.Single().ShouldBeSameAs(surfacePart);
+        var summary = await Summary(session);
+        AssertRoot(summary);
+        summary.GetProperty("selection").GetProperty("component_ids").EnumerateArray()
+            .Select(id => id.GetString()).ShouldBe(new[] { part.Identifier });
+        canvas.Selection.SelectedComponents.Single().ShouldBeSameAs(surfacePart);
+
+        main.WorkspaceSwitch.Current = Workspace.System;
+        canvas.Surface.IsEditable.ShouldBeFalse();
+        canvas.Selection.ClearSelection();
+        canvas.Selection.SelectedComponents.Add(surfacePart);
+        summary = await Summary(session);
+        summary.GetProperty("selection").GetProperty("component_ids").GetArrayLength().ShouldBe(0);
+        main.CanvasClicked(125, 110);
+        canvas.Selection.SelectedComponents.Single().Component.ShouldBeSameAs(die);
+        summary = await Summary(session);
+        summary.GetProperty("selection").GetProperty("component_ids").EnumerateArray()
+            .Select(id => id.GetString()).ShouldBe(new[] { die.Identifier });
     }
 
     private static void AssertRoot(JsonElement summary)

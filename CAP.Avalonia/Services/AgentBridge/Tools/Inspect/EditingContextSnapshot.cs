@@ -19,7 +19,7 @@ internal sealed class EditingContextSnapshot
         EditingGroup = canvas.Groups.CurrentEditGroup is { } group ? Identity(group) : null;
         GroupPath = canvas.Groups.BreadcrumbPath.Select(Identity).ToArray();
         Selection = new SelectionIds(
-            canvas.Selection.SelectedComponents.Intersect(canvas.Components)
+            canvas.Selection.SelectedComponents.Intersect(canvas.Components.Concat(canvas.InteractiveComponents))
                 .Select(c => c.Component.Identifier).ToArray(),
             canvas.Connections.Where(c => selectedConnections.Contains(c)
                 || c == main?.CanvasInteraction.SelectedWaveguideConnection)

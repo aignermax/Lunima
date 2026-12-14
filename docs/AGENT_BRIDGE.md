@@ -129,7 +129,8 @@ fields and their meanings are unchanged. The additional read-only fields are:
   component identifiers as `list_components`/`get_component`; duplicate display
   names such as `CELL0` are distinguished by IDs and their ordered ancestor path.
 - `selection`: `component_ids`, `connection_ids`, and `frozen_path_ids` arrays for
-  selected objects in the displayed scope. Connection IDs match `list_connections`;
+  selected objects in the displayed scope, including components on editable die
+  surfaces at the assembly root. Connection IDs match `list_connections`;
   frozen-path IDs are the model's `PathId`. Empty arrays mean no current selection.
 - `active_tool`: the current interaction mode's enum name, such as `Select`, `Connect`
   or `Cut`; `active_workspace`: the current workspace's enum name, such as `Layout`.
