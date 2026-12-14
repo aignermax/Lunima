@@ -111,7 +111,7 @@ public partial class WaveguideConnectionManager
     {
         if (grid == null) return;
         foreach (var kept in _cascadeKept.Where(c => c.IsPathValid && c.RoutedPath is { IsBlockedFallback: false }))
-            grid.AddWaveguideObstacle(kept.Id, kept.RoutedPath!.Segments, ObstacleWidthFor(kept));
+            grid.AddWaveguideObstacle(kept.Id, kept.RoutedPath!, ObstacleWidthFor(kept));
     }
 
     /// <summary>

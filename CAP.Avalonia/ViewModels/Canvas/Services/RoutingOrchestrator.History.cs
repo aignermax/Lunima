@@ -4,6 +4,13 @@ public partial class RoutingOrchestrator
 {
     private int _suspendRouting;
 
+    /// <summary>Waits for already queued routing and grid work without starting or canceling a pass.</summary>
+    internal async Task DrainPendingWorkAsync()
+    {
+        await _routingSemaphore.WaitAsync();
+        _routingSemaphore.Release();
+    }
+
     /// <summary>Suppresses automatic command-triggered passes while a caller assembles an atomic mutation.</summary>
     public IDisposable SuspendAutomaticRouting()
     {

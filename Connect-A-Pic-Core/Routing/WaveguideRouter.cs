@@ -288,6 +288,7 @@ public partial class WaveguideRouter
             var path = RouteCore(startPin, endPin, budget.Token);
             path.SearchBudgetExhausted = path.IsBlockedFallback && budget.IsExhausted
                 && !cancellationToken.IsCancellationRequested;
+            RefreshContentionDiagnostics(path, startPin, endPin);
             return path;
         }
         finally

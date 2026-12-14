@@ -56,7 +56,7 @@ public partial class WaveguideConnectionManager
             }
 
             grid.AddWaveguideObstacle(connection.Id,
-                connection.RoutedPath!.Segments, WaveguideWidthMicrometers);
+                connection.RoutedPath!, WaveguideWidthMicrometers);
         }
     }
 

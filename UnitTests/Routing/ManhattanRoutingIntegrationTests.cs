@@ -157,10 +157,8 @@ public class ManhattanRoutingIntegrationTests
     }
 
     [Fact]
-    public void ManhattanPath_ClearsAfterDeletion_AllowsNewRoutes()
+    public void RoutedPath_ClearsAfterDeletion_AllowsNewRoutes()
     {
-        // Arrange - Test that removing a Manhattan path clears its obstacles
-
         var router = new WaveguideRouter { MinBendRadiusMicrometers = 10.0 };
         var manager = new WaveguideConnectionManager(router)
         {
@@ -169,12 +167,12 @@ public class ManhattanRoutingIntegrationTests
         };
 
         var comp1 = CreateTestComponent(0, 0);
-        var comp2 = CreateTestComponent(200, 100);
+        var comp2 = CreateTestComponent(200, 0);
 
         router.InitializePathfindingGrid(-100, -100, 350, 250, new[] { comp1, comp2 });
 
-        var pin1 = CreateOutputPin(comp1, 50, 25, 45);
-        var pin2 = CreateInputPin(comp2, 0, 25, 225);
+        var pin1 = CreateOutputPin(comp1, 50, 25, 0);
+        var pin2 = CreateInputPin(comp2, 0, 25, 180);
 
         // Act - Create and remove connection
         var conn = manager.AddConnectionDeferred(pin1, pin2);
@@ -184,6 +182,8 @@ public class ManhattanRoutingIntegrationTests
         grid.ShouldNotBeNull();
 
         int beforeRemoval = GetWaveguideObstacleCount(grid);
+        conn.IsBlockedFallback.ShouldBeFalse();
+        beforeRemoval.ShouldBeGreaterThan(0);
 
         manager.RemoveConnection(conn);
 
@@ -191,6 +191,25 @@ public class ManhattanRoutingIntegrationTests
 
         // Assert
         afterRemoval.ShouldBeLessThan(beforeRemoval, "Removing connection should clear waveguide obstacles");
+        afterRemoval.ShouldBe(0);
+    }
+
+    [Fact]
+    public void BlockedFallback_HasNoOccupancyBeforeOrAfterDeletion()
+    {
+        var router = new WaveguideRouter { MinBendRadiusMicrometers = 10.0 };
+        var manager = new WaveguideConnectionManager(router) { UseSequentialRouting = true };
+        var source = CreateTestComponent(0, 0);
+        var target = CreateTestComponent(200, 100);
+        router.InitializePathfindingGrid(-100, -100, 350, 250, new[] { source, target });
+        var connection = manager.AddConnectionDeferred(
+            CreateOutputPin(source, 50, 25, 45), CreateInputPin(target, 0, 25, 225));
+        manager.RecalculateAllTransmissions();
+
+        connection.IsBlockedFallback.ShouldBeTrue();
+        GetWaveguideObstacleCount(router.PathfindingGrid!).ShouldBe(0);
+        manager.RemoveConnection(connection);
+        GetWaveguideObstacleCount(router.PathfindingGrid!).ShouldBe(0);
     }
 
     /// <summary>

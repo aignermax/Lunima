@@ -103,6 +103,7 @@ public partial class WaveguideConnectionManager
                 if (target != null)
                 {
                     target.RoutedPath!.IsBlockedFallback = true;
+                    _router.PathfindingGrid?.RemoveWaveguideObstacle(target.Id);
                     // A crossing with a routed sibling is contention by definition; keep an
                     // existing classification (a sealed pin stays the actionable advice).
                     if (target.RoutedPath.FailureReason == RoutingFailureReason.None)

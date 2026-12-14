@@ -247,7 +247,7 @@ public sealed class PinPairRerouter
                 neighbour.RestoreCachedPath(path);
                 if (!manager.Connections.Contains(neighbour))
                     manager.Connections.Add(neighbour);
-                grid.AddWaveguideObstacle(neighbour.Id, path.Segments, manager.WaveguideWidthMicrometers);
+                grid.AddWaveguideObstacle(neighbour.Id, path, manager.WaveguideWidthMicrometers);
             }
             // The caller keeps blocked fallbacks out of the grid while it connects them.
             grid.RemoveWaveguideObstacle(blocked.Id);
