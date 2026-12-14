@@ -13,14 +13,23 @@ internal sealed class CrossingDeletionSnapshot
     private readonly CrossingRecord[] _records;
     private readonly RouteGeometrySnapshot _geometry;
     private readonly ComponentGroup? _scope;
+    private readonly ComponentGroup[] _scopePath;
 
     internal CrossingDeletionSnapshot(DesignCanvasViewModel canvas)
     {
         _scope = canvas.Groups.CurrentEditGroup;
+        _scopePath = canvas.Groups.BreadcrumbPath.ToArray();
         _crossings = canvas.Components.Where(vm => CrossingComponentCatalog.IsCrossing(vm.Component)).ToArray();
         _connections = CrossingCanvasSync.SnapshotConnections(canvas).ToArray();
         _records = canvas.ConnectionManager.CrossingService?.Records.ToArray() ?? [];
         _geometry = RouteGeometrySnapshot.Capture(canvas);
+    }
+
+    internal void ActivateScope(DesignCanvasViewModel canvas)
+    {
+        if (ReferenceEquals(_scope, canvas.Groups.CurrentEditGroup)) return;
+        canvas.Groups.ExitToRoot();
+        foreach (var group in _scopePath) canvas.EnterGroupEditMode(group);
     }
 
     internal void Restore(DesignCanvasViewModel canvas)

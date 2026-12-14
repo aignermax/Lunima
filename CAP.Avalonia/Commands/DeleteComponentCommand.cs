@@ -95,9 +95,7 @@ public class DeleteComponentCommand : IUndoableCommand
     {
         if (_crossingSnapshot != null)
         {
-            // Routing settles after Execute; capture its resulting identities before the first undo.
-            _crossingRedoSnapshot ??= new CrossingDeletionSnapshot(_canvas);
-            RestoreCrossingTopology(_crossingSnapshot);
+            RestoreCrossingTopology(_crossingSnapshot, captureRedo: true);
             return;
         }
 
@@ -126,9 +124,15 @@ public class DeleteComponentCommand : IUndoableCommand
         _canvas.InvalidateSimulation();
     }
 
-    private void RestoreCrossingTopology(CrossingDeletionSnapshot snapshot)
+    private void RestoreCrossingTopology(CrossingDeletionSnapshot snapshot, bool captureRedo = false)
     {
-        _canvas.Routing.RestoreMove(() => snapshot.Restore(_canvas), () => { });
+        _canvas.Routing.RestoreMove(() =>
+        {
+            snapshot.ActivateScope(_canvas);
+            // Routing settles after Execute; capture its resulting identities in the owning scope.
+            if (captureRedo) _crossingRedoSnapshot ??= new CrossingDeletionSnapshot(_canvas);
+            snapshot.Restore(_canvas);
+        }, () => { });
         _canvas.InvalidateSimulation();
     }
 }

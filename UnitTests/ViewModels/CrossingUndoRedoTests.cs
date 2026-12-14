@@ -156,6 +156,78 @@ public class CrossingUndoRedoTests
         }
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public async Task DeleteCrossing_HistoryAfterGroupSwitch_RestoresOwningScope(int depth, bool switchBeforeUndo)
+    {
+        var fixture = BuildCanvas(connectHorizontalNet: true);
+        var canvas = fixture.Canvas;
+        var other = new CAP_Core.Components.Core.ComponentGroup();
+        using (canvas.Routing.SuspendAutomaticRouting())
+        {
+            for (var i = 0; i < depth; i++)
+            {
+                if (i > 0) canvas.AddComponent(CrossingTestCircuit.CreateTerminal("Sibling", 500, 500, 0).Component);
+                var group = new CreateGroupCommand(canvas, canvas.Components.ToList());
+                group.Execute();
+            }
+            canvas.AddComponent(other);
+            for (var i = 0; i < depth; i++)
+                canvas.EnterGroupEditMode(canvas.Components.Select(vm => vm.Component)
+                    .OfType<CAP_Core.Components.Core.ComponentGroup>().Single(group => group != other));
+        }
+        await SettleAsync(canvas);
+        var scope = canvas.Groups.CurrentEditGroup;
+        var breadcrumbs = canvas.Groups.BreadcrumbPath.ToArray();
+        var commands = new CommandManager();
+        fixture.Binder.UndoJournal.Attach(commands);
+        var original = CaptureExactDesignAssertion(canvas);
+        var crossing = canvas.Components.First(vm =>
+            CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing(vm.Component));
+        commands.ExecuteCommand(new DeleteComponentCommand(canvas, crossing));
+        await SettleAsync(canvas);
+        var deleted = CaptureExactDesignAssertion(canvas);
+
+        void OpenOtherGroup()
+        {
+            using (canvas.Routing.SuspendAutomaticRouting())
+            {
+                canvas.Groups.ExitToRoot();
+                canvas.EnterGroupEditMode(other);
+            }
+        }
+
+        if (switchBeforeUndo) OpenOtherGroup();
+        (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Undo, () => commands.CanUndo)).ShouldBeTrue();
+        canvas.Groups.CurrentEditGroup.ShouldBeSameAs(scope);
+        canvas.Groups.BreadcrumbPath.ShouldBe(breadcrumbs);
+        original();
+        canvas.Components.ShouldContain(vm => vm.Component == crossing.Component);
+        commands.RedoCount.ShouldBe(1);
+
+        OpenOtherGroup();
+        (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Redo, () => commands.CanRedo)).ShouldBeTrue();
+        canvas.Groups.CurrentEditGroup.ShouldBeSameAs(scope);
+        canvas.Groups.BreadcrumbPath.ShouldBe(breadcrumbs);
+        canvas.Components.ShouldNotContain(vm => vm.Component == crossing.Component);
+        if (!switchBeforeUndo) deleted();
+        AssertCanvasIsConsistent(canvas);
+        commands.RedoCount.ShouldBe(0);
+        commands.UndoCount.ShouldBe(1);
+        other.ChildComponents.ShouldBeEmpty();
+        other.InternalPaths.ShouldBeEmpty();
+
+        (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Undo, () => commands.CanUndo)).ShouldBeTrue();
+        canvas.Components.ShouldContain(vm => vm.Component == crossing.Component);
+        original();
+        AssertCanvasIsConsistent(canvas);
+    }
+
     private static Action CaptureExactDesignAssertion(DesignCanvasViewModel canvas)
     {
         var components = canvas.Components.Select(vm => vm.Component).ToArray();
