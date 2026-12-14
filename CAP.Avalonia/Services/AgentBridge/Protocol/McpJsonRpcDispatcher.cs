@@ -42,7 +42,8 @@ public sealed class McpJsonRpcDispatcher
     /// <summary>Server instructions when the bridge runs inside the interactive desktop app.</summary>
     public const string DesktopInstructions =
         "Lunima agent bridge: inspect and edit the photonic design open in the running Lunima app while the user " +
-        "watches; the user can undo any edit with Ctrl+Z. Start with get_design_summary. " + ToolOverview;
+        "watches; the user can undo any edit with Ctrl+Z. Start with get_design_summary. " +
+        "To inspect the user's component editor or FDTD window, call list_windows then screenshot with its window id. " + ToolOverview;
 
     /// <summary>Server instructions when Lunima runs headless (stdio MCP server or CLI).</summary>
     public const string HeadlessInstructions =

@@ -84,6 +84,8 @@ internal static class AgentBridgeFeatureExtensions
             sp.GetRequiredService<AgentDesignSession>(), sp.GetRequiredService<AgentToolCatalog>));
         services.AddTransient<IAgentBridgeTool, LoadExampleTool>();
         services.AddTransient<IAgentBridgeTool, ScreenshotTool>();
+        services.AddSingleton<AppWindowSnapshots>();
+        services.AddTransient<IAgentBridgeTool, ListWindowsTool>();
         services.AddTransient<IAgentBridgeTool, SaveDesignTool>();
         services.AddTransient<IAgentBridgeTool, GetConnectionGeometryTool>();
         services.AddTransient<IAgentBridgeTool, ShiftSegmentTool>();

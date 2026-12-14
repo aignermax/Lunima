@@ -52,6 +52,25 @@ Reads include existing recovery pin errors in `pin_diagnostics` before any write
 `diagnostics` separately records the last bridge write attempt.
 See [the bridge source contract](../../docs/AGENT_BRIDGE.md#reading-and-repairing-component-source).
 
+## Inspect the window the user is discussing
+
+Connect to the running desktop app's bridge, then call `list_windows`. Each open
+app-owned window has an opaque `id`, current `title`, and `kind` (`component_editor`,
+`fdtd`, `main`, or `window`). IDs remain stable for the lifetime of that window,
+including title changes; do not persist them across app restarts.
+
+Call `screenshot` with `{"window":"<id>"}` to receive its current client-area PNG
+at native pixel size. This uses Avalonia rendering, not operating-system desktop
+capture. It does not open or activate windows. Closed/unknown IDs return an error
+instructing you to call `list_windows` again. Capture and closing are serialized
+on the UI dispatcher; cancellation prevents a canceled request publishing an image.
+
+Without `window`, `screenshot` still captures the design canvas and accepts its
+existing region and `width_px` options. These options cannot be combined with a
+window ID. The windowless plugin/CLI returns `[]` for `list_windows` and a clear
+unsupported-window error for window capture; connect to the desktop bridge to
+inspect the user's editor or FDTD window.
+
 ## Reading diagnostics
 
 After a failed operation, call `get_log`, for example:
