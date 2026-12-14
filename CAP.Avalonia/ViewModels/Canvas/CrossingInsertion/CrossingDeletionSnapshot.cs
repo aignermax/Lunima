@@ -5,7 +5,7 @@ using CAP_Core.Routing.CrossingInsertion;
 
 namespace CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
 
-/// <summary>Exact topology and geometry before deleting a crossing in the active editing scope.</summary>
+/// <summary>Exact topology and geometry at a crossing deletion history boundary in the active editing scope.</summary>
 internal sealed class CrossingDeletionSnapshot
 {
     private readonly ComponentViewModel[] _crossings;

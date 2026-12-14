@@ -30,6 +30,7 @@ public class DeleteComponentCommand : IUndoableCommand
     /// </summary>
     private readonly List<WaveguideConnection> _deletedConnections = new();
     private CrossingDeletionSnapshot? _crossingSnapshot;
+    private CrossingDeletionSnapshot? _crossingRedoSnapshot;
     internal bool RestoresCrossingTopology => _crossingSnapshot != null;
 
     public DeleteComponentCommand(
@@ -54,6 +55,12 @@ public class DeleteComponentCommand : IUndoableCommand
 
     public void Execute()
     {
+        if (_crossingRedoSnapshot != null)
+        {
+            RestoreCrossingTopology(_crossingRedoSnapshot);
+            return;
+        }
+
         // Don't delete locked components
         if (_component.IsLocked)
             return;
@@ -88,9 +95,9 @@ public class DeleteComponentCommand : IUndoableCommand
     {
         if (_crossingSnapshot != null)
         {
-            _canvas.Routing.RestoreMove(() => _crossingSnapshot.Restore(_canvas), () => { });
-            _componentViewModel = _canvas.Components.Single(vm => vm.Component == _component);
-            _canvas.InvalidateSimulation();
+            // Routing settles after Execute; capture its resulting identities before the first undo.
+            _crossingRedoSnapshot ??= new CrossingDeletionSnapshot(_canvas);
+            RestoreCrossingTopology(_crossingSnapshot);
             return;
         }
 
@@ -116,6 +123,12 @@ public class DeleteComponentCommand : IUndoableCommand
         _ = _canvas.RecalculateRoutesAsync();
 
         // Invalidate simulation so power flow overlay updates with restored circuit
+        _canvas.InvalidateSimulation();
+    }
+
+    private void RestoreCrossingTopology(CrossingDeletionSnapshot snapshot)
+    {
+        _canvas.Routing.RestoreMove(() => snapshot.Restore(_canvas), () => { });
         _canvas.InvalidateSimulation();
     }
 }
