@@ -155,10 +155,18 @@ public partial class WaveguideConnectionManager
     /// Registers the cached route as an obstacle in the pathfinding grid.
     /// Used when loading designs with cached route data.
     /// </summary>
+    /// <param name="startPin">Start pin of the connection.</param>
+    /// <param name="endPin">End pin of the connection.</param>
+    /// <param name="cachedPath">The route to restore instead of routing.</param>
+    /// <param name="connectionId">
+    /// Identity to give the connection before its obstacle is registered, so the grid
+    /// obstacle stays keyed to the connection's persisted Id; a fresh Id when null.
+    /// </param>
     public WaveguideConnection AddConnectionWithCachedRoute(
         PhysicalPin startPin,
         PhysicalPin endPin,
-        RoutedPath cachedPath)
+        RoutedPath cachedPath,
+        Guid? connectionId = null)
     {
         ValidatePlanarEndpoints(startPin, endPin);
         var connection = new WaveguideConnection
@@ -171,6 +179,8 @@ public partial class WaveguideConnectionManager
             DispersionModel = ResolveWaveguideDispersion(startPin, endPin)
         };
 
+        if (connectionId.HasValue)
+            connection.Id = connectionId.Value;
         connection.RestoreCachedPath(cachedPath);
         // The .lun format persists the blocked flag but not the reason — classify the
         // restored blocked fallback so the design checks can say why the wire is blocked.

@@ -17,6 +17,12 @@ public sealed class DieScopeService
     /// <summary>Free space kept around the dies of an assembly so they can be dragged apart.</summary>
     public const double CarrierMarginMicrometers = 2_000.0;
 
+    /// <summary>
+    /// Free space the routing grid keeps around the content of an ordinary group that lies
+    /// (partly) outside the chip, so its wires can still detour around their components.
+    /// </summary>
+    public const double GroupContentMarginMicrometers = 500.0;
+
     private const double DefaultRootChipMicrometers = 5_000.0;
 
     private readonly ObservableCollection<ComponentViewModel> _components;
@@ -107,7 +113,7 @@ public sealed class DieScopeService
     /// <summary>Applies <see cref="CurrentBounds"/> to placement and, optionally, the A* grid.</summary>
     public void ApplyScopeBounds(bool reinitializeRouting = true)
     {
-        var bounds = ApplyPlacementBounds();
+        var bounds = RoutingBounds(ApplyPlacementBounds());
         // At the assembly root a waveguide may only run on a die, never across the carrier.
         _routing.SetAllowedRoutingRegions(RoutingRegions());
         if (reinitializeRouting)
@@ -168,7 +174,7 @@ public sealed class DieScopeService
             List<(double X, double Y, double Width, double Height)>? regions = null;
             void CaptureBounds()
             {
-                void Capture() { bounds = ApplyPlacementBounds(); regions = RoutingRegions(); }
+                void Capture() { bounds = RoutingBounds(ApplyPlacementBounds()); regions = RoutingRegions(); }
                 if (operation == null) Capture();
                 else if (!operation.TryPublish(Capture)) throw new OperationCanceledException("The bounds edit no longer owns this document.");
             }
@@ -193,7 +199,7 @@ public sealed class DieScopeService
             _deferredBounds ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             return PendingGridRebuild = _deferredBounds.Task;
         }
-        var bounds = ApplyPlacementBounds();
+        var bounds = RoutingBounds(ApplyPlacementBounds());
         PendingGridRebuild = _routing.ReinitializeAStarRoutingInBackgroundAsync(
             bounds.X, bounds.Y, bounds.Right, bounds.Bottom, RoutingRegions());
         return PendingGridRebuild;
@@ -213,6 +219,25 @@ public sealed class DieScopeService
         _placement.ChipMaxX = bounds.Right;
         _placement.ChipMaxY = bounds.Bottom;
         return bounds;
+    }
+
+    /// <summary>
+    /// The routing grid rectangle for <paramref name="scope"/>: inside an ordinary group (no die)
+    /// the scope also grows to cover the group's content, since the grid must hold every pin
+    /// it routes from even when the group sits outside the chip rectangle.
+    /// </summary>
+    private DieOutline RoutingBounds(DieOutline scope)
+    {
+        if (!_groups.IsInGroupEditMode || ActiveDie != null || _components.Count == 0)
+            return scope;
+        var parts = _components.Select(c => c.Component).ToList();
+        double minX = Math.Min(scope.X, parts.Min(p => p.PhysicalX) - GroupContentMarginMicrometers);
+        double minY = Math.Min(scope.Y, parts.Min(p => p.PhysicalY) - GroupContentMarginMicrometers);
+        double maxX = Math.Max(scope.Right,
+            parts.Max(p => p.PhysicalX + p.WidthMicrometers) + GroupContentMarginMicrometers);
+        double maxY = Math.Max(scope.Bottom,
+            parts.Max(p => p.PhysicalY + p.HeightMicrometers) + GroupContentMarginMicrometers);
+        return new DieOutline(minX, minY, maxX - minX, maxY - minY);
     }
 
     private List<(double X, double Y, double Width, double Height)>? RoutingRegions() =>

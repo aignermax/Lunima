@@ -365,7 +365,7 @@ public partial class GroupEditService
                 // the accepted geometry through GroupRouteContent.
                 var connection = frozenPath.Path is { Segments.Count: > 0 } routed
                     ? _connectionManager.AddConnectionWithCachedRoute(
-                        frozenPath.StartPin, frozenPath.EndPin, routed.DeepCopy())
+                        frozenPath.StartPin, frozenPath.EndPin, routed.DeepCopy(), frozenPath.PathId)
                     : _connectionManager.AddConnectionDeferred(frozenPath.StartPin, frozenPath.EndPin);
                 connection.Id = frozenPath.PathId;
                 // The cached route restores only the geometry; without this the editor

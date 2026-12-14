@@ -234,10 +234,6 @@ public partial class RoutingOrchestrator
         finally { _routingSemaphore.Release(); }
     }
 
-    /// <summary>Queues the ordinary group-edit grid before the next routing pass.</summary>
-    public Task ReinitializeDefaultRoutingInBackgroundAsync() => ReinitializeAStarRoutingInBackgroundAsync(
-        DefaultGridMinX, DefaultGridMinY, DefaultGridMaxX, DefaultGridMaxY, null);
-
     /// <summary>
     /// Confines routes to the given rectangles (the dies of an assembly: a waveguide never
     /// runs across the carrier between dies), or lifts the restriction with null. Takes effect
