@@ -26,7 +26,7 @@
         </Style>
     </UserControl.Styles>
     <Border Classes="toolbar" Height="44" Padding="8,0">
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
             <ScrollViewer Grid.Column="0"
                           Classes.compact="{Binding CompactLayout.IsCompact}"
                           VerticalScrollBarVisibility="Disabled">
@@ -467,6 +467,12 @@
                             </Button>
                         </StackPanel>
                     </responsive:ToolbarGroup>
+                    <responsive:ToolbarGroup x:Name="FeedbackToolbarGroup" Priority="30" IsVisible="{Binding !CompactLayout.IsCompact}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="FeedbackButton" Classes="toolbar" Command="{Binding Feedback.OpenCommand}"
+                                    Content="{loc:Localize Feedback.Title}" ToolTip.Tip="{loc:Localize Feedback.Title}"/>
+                        </StackPanel>
+                    </responsive:ToolbarGroup>
                     <Button x:Name="MoreToolsButton" Classes="toolbar menu" Content="…"
                             ToolTip.Tip="{loc:Localize Toolbar.MoreToolsTip}"/>
                 </responsive:PriorityToolbarPanel>
@@ -511,7 +517,11 @@
                 </Button.Flyout>
             </Button>
 
-            <Button Grid.Column="3" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
+            <Button x:Name="CompactFeedbackButton" Grid.Column="3" Classes="toolbar"
+                    IsVisible="{Binding CompactLayout.IsCompact}" Command="{Binding Feedback.OpenCommand}"
+                    Content="{loc:Localize Feedback.Title}" VerticalAlignment="Center"/>
+
+            <Button Grid.Column="4" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenSettingsWindowCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.SettingsTip}">
                 <controls:Icon Data="{StaticResource Icon.Settings}"/>

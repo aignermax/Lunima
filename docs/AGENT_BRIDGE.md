@@ -1,5 +1,35 @@
 # Agent bridge (MCP)
 
+## In-app feedback (#1819)
+
+Feedback is a user-driven toolbar/dialog workflow, not an automatic reporting tool.
+Headless UI tests exercise the production `MainViewModel.Feedback.OpenCommand`,
+`PreviewCommand`, `CancelCommand`, `OpenDraftCommand` and `OpenEmptyDraftCommand`
+through the real toolbar and dialog bindings. `FeedbackJourneyTests` checks that
+cancel makes zero launcher calls, explicit opening makes one correctly encoded call,
+and the serialized design remains unchanged. `FeedbackLayoutTests` renders the shell
+and dialog in all five languages at desktop, narrow and phone widths.
+
+The shared `CAP_Core.Feedback.FeedbackDraft` / `IFeedbackTransport` boundary carries
+only the reviewed title and body. Version and OS are optional; screenshots, logs,
+`.lun` files, selection and other document metadata are not captured. The entire
+payload is editable before `IUrlLauncher.Open` is called. No token, relay, submission
+or automatic nudge is implemented. No new MCP tool or schema is introduced in this
+slice: an agent must not infer permission to open a browser from inspecting a design.
+
+The product owner approved **8,000 characters for the final percent-encoded URL**
+(path and every query parameter included) on 2026-12-14. This is Lunima's technical
+limit, not a guaranteed GitHub/browser limit. At 8,001 characters and above, the
+full report stays copyable, no shortened payload is sent, and a separate explicit
+action can open an empty GitHub issue editor. Launch failures retain the draft and
+allow retry/copy. Even a successful launcher return only means browser opening was
+requested; it never confirms issue submission or that GitHub loaded successfully.
+
+Independent customer acceptance is **pending**, with customer automation disabled:
+without coaching, find Feedback, describe a failed route, inspect included data and
+reach a GitHub draft while preserving the design. Automated checks and
+[embedded screenshots](pr-media/issue-1819/README.md) are worker evidence only.
+
 Lunima can host a small [Model Context Protocol](https://modelcontextprotocol.io) server
 inside the running desktop app. An AI agent such as **Claude Code** connects to it and can
 then inspect and edit the design that is currently open — list failed (red) connections with

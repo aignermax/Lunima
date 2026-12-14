@@ -10,6 +10,9 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 
 ## Responsive toolbar
 
+- [ ] **auto/manual Feedback:** Toolbar → Feedback (or More tools → Feedback) opens a focused dialog; phone layout keeps a direct entry. Bug/Idea/Praise, optional version/OS, editable exact preview, explicit GitHub draft opening, retained text on failure, full copy fallback above 8,000 encoded URL characters. No issue is submitted by Lunima. Check all five languages, keyboard focus, 390/800/1440 px, and unchanged New/Open/Save access (`FeedbackJourneyTests`, `FeedbackLayoutTests`, `GitHubFeedbackTransportTests`, `ResponsiveToolbarTests`). [Screenshots](pr-media/issue-1819/README.md).
+- [ ] **manual — pending independent acceptance, customer automation disabled:** Without coaching, Peter/Jonas finds Feedback while designing, describes a failed route, inspects included data and reaches a GitHub issue draft without losing the design. Worker tests and screenshots do not prove discoverability or customer acceptance.
+
 - [ ] **auto/manual** File actions appear first; desktop toolbar collapses lower-priority groups into one overflow without horizontal scrolling. Probe is direct when space permits. Verify 800–1920 px, English/German, both themes, tour targets and phone swiping (`ToolbarLayoutTests`, `ResponsiveToolbarTests`; manual: browser 1280 px).
 
 ## Locked PDK recovery
