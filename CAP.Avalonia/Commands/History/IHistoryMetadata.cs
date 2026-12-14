@@ -5,6 +5,9 @@ public interface IHistoryMetadata
 {
     /// <summary>The direct edit, or null when execution made no change.</summary>
     CommandEdit? HistoryEdit { get; }
+
+    /// <summary>False when a composite includes steps without factual metadata.</summary>
+    bool IsHistoryMetadataComplete => true;
 }
 
 /// <summary>Identifiers known by the command; these are never inferred from its description.</summary>

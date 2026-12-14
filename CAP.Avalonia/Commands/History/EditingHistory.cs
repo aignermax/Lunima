@@ -44,8 +44,13 @@ public sealed class EditingHistory
         var entry = action == "undo" ? Describe(owner) : Capture(command, scope);
         if (action != "undo")
         {
-            var ownerEntry = ReferenceEquals(command, owner) ? entry
-                : Capture(owner, _entries.TryGetValue(owner, out var previous) ? previous.EditScope : scope);
+            var ownerEntry = entry;
+            if (!ReferenceEquals(command, owner))
+            {
+                _entries.TryGetValue(owner, out var previous);
+                ownerEntry = Capture(owner, previous?.EditScope ?? scope);
+                ownerEntry = ownerEntry with { Truncated = ownerEntry.Truncated || previous?.Truncated == true };
+            }
             _entries.Remove(owner);
             _entries.Add(owner, ownerEntry);
         }
@@ -59,7 +64,8 @@ public sealed class EditingHistory
     {
         var metadata = legacy ? null : command as IHistoryMetadata;
         var edit = metadata?.HistoryEdit;
-        return Entry(command.Description, metadata == null ? "legacy_unknown" : edit == null ? "no_change" : "available",
+        return Entry(command.Description, metadata == null ? "legacy_unknown"
+            : !metadata.IsHistoryMetadataComplete ? "partial_unknown" : edit == null ? "no_change" : "available",
             edit, scope);
     }
 

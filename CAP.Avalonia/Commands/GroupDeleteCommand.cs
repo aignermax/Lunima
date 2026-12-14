@@ -10,7 +10,7 @@ namespace CAP.Avalonia.Commands;
 /// Command for deleting multiple components as a single undoable operation.
 /// Stores all affected components and their connections for undo.
 /// </summary>
-public class GroupDeleteCommand : IUndoableCommand
+public class GroupDeleteCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly DesignCanvasViewModel _canvas;
     private readonly List<DeletedComponentData> _deletedComponents = new();
@@ -50,6 +50,12 @@ public class GroupDeleteCommand : IUndoableCommand
 
     /// <inheritdoc />
     public string Description => $"Delete {_deletedComponents.Count} components";
+
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit => _removedComponents.Count == 0 ? null
+        : new("delete_component", _removedComponents.SelectMany(data => new[] { data.Component.Id }.Concat(
+            data.Component is ComponentGroup group ? group.GetAllComponentsRecursive().Select(c => c.Id) : [])).Distinct(),
+            _removedComponents.SelectMany(data => data.Connections.Select(c => c.Connection.Id)).Distinct());
 
     /// <inheritdoc />
     public void Execute()

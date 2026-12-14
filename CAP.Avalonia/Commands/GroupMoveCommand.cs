@@ -10,7 +10,7 @@ namespace CAP.Avalonia.Commands;
 /// All components move by the same delta.
 /// Uses Core Component references instead of ComponentViewModels to survive delete/undo cycles.
 /// </summary>
-public class GroupMoveCommand : IUndoableCommand
+public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly DesignCanvasViewModel _canvas;
     private readonly RouteGeometrySnapshot _routesBefore;
@@ -18,6 +18,7 @@ public class GroupMoveCommand : IUndoableCommand
     private readonly double _deltaX;
     private readonly double _deltaY;
     private bool _isFirstExecution = true;
+    private readonly List<Guid> _movedIds = new();
 
     /// <summary>
     /// Creates a group move command.
@@ -42,13 +43,19 @@ public class GroupMoveCommand : IUndoableCommand
     /// <inheritdoc />
     public string Description => $"Move {_components.Count} components";
 
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit => _movedIds.Count == 0 ? null : new("move", _movedIds, []);
+
     /// <inheritdoc />
     public void Execute()
     {
+        _movedIds.Clear();
         // On first execution, components are already at their final position from the drag operation.
         // Only execute the move on Redo (when _isFirstExecution is false).
         if (_isFirstExecution)
         {
+            if (_deltaX != 0 || _deltaY != 0)
+                _movedIds.AddRange(_components.Where(c => !c.IsLocked && _canvas.ViewModelOf(c) != null).Select(c => c.Id));
             _isFirstExecution = false;
             return;
         }
@@ -56,7 +63,7 @@ public class GroupMoveCommand : IUndoableCommand
         try
         {
             _canvas.BeginCommandExecution();
-            MoveAll(_deltaX, _deltaY);
+            MoveAll(_deltaX, _deltaY, recordHistory: true);
         }
         finally
         {
@@ -83,7 +90,7 @@ public class GroupMoveCommand : IUndoableCommand
         }
     }
 
-    private void MoveAll(double dx, double dy)
+    private void MoveAll(double dx, double dy, bool recordHistory = false)
     {
         foreach (var comp in _components)
         {
@@ -95,7 +102,10 @@ public class GroupMoveCommand : IUndoableCommand
             var componentViewModel = _canvas.ViewModelOf(comp);
             if (componentViewModel != null)
             {
+                var before = (comp.PhysicalX, comp.PhysicalY);
                 _canvas.MoveComponent(componentViewModel, dx, dy);
+                if (recordHistory && before != (comp.PhysicalX, comp.PhysicalY))
+                    _movedIds.Add(comp.Id);
             }
         }
     }

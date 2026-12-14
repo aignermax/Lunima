@@ -146,6 +146,19 @@ public class AgentHistoryBoundsTests
         Read(commands).GetProperty("events").GetArrayLength().ShouldBe(2);
     }
 
+    [Fact]
+    public void CompositeMetadata_PreservesUnknownStepsAndDeduplicatesKnownIds()
+    {
+        var commands = new CommandManager();
+        commands.ExecuteCommand(new CompositeCommand("mixed", [new LargeCommand(), new LegacyCommand("unknown")]));
+        var entry = Read(commands).GetProperty("undo")[0];
+        entry.GetProperty("metadata_status").GetString().ShouldBe("partial_unknown");
+        entry.GetProperty("component_ids").GetArrayLength().ShouldBe(1);
+        entry.GetProperty("component_ids")[0].GetGuid().ShouldBe(LargeCommand.ComponentId);
+        commands.ExecuteCommand(new CompositeCommand("unknown", [new LegacyCommand("unknown")]));
+        Read(commands).GetProperty("undo")[0].GetProperty("metadata_status").GetString().ShouldBe("partial_unknown");
+    }
+
     private sealed class MergeCommand(string description) : IMergeableCommand
     {
         public string Description { get; private set; } = description;

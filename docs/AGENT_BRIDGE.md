@@ -132,7 +132,11 @@ GUIDs are accepted by the existing bridge lookups. Descriptions retain readable 
 Scopes run from outermost to innermost group; `[]` means root, `null` means unobserved.
 The recorded IDs describe direct command targets and known removed/replaced wires,
 not derived routing changes or a complete geometry diff. Move/connect/delete commands
-provide metadata. Other commands are explicitly `legacy_unknown`: empty ID lists in
+provide metadata, including UI group drags and multi-component deletion. Composite
+commands aggregate and deduplicate known IDs; their kind is the shared child kind
+or `composite` for mixed kinds. A composite with unsupported child commands reports
+`partial_unknown`: its known IDs are incomplete, even if those lists are empty.
+Other commands are explicitly `legacy_unknown`: empty ID lists in
 these entries do **not** prove that nothing changed. Known ineffective commands are
 `no_change`. Commands that throw, refused tool requests and canceled asynchronous
 reservations do not produce completed-command events.
