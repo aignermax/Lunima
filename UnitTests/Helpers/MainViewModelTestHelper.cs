@@ -56,7 +56,8 @@ public static class MainViewModelTestHelper
         MonteCarloViewModel? monteCarloViewModel = null,
         TimeDomainViewModel? transientViewModel = null,
         EyeDiagramViewModel? eyeViewModel = null,
-        CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.TruthTableViewModel? truthTableViewModel = null)
+        CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.TruthTableViewModel? truthTableViewModel = null,
+        CAP.Avalonia.ViewModels.Feedback.FeedbackViewModel? feedback = null)
     {
         canvas ??= new DesignCanvasViewModel();
         commandManager ??= new CommandManager();
@@ -146,6 +147,7 @@ public static class MainViewModelTestHelper
             gdsImportButton,
             designScopedGdsComponents: designScope,
             pythonStartup: pythonStartup,
+            feedback: feedback,
             hierarchyExpansion: new CAP.Avalonia.Services.GdsImport.GdsHierarchyExpansionService(gdsSource, designScope),
             recentProjectsService: recentProjects);
     }
