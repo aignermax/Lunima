@@ -35,7 +35,6 @@ public class AgentHistoryTests
         var avm = canvas.AddComponent(a);
         canvas.AddComponent(b);
 
-        // The UI's production command and bridge dispatch share the same history.
         commands.ExecuteCommand(new MoveComponentCommand(canvas, avm, 100, 100, 100, 300));
         await Ok(session, "create_connection", """{"from_component":"a","from_pin":"out","to_component":"b","to_pin":"in"}""");
         var wireId = canvas.Connections.Single().Connection.Id.ToString();

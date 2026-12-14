@@ -180,6 +180,13 @@ these entries do **not** prove that nothing changed. Known ineffective commands 
 `no_change`. Commands that throw, refused tool requests and canceled asynchronous
 reservations do not produce completed-command events.
 
+Move and group-navigation undo events observe the undo's direct effect separately from
+execution. An undo outside the moved component's visible scope, or an enter-group undo
+after a direct exit to root, reports `no_change` with empty affected-ID lists. The original
+stack entry and its edit scope remain intact; a no-change undo still advances the undo/redo
+stacks according to the existing command semantics. Derived route restoration is excluded
+from direct-edit metadata.
+
 Events observe the shared production command manager, so UI and bridge edits both appear.
 Merged moves remain one undo entry but retain separate execution events. Direct group
 navigation produces `enter_group`/`leave_group` events for each crossed level; an undoable

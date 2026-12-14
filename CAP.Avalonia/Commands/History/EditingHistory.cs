@@ -41,7 +41,7 @@ public sealed class EditingHistory
     internal void Complete(IUndoableCommand command, IUndoableCommand owner, string action,
         IReadOnlyList<Guid>? scope, int undoDepth, int redoDepth)
     {
-        var entry = action == "undo" ? Describe(owner) : Capture(command, scope);
+        var entry = action == "undo" ? CaptureUndo(owner) : Capture(command, scope);
         if (action != "undo")
         {
             var ownerEntry = entry;
@@ -59,6 +59,16 @@ public sealed class EditingHistory
 
     internal HistoryEntry Describe(IUndoableCommand command) =>
         _entries.TryGetValue(command, out var entry) ? entry : Capture(command, null, legacy: true);
+
+    private HistoryEntry CaptureUndo(IUndoableCommand command)
+    {
+        var original = Describe(command);
+        if (command is not IHistoryMetadata metadata) return original;
+        var edit = metadata.UndoHistoryEdit;
+        var entry = Entry(original.Description, !metadata.IsHistoryMetadataComplete ? "partial_unknown"
+            : edit == null ? "no_change" : "available", edit, original.EditScope);
+        return entry with { Truncated = entry.Truncated || original.Truncated };
+    }
 
     internal static HistoryEntry Capture(IUndoableCommand command, IReadOnlyList<Guid>? scope, bool legacy = false)
     {

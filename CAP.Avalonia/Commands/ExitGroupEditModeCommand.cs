@@ -32,6 +32,9 @@ public class ExitGroupEditModeCommand : IUndoableCommand, History.IHistoryMetada
     private Guid? _historyGroupId;
 
     /// <inheritdoc />
+    public History.CommandEdit? UndoHistoryEdit { get; private set; }
+
+    /// <inheritdoc />
     public void Execute()
     {
         var before = _canvas.CurrentEditGroup;
@@ -42,6 +45,10 @@ public class ExitGroupEditModeCommand : IUndoableCommand, History.IHistoryMetada
     /// <inheritdoc />
     public void Undo()
     {
+        UndoHistoryEdit = null;
+        var before = _canvas.CurrentEditGroup;
         _canvas.EnterGroupEditMode(_group);
+        if (_canvas.CurrentEditGroup == _group && before != _group)
+            UndoHistoryEdit = new("leave_group", [_group.Id], []);
     }
 }

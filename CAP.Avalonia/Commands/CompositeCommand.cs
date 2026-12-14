@@ -27,17 +27,20 @@ public sealed class CompositeCommand : IUndoableCommand, History.IHistoryMetadat
 
     /// <inheritdoc/>
     public History.CommandEdit? HistoryEdit
+        => CombineEdits(_steps.OfType<History.IHistoryMetadata>().Select(step => step.HistoryEdit));
+
+    /// <inheritdoc/>
+    public History.CommandEdit? UndoHistoryEdit
+        => CombineEdits(_steps.OfType<History.IHistoryMetadata>().Select(step => step.UndoHistoryEdit));
+
+    private static History.CommandEdit? CombineEdits(IEnumerable<History.CommandEdit?> observations)
     {
-        get
-        {
-            var edits = _steps.OfType<History.IHistoryMetadata>().Select(step => step.HistoryEdit)
-                .OfType<History.CommandEdit>().ToArray();
-            if (edits.Length == 0) return null;
-            var kinds = edits.Select(edit => edit.Kind).Distinct().ToArray();
-            return new(kinds.Length == 1 ? kinds[0] : "composite",
-                edits.SelectMany(edit => edit.ComponentIds).Distinct(),
-                edits.SelectMany(edit => edit.ConnectionIds).Distinct());
-        }
+        var edits = observations.OfType<History.CommandEdit>().ToArray();
+        if (edits.Length == 0) return null;
+        var kinds = edits.Select(edit => edit.Kind).Distinct().ToArray();
+        return new(kinds.Length == 1 ? kinds[0] : "composite",
+            edits.SelectMany(edit => edit.ComponentIds).Distinct(),
+            edits.SelectMany(edit => edit.ConnectionIds).Distinct());
     }
 
     /// <inheritdoc/>

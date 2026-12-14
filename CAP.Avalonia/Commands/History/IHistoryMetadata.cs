@@ -6,6 +6,9 @@ public interface IHistoryMetadata
     /// <summary>The direct edit, or null when execution made no change.</summary>
     CommandEdit? HistoryEdit { get; }
 
+    /// <summary>The direct undo edit, or null when undo made no change.</summary>
+    CommandEdit? UndoHistoryEdit => HistoryEdit;
+
     /// <summary>False when a composite includes steps without factual metadata.</summary>
     bool IsHistoryMetadataComplete => true;
 }

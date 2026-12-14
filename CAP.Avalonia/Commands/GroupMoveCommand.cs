@@ -19,6 +19,7 @@ public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
     private readonly double _deltaY;
     private bool _isFirstExecution = true;
     private readonly List<Guid> _movedIds = new();
+    private readonly List<Guid> _undoMovedIds = new();
 
     /// <summary>
     /// Creates a group move command.
@@ -46,6 +47,9 @@ public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
     /// <inheritdoc/>
     public History.CommandEdit? HistoryEdit => _movedIds.Count == 0 ? null : new("move", _movedIds, []);
 
+    /// <inheritdoc/>
+    public History.CommandEdit? UndoHistoryEdit => _undoMovedIds.Count == 0 ? null : new("move", _undoMovedIds, []);
+
     /// <inheritdoc />
     public void Execute()
     {
@@ -63,7 +67,7 @@ public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
         try
         {
             _canvas.BeginCommandExecution();
-            MoveAll(_deltaX, _deltaY, recordHistory: true);
+            MoveAll(_deltaX, _deltaY, _movedIds);
         }
         finally
         {
@@ -73,14 +77,17 @@ public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
 
     /// <inheritdoc />
     public void Undo()
-        => _canvas.Routing.RestoreMove(UndoPositions, () => _routesBefore.Restore(_canvas));
+    {
+        _undoMovedIds.Clear();
+        _canvas.Routing.RestoreMove(UndoPositions, () => _routesBefore.Restore(_canvas));
+    }
 
     private void UndoPositions()
     {
         try
         {
             _canvas.BeginCommandExecution();
-            MoveAll(-_deltaX, -_deltaY);
+            MoveAll(-_deltaX, -_deltaY, _undoMovedIds);
             foreach (var component in _components)
                 _canvas.Router.PathfindingGrid?.UpdateComponentObstacle(component);
         }
@@ -90,7 +97,7 @@ public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
         }
     }
 
-    private void MoveAll(double dx, double dy, bool recordHistory = false)
+    private void MoveAll(double dx, double dy, List<Guid> movedIds)
     {
         foreach (var comp in _components)
         {
@@ -104,8 +111,8 @@ public class GroupMoveCommand : IUndoableCommand, History.IHistoryMetadata
             {
                 var before = (comp.PhysicalX, comp.PhysicalY);
                 _canvas.MoveComponent(componentViewModel, dx, dy);
-                if (recordHistory && before != (comp.PhysicalX, comp.PhysicalY))
-                    _movedIds.Add(comp.Id);
+                if (before != (comp.PhysicalX, comp.PhysicalY))
+                    movedIds.Add(comp.Id);
             }
         }
     }

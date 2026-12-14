@@ -52,6 +52,9 @@ public class MoveComponentCommand : IMergeableCommand, History.IHistoryMetadata
         ? new("move", [_component.Id], []) : null;
     private bool _historyChanged;
 
+    /// <inheritdoc/>
+    public History.CommandEdit? UndoHistoryEdit { get; private set; }
+
     public void Execute()
     {
         _historyChanged = false;
@@ -88,6 +91,7 @@ public class MoveComponentCommand : IMergeableCommand, History.IHistoryMetadata
 
     public void Undo()
     {
+        UndoHistoryEdit = null;
         // Restoring wires publishes further document changes after the position move.
         // Capture the derived carrier grid only once that entire restore is finished.
         using var bounds = _canvas.Dies.DeferScopeBoundsUpdates();
@@ -108,7 +112,10 @@ public class MoveComponentCommand : IMergeableCommand, History.IHistoryMetadata
             // Move back to start position
             var deltaX = _startX - componentViewModel.X;
             var deltaY = _startY - componentViewModel.Y;
+            var before = (_component.PhysicalX, _component.PhysicalY);
             _canvas.MoveComponent(componentViewModel, deltaX, deltaY);
+            if (before != (_component.PhysicalX, _component.PhysicalY))
+                UndoHistoryEdit = new("move", [_component.Id], []);
             _canvas.Router.PathfindingGrid?.UpdateComponentObstacle(_component);
         }
         finally
