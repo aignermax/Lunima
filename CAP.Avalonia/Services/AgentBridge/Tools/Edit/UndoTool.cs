@@ -37,9 +37,16 @@ public sealed class UndoTool : IAgentBridgeTool
         var description = _session.Commands.UndoDescription;
         var routing = _session.Canvas.Routing;
         var restoredBefore = routing.RestoredGeometryVersion;
-        if (!await routing.ExecuteHistoryChangeAsync(() => edit.Commit(_session.Commands.Undo),
-                () => { edit.EnsureCurrent(); return _session.Commands.CanUndo; }))
-            return AgentToolResult.Error("Nothing to undo.");
+        try
+        {
+            if (!await routing.ExecuteHistoryChangeAsync(() => edit.Commit(_session.Commands.Undo),
+                    () => { edit.EnsureCurrent(); return _session.Commands.CanUndo; }))
+                return AgentToolResult.Error("Nothing to undo.");
+        }
+        catch (CAP.Avalonia.Commands.UndoFailedException failure)
+        {
+            return AgentToolResult.Error(failure.Message);
+        }
 
         var routed = routing.RestoredGeometryVersion != restoredBefore
             || await edit.RouteAsync();

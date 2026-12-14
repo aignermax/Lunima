@@ -853,13 +853,20 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private async Task Undo()
     {
-        if (await Canvas.Routing.ExecuteHistoryChangeAsync(CommandManager.Undo, () => CommandManager.CanUndo))
+        try
         {
-            StatusText = string.Format(LocalizationService.Instance.Translate("Status.Undone"), CommandManager.RedoDescription ?? "action");
+            if (await Canvas.Routing.ExecuteHistoryChangeAsync(CommandManager.Undo, () => CommandManager.CanUndo))
+            {
+                StatusText = string.Format(LocalizationService.Instance.Translate("Status.Undone"), CommandManager.RedoDescription ?? "action");
+            }
+            else
+            {
+                StatusText = LocalizationService.Instance.Translate("Status.NothingToUndo");
+            }
         }
-        else
+        catch (Commands.UndoFailedException failure)
         {
-            StatusText = LocalizationService.Instance.Translate("Status.NothingToUndo");
+            StatusText = string.Format(LocalizationService.Instance.Translate("Status.UndoFailed"), failure.Description);
         }
     }
 

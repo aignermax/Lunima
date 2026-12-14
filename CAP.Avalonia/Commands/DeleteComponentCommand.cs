@@ -1,4 +1,5 @@
 using CAP.Avalonia.ViewModels.Canvas;
+using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
 using CAP_Core.Components;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Connections;
@@ -28,6 +29,8 @@ public class DeleteComponentCommand : IUndoableCommand
     /// crossing component and duplicate the survivors the dissolution restored.
     /// </summary>
     private readonly List<WaveguideConnection> _deletedConnections = new();
+    private CrossingDeletionSnapshot? _crossingSnapshot;
+    internal bool RestoresCrossingTopology => _crossingSnapshot != null;
 
     public DeleteComponentCommand(
         DesignCanvasViewModel canvas,
@@ -55,6 +58,9 @@ public class DeleteComponentCommand : IUndoableCommand
         if (_component.IsLocked)
             return;
 
+        if (CrossingComponentCatalog.IsCrossing(_component))
+            _crossingSnapshot = new CrossingDeletionSnapshot(_canvas);
+
         // Store connections that will be deleted, normalized to pre-split originals
         // (two subs of the same crossing dedupe to one original).
         _deletedConnections.Clear();
@@ -80,6 +86,14 @@ public class DeleteComponentCommand : IUndoableCommand
 
     public void Undo()
     {
+        if (_crossingSnapshot != null)
+        {
+            _canvas.Routing.RestoreMove(() => _crossingSnapshot.Restore(_canvas), () => { });
+            _componentViewModel = _canvas.Components.Single(vm => vm.Component == _component);
+            _canvas.InvalidateSimulation();
+            return;
+        }
+
         // Re-add the component (creates a new VM - update our reference for redo).
         // Keep the PDK source: a VM recreated without it would read as "built-in"
         // and slip through single-process enforcement on later copy/paste (#570).

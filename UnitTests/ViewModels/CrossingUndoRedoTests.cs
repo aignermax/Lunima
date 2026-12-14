@@ -76,6 +76,108 @@ public class CrossingUndoRedoTests
     /// <summary>Waits until all routing triggered by the commands has settled.</summary>
     private static Task SettleAsync(DesignCanvasViewModel canvas) => canvas.RecalculateRoutesAsync();
 
+    [Theory]
+    [InlineData(false, 1, false)]
+    [InlineData(true, 3, false)]
+    [InlineData(true, 3, true)]
+    public async Task DeleteCrossings_AfterRoutingReinsertsThem_UndoRestoresExactDesign(
+        bool insideGroup, int crossingCount, bool sharedWire)
+    {
+        var fixture = BuildCanvas(connectHorizontalNet: true);
+        var canvas = fixture.Canvas;
+        canvas.InitializeAStarRouting(0, 0, crossingCount * 500, 400);
+        for (var i = 1; i < crossingCount; i++)
+        {
+            if (sharedWire) AddVerticalNet(canvas, i == 1 ? 95 : 295);
+            else AddCrossedNets(canvas, i * 500);
+        }
+        if (insideGroup)
+        {
+            using (canvas.Routing.SuspendAutomaticRouting())
+            {
+                var group = new CreateGroupCommand(canvas, canvas.Components.ToList());
+                group.Execute();
+                canvas.EnterGroupEditMode(group.CreatedGroup!);
+            }
+            await SettleAsync(canvas);
+        }
+        var commands = new CommandManager();
+        fixture.Binder.UndoJournal.Attach(commands);
+        var components = canvas.Components.Select(vm => vm.Component).ToArray();
+        components.Count(CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing).ShouldBe(crossingCount);
+        var positions = components.ToDictionary(component => component, component => (component.PhysicalX, component.PhysicalY));
+        var records = fixture.Binder.Service.Records.ToArray();
+        var wires = canvas.ConnectionManager.Connections.ToArray();
+        var geometry = wires.Select(wire => wire.RoutedPath!.Segments.Select(segment =>
+            (segment.StartPoint, segment.EndPoint, segment.LengthMicrometers)).ToArray()).ToArray();
+        var session = new CAP.Avalonia.Services.AgentBridge.Tools.AgentDesignSession(canvas, commands,
+            () => null, new CAP.Avalonia.Services.ExampleDesignsService(new CAP.Avalonia.Services.FileExampleCatalog()));
+        var delete = new CAP.Avalonia.Services.AgentBridge.Tools.Edit.DeleteComponentTool(session);
+        var undo = new CAP.Avalonia.Services.AgentBridge.Tools.Edit.UndoTool(session);
+        var deletionCount = 0;
+        for (var i = 0; i < 33; i++)
+        {
+            var crossings = canvas.Components.Where(vm =>
+                CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing(vm.Component))
+                .OrderBy(vm => vm.X).ToArray();
+            if (crossings.Length == 0) break;
+            var crossing = crossings[i % crossings.Length];
+            var result = await delete.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { id = crossing.Component.Identifier }));
+            result.IsError.ShouldBeFalse();
+            canvas.Components.ShouldNotContain(vm => vm.Component == crossing.Component);
+            deletionCount++;
+        }
+        deletionCount.ShouldBeGreaterThan(0);
+        if (!sharedWire) deletionCount.ShouldBe(33);
+        for (var i = 0; i < deletionCount; i++)
+            (await undo.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { }))).IsError.ShouldBeFalse();
+
+        canvas.Components.Select(vm => vm.Component).ShouldBe(components, ignoreOrder: true);
+        canvas.ConnectionManager.Connections.ShouldBe(wires);
+        fixture.Binder.Service.Records.ShouldBe(records, ignoreOrder: true);
+        foreach (var component in components)
+            (component.PhysicalX, component.PhysicalY).ShouldBe(positions[component]);
+        for (var i = 0; i < wires.Length; i++)
+            wires[i].RoutedPath!.Segments.Select(segment =>
+                (segment.StartPoint, segment.EndPoint, segment.LengthMicrometers)).ShouldBe(geometry[i]);
+        AssertCanvasIsConsistent(canvas);
+        commands.UndoCount.ShouldBe(0);
+        using (canvas.Routing.SuspendAutomaticRouting()) commands.Redo().ShouldBeTrue();
+        await SettleAsync(canvas);
+        (await undo.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { }))).IsError.ShouldBeFalse();
+        canvas.Components.Select(vm => vm.Component).ShouldBe(components, ignoreOrder: true);
+        canvas.ConnectionManager.Connections.ShouldBe(wires);
+        if (canvas.Groups.CurrentEditGroup is { } restoredGroup)
+        {
+            canvas.ExitGroupEditMode();
+            restoredGroup.ChildComponents.ShouldBe(components, ignoreOrder: true);
+            restoredGroup.InternalPaths.Select(path => (path.StartPin, path.EndPin))
+                .ShouldBe(wires.Select(wire => (wire.StartPin, wire.EndPin)), ignoreOrder: true);
+        }
+    }
+
+    private static void AddCrossedNets(DesignCanvasViewModel canvas, double offset)
+    {
+        var left = CrossingTestCircuit.CreateTerminal($"Left{offset}", offset, 95, 0);
+        var right = CrossingTestCircuit.CreateTerminal($"Right{offset}", offset + 390, 95, 180);
+        var top = CrossingTestCircuit.CreateTerminal($"Top{offset}", offset + 195, 40, 90);
+        var bottom = CrossingTestCircuit.CreateTerminal($"Bottom{offset}", offset + 195, 350, 270);
+        foreach (var terminal in new[] { left, right, top, bottom }) canvas.AddComponent(terminal.Component);
+        canvas.ConnectPins(top.PhysicalPin, bottom.PhysicalPin);
+        canvas.ConnectPins(left.PhysicalPin, right.PhysicalPin);
+        canvas.ConnectionManager.RecalculateAllTransmissions();
+    }
+
+    private static void AddVerticalNet(DesignCanvasViewModel canvas, double x)
+    {
+        var top = CrossingTestCircuit.CreateTerminal($"Top{x}", x, 40, 90);
+        var bottom = CrossingTestCircuit.CreateTerminal($"Bottom{x}", x, 350, 270);
+        canvas.AddComponent(top.Component);
+        canvas.AddComponent(bottom.Component);
+        canvas.ConnectPins(top.PhysicalPin, bottom.PhysicalPin);
+        canvas.ConnectionManager.RecalculateAllTransmissions();
+    }
+
     [Fact]
     public async Task DeleteConnectionCommand_OnCrossingSub_DissolvesAndUndoRestoresNet()
     {

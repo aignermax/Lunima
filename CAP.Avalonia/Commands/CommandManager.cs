@@ -159,17 +159,29 @@ public class CommandManager : INotifyPropertyChanged
         var command = _undoStack.Last!.Value;
         _undoStack.RemoveLast();
 
-        Undoing?.Invoke(command);
-        command.Undo();
-        _redoStack.Push(command);
-
-        NotifyPropertyChanged(nameof(CanUndo));
-        NotifyPropertyChanged(nameof(CanRedo));
-        NotifyPropertyChanged(nameof(UndoDescription));
-        NotifyPropertyChanged(nameof(RedoDescription));
-        NotifyPropertyChanged(nameof(UndoCount));
-        NotifyPropertyChanged(nameof(RedoCount));
-        StateChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            Undoing?.Invoke(command);
+            command.Undo();
+            _redoStack.Push(command);
+        }
+        catch (Exception exception)
+        {
+            HistoryEntryRetired?.Invoke(command);
+            foreach (var retired in _redoStack) HistoryEntryRetired?.Invoke(retired);
+            _redoStack.Clear();
+            throw new UndoFailedException(command.Description, exception);
+        }
+        finally
+        {
+            NotifyPropertyChanged(nameof(CanUndo));
+            NotifyPropertyChanged(nameof(CanRedo));
+            NotifyPropertyChanged(nameof(UndoDescription));
+            NotifyPropertyChanged(nameof(RedoDescription));
+            NotifyPropertyChanged(nameof(UndoCount));
+            NotifyPropertyChanged(nameof(RedoCount));
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         return true;
     }

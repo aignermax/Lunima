@@ -1660,6 +1660,7 @@
   "Status.TemplateCorrupted": "テンプレート「{0}」を読み込めませんでした - ファイルが破損している可能性があります",
   "Status.TemplateLoadFailed": "テンプレート「{0}」を読み込めませんでした: {1}",
   "Status.Undone": "元に戻しました: {0}",
+  "Status.UndoFailed": "{0} を元に戻せませんでした。この手順はスキップされ、以前の手順は引き続き元に戻せます。続行前に設計を確認してください。",
   "Status.ZoomedToFit": "すべてのコンポーネントが収まるようにズームしました",
   "StatusBar.ActiveProcessTip": "この設計がロックされている製造プロセス（ファイル → 新規で設定）。アンバー = Playground: 製造不可。",
   "StatusBar.BlockedSuffix": "件ブロック",
