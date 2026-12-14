@@ -4,9 +4,10 @@
     "prepare",
     "scout",
     "strategist",
-    "critic"
+    "critic",
+    "apply"
   ],
-  "pr": null,
+  "pr": 1805,
   "applied": {},
   "created": [],
   "summary": "This week's three indexed findings are E1: a corrected PhotonForge simulation bug, a vendor announcement of agent workflows alongside a GUI, and a Nazca known-cell import-and-add-pins tutorial. The competing agent offering weakens H2's generic differentiation, while the simpler Nazca workflow weakens H3's assumption that reuse requires full semantic reconstruction; neither disproves a specific unmet Lunima task. The corrected simulation bug motivates numerical correctness gates but establishes neither current competitor failure nor demand for Lunima. No indexed E2/E3, usage analytics or externally validated workflow outcome is supplied, so H0 remains unvalidated and the Q1 learning targets remain unmet on this record. Although previous-week.md says no previous run, the supplied critic artifact is retained as a scope constraint against expanded inquiry, recruitment, support, pilot preparation or renewed record recovery. Missing original protocols and product-context documents limit prioritization; no new Decision Record, experiment, opportunity opening, outreach or spend is proposed.",
