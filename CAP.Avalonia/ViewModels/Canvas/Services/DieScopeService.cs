@@ -17,18 +17,16 @@ public sealed class DieScopeService
     /// <summary>Free space kept around the dies of an assembly so they can be dragged apart.</summary>
     public const double CarrierMarginMicrometers = 2_000.0;
 
-    /// <summary>
-    /// Free space the routing grid keeps around the content of an ordinary group that lies
-    /// (partly) outside the chip, so its wires can still detour around their components.
-    /// </summary>
-    public const double GroupContentMarginMicrometers = 500.0;
-
     private const double DefaultRootChipMicrometers = 5_000.0;
 
     private readonly ObservableCollection<ComponentViewModel> _components;
     private readonly GroupEditService _groups;
     private readonly ComponentPlacementService _placement;
     private readonly RoutingOrchestrator _routing;
+    private readonly GroupRoutingBounds _groupBounds;
+
+    /// <summary>Receives warnings about a group whose content is too large for one routing grid.</summary>
+    public Action<string>? WarningReported { get; set; }
 
     /// <summary>Creates the service over the canvas collections and services it scopes.</summary>
     public DieScopeService(
@@ -41,6 +39,7 @@ public sealed class DieScopeService
         _groups = groups;
         _placement = placement;
         _routing = routing;
+        _groupBounds = new GroupRoutingBounds(message => WarningReported?.Invoke(message));
     }
 
     private double _rootChipWidth = DefaultRootChipMicrometers;
@@ -223,22 +222,12 @@ public sealed class DieScopeService
 
     /// <summary>
     /// The routing grid rectangle for <paramref name="scope"/>: inside an ordinary group (no die)
-    /// the scope also grows to cover the group's content, since the grid must hold every pin
-    /// it routes from even when the group sits outside the chip rectangle.
+    /// it also covers the group's content, within the grid budget of <see cref="GroupRoutingBounds"/>.
     /// </summary>
-    private DieOutline RoutingBounds(DieOutline scope)
-    {
-        if (!_groups.IsInGroupEditMode || ActiveDie != null || _components.Count == 0)
-            return scope;
-        var parts = _components.Select(c => c.Component).ToList();
-        double minX = Math.Min(scope.X, parts.Min(p => p.PhysicalX) - GroupContentMarginMicrometers);
-        double minY = Math.Min(scope.Y, parts.Min(p => p.PhysicalY) - GroupContentMarginMicrometers);
-        double maxX = Math.Max(scope.Right,
-            parts.Max(p => p.PhysicalX + p.WidthMicrometers) + GroupContentMarginMicrometers);
-        double maxY = Math.Max(scope.Bottom,
-            parts.Max(p => p.PhysicalY + p.HeightMicrometers) + GroupContentMarginMicrometers);
-        return new DieOutline(minX, minY, maxX - minX, maxY - minY);
-    }
+    private DieOutline RoutingBounds(DieOutline scope) =>
+        !_groups.IsInGroupEditMode || ActiveDie != null
+            ? scope
+            : _groupBounds.Compute(scope, _components.Select(c => c.Component).ToList(), _routing.GridCellSizeMicrometers);
 
     private List<(double X, double Y, double Width, double Height)>? RoutingRegions() =>
         IsAssemblyRoot

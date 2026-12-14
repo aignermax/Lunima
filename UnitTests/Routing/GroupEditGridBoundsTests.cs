@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
+using CAP.Avalonia.ViewModels.Canvas.Services;
 using CAP_Core.Components.Core;
 using CAP_Core.LightCalculation;
 using CAP_Core.Routing;
@@ -23,6 +24,8 @@ public class GroupEditGridBoundsTests
     private const double MoveDistance = 20;
     private const double WideChipWidth = 20_000;
     private const double ChipHeight = 5_000;
+    private const double FarOriginX = 1_000_000;
+    private const double RootOriginMicrometers = 500;
     private static readonly TimeSpan WorkTimeout = TimeSpan.FromSeconds(60);
 
     [AvaloniaTheory]
@@ -58,6 +61,58 @@ public class GroupEditGridBoundsTests
         wire.RoutedPath!.Segments[0].StartPoint.X.ShouldBe(startX, 1e-6);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LeavingFarGroup_RestoresRootGrid_AndRootWiresStillRoute(bool exitToRoot)
+    {
+        var canvas = new DesignCanvasViewModel();
+        canvas.SetRootChipSize(ChipHeight, ChipHeight);
+        var rootLeft = CreateComponentWithPins(RootOriginMicrometers, RootOriginMicrometers, "rootLeft");
+        var rootRight = CreateComponentWithPins(RootOriginMicrometers + ComponentSpacing, RootOriginMicrometers, "rootRight");
+        canvas.AddComponent(rootLeft);
+        canvas.AddComponent(rootRight);
+        canvas.ConnectionManager.AddConnectionDeferred(rootLeft.PhysicalPins[1], rootRight.PhysicalPins[0]);
+        var (group, _, _) = CreateGroupWithStraightWire();
+        canvas.AddComponent(group);
+        await SettleAsync(canvas);
+        var rootGrid = GridBounds(canvas);
+
+        canvas.EnterGroupEditMode(group);
+        await SettleAsync(canvas);
+        GridBounds(canvas).ShouldNotBe(rootGrid);
+        if (exitToRoot) canvas.ExitToRoot(); else canvas.ExitGroupEditMode();
+        await SettleAsync(canvas);
+
+        GridBounds(canvas).ShouldBe(rootGrid);
+        await canvas.RecalculateRoutesAsync().WaitAsync(WorkTimeout);
+        var rootWire = canvas.ConnectionManager.Connections
+            .Single(c => c.StartPin.ParentComponent == rootLeft);
+        rootWire.IsBlockedFallback.ShouldBeFalse($"root wire blocked: {rootWire.FailureReason}");
+    }
+
+    [AvaloniaFact]
+    public async Task GroupFarBeyondChip_GetsBoundedGridAroundItsContent()
+    {
+        var canvas = new DesignCanvasViewModel();
+        var (group, left, right) = CreateGroupWithStraightWire(FarOriginX);
+        canvas.AddComponent(group);
+
+        canvas.EnterGroupEditMode(group);
+        await SettleAsync(canvas);
+
+        var grid = canvas.Router.PathfindingGrid.ShouldNotBeNull();
+        ((double)grid.Width * grid.Height).ShouldBeLessThanOrEqualTo(GroupRoutingBounds.MaxGridCells);
+        grid.MinX.ShouldBeLessThanOrEqualTo(left.PhysicalX);
+        grid.MaxX.ShouldBeGreaterThanOrEqualTo(right.PhysicalX + right.WidthMicrometers);
+    }
+
+    private static (double MinX, double MinY, double MaxX, double MaxY) GridBounds(DesignCanvasViewModel canvas)
+    {
+        var grid = canvas.Router.PathfindingGrid.ShouldNotBeNull();
+        return (grid.MinX, grid.MinY, grid.MaxX, grid.MaxY);
+    }
+
     private static async Task SettleAsync(DesignCanvasViewModel canvas)
     {
         await canvas.Dies.PendingGridRebuild.WaitAsync(WorkTimeout);
@@ -65,10 +120,11 @@ public class GroupEditGridBoundsTests
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     }
 
-    private static (ComponentGroup Group, Component Left, Component Right) CreateGroupWithStraightWire()
+    private static (ComponentGroup Group, Component Left, Component Right) CreateGroupWithStraightWire(
+        double originX = GroupOriginX)
     {
-        var left = CreateComponentWithPins(GroupOriginX, GroupOriginY, "left");
-        var right = CreateComponentWithPins(GroupOriginX + ComponentSpacing, GroupOriginY, "right");
+        var left = CreateComponentWithPins(originX, GroupOriginY, "left");
+        var right = CreateComponentWithPins(originX + ComponentSpacing, GroupOriginY, "right");
         var group = new ComponentGroup("FarGroup");
         group.AddChild(left);
         group.AddChild(right);

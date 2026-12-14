@@ -427,6 +427,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         Canvas.Routing.GetMetalRoutingSpec = _processContext.MetalSpec;
         CanvasInteraction.GetMetalMinBendRadiusMicrometers = () => _processContext.MetalSpec().MinBendRadiusMicrometers;
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
+        Canvas.Dies.WarningReported = ErrorConsole.LogWarning;
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
