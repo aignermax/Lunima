@@ -284,9 +284,8 @@ public class WaveguideEndpointAlignmentTests
     // ── Helper: exported Nazca line endpoint formula verification ─────────────
 
     [Fact]
-    public void FormatStraightSegmentFromPins_ZeroDistance_ProducesZeroLengthSegment()
+    public void FormatStraightSegmentFromPins_ZeroDistance_OmitsSegment()
     {
-        // Degenerate: start == end → length should be 0
         var (_, pinOut) = CreateLegacyComponent("Same", x: 100, y: 50, width: 10, height: 10,
             pinOffsetX: 5, pinOffsetY: 5, pinAngle: 0);
 
@@ -308,7 +307,7 @@ public class WaveguideEndpointAlignmentTests
             pinIn);
 
         var line = sb.ToString();
-        line.ShouldContain("nd.strt(length=0.00)");
+        line.Trim().ShouldBeEmpty();
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────

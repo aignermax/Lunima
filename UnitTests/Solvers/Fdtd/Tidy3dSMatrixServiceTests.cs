@@ -258,7 +258,7 @@ public class Tidy3dSMatrixServiceTests
         {
             var script = Path.Combine(dir, "fixture.py");
             File.WriteAllText(Path.Combine(dir, "result.json"), FieldView.Tidy3dFieldPipelineTests.Fixture);
-            File.WriteAllText(script, "from pathlib import Path\nprint(Path(__file__).with_name('result.json').read_text())\n");
+            File.WriteAllText(script, "import sys\nfrom pathlib import Path\nsys.stdin.read()\nprint(Path(__file__).with_name('result.json').read_text())\n");
             var outline = FieldView.Tidy3dFieldPipelineTests.Parse().Field!.Outline;
             var service = new Tidy3dSMatrixService(python, script, () => "fixture-only",
                 timeout: TimeSpan.FromSeconds(15));

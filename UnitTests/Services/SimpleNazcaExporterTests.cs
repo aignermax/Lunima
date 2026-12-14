@@ -256,7 +256,8 @@ public class SimpleNazcaExporterTests
         var result = exporter.Export(canvas);
 
         // Assert: frozen waveguide is exported as nd.strt segment
-        result.ShouldContain("nd.strt(");
+        result.ShouldContain("nd.strt(length=100.00)");
+        result.ShouldNotContain("nd.strt(length=0.00");
         result.ShouldContain("# Waveguide Connections");
     }
 
@@ -336,6 +337,11 @@ public class SimpleNazcaExporterTests
         child.PhysicalY = 50;
         group.AddChild(child);
 
+        var endChild = CreateComponentWithName("grating_coupler");
+        endChild.PhysicalX = 150;
+        endChild.PhysicalY = 50;
+        group.AddChild(endChild);
+
         // Create a frozen path (straight segment from (50,50) to (150,50))
         var routedPath = new RoutedPath();
         routedPath.Segments.Add(new StraightSegment(50, 50, 150, 50, 0));
@@ -344,7 +350,7 @@ public class SimpleNazcaExporterTests
         {
             Path = routedPath,
             StartPin = new PhysicalPin { Name = "b0", ParentComponent = child },
-            EndPin = new PhysicalPin { Name = "a0", ParentComponent = child }
+            EndPin = new PhysicalPin { Name = "a0", ParentComponent = endChild }
         };
 
         group.AddInternalPath(frozenPath);
