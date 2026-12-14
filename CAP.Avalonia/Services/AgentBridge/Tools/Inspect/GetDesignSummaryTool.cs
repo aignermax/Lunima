@@ -20,7 +20,10 @@ public sealed class GetDesignSummaryTool : IAgentBridgeTool
     /// <inheritdoc/>
     public string Description =>
         "Summary of the design open in Lunima: file name, unsaved flag, counts of components, groups, " +
-        "connections, blocked (red, failed) connections and crossing pieces, routing state and undo depth.";
+        "connections, blocked (red, failed) connections and crossing pieces, routing state and undo depth. " +
+        "Includes editing_group (id/name), root-to-leaf group_path, selection IDs, active_tool, " +
+        "active_workspace and viewport; unavailable_fields explicitly identifies missing host state. " +
+        "Use list_windows for app-owned windows and dialogs.";
 
     /// <inheritdoc/>
     public object InputSchema => new { type = "object", properties = new { } };
@@ -31,6 +34,7 @@ public sealed class GetDesignSummaryTool : IAgentBridgeTool
         var canvas = _session.Canvas;
         var fileOps = _session.FileOperations;
         var connections = ConnectionSnapshot.Describe(_session);
+        var context = new EditingContextSnapshot(_session);
 
         return Task.FromResult(AgentToolResult.Json(new
         {
@@ -45,6 +49,13 @@ public sealed class GetDesignSummaryTool : IAgentBridgeTool
             IsRouting = canvas.Routing.IsRouting,
             UndoCount = _session.Commands.UndoCount,
             NextUndo = _session.Commands.UndoDescription,
+            context.EditingGroup,
+            context.GroupPath,
+            context.Selection,
+            context.ActiveTool,
+            context.ActiveWorkspace,
+            context.Viewport,
+            context.UnavailableFields,
         }));
     }
 }
