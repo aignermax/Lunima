@@ -6,7 +6,8 @@ using Shouldly;
 
 namespace UnitTests.Routing;
 
-internal sealed record GroupEditGeometrySnapshot(Dictionary<Guid, string> Wires, Dictionary<string, string> Crossings)
+internal sealed record GroupEditGeometrySnapshot(Dictionary<Guid, string> Wires, Dictionary<string, string> Crossings,
+    Dictionary<Guid, bool> Frozen)
 {
     private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
 
@@ -32,13 +33,22 @@ internal sealed record GroupEditGeometrySnapshot(Dictionary<Guid, string> Wires,
                     Wires = connections.Where(w => w.StartPin == p || w.EndPin == p).Select(w => w.Id).Order().ToArray()
                 }).ToArray()
             }, Options));
-        return new(wires, crossings);
+        return new(wires, crossings, connections.ToDictionary(c => c.Id, c => c.IsRouteFrozen));
     }
 
     internal void AssertPreserved(DesignCanvasViewModel canvas, ISet<Guid>? affected = null)
     {
         var actual = Capture(canvas);
         actual.Wires.Keys.Order().ShouldBe(Wires.Keys.Order(), "connection identities");
+        foreach (var (id, value) in Wires)
+        {
+            using var expectedWire = JsonDocument.Parse(value);
+            using var actualWire = JsonDocument.Parse(actual.Wires[id]);
+            foreach (var endpoint in new[] { "Start", "End" })
+                actualWire.RootElement.GetProperty(endpoint).GetString()
+                    .ShouldBe(expectedWire.RootElement.GetProperty(endpoint).GetString(), $"{id}/{endpoint}");
+            if (affected == null) actual.Frozen[id].ShouldBe(Frozen[id], $"restored freeze state of {id}");
+        }
         foreach (var (id, value) in Wires.Where(w => affected == null || !affected.Contains(w.Key)))
         {
             if (affected == null) actual.Wires[id].ShouldBe(value, $"exact undo of wire {id}");

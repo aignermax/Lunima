@@ -104,7 +104,12 @@ public class GroupEditContentionTests
             .ShouldAllBe(c => c.FrozenPathStillMatchesPins());
         evidence.Capture("move");
         geometry.AssertPreserved(canvas, affectedIds);
-        evidence.CaptureCorridor(straightIds.Intersect(affectedIds).Single());
+        var corridorId = straightIds.Intersect(affectedIds).Single();
+        var corridor = canvas.ConnectionManager.Connections.Single(c => c.Id == corridorId);
+        var segment = corridor.RoutedPath!.Segments.ShouldHaveSingleItem().ShouldBeOfType<StraightSegment>();
+        segment.StartPoint.Y.ShouldBe(segment.EndPoint.Y);
+        segment.LengthMicrometers.ShouldBe(260, 1e-9);
+        evidence.CaptureCorridor(corridorId);
 
         BlockedIds(canvas).Count.ShouldBeLessThanOrEqualTo(before.Count + affected);
         BlockedIds(canvas).Intersect(straightIds).ShouldBeEmpty();
