@@ -324,11 +324,18 @@ the tool never invents source from a function name or executes Python on read.
 The backend stays unchanged. Preview and the editor's process/pin checks run before
 commit. Preview/validation rejection retains source, identity and PDK bytes. The next read
 includes the last bridge attempt's `diagnostics` (`attempted_code`, `accepted`,
-`message`). Existing recovery pin failures are returned separately as
+`message`, `findings`). Each finding uses the shared editor model: `pin_name`
+(null for non-pin failures), `message`, `is_error` (true = error, false = warning),
+and nullable one-based `line` in `attempted_code`. Generated or ambiguous pin
+declarations have no source line. A successful correction replaces the findings
+with an empty array when the checker reports none. Findings do not change the
+editor's save-versus-FDTD policy: a saved component can still have pin errors.
+Existing recovery pin failures are returned separately as
 `pin_diagnostics` (`pin`, `axis`, `position`, `limit`, in micrometers), including
 on the first read before any write. `diagnostics_available: false` means neither
 recovery failures nor a bridge attempt are available, not that preview passed.
-Bridge attempt diagnostics are not persisted.
+Bridge attempt diagnostics are not persisted and describe the last attempted
+write, even after undo/redo; compare `attempted_code` with the current `code`.
 
 - **Definition:** only a uniquely loaded managed user PDK is writable. Saving uses
   the component editor and its validated PDK store, preserving sibling definitions.
@@ -347,7 +354,7 @@ Bridge attempt diagnostics are not persisted.
 Read the source, retain the requested read/fix/preview goal, submit the correction,
 inspect diagnostics and re-read. Missing renderers, invalid selectors, failed
 previews and validation errors are returned explicitly. No log or window tool is
-required. The richer #1782 diagnostics remain a separate integration after merge.
+required. Both definition and instance writes return the shared editor pin findings.
 The independent customer retry goal is recorded in
 [issue-1783-source-retry.md](testing/issue-1783-source-retry.md); automation is disabled
 and customer acceptance has not been claimed.
