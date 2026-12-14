@@ -36,6 +36,7 @@ jobs:
       - name: Publish and boot in headless Chrome
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          LUNIMA_SMOKE_WIDTH: 1280
         run: python3 scripts/web/run_web.py --smoke --output artifacts/web --screenshot artifacts/web-smoke.png
       - name: Upload the boot screenshot
         if: always()
