@@ -181,6 +181,9 @@ public partial class RoutingOrchestrator
 
     private int _gridRequest;
 
+    /// <summary>Edge length of one A* grid cell, which sets how much memory a grid rectangle costs.</summary>
+    public double GridCellSizeMicrometers => _router.AStarCellSize;
+
     /// <summary>
     /// Re-initializes the A* grid for new bounds and routing regions off the UI thread — the
     /// grid of a large die carrier takes around a second to build, far beyond the 100 ms an
@@ -233,10 +236,6 @@ public partial class RoutingOrchestrator
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         finally { _routingSemaphore.Release(); }
     }
-
-    /// <summary>Queues the ordinary group-edit grid before the next routing pass.</summary>
-    public Task ReinitializeDefaultRoutingInBackgroundAsync() => ReinitializeAStarRoutingInBackgroundAsync(
-        DefaultGridMinX, DefaultGridMinY, DefaultGridMaxX, DefaultGridMaxY, null);
 
     /// <summary>
     /// Confines routes to the given rectangles (the dies of an assembly: a waveguide never

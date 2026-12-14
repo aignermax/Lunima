@@ -206,6 +206,7 @@ public partial class DesignCanvasViewModel : ObservableObject
         // (HierarchyPanelViewModel.RebuildTree reads _canvas.CurrentEditGroup on CollectionChanged)
         Groups.CurrentEditGroupChanging += group =>
         {
+            _returningToRoot = CurrentEditGroup != null && group == null;
             Document.ChangeScope(group?.Id);
             CurrentEditGroup = group;
             OnPropertyChanged(nameof(IsInGroupEditMode));
