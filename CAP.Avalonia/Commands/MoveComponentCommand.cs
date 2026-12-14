@@ -10,8 +10,9 @@ namespace CAP.Avalonia.Commands;
 /// Supports merging multiple small moves into one command.
 /// Uses the Core Component reference instead of ComponentViewModel to survive delete/undo cycles.
 /// </summary>
-public class MoveComponentCommand : IMergeableCommand
+public class MoveComponentCommand : IMergeableCommand, History.IHistoryMetadata
 {
+    private const double MovementTolerance = 0.001;
     private readonly DesignCanvasViewModel _canvas;
     private readonly Component _component;
     private readonly RouteGeometrySnapshot _routesBefore;
@@ -46,8 +47,14 @@ public class MoveComponentCommand : IMergeableCommand
 
     public string Description => $"Move {_component.Identifier}";
 
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit => _historyChanged
+        ? new("move", [_component.Id], []) : null;
+    private bool _historyChanged;
+
     public void Execute()
     {
+        _historyChanged = false;
         // Don't move locked components
         if (_component.IsLocked)
             return;
@@ -65,13 +72,16 @@ public class MoveComponentCommand : IMergeableCommand
             var deltaX = _endX - componentViewModel.X;
             var deltaY = _endY - componentViewModel.Y;
 
-            if (Math.Abs(deltaX) > 0.001 || Math.Abs(deltaY) > 0.001)
+            if (Math.Abs(deltaX) > MovementTolerance || Math.Abs(deltaY) > MovementTolerance)
             {
                 _canvas.MoveComponent(componentViewModel, deltaX, deltaY);
             }
         }
         finally
         {
+            _historyChanged = HasDisplacement
+                && Math.Abs(_component.PhysicalX - _endX) <= MovementTolerance
+                && Math.Abs(_component.PhysicalY - _endY) <= MovementTolerance;
             _canvas.EndCommandExecution();
         }
     }
@@ -117,6 +127,9 @@ public class MoveComponentCommand : IMergeableCommand
                DateTime.Now - _lastMoveTime < MergeTimeWindow;
     }
 
+    private bool HasDisplacement => Math.Abs(_startX - _endX) > MovementTolerance
+        || Math.Abs(_startY - _endY) > MovementTolerance;
+
     public void MergeWith(IUndoableCommand other)
     {
         if (other is MoveComponentCommand otherMove)
@@ -124,6 +137,7 @@ public class MoveComponentCommand : IMergeableCommand
             // Keep start position, update end position
             _endX = otherMove._endX;
             _endY = otherMove._endY;
+            _historyChanged = (_historyChanged || otherMove._historyChanged) && HasDisplacement;
             _lastMoveTime = DateTime.Now;
         }
     }

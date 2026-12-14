@@ -121,7 +121,10 @@ public partial class GroupEditService
         // projection already owns its captured grid, bounds, records and connection identities.
     }
 
-    /// <summary>Discards the outgoing document and its presentation scopes as one projection reset.</summary>
+    /// <summary>Raised after discarding the outgoing document and its presentation scopes.</summary>
+    public event Action? DocumentReset;
+
+    /// <summary>Discards the outgoing document projection.</summary>
     public void ResetDocument()
     {
         using var projection = _content.Project(null);
@@ -135,6 +138,7 @@ public partial class GroupEditService
         _allPins.Clear();
         _connectionManager.Clear();
         UpdateBreadcrumbPath();
+        DocumentReset?.Invoke();
         EditStateChanged?.Invoke();
     }
 

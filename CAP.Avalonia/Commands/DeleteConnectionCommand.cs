@@ -10,7 +10,7 @@ namespace CAP.Avalonia.Commands;
 /// net unsplit), and undo restores the pre-split ORIGINAL connection — never a
 /// sub-connection whose crossing component no longer exists.
 /// </summary>
-public class DeleteConnectionCommand : IUndoableCommand
+public class DeleteConnectionCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly DesignCanvasViewModel _canvas;
 
@@ -25,6 +25,11 @@ public class DeleteConnectionCommand : IUndoableCommand
     }
 
     public string Description => "Delete connection";
+
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit => _removed
+        ? new("delete_connection", new[] { _target.StartPin.ParentComponent.Id,
+            _target.EndPin.ParentComponent.Id }.Distinct(), [_target.Id]) : null;
 
     public void Execute()
     {

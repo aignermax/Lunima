@@ -12,6 +12,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia", RepositoryModules.Composition);
         yield return new("CAP.Avalonia.Behaviors", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Commands", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Commands.History", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Commands.Dies", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Commands.Ownership", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls", RepositoryModules.Presentation);

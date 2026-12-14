@@ -7,7 +7,7 @@ namespace CAP.Avalonia.Commands;
 /// Undoable command for entering ComponentGroup edit mode.
 /// Allows undo to exit edit mode and redo to re-enter it.
 /// </summary>
-public class EnterGroupEditModeCommand : IUndoableCommand
+public class EnterGroupEditModeCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly DesignCanvasViewModel _canvas;
     private readonly ComponentGroup _group;
@@ -27,9 +27,16 @@ public class EnterGroupEditModeCommand : IUndoableCommand
     public string Description => $"Enter group edit mode: {_group.GroupName}";
 
     /// <inheritdoc />
+    public History.CommandEdit? HistoryEdit => _historyChanged
+        ? new("enter_group", [_group.Id], []) : null;
+    private bool _historyChanged;
+
+    /// <inheritdoc />
     public void Execute()
     {
+        var before = _canvas.CurrentEditGroup;
         _canvas.EnterGroupEditMode(_group);
+        _historyChanged = _canvas.CurrentEditGroup == _group && before != _group;
     }
 
     /// <inheritdoc />

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using CAP.Avalonia.Commands.History;
 
 namespace CAP.Avalonia.Commands;
 
@@ -14,6 +15,35 @@ public class CommandManager : INotifyPropertyChanged
     private readonly Stack<IUndoableCommand> _redoStack = new();
     private readonly Dictionary<IUndoableCommand, LinkedListNode<IUndoableCommand>?> _pending = new(ReferenceEqualityComparer.Instance);
     private readonly ConditionalWeakTable<IUndoableCommand, object> _retiredReservations = new();
+
+    /// <summary>Read-only observations of command completion and group navigation.</summary>
+    public EditingHistory History { get; } = new();
+    private long _discardedUndoEntries;
+
+    /// <summary>Creates a shared undo manager with bounded history observations.</summary>
+    public CommandManager() => HistoryEntryRetired += History.Forget;
+
+    /// <summary>Returns bounded snapshots, next-to-undo/redo first and events oldest first.</summary>
+    public object ReadHistory(int limit = EditingHistory.DefaultLimit)
+    {
+        if (limit is < 1 or > EditingHistory.Limit)
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        var events = History.Recent(limit);
+        return new
+        {
+            HistoryGeneration = History.Generation, Limit = limit,
+            EventRetentionLimit = EditingHistory.Limit,
+            IdentifierLimit = EditingHistory.FieldLimit,
+            TextLimit = EditingHistory.TextLimit,
+            UndoCount, RedoCount, CanUndo, CanRedo,
+            Undo = _undoStack.Reverse().Take(limit).Select(History.Describe).ToArray(),
+            Redo = _redoStack.Take(limit).Select(History.Describe).ToArray(),
+            UndoOmitted = Math.Max(0, UndoCount - limit), RedoOmitted = Math.Max(0, RedoCount - limit),
+            UndoEntriesEvicted = _discardedUndoEntries,
+            Events = events, EventsOmitted = History.RetainedCount - events.Count,
+            EventsEvicted = History.DroppedEvents,
+        };
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -108,6 +138,7 @@ public class CommandManager : INotifyPropertyChanged
             ? candidate
             : null;
         Executing?.Invoke(mergeTarget ?? command);
+        var historyScope = History.Scope;
         command.Execute();
 
         // Try to merge with the last command
@@ -129,6 +160,7 @@ public class CommandManager : INotifyPropertyChanged
             {
                 var retired = _undoStack.First!.Value;
                 _undoStack.RemoveFirst();
+                _discardedUndoEntries++;
                 HistoryEntryRetired?.Invoke(retired);
             }
         }
@@ -137,6 +169,7 @@ public class CommandManager : INotifyPropertyChanged
         var discardedRedo = _redoStack.ToArray();
         _redoStack.Clear();
         foreach (var retired in discardedRedo) HistoryEntryRetired?.Invoke(retired);
+        History.Complete(command, mergeTarget ?? command, "execute", historyScope, UndoCount, RedoCount);
 
         NotifyPropertyChanged(nameof(CanUndo));
         NotifyPropertyChanged(nameof(CanRedo));
@@ -162,6 +195,7 @@ public class CommandManager : INotifyPropertyChanged
         Undoing?.Invoke(command);
         command.Undo();
         _redoStack.Push(command);
+        History.Complete(command, command, "undo", null, UndoCount, RedoCount);
 
         NotifyPropertyChanged(nameof(CanUndo));
         NotifyPropertyChanged(nameof(CanRedo));
@@ -185,8 +219,10 @@ public class CommandManager : INotifyPropertyChanged
 
         var command = _redoStack.Pop();
         Executing?.Invoke(command);
+        var historyScope = History.Scope;
         command.Execute();
         _undoStack.AddLast(command);
+        History.Complete(command, command, "redo", historyScope, UndoCount, RedoCount);
 
         NotifyPropertyChanged(nameof(CanUndo));
         NotifyPropertyChanged(nameof(CanRedo));
@@ -207,6 +243,8 @@ public class CommandManager : INotifyPropertyChanged
         var retired = _undoStack.Concat(_redoStack).Concat(_pending.Keys).ToArray();
         foreach (var command in _pending.Keys)
             _retiredReservations.GetValue(command, _ => new object());
+        History.Clear();
+        _discardedUndoEntries = 0;
         _pending.Clear();
         _undoStack.Clear();
         _redoStack.Clear();

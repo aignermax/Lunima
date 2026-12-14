@@ -9,7 +9,7 @@ namespace CAP.Avalonia.Commands;
 /// <summary>
 /// Command for deleting a component from the canvas.
 /// </summary>
-public class DeleteComponentCommand : IUndoableCommand
+public class DeleteComponentCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly DesignCanvasViewModel _canvas;
     private ComponentViewModel _componentViewModel;
@@ -49,8 +49,17 @@ public class DeleteComponentCommand : IUndoableCommand
 
     public string Description => $"Delete {_component.Identifier}";
 
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit => _historyChanged
+        ? new("delete_component", new[] { _component.Id }.Concat(
+            _component is ComponentGroup group ? group.GetAllComponentsRecursive().Select(c => c.Id) : []),
+            _deletedConnections.Select(c => c.Id)) : null;
+    private bool _historyChanged;
+
     public void Execute()
     {
+        _historyChanged = false;
+        var existed = _canvas.Components.Any(c => c.Component == _component);
         // Don't delete locked components
         if (_component.IsLocked)
             return;
@@ -76,6 +85,7 @@ public class DeleteComponentCommand : IUndoableCommand
         }
 
         _canvas.DeleteComponent(_componentViewModel);
+        _historyChanged = existed && !_canvas.Components.Any(c => c.Component == _component);
     }
 
     public void Undo()

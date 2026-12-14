@@ -5,7 +5,7 @@ namespace CAP.Avalonia.Commands;
 /// so one Ctrl+Z reverts an edit that is built from existing commands (e.g. a cut crossing
 /// plus the wire re-docked through it).
 /// </summary>
-public sealed class CompositeCommand : IUndoableCommand
+public sealed class CompositeCommand : IUndoableCommand, History.IHistoryMetadata
 {
     private readonly IReadOnlyList<IUndoableCommand> _steps;
 
@@ -20,6 +20,25 @@ public sealed class CompositeCommand : IUndoableCommand
 
     /// <inheritdoc/>
     public string Description { get; }
+
+    /// <inheritdoc/>
+    public bool IsHistoryMetadataComplete => _steps.All(step =>
+        step is History.IHistoryMetadata { IsHistoryMetadataComplete: true });
+
+    /// <inheritdoc/>
+    public History.CommandEdit? HistoryEdit
+    {
+        get
+        {
+            var edits = _steps.OfType<History.IHistoryMetadata>().Select(step => step.HistoryEdit)
+                .OfType<History.CommandEdit>().ToArray();
+            if (edits.Length == 0) return null;
+            var kinds = edits.Select(edit => edit.Kind).Distinct().ToArray();
+            return new(kinds.Length == 1 ? kinds[0] : "composite",
+                edits.SelectMany(edit => edit.ComponentIds).Distinct(),
+                edits.SelectMany(edit => edit.ConnectionIds).Distinct());
+        }
+    }
 
     /// <inheritdoc/>
     public void Execute()
