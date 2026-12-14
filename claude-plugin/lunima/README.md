@@ -5,6 +5,7 @@ Lunima's photonic design engine as a Claude Code plugin. It contains:
 - **MCP server `lunima`**: the full Lunima application without a window (`lunima mcp`). It has about 70 tools covering:
   - circuits, placement and routing
   - user component source inspection and validated repair (`get_component_source`, `set_component_source`)
+  - bounded error-console diagnostics (`get_log`)
   - S-matrix simulation, parameter and wavelength sweeps, design checks (DRC-lite)
   - GDS analysis and import, Nazca/GDS export, netlists (gdsfactory YAML, SAX, Verilog-A)
   - floorplanning and chiplets
@@ -69,3 +70,30 @@ existing region and `width_px` options. These options cannot be combined with a
 window ID. The windowless plugin/CLI returns `[]` for `list_windows` and a clear
 unsupported-window error for window capture; connect to the desktop bridge to
 inspect the user's editor or FDTD window.
+
+## Reading diagnostics
+
+After a failed operation, call `get_log`, for example:
+
+```json
+{"limit":20,"level":"Error","since":"2026-12-13T00:00:00Z","text":"preview"}
+```
+
+All arguments are optional. `limit` is an integer from 1 to 100 (default 100).
+`level` selects one exact severity, case-insensitively: Trace, Debug, Info, Warn,
+Error or Fatal. `since` is inclusive and requires an ISO 8601 timestamp with `Z`
+or an explicit offset. `text` is an ordinal case-insensitive message substring,
+not a regular expression. Filters combine with AND before selecting the last N.
+Invalid arguments produce a tool error.
+
+`entries` preserves console insertion order (oldest first), with `timestamp` in
+UTC, `level`, `message` and `message_truncated`. Messages are limited to 4096
+UTF-16 code units without splitting surrogate pairs. The serialized tool result
+is bounded to 64 KiB UTF-8, excluding the JSON-RPC envelope; oldest results are
+omitted if necessary. `truncated` reports omitted matches or shortened messages;
+`matched_count` and `returned_count` distinguish matches from returned entries.
+
+This reads the existing session console only: `retained_count` and
+`retention_limit` describe its rolling 100-entry store. Older evicted entries
+cannot be recovered, and `truncated` only describes this read of retained entries.
+An empty console or no matching entries returns an empty successful result.

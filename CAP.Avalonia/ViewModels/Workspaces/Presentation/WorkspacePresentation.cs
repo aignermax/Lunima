@@ -21,14 +21,14 @@ public sealed record WorkspacePresentation(
     public static readonly WorkspacePresentation Layout = new(
         OverlayDefault.Off, OverlayDefault.On, CanvasEmphasis.Geometry, []);
 
-    /// <summary>Optics: light and analysis — light shown when simulated, geometry receded, Cut in the overflow.</summary>
+    /// <summary>Optics: light and analysis — light shown when simulated, geometry receded, Cut yields space first.</summary>
     public static readonly WorkspacePresentation Optics = new(
         OverlayDefault.OnWhenAvailable, OverlayDefault.Off, CanvasEmphasis.Light, [WorkspaceTool.Cut]);
 
-    /// <summary>Logic and System keep the overlays as they are; Probe is one click away in the overflow.</summary>
+    /// <summary>Logic and System keep the overlays as they are; Probe has secondary toolbar priority.</summary>
     public static readonly WorkspacePresentation Neutral = new(
         OverlayDefault.Keep, OverlayDefault.Keep, CanvasEmphasis.Geometry, [WorkspaceTool.Probe]);
 
-    /// <summary>True when <paramref name="tool"/> sits in the primary toolbar.</summary>
+    /// <summary>True when <paramref name="tool"/> has primary toolbar priority.</summary>
     public bool IsPrimary(WorkspaceTool tool) => !OverflowTools.Contains(tool);
 }

@@ -1,0 +1,90 @@
+[
+  {
+    "file": "01-en-Light-1920.png",
+    "caption": "en, Light: toolbar at 1920 pixels."
+  },
+  {
+    "file": "02-en-Light-1440.png",
+    "caption": "en, Light: toolbar at 1440 pixels."
+  },
+  {
+    "file": "03-en-Light-1280.png",
+    "caption": "en, Light: toolbar at 1280 pixels."
+  },
+  {
+    "file": "04-en-Light-1024.png",
+    "caption": "en, Light: toolbar at 1024 pixels."
+  },
+  {
+    "file": "05-en-Light-800.png",
+    "caption": "en, Light: toolbar at 800 pixels."
+  },
+  {
+    "file": "06-en-Dark-1920.png",
+    "caption": "en, Dark: toolbar at 1920 pixels."
+  },
+  {
+    "file": "07-en-Dark-1440.png",
+    "caption": "en, Dark: toolbar at 1440 pixels."
+  },
+  {
+    "file": "08-en-Dark-1280.png",
+    "caption": "en, Dark: toolbar at 1280 pixels."
+  },
+  {
+    "file": "09-en-Dark-1024.png",
+    "caption": "en, Dark: toolbar at 1024 pixels."
+  },
+  {
+    "file": "10-en-Dark-800.png",
+    "caption": "en, Dark: toolbar at 800 pixels."
+  },
+  {
+    "file": "11-de-Light-1920.png",
+    "caption": "de, Light: toolbar at 1920 pixels."
+  },
+  {
+    "file": "12-de-Light-1440.png",
+    "caption": "de, Light: toolbar at 1440 pixels."
+  },
+  {
+    "file": "13-de-Light-1280.png",
+    "caption": "de, Light: toolbar at 1280 pixels."
+  },
+  {
+    "file": "14-de-Light-1024.png",
+    "caption": "de, Light: toolbar at 1024 pixels."
+  },
+  {
+    "file": "15-de-Light-800.png",
+    "caption": "de, Light: toolbar at 800 pixels."
+  },
+  {
+    "file": "16-de-Dark-1920.png",
+    "caption": "de, Dark: toolbar at 1920 pixels."
+  },
+  {
+    "file": "17-de-Dark-1440.png",
+    "caption": "de, Dark: toolbar at 1440 pixels."
+  },
+  {
+    "file": "18-de-Dark-1280.png",
+    "caption": "de, Dark: toolbar at 1280 pixels."
+  },
+  {
+    "file": "19-de-Dark-1024.png",
+    "caption": "de, Dark: toolbar at 1024 pixels."
+  },
+  {
+    "file": "20-de-Dark-800.png",
+    "caption": "de, Dark: toolbar at 800 pixels."
+  },
+  {
+    "file": "21-overflow-open.png",
+    "caption": "The overflow exposes the original tools with readable labels."
+  },
+  {
+    "file": "22-web-1280.png",
+    "caption": "The browser app starts cleanly at a 1280-pixel viewport."
+  }
+]
