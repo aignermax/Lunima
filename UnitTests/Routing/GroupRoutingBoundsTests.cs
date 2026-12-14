@@ -2,6 +2,7 @@ using CAP.Avalonia.ViewModels.Canvas.Services;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Dies;
 using Shouldly;
+using CAP_Core.Routing;
 using UnitTests.Helpers;
 
 namespace UnitTests.Routing;
@@ -74,6 +75,36 @@ public class GroupRoutingBoundsTests
         bounds.Width.ShouldBeGreaterThan(0);
         bounds.Height.ShouldBeGreaterThanOrEqualTo(2 * Margin - CellSize, "the short side stays whole");
         warnings.ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData(0, 43)]
+    [InlineData(1_000_001, 1_000_003)]
+    public void RemovingBoundaryComponent_KeepsTheSamePhysicalCellLattice(double x, double y)
+    {
+        var boundary = Part(x, y);
+        var remaining = Part(x + 1_000, y + 1_000);
+        var calculator = new GroupRoutingBounds();
+        var before = calculator.Compute(Chip, new[] { boundary, remaining }, CellSize);
+        var after = calculator.Compute(Chip, new[] { remaining }, CellSize,
+            new RoutingGridOrigin(before.X, before.Y));
+
+        ((after.X - before.X) % CellSize).ShouldBe(0);
+        ((after.Y - before.Y) % CellSize).ShouldBe(0);
+        before.X.ShouldBe(boundary.PhysicalX - Margin);
+        before.Y.ShouldBe(boundary.PhysicalY - Margin);
+    }
+
+    [Fact]
+    public void ClampedBounds_PreserveTheStoredLatticeWithinTheCellBudget()
+    {
+        var origin = new RoutingGridOrigin(1.25, -457);
+        var bounds = new GroupRoutingBounds().Compute(Chip,
+            new[] { Part(0, 0), Part(1_000_000, 1_000_000) }, CellSize, origin);
+
+        CellCount(bounds).ShouldBeLessThanOrEqualTo(GroupRoutingBounds.MaxGridCells);
+        ((bounds.X - origin.X) % CellSize).ShouldBe(0);
+        ((bounds.Y - origin.Y) % CellSize).ShouldBe(0);
     }
 
     private static void ShouldMatch(DieOutline actual, DieOutline expected)

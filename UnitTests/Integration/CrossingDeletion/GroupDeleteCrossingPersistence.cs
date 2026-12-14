@@ -14,6 +14,7 @@ internal static class GroupDeleteCrossingPersistence
         Components = canvas.Components.Select(vm => vm.Component).OrderBy(component => component.Identifier).Select(component => new
         {
             Identity = Identity(component), component.Identifier, component.PhysicalX, component.PhysicalY, component.RotationDegrees,
+            component.WidthMicrometers, component.HeightMicrometers,
             Pins = component.PhysicalPins.OrderBy(pin => pin.Name).Select(pin => new
             {
                 pin.Name, Position = pin.GetAbsolutePosition(), pin.AngleDegrees,
@@ -34,16 +35,15 @@ internal static class GroupDeleteCrossingPersistence
         }).ToArray()
     }, Options);
 
-    internal static void AssertPreserved(string expected, DesignCanvasViewModel canvas, bool verifyGeometry)
+    internal static void AssertPreserved(string expected, DesignCanvasViewModel canvas)
     {
         using var left = JsonDocument.Parse(expected);
         using var right = JsonDocument.Parse(Capture(canvas));
-        Compare(left.RootElement, right.RootElement, "saved design", verifyGeometry);
+        Compare(left.RootElement, right.RootElement, "saved design");
     }
 
-    private static void Compare(JsonElement expected, JsonElement actual, string path, bool verifyGeometry)
+    private static void Compare(JsonElement expected, JsonElement actual, string path)
     {
-        if (!verifyGeometry && path.EndsWith("/Geometry", StringComparison.Ordinal)) return;
         actual.ValueKind.ShouldBe(expected.ValueKind, path);
         // Reload reconstructs curves; use the existing group-geometry tolerance for floating-point roundoff.
         if (expected.ValueKind == JsonValueKind.Number)
@@ -53,12 +53,12 @@ internal static class GroupDeleteCrossingPersistence
             actual.EnumerateObject().Select(property => property.Name)
                 .ShouldBe(expected.EnumerateObject().Select(property => property.Name), path);
             foreach (var property in expected.EnumerateObject())
-                Compare(property.Value, actual.GetProperty(property.Name), path + "/" + property.Name, verifyGeometry);
+                Compare(property.Value, actual.GetProperty(property.Name), path + "/" + property.Name);
         }
         else if (expected.ValueKind == JsonValueKind.Array)
         {
             actual.GetArrayLength().ShouldBe(expected.GetArrayLength(), path);
-            for (var i = 0; i < expected.GetArrayLength(); i++) Compare(expected[i], actual[i], path + $"/{i}", verifyGeometry);
+            for (var i = 0; i < expected.GetArrayLength(); i++) Compare(expected[i], actual[i], path + $"/{i}");
         }
         else actual.ToString().ShouldBe(expected.ToString(), path);
     }

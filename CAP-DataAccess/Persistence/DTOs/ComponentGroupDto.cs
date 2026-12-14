@@ -60,6 +60,9 @@ public class ComponentGroupDto
     /// </summary>
     public double PhysicalY { get; set; }
 
+    /// <summary>Routing cell-lattice reference; null for legacy files and groups not yet edited.</summary>
+    public CAP_Core.Routing.RoutingGridOrigin? RoutingGridOrigin { get; set; }
+
     /// <summary>
     /// Rotation in 90-degree counter-clockwise increments (0, 1, 2, or 3).
     /// </summary>

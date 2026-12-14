@@ -224,10 +224,16 @@ public sealed class DieScopeService
     /// The routing grid rectangle for <paramref name="scope"/>: inside an ordinary group (no die)
     /// it also covers the group's content, within the grid budget of <see cref="GroupRoutingBounds"/>.
     /// </summary>
-    private DieOutline RoutingBounds(DieOutline scope) =>
-        !_groups.IsInGroupEditMode || ActiveDie != null
-            ? scope
-            : _groupBounds.Compute(scope, _components.Select(c => c.Component).ToList(), _routing.GridCellSizeMicrometers);
+    private DieOutline RoutingBounds(DieOutline scope)
+    {
+        if (!_groups.IsInGroupEditMode || ActiveDie != null || _groups.CurrentEditGroup is not { } group)
+            return scope;
+        var bounds = _groupBounds.Compute(scope, _components.Select(c => c.Component).ToList(),
+            _routing.GridCellSizeMicrometers, group.RoutingGridOrigin);
+        if (_components.Count > 0)
+            group.RoutingGridOrigin ??= new CAP_Core.Routing.RoutingGridOrigin(bounds.X, bounds.Y);
+        return bounds;
+    }
 
     private List<(double X, double Y, double Width, double Height)>? RoutingRegions() =>
         IsAssemblyRoot

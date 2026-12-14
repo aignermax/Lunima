@@ -88,6 +88,13 @@ public class ComponentGroup : Component, INotifyPropertyChanged
     [JsonIgnore]
     public ActiveProcessSelection? ProcessBinding { get; set; }
 
+    /// <summary>
+    /// Physical routing-grid reference retained across content edits and native save/load.
+    /// Null until the group is first edited; bounds can shrink without shifting its cell lattice.
+    /// </summary>
+    [JsonIgnore]
+    public RoutingGridOrigin? RoutingGridOrigin { get; set; }
+
     private Dies.DieDefinition? _die;
 
     /// <summary>
@@ -698,6 +705,7 @@ public class ComponentGroup : Component, INotifyPropertyChanged
             TruthTablePinAssignment = TruthTablePinAssignment?.Copy(),
             // Immutable record — sharing the reference is safe.
             ProcessBinding = ProcessBinding,
+            RoutingGridOrigin = RoutingGridOrigin,
             // Immutable record — sharing the reference is safe.
             Die = Die,
             // Immutable records — sharing the list is safe (same rule as Component.DeepCopy).

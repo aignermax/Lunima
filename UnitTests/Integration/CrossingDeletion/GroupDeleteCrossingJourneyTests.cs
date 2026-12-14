@@ -19,13 +19,13 @@ public sealed class GroupDeleteCrossingJourneyTests
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
     public Task Cell0_BoxDeleteUndoRedo_SaveReloadPreservesEachHistoryBoundary(bool deleteCrossings) =>
-        RunJourney(deleteCrossings, exerciseHistory: true, verifyDeletedGeometry: !deleteCrossings);
+        RunJourney(deleteCrossings, exerciseHistory: true);
 
-    [AvaloniaFact(Skip = "Existing delete/save/reload defect: CELL0 segment grows from 2.5 to 5.5 micrometers, without undo.")]
+    [AvaloniaFact]
     public Task Cell0_DeleteWithoutUndo_SaveReloadPreservesSegmentGeometry() =>
-        RunJourney(deleteCrossings: true, exerciseHistory: false, verifyDeletedGeometry: true);
+        RunJourney(deleteCrossings: true, exerciseHistory: false);
 
-    private static async Task RunJourney(bool deleteCrossings, bool exerciseHistory, bool verifyDeletedGeometry)
+    private static async Task RunJourney(bool deleteCrossings, bool exerciseHistory)
     {
         var preferences = Path.Combine(Path.GetTempPath(), $"crossing-prefs-{Guid.NewGuid():N}.json");
         var saved = Path.Combine(Path.GetTempPath(), $"crossing-ram-{Guid.NewGuid():N}.lun");
@@ -83,20 +83,20 @@ public sealed class GroupDeleteCrossingJourneyTests
                 }
             }
             await MziFringeAnalysis.SaveToFileAsync(main.FileOperations, saved);
-            await Reload(saved, states[^1], verifyDeletedGeometry);
+            await Reload(saved, states[^1]);
             if (exerciseHistory) await Reload(undone, original);
 
             void EnterCell() => canvas.EnterGroupEditMode(canvas.Components.Select(vm => vm.Component)
                 .OfType<ComponentGroup>().Single(group => group.GroupName == "CELL0"));
 
-            async Task Reload(string path, Boundary expected, bool verifyGeometry = true)
+            async Task Reload(string path, Boundary expected)
             {
                 main.FileOperations.HasUnsavedChanges = false;
                 (await main.FileOperations.LoadDesignFromPathAsync(path)).ShouldBeTrue();
                 await main.FileOperations.PostLoadRouting;
                 EnterCell();
                 await canvas.RecalculateRoutesAsync();
-                expected.AssertReloaded(canvas, verifyGeometry);
+                expected.AssertReloaded(canvas);
             }
         }
         finally
@@ -121,9 +121,9 @@ public sealed class GroupDeleteCrossingJourneyTests
             RecordTopology(canvas).ShouldBe(Records, "crossing record topology");
         }
 
-        internal void AssertReloaded(DesignCanvasViewModel canvas, bool verifyGeometry)
+        internal void AssertReloaded(DesignCanvasViewModel canvas)
         {
-            GroupDeleteCrossingPersistence.AssertPreserved(PersistentGeometry, canvas, verifyGeometry);
+            GroupDeleteCrossingPersistence.AssertPreserved(PersistentGeometry, canvas);
             RecordTopology(canvas).ShouldBe(Records, "reconstructed crossing record topology");
         }
 
