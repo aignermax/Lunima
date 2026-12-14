@@ -14,9 +14,8 @@ namespace UnitTests.UI.Flows;
 
 /// <summary>
 /// User story on the shipped MZI: simulate in Optics (L), click over to Layout, and back.
-/// Optics shows the light, recedes the geometry, keeps Cut under "More tools" and opens the
-/// dock on the optical tabs; Layout hides the light, marks the design checks, puts Cut back
-/// in the toolbar and opens Design Checks. The X shortcut reaches Cut in both.
+/// Optics shows the light and optical tabs; Layout emphasizes geometry and design checks.
+/// Cut stays available through the responsive toolbar and the X shortcut in both.
 /// </summary>
 [Trait("Category", "UiFlows")]
 // Boots the real MainWindow through the input pipeline — too heavy for local default runs.
@@ -67,8 +66,8 @@ public class UiFlowWorkspaceLayoutOpticsTests
     {
         vm.Canvas.ViewSettings.Emphasis.ShouldBe(CanvasEmphasis.Light);
         vm.Canvas.ViewSettings.ShowDesignCheckMarkers.ShouldBeFalse();
-        Named<Button>(win, "CutToolButton").IsVisible.ShouldBeFalse("Cut moves under More tools in Optics");
-        Named<Button>(win, "MoreToolsButton").IsVisible.ShouldBeTrue();
+        Named<Button>(win, "CutToolButton").IsVisible.ShouldBeTrue("Cut is available in every workspace");
+
         Named<Button>(win, "ProbeToolButton").IsVisible.ShouldBeTrue("the probe is the Optics instrument");
         var tab = (AnalysisDockTab)vm.BottomPanel.Analysis.SelectedTabIndex;
         new[] { AnalysisDockTab.Transient, AnalysisDockTab.Sweep, AnalysisDockTab.EyeBer }
@@ -81,7 +80,7 @@ public class UiFlowWorkspaceLayoutOpticsTests
         vm.Canvas.ViewSettings.Emphasis.ShouldBe(CanvasEmphasis.Geometry);
         vm.Canvas.ViewSettings.ShowDesignCheckMarkers.ShouldBeTrue();
         Named<Button>(win, "CutToolButton").IsVisible.ShouldBeTrue();
-        Named<Button>(win, "MoreToolsButton").IsVisible.ShouldBeFalse("nothing is tucked away in Layout");
+
         vm.BottomPanel.Analysis.SelectedTabIndex.ShouldBe((int)AnalysisDockTab.Checks);
     }
 

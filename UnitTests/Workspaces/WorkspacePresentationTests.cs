@@ -133,18 +133,15 @@ public class WorkspacePresentationTests
         var vm = MainViewModelTestHelper.CreateMainViewModel();
         var ws = vm.WorkspaceSwitch;
 
-        foreach (var workspace in Enum.GetValues<Workspace>())
+        ws.Current = Workspace.Layout;
+        ws.ProbePriority.ShouldBe(ws.CutPriority);
+        ws.Current = Workspace.Optics;
+        ws.ProbePriority.ShouldBeGreaterThan(ws.CutPriority);
+        foreach (var workspace in new[] { Workspace.Logic, Workspace.System })
         {
             ws.Current = workspace;
-            (ws.ShowsProbeTool ^ ws.IsProbeInOverflow).ShouldBeTrue($"Probe must be reachable in {workspace}");
-            (ws.IsCutPrimary ^ ws.IsCutInOverflow).ShouldBeTrue($"Cut must be reachable in {workspace}");
-            ws.HasOverflowTools.ShouldBe(ws.IsProbeInOverflow || ws.IsCutInOverflow);
+            ws.CutPriority.ShouldBeGreaterThan(ws.ProbePriority);
         }
-
-        ws.Current = Workspace.Layout;
-        (ws.ShowsProbeTool && ws.IsCutPrimary && !ws.HasOverflowTools).ShouldBeTrue();
-        ws.Current = Workspace.Optics;
-        (ws.ShowsProbeTool && ws.IsCutInOverflow).ShouldBeTrue();
     }
 
     [Fact]
