@@ -97,7 +97,7 @@ The bridge's own tools:
 
 | Tool | What it does |
 |---|---|
-| `get_design_summary` | File name, unsaved flag, component / group / connection / blocked / crossing-piece counts, routing state, undo depth |
+| `get_design_summary` | File name, unsaved flag, component / group / connection / blocked / crossing-piece counts, routing state, undo depth, current editing group/path, selection IDs, tool, workspace and viewport |
 | `list_connections` | Every connection: `id`, endpoints as `component.pin`, the top-level start/end component, length (µm), `blocked`, `failure_reason`, `is_crossing_piece`, `locked`, and `loss` (insertion loss in dB: `total_db`, `propagation_db`, `bends_db`, `junctions_db`, `bend_count`, `junction_count`, `min_bend_radius_um`, `waveguide_family` — see BEND-LOSS-MODEL.md). Filters: `blocked_only`, `component` |
 | `list_components` | Top-level components and groups: `id`, name, type, position, rotation, group, child count, lock state, bounds. Filter: `name_filter` |
 | `move_component` | Move by `dx`/`dy` or to absolute `x`/`y` (µm). Refuses overlapping moves unless `force=true`. Undoable; waits for re-routing and returns the blocked connections |
@@ -117,6 +117,45 @@ The bridge's own tools:
 | `shift_segment` | Shift straight `straight_index` of a routed wire perpendicular to itself by `offset_um` (the in-canvas segment-shift handle). Freezes that wire's route. One undo step |
 | `suggest_fixes` | For one blocked wire: try repair candidates on the live design, undo each, return them ranked (see below) |
 | `apply_suggestion` | Apply suggestion `s1`, `s2`, … of the last `suggest_fixes`. Refused if the design changed since, or if its trial ended with more blocked wires (unless `allow_worse=true`). One undo step (two for `reorder_neighbour`) |
+
+### Current editing context (`get_design_summary`)
+
+Call this before diagnosing or changing a wire: counts and selections describe the
+**currently displayed scope**, which may be inside a nested group. Existing summary
+fields and their meanings are unchanged. The additional read-only fields are:
+
+- `editing_group`: `{id, name}` for the group being edited, or `null` at the design root.
+- `group_path`: ordered `{id, name}` entries from the outermost group to the edited
+  group (inclusive); `[]` at root. There is no synthetic root entry. IDs use the same
+  component identifiers as `list_components`/`get_component`; duplicate display
+  names such as `CELL0` are distinguished by IDs and their ordered ancestor path.
+- `selection`: `component_ids`, `connection_ids`, and `frozen_path_ids` arrays for
+  selected objects in the displayed scope, including components on editable die
+  surfaces at the assembly root. Connection IDs match `list_connections`;
+  frozen-path IDs are the model's `PathId`. Empty arrays mean no current selection.
+  Each array holds at most 100 IDs; `component_count`, `connection_count` and
+  `frozen_path_count` give the full totals and `truncated` is `true` when any list
+  was cut.
+- `active_tool`: the current interaction mode's enum name, such as `Select`, `Connect`
+  or `Cut`; `active_workspace`: the current workspace's enum name, such as `Layout`.
+  These reflect the live view-model state, including in the headless application.
+- `viewport`: `{zoom, pan_x_px, pan_y_px, width_px, height_px}` from the live viewport.
+  Zoom is logical pixels per µm; pan and dimensions use Avalonia logical pixels.
+  Canvas coordinates map to viewport coordinates as `screen = canvas * zoom + pan`.
+- `unavailable_fields`: names of fields returned as `null` because their host state
+  is unavailable. A windowless session has no attached viewport and reports
+  `viewport: null`, `unavailable_fields: ["viewport"]`. A session without a main
+  view-model also reports `active_tool` and `active_workspace` unavailable. Root
+  `editing_group: null` means root scope, not unavailable state.
+
+Each call reads current state, including after document replacement. It does not
+change selection, navigate groups, reroute, or add undo history. Use `list_windows`
+for app-owned windows/dialogs and `get_log` for logs; neither is duplicated here.
+No recursive design export or interaction history is included.
+
+Independent customer acceptance is **pending** (customer automation disabled):
+Mirko can identify exactly which scope Peter is editing before diagnosing or
+changing a wire. Worker dispatch tests verify state fidelity, not discoverability.
 
 ### Reading editing history
 
