@@ -139,7 +139,10 @@ public class ContentionConvergenceTests
         failed.RoutedPath!.BlockingConnectionIds.ShouldBe(blocks ? new[] { blockerId } : Array.Empty<Guid>());
         failed.RoutedPath.FailureReason.ShouldBe(blocks ? RoutingFailureReason.Contention : RoutingFailureReason.Unknown);
         if (blocks)
+        {
             DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain(blockerId.ToString());
+            DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain("cross or lie near");
+        }
 
         router.PathfindingGrid.RemoveWaveguideObstacle(blockerId);
         router.RefreshContentionDiagnostics(failed.RoutedPath, failed.StartPin, failed.EndPin);

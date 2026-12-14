@@ -87,6 +87,32 @@ public class ContentionRepairFollowUpTests(Xunit.Abstractions.ITestOutputHelper 
     }
 
     [Fact]
+    public void Rollback_PreservesReplacementWithTheSamePersistentId()
+    {
+        var (manager, router) = CreateScene(2);
+        var blocked = manager.Connections[0];
+        var deleted = manager.Connections[1];
+        deleted.RoutedPath!.IsBlockedFallback = false;
+        var replacementPath = deleted.RoutedPath.DeepCopy();
+        WaveguideConnection? replacement = null;
+        router.OnRouteCoarseExpansionsRecorded = _ =>
+        {
+            manager.RemoveConnectionDeferred(deleted);
+            replacement = manager.AddConnectionWithCachedRoute(deleted.StartPin, deleted.EndPin,
+                replacementPath, deleted.Id);
+        };
+        using var budget = new RouteWorkBudget(long.MaxValue, default);
+
+        manager.TryRepairContentionWire(blocked, [deleted], router.PathfindingGrid!, budget, default)
+            .ShouldBeFalse();
+
+        replacement.ShouldNotBeNull();
+        manager.Connections.ShouldContain(replacement);
+        replacement.RoutedPath.ShouldBeSameAs(replacementPath);
+        router.PathfindingGrid!.GetWaveguideGeometries().Count.ShouldBe(1);
+    }
+
+    [Fact]
     public void RepairLeavingExistingSiblingCrossing_IsRejectedAndRestored()
     {
         var (manager, router) = CreateScene(3);

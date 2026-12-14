@@ -29,6 +29,7 @@ namespace CAP_Core.Components.Connections;
 internal sealed class ContentionRepairService
 {
     private readonly WaveguideRouter _router;
+    private readonly object _connectionsSync;
     private readonly Func<List<WaveguideConnection>> _snapshotConnections;
     private readonly Func<WaveguideConnection, double> _obstacleWidth;
     private readonly Func<WaveguideConnection, bool> _isCrossingParticipant;
@@ -36,9 +37,11 @@ internal sealed class ContentionRepairService
     // Queries preserve the manager's synchronized snapshot boundary and current process settings
     // without giving the repair service access to unrelated connection-manager responsibilities.
     internal ContentionRepairService(WaveguideRouter router, Func<List<WaveguideConnection>> snapshotConnections,
-        Func<WaveguideConnection, double> obstacleWidth, Func<WaveguideConnection, bool> isCrossingParticipant)
+        Func<WaveguideConnection, double> obstacleWidth, Func<WaveguideConnection, bool> isCrossingParticipant,
+        object? connectionsSync = null)
     {
         _router = router;
+        _connectionsSync = connectionsSync ?? new object();
         _snapshotConnections = snapshotConnections;
         _obstacleWidth = obstacleWidth;
         _isCrossingParticipant = isCrossingParticipant;
@@ -126,9 +129,13 @@ internal sealed class ContentionRepairService
     private void RunAttempts(PathfindingGrid grid, RouteWorkBudget budget, CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested || budget.IsExhausted) return;
-        var all = _snapshotConnections();
-        foreach (var failed in all.Where(c => c.IsBlockedFallback))
-            grid.RemoveWaveguideObstacle(failed.Id);
+        List<WaveguideConnection> all;
+        lock (_connectionsSync)
+        {
+            all = _snapshotConnections();
+            foreach (var failed in all.Where(c => c.IsBlockedFallback))
+                grid.RemoveWaveguideObstacle(failed.Id);
+        }
 
         bool improved;
         do
@@ -226,7 +233,11 @@ internal sealed class ContentionRepairService
         var saved = touched.ToDictionary(c => c, c => c.RoutedPath!.DeepCopy());
 
         foreach (var connection in touched)
-            grid.RemoveWaveguideObstacle(connection.Id);
+            if (!UpdateLiveObstacle(connection, () => grid.RemoveWaveguideObstacle(connection.Id)))
+            {
+                RestoreRoutes(touched, saved, grid);
+                return false;
+            }
 
         bool completed;
         using (_router.ChargeRoutesTo(passBudget))
@@ -247,7 +258,7 @@ internal sealed class ContentionRepairService
         }
 
         foreach (var connection in touched.Where(c => c.IsBlockedFallback))
-            grid.RemoveWaveguideObstacle(connection.Id);
+            UpdateLiveObstacle(connection, () => grid.RemoveWaveguideObstacle(connection.Id));
         return true;
     }
 
@@ -272,8 +283,9 @@ internal sealed class ContentionRepairService
                 return false;
             if (connection.IsPathValid && connection.RoutedPath != null)
             {
-                grid.AddWaveguideObstacle(
-                    connection.Id, connection.RoutedPath, _obstacleWidth(connection));
+                if (!UpdateLiveObstacle(connection, () => grid.AddWaveguideObstacle(
+                    connection.Id, connection.RoutedPath, _obstacleWidth(connection))))
+                    return false;
             }
         }
         return true;
@@ -285,17 +297,31 @@ internal sealed class ContentionRepairService
         Dictionary<WaveguideConnection, RoutedPath> saved,
         PathfindingGrid grid)
     {
-        var live = _snapshotConnections().ToHashSet();
         foreach (var connection in touched)
         {
-            if (!live.Contains(connection))
+            lock (_connectionsSync)
             {
-                grid.RemoveWaveguideObstacle(connection.Id);
-                continue;
+                var live = _snapshotConnections();
+                if (!live.Contains(connection))
+                {
+                    if (!live.Any(c => c.Id == connection.Id))
+                        grid.RemoveWaveguideObstacle(connection.Id);
+                    continue;
+                }
+                connection.ReplaceRoutedPath(saved[connection]);
+                grid.AddWaveguideObstacle(
+                    connection.Id, connection.RoutedPath!, _obstacleWidth(connection));
             }
-            connection.ReplaceRoutedPath(saved[connection]);
-            grid.AddWaveguideObstacle(
-                connection.Id, connection.RoutedPath!, _obstacleWidth(connection));
+        }
+    }
+
+    private bool UpdateLiveObstacle(WaveguideConnection connection, Action update)
+    {
+        lock (_connectionsSync)
+        {
+            if (!_snapshotConnections().Contains(connection)) return false;
+            update();
+            return true;
         }
     }
 

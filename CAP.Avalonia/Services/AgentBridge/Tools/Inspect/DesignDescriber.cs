@@ -136,7 +136,7 @@ public static class DesignDescriber
         var blockers = connection.RoutedPath!.BlockingConnectionIds;
         return blockers.IsEmpty
             ? "unknown: no search blocker identified"
-            : $"contention: routed wire(s) {string.Join(", ", blockers)} overlap the fallback geometry; search blockers are unknown";
+            : $"contention: routed wire(s) {string.Join(", ", blockers)} cross or lie near the fallback geometry; search blockers are unknown";
     }
 
     /// <summary>Snake-case failure reason with a short explanation the agent can act on.</summary>
