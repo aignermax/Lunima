@@ -1,0 +1,38 @@
+name: Test tool apt isolation
+
+on:
+  pull_request:
+    paths:
+      - '.github/actions/setup-test-tools/**'
+      - 'scripts/tests/test_setup_test_tools.py'
+      - '.github/workflows/TestToolApt.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apt-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        simulation: ['false', 'true']
+    env:
+      QT_QPA_PLATFORM: offscreen
+      DOTNET_PROCESSOR_COUNT: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Deterministic apt failure and fallback fixtures
+        run: timeout 60s python3 -m unittest scripts.tests.test_setup_test_tools -v
+      - name: Real apt setup with cold, warm and corrupt archives
+        run: timeout 15m python3 .github/actions/setup-test-tools/verify_apt.py '${{ matrix.simulation }}'
+      - name: Existing foundry DRC integration test using the installed CLI
+        run: >-
+          python3 scripts/run_tests.py
+          BrokenDesign_WaveguideGapBelowDeckMinimum_IsFlaggedByTheFoundryDeck
+          --include-expensive --timeout 600

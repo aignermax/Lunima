@@ -57,7 +57,7 @@ runs:
       # ImageOS/ImageVersion are machine variables, not part of the `env` context.
       run: |
         packages="klayout${{ inputs.simulation-tools == 'true' && '-ngspice' || '' }}"
-        echo "prefix=apt-debs-${{ runner.os }}-${ImageOS:-unknown}-${ImageVersion:-unknown}-${packages}-${{ hashFiles('.github/actions/setup-test-tools/action.yml') }}-" >> "$GITHUB_OUTPUT"
+        echo "prefix=apt-debs-${{ runner.os }}-${ImageOS:-unknown}-${ImageVersion:-unknown}-${packages}-${{ hashFiles('.github/actions/setup-test-tools/action.yml', '.github/actions/setup-test-tools/ubuntu_packages.py') }}-" >> "$GITHUB_OUTPUT"
 
     - name: 🗃️ Restore Ubuntu packages
       uses: actions/cache/restore@v4
@@ -80,36 +80,7 @@ runs:
           sudo cp "$cached_debs"/*.deb /var/cache/apt/archives/
           echo "Seeded apt with $(ls "$cached_debs"/*.deb | wc -l) cached packages."
         fi
-        # Inactivity timeouts do not bound a mirror that keeps trickling bytes.
-        # Download separately so the wall-clock bound never interrupts dpkg.
-        apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
-        download_packages() {
-          sudo timeout --kill-after=15s 120s apt-get "${apt_options[@]}" update &&
-          sudo timeout --kill-after=15s 180s apt-get "${apt_options[@]}" install \
-            --download-only -y --no-install-recommends "${packages[@]}"
-        }
-        if ! download_packages; then
-          echo 'Retrying Ubuntu packages through the canonical archive mirror.'
-          sudo python3 - <<'PY'
-        from pathlib import Path
-        import re
-        # New runner images use mirror+file:/etc/apt/apt-mirrors.txt; rewriting
-        # only sources.list leaves the actual Azure mirror in that file active.
-        sources = [Path('/etc/apt/sources.list'), Path('/etc/apt/apt-mirrors.txt')]
-        sources += list(Path('/etc/apt/sources.list.d').glob('*.list'))
-        sources += list(Path('/etc/apt/sources.list.d').glob('*.sources'))
-        for path in sources:
-            if path.is_file():
-                original = path.read_text()
-                updated = re.sub(r'https?://azure\.archive\.ubuntu\.com/ubuntu(?=/|\s|$)',
-                                 'https://archive.ubuntu.com/ubuntu', original)
-                if updated != original:
-                    path.write_text(updated)
-        PY
-          download_packages
-        fi
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get "${apt_options[@]}" install --no-download \
-          -y --no-install-recommends "${packages[@]}"
+        sudo env DEBIAN_FRONTEND=noninteractive python3 "${{ github.action_path }}/ubuntu_packages.py" "${packages[@]}"
         # Save only when the archive set differs from what the cache held.
         digest() { (cd "$1" 2>/dev/null && sha256sum ./*.deb 2>/dev/null | sort) | sha256sum; }
         if [ "$(digest /var/cache/apt/archives)" != "$(digest "$cached_debs")" ]; then
@@ -118,7 +89,7 @@ runs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
         fi
         klayout -v
-        if command -v ngspice > /dev/null; then ngspice --version | head -1; fi
+        if [ "${{ inputs.simulation-tools }}" = "true" ]; then ngspice --version; fi
 
     # Saved only after a successful install whose archive set differs from the
     # restored cache. The shards of one run share the key: the first saves it,
