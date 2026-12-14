@@ -851,34 +851,36 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
-    private async Task Undo()
-    {
-        if (await Canvas.Routing.ExecuteHistoryChangeAsync(CommandManager.Undo, () => CommandManager.CanUndo))
-        {
-            StatusText = string.Format(LocalizationService.Instance.Translate("Status.Undone"), CommandManager.RedoDescription ?? "action");
-        }
-        else
-        {
-            StatusText = LocalizationService.Instance.Translate("Status.NothingToUndo");
-        }
-    }
+    private Task Undo() => RunHistoryStepAsync(CommandManager.Undo, () => CommandManager.CanUndo,
+        "Status.Undone", "Status.NothingToUndo", () => CommandManager.RedoDescription);
 
     private bool CanUndo() => CommandManager.CanUndo;
 
     [RelayCommand(CanExecute = nameof(CanRedo))]
-    private async Task Redo()
-    {
-        if (await Canvas.Routing.ExecuteHistoryChangeAsync(CommandManager.Redo, () => CommandManager.CanRedo))
-        {
-            StatusText = string.Format(LocalizationService.Instance.Translate("Status.Redone"), CommandManager.UndoDescription ?? "action");
-        }
-        else
-        {
-            StatusText = LocalizationService.Instance.Translate("Status.NothingToRedo");
-        }
-    }
+    private Task Redo() => RunHistoryStepAsync(CommandManager.Redo, () => CommandManager.CanRedo,
+        "Status.Redone", "Status.NothingToRedo", () => CommandManager.UndoDescription);
 
     private bool CanRedo() => CommandManager.CanRedo;
+
+    private async Task RunHistoryStepAsync(Func<bool> step, Func<bool> canStep, string doneKey, string nothingKey,
+        Func<string?> stepDescription)
+    {
+        var translate = LocalizationService.Instance.Translate;
+        try
+        {
+            StatusText = await Canvas.Routing.ExecuteHistoryChangeAsync(step, canStep)
+                ? string.Format(translate(doneKey), stepDescription() ?? "action")
+                : translate(nothingKey);
+        }
+        catch (Commands.HistoryStepFailedException failure)
+        {
+            var key = (failure is Commands.UndoFailedException ? "Status.UndoFailed" : "Status.RedoFailed")
+                + (failure.RedoHistoryCleared ? "RedoCleared" : "");
+            StatusText = string.Format(translate(key), failure.Description);
+            var cause = failure.InnerException;
+            ErrorConsole.LogError(cause == null ? failure.Message : $"{failure.Message} Cause: {cause.GetType().Name}", cause);
+        }
+    }
 
     [RelayCommand]
     private Task RunSimulation() => _work.RunAsync(RunSimulationCoreAsync);

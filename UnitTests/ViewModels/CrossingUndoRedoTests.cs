@@ -76,6 +76,214 @@ public class CrossingUndoRedoTests
     /// <summary>Waits until all routing triggered by the commands has settled.</summary>
     private static Task SettleAsync(DesignCanvasViewModel canvas) => canvas.RecalculateRoutesAsync();
 
+    [Theory]
+    [InlineData(false, 1, false)]
+    [InlineData(true, 3, false)]
+    [InlineData(true, 3, true)]
+    public async Task DeleteCrossings_AfterRoutingReinsertsThem_UndoRestoresExactDesign(
+        bool insideGroup, int crossingCount, bool sharedWire)
+    {
+        var fixture = BuildCanvas(connectHorizontalNet: true);
+        var canvas = fixture.Canvas;
+        canvas.InitializeAStarRouting(0, 0, crossingCount * 500, 400);
+        for (var i = 1; i < crossingCount; i++)
+        {
+            if (sharedWire) AddVerticalNet(canvas, i == 1 ? 95 : 295);
+            else AddCrossedNets(canvas, i * 500);
+        }
+        if (insideGroup)
+        {
+            using (canvas.Routing.SuspendAutomaticRouting())
+            {
+                var group = new CreateGroupCommand(canvas, canvas.Components.ToList());
+                group.Execute();
+                canvas.EnterGroupEditMode(group.CreatedGroup!);
+            }
+            await SettleAsync(canvas);
+        }
+        var commands = new CommandManager();
+        fixture.Binder.UndoJournal.Attach(commands);
+        var components = canvas.Components.Select(vm => vm.Component).ToArray();
+        components.Count(CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing).ShouldBe(crossingCount);
+        var wires = canvas.ConnectionManager.Connections.ToArray();
+        var states = new List<Action> { CaptureExactDesignAssertion(canvas) };
+        var session = new CAP.Avalonia.Services.AgentBridge.Tools.AgentDesignSession(canvas, commands,
+            () => null, new CAP.Avalonia.Services.ExampleDesignsService(new CAP.Avalonia.Services.FileExampleCatalog()));
+        var delete = new CAP.Avalonia.Services.AgentBridge.Tools.Edit.DeleteComponentTool(session);
+        var undo = new CAP.Avalonia.Services.AgentBridge.Tools.Edit.UndoTool(session);
+        var deletionCount = 0;
+        for (var i = 0; i < 33; i++)
+        {
+            var crossings = canvas.Components.Where(vm =>
+                CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing(vm.Component))
+                .OrderBy(vm => vm.X).ToArray();
+            if (crossings.Length == 0) break;
+            var crossing = crossings[i % crossings.Length];
+            var result = await delete.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { id = crossing.Component.Identifier }));
+            result.IsError.ShouldBeFalse();
+            canvas.Components.ShouldNotContain(vm => vm.Component == crossing.Component);
+            deletionCount++;
+            states.Add(CaptureExactDesignAssertion(canvas));
+        }
+        deletionCount.ShouldBeGreaterThan(0);
+        if (!sharedWire) deletionCount.ShouldBe(33);
+        for (var cycle = 0; cycle < 3; cycle++)
+        {
+            for (var i = deletionCount - 1; i >= 0; i--)
+            {
+                (await undo.ExecuteAsync(System.Text.Json.JsonSerializer.SerializeToElement(new { }))).IsError.ShouldBeFalse();
+                states[i]();
+            }
+            commands.UndoCount.ShouldBe(0);
+            commands.RedoCount.ShouldBe(deletionCount);
+            if (cycle == 2) break;
+            for (var i = 1; i <= deletionCount; i++)
+            {
+                (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Redo, () => commands.CanRedo)).ShouldBeTrue();
+                states[i]();
+                await SettleAsync(canvas);
+                states[i]();
+            }
+            commands.RedoCount.ShouldBe(0);
+            commands.UndoCount.ShouldBe(deletionCount);
+        }
+        if (canvas.Groups.CurrentEditGroup is { } restoredGroup)
+        {
+            canvas.ExitGroupEditMode();
+            restoredGroup.ChildComponents.ShouldBe(components, ignoreOrder: true);
+            restoredGroup.InternalPaths.Select(path => (path.StartPin, path.EndPin))
+                .ShouldBe(wires.Select(wire => (wire.StartPin, wire.EndPin)), ignoreOrder: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public async Task DeleteCrossing_HistoryAfterGroupSwitch_RestoresOwningScope(int depth, bool switchBeforeUndo)
+    {
+        var fixture = BuildCanvas(connectHorizontalNet: true);
+        var canvas = fixture.Canvas;
+        var other = new CAP_Core.Components.Core.ComponentGroup();
+        using (canvas.Routing.SuspendAutomaticRouting())
+        {
+            for (var i = 0; i < depth; i++)
+            {
+                if (i > 0) canvas.AddComponent(CrossingTestCircuit.CreateTerminal("Sibling", 500, 500, 0).Component);
+                var group = new CreateGroupCommand(canvas, canvas.Components.ToList());
+                group.Execute();
+            }
+            canvas.AddComponent(other);
+            for (var i = 0; i < depth; i++)
+                canvas.EnterGroupEditMode(canvas.Components.Select(vm => vm.Component)
+                    .OfType<CAP_Core.Components.Core.ComponentGroup>().Single(group => group != other));
+        }
+        await SettleAsync(canvas);
+        var scope = canvas.Groups.CurrentEditGroup;
+        var breadcrumbs = canvas.Groups.BreadcrumbPath.ToArray();
+        var commands = new CommandManager();
+        fixture.Binder.UndoJournal.Attach(commands);
+        var original = CaptureExactDesignAssertion(canvas);
+        var crossing = canvas.Components.First(vm =>
+            CAP_Core.Routing.CrossingInsertion.CrossingComponentCatalog.IsCrossing(vm.Component));
+        commands.ExecuteCommand(new DeleteComponentCommand(canvas, crossing));
+        await SettleAsync(canvas);
+        var deleted = CaptureExactDesignAssertion(canvas);
+
+        void OpenOtherGroup()
+        {
+            using (canvas.Routing.SuspendAutomaticRouting())
+            {
+                canvas.Groups.ExitToRoot();
+                canvas.EnterGroupEditMode(other);
+            }
+        }
+
+        if (switchBeforeUndo) OpenOtherGroup();
+        (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Undo, () => commands.CanUndo)).ShouldBeTrue();
+        canvas.Groups.CurrentEditGroup.ShouldBeSameAs(scope);
+        canvas.Groups.BreadcrumbPath.ShouldBe(breadcrumbs);
+        original();
+        canvas.Components.ShouldContain(vm => vm.Component == crossing.Component);
+        commands.RedoCount.ShouldBe(1);
+
+        OpenOtherGroup();
+        (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Redo, () => commands.CanRedo)).ShouldBeTrue();
+        canvas.Groups.CurrentEditGroup.ShouldBeSameAs(scope);
+        canvas.Groups.BreadcrumbPath.ShouldBe(breadcrumbs);
+        canvas.Components.ShouldNotContain(vm => vm.Component == crossing.Component);
+        if (!switchBeforeUndo) deleted();
+        AssertCanvasIsConsistent(canvas);
+        commands.RedoCount.ShouldBe(0);
+        commands.UndoCount.ShouldBe(1);
+        other.ChildComponents.ShouldBeEmpty();
+        other.InternalPaths.ShouldBeEmpty();
+
+        (await canvas.Routing.ExecuteHistoryChangeAsync(commands.Undo, () => commands.CanUndo)).ShouldBeTrue();
+        canvas.Components.ShouldContain(vm => vm.Component == crossing.Component);
+        original();
+        AssertCanvasIsConsistent(canvas);
+    }
+
+    private static Action CaptureExactDesignAssertion(DesignCanvasViewModel canvas)
+    {
+        var components = canvas.Components.Select(vm => vm.Component).ToArray();
+        var positions = components.Select(component => (component.PhysicalX, component.PhysicalY)).ToArray();
+        var records = canvas.ConnectionManager.CrossingService!.Records.ToArray();
+        var wires = canvas.ConnectionManager.Connections.ToArray();
+        var endpoints = wires.Select(wire => (wire.StartPin, wire.EndPin)).ToArray();
+        var geometry = wires.Select(wire => wire.RoutedPath!.Segments.Select(segment =>
+            (segment.StartPoint, segment.EndPoint, segment.LengthMicrometers)).ToArray()).ToArray();
+        return () =>
+        {
+            canvas.Components.Select(vm => vm.Component).ShouldBe(components, ignoreOrder: true);
+            canvas.ConnectionManager.Connections.ShouldBe(wires);
+            var actualRecords = canvas.ConnectionManager.CrossingService!.Records;
+            actualRecords.Select(record => record.CrossingComponent)
+                .ShouldBe(records.Select(record => record.CrossingComponent), ignoreOrder: true);
+            foreach (var record in records)
+            {
+                var actual = actualRecords.Single(item => item.CrossingComponent == record.CrossingComponent);
+                actual.OriginalA.Id.ShouldBe(record.OriginalA.Id);
+                actual.OriginalB.Id.ShouldBe(record.OriginalB.Id);
+                actual.SubConnectionsA.ShouldBe(record.SubConnectionsA);
+                actual.SubConnectionsB.ShouldBe(record.SubConnectionsB);
+                actual.AnchorPositions.ShouldBe(record.AnchorPositions);
+            }
+            components.Select(component => (component.PhysicalX, component.PhysicalY)).ShouldBe(positions);
+            wires.Select(wire => (wire.StartPin, wire.EndPin)).ShouldBe(endpoints);
+            for (var i = 0; i < wires.Length; i++)
+                wires[i].RoutedPath!.Segments.Select(segment =>
+                    (segment.StartPoint, segment.EndPoint, segment.LengthMicrometers)).ShouldBe(geometry[i]);
+            AssertCanvasIsConsistent(canvas);
+        };
+    }
+
+    private static void AddCrossedNets(DesignCanvasViewModel canvas, double offset)
+    {
+        var left = CrossingTestCircuit.CreateTerminal($"Left{offset}", offset, 95, 0);
+        var right = CrossingTestCircuit.CreateTerminal($"Right{offset}", offset + 390, 95, 180);
+        var top = CrossingTestCircuit.CreateTerminal($"Top{offset}", offset + 195, 40, 90);
+        var bottom = CrossingTestCircuit.CreateTerminal($"Bottom{offset}", offset + 195, 350, 270);
+        foreach (var terminal in new[] { left, right, top, bottom }) canvas.AddComponent(terminal.Component);
+        canvas.ConnectPins(top.PhysicalPin, bottom.PhysicalPin);
+        canvas.ConnectPins(left.PhysicalPin, right.PhysicalPin);
+        canvas.ConnectionManager.RecalculateAllTransmissions();
+    }
+
+    private static void AddVerticalNet(DesignCanvasViewModel canvas, double x)
+    {
+        var top = CrossingTestCircuit.CreateTerminal($"Top{x}", x, 40, 90);
+        var bottom = CrossingTestCircuit.CreateTerminal($"Bottom{x}", x, 350, 270);
+        canvas.AddComponent(top.Component);
+        canvas.AddComponent(bottom.Component);
+        canvas.ConnectPins(top.PhysicalPin, bottom.PhysicalPin);
+        canvas.ConnectionManager.RecalculateAllTransmissions();
+    }
+
     [Fact]
     public async Task DeleteConnectionCommand_OnCrossingSub_DissolvesAndUndoRestoresNet()
     {
