@@ -120,6 +120,31 @@ public class ContentionConvergenceTests
         manager.Connections.Single().IsBlockedFallback.ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(40, true)]
+    public void ParallelWire_DiagnosisUsesRegisteredWidth(double width, bool blocks)
+    {
+        var (manager, router) = CreateScene(1);
+        var failed = manager.Connections.Single();
+        var blockerId = Guid.NewGuid();
+        var parallel = new RoutedPath();
+        parallel.Segments.Add(new StraightSegment(0, 18, 280, 18, 0));
+        router.PathfindingGrid!.AddWaveguideObstacle(blockerId, parallel, width);
+
+        router.RefreshContentionDiagnostics(failed.RoutedPath!, failed.StartPin, failed.EndPin);
+
+        failed.RoutedPath!.BlockingConnectionIds.ShouldBe(blocks ? new[] { blockerId } : Array.Empty<Guid>());
+        failed.RoutedPath.FailureReason.ShouldBe(blocks ? RoutingFailureReason.Contention : RoutingFailureReason.Unknown);
+        if (blocks)
+            DesignDescriber.Describe(failed, false).FailureReason!.ShouldContain(blockerId.ToString());
+
+        router.PathfindingGrid.RemoveWaveguideObstacle(blockerId);
+        router.RefreshContentionDiagnostics(failed.RoutedPath, failed.StartPin, failed.EndPin);
+        failed.RoutedPath.BlockingConnectionIds.ShouldBeEmpty();
+        failed.RoutedPath.FailureReason.ShouldBe(RoutingFailureReason.Unknown);
+    }
+
     private static (WaveguideConnectionManager Manager, WaveguideRouter Router) CreateScene(int count)
     {
         var router = new WaveguideRouter { MinBendRadiusMicrometers = 10 };

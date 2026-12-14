@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
@@ -14,7 +15,7 @@ namespace UnitTests.Routing;
 /// <summary>Group editing keeps free straight corridors routable and move undo restores failures.</summary>
 public class GroupEditContentionTests
 {
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(0)]
     [InlineData(10000)]
     public async Task StraightGroupWires_SmallNeighbourMove_KeepTheirCorridors(double originX)
@@ -54,7 +55,7 @@ public class GroupEditContentionTests
         canvas.ConnectionManager.Connections.ShouldAllBe(c => !c.IsBlockedFallback);
     }
 
-    [Fact]
+    [AvaloniaFact]
     [Trait("Category", "Slow")]
     public async Task RamCell_SmallGroupMove_DoesNotCascade_AndUndoRestoresBlockedSet()
     {

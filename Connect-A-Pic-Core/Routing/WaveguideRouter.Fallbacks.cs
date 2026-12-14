@@ -17,11 +17,18 @@ public partial class WaveguideRouter
             * CorridorLengthRadiusFactor;
         var nearby = PathfindingGrid.WaveguidesNear(bounds.Min(b => b.MinX) - spacing,
             bounds.Min(b => b.MinY) - spacing, bounds.Max(b => b.MaxX) + spacing, bounds.Max(b => b.MaxY) + spacing);
+        var corridorCells = new HashSet<(int x, int y)>();
+        IsPathBlocked(path.Segments, (x, y) =>
+        {
+            corridorCells.Add((x, y));
+            return false;
+        });
         path.BlockingConnectionIds = System.Collections.Immutable.ImmutableArray.CreateRange(nearby
             .Where(other => PathIntersectionDetector.Crosses(path, other.Path)
                 || PathIntersectionDetector.ComesCloserThan(path, other.Path, MinWaveguideSpacingMicrometers, exemption)
                 || PathIntersectionDetector.ComesCloserThan(path, other.Path, SiblingContactClearanceMicrometers, 0))
-            .Select(other => other.Owner).Order());
+            .Select(other => other.Owner)
+            .Union(PathfindingGrid.WaveguidesOccupyingCells(corridorCells)).Order());
         if (path.FailureReason is RoutingFailureReason.Contention or RoutingFailureReason.Unknown)
             path.FailureReason = path.BlockingConnectionIds.IsEmpty
                 ? RoutingFailureReason.Unknown : RoutingFailureReason.Contention;
