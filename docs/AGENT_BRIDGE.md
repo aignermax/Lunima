@@ -132,6 +132,9 @@ fields and their meanings are unchanged. The additional read-only fields are:
   selected objects in the displayed scope, including components on editable die
   surfaces at the assembly root. Connection IDs match `list_connections`;
   frozen-path IDs are the model's `PathId`. Empty arrays mean no current selection.
+  Each array holds at most 100 IDs; `component_count`, `connection_count` and
+  `frozen_path_count` give the full totals and `truncated` is `true` when any list
+  was cut.
 - `active_tool`: the current interaction mode's enum name, such as `Select`, `Connect`
   or `Cut`; `active_workspace`: the current workspace's enum name, such as `Layout`.
   These reflect the live view-model state, including in the headless application.

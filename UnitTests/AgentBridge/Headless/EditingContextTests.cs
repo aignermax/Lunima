@@ -171,6 +171,26 @@ public class EditingContextTests
             .Select(id => id.GetString()).ShouldBe(new[] { die.Identifier });
     }
 
+    [AvaloniaFact]
+    public async Task Summary_LargeSelection_IsCappedWithTotalsAndTruncatedFlag()
+    {
+        await using var session = HeadlessAgentSession.Create(TextWriter.Null);
+        await Call(session, "new_design");
+        var canvas = session.Main.Canvas;
+        const int selectedCount = 150;
+        for (var i = 0; i < selectedCount; i++)
+            canvas.AddComponent(new ComponentGroup($"G{i}"));
+        foreach (var component in canvas.Components)
+            canvas.Selection.SelectedComponents.Add(component);
+
+        var selection = (await Summary(session)).GetProperty("selection");
+
+        selection.GetProperty("component_ids").GetArrayLength().ShouldBe(100);
+        selection.GetProperty("component_count").GetInt32().ShouldBe(selectedCount);
+        selection.GetProperty("truncated").GetBoolean().ShouldBeTrue();
+        canvas.Selection.SelectedComponents.Count.ShouldBe(selectedCount);
+    }
+
     private static void AssertRoot(JsonElement summary)
     {
         summary.GetProperty("editing_group").ValueKind.ShouldBe(JsonValueKind.Null);
