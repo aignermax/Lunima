@@ -231,7 +231,7 @@ public sealed class CrossingChainInserter
                 connection.RestoreCachedPath(path);
                 manager.Connections.Add(connection);
                 if (connection.IsPathValid && connection.RoutedPath != null)
-                    grid.AddWaveguideObstacle(connection.Id, connection.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                    grid.AddWaveguideObstacle(connection.Id, connection.RoutedPath, manager.WaveguideWidthMicrometers);
             }
             if (plan.Added.All(a => a.Connection.IsPathValid && !a.Connection.IsBlockedFallback))
                 return true;
@@ -260,6 +260,6 @@ public sealed class CrossingChainInserter
     private static void RestoreObstacle(WaveguideConnection connection, WaveguideConnectionManager manager, WaveguideRouter router)
     {
         if (connection.IsPathValid && connection.RoutedPath != null)
-            router.PathfindingGrid?.AddWaveguideObstacle(connection.Id, connection.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+            router.PathfindingGrid?.AddWaveguideObstacle(connection.Id, connection.RoutedPath, manager.WaveguideWidthMicrometers);
     }
 }

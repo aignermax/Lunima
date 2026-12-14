@@ -5,6 +5,28 @@ namespace CAP_Core.Routing;
 
 public partial class WaveguideRouter
 {
+    /// <summary>Records actual routed obstacles instead of inferring contention solely from a failed search.</summary>
+    internal void RefreshContentionDiagnostics(RoutedPath path, PhysicalPin startPin, PhysicalPin endPin)
+    {
+        path.BlockingConnectionIds = [];
+        if (!path.IsBlockedFallback || PathfindingGrid == null || path.Segments.Count == 0)
+            return;
+        var bounds = path.Segments.Select(segment => PathSegmentBounds.Of(segment)).ToArray();
+        double spacing = Math.Max(MinWaveguideSpacingMicrometers, SiblingContactClearanceMicrometers);
+        double exemption = Math.Max(MinBendRadiusMicrometers, ResolveProcessFloorFor(startPin, endPin))
+            * CorridorLengthRadiusFactor;
+        var nearby = PathfindingGrid.WaveguidesNear(bounds.Min(b => b.MinX) - spacing,
+            bounds.Min(b => b.MinY) - spacing, bounds.Max(b => b.MaxX) + spacing, bounds.Max(b => b.MaxY) + spacing);
+        path.BlockingConnectionIds = System.Collections.Immutable.ImmutableArray.CreateRange(nearby
+            .Where(other => PathIntersectionDetector.Crosses(path, other.Path)
+                || PathIntersectionDetector.ComesCloserThan(path, other.Path, MinWaveguideSpacingMicrometers, exemption)
+                || PathIntersectionDetector.ComesCloserThan(path, other.Path, SiblingContactClearanceMicrometers, 0))
+            .Select(other => other.Owner).Order());
+        if (path.FailureReason is RoutingFailureReason.Contention or RoutingFailureReason.Unknown)
+            path.FailureReason = path.BlockingConnectionIds.IsEmpty
+                ? RoutingFailureReason.Unknown : RoutingFailureReason.Contention;
+    }
+
     /// <summary>
     /// Classifies an existing blocked fallback whose reason was never recorded — a cached
     /// route restored from a saved design (the .lun format persists the blocked flag but

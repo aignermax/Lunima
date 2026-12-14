@@ -24,11 +24,11 @@ public partial class DesignCanvasViewModel
 
     /// <summary>
     /// Routing grid for a freshly loaded group sub-canvas: a die's outline when the group
-    /// is (inside) a die, the classic default grid for ordinary groups.
+    /// is (inside) a die, otherwise the configured root chip bounds.
     /// </summary>
     private void InitializeRoutingForEditScope()
     {
-        if (Dies?.ActiveDie != null)
+        if (Dies != null)
             _ = Dies.ApplyScopeBoundsInBackground();
         else
             _ = Routing.ReinitializeDefaultRoutingInBackgroundAsync();

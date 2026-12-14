@@ -32,7 +32,7 @@ internal static class PlainRouteApplier
             blocked.RestoreCachedPath(route);
             if (blocked.IsPathValid && !blocked.IsBlockedFallback && blocked.RoutedPath != null)
             {
-                router.PathfindingGrid!.AddWaveguideObstacle(blocked.Id, blocked.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                router.PathfindingGrid!.AddWaveguideObstacle(blocked.Id, blocked.RoutedPath, manager.WaveguideWidthMicrometers);
                 undo = () =>
                 {
                     lock (manager.SyncRoot)

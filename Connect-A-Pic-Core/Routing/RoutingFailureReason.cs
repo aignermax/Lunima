@@ -11,9 +11,7 @@ public enum RoutingFailureReason
     None,
 
     /// <summary>
-    /// The route is blocked by other routed waveguides (or the cause cannot be pinned
-    /// on the endpoints). A different routing order may still succeed, so ordering
-    /// retries are worthwhile.
+    /// The route is blocked by other routed waveguides. A different routing order may still succeed.
     /// </summary>
     Contention,
 
@@ -23,4 +21,7 @@ public enum RoutingFailureReason
     /// ordering can free a footprint, so ordering retries cannot fix this wire.
     /// </summary>
     EndpointBlocked,
+
+    /// <summary>No route was found, but no routed waveguide was identified as its blocker.</summary>
+    Unknown,
 }
