@@ -12,7 +12,7 @@ namespace CAP_Core.Components.Connections;
 /// <see cref="RoutingFailureReason.Contention"/> it rips up only the few routed siblings
 /// the wire crosses or crowds at grid resolution, routes the blocked wire first, then
 /// re-routes the ripped-up ones. The result is accepted only when the blocked count strictly decreases
-/// and no new crossing appears; otherwise the previous routes are restored exactly, so
+/// and no crossing involving a touched wire remains; otherwise the previous routes are restored exactly, so
 /// the pass can never make a design worse. Endpoint-blocked wires (a pin sealed by a
 /// component footprint) and frozen/manual routes are never touched — no wire ordering
 /// can free a footprint, and manual edits are sacred.
@@ -22,8 +22,8 @@ namespace CAP_Core.Components.Connections;
 /// stubborn in-flight A* search cannot overrun the pass — a budget-cut attempt is restored
 /// exactly and the caller's own token stays uncancelled.
 /// And an attempt that failed once is not repeated verbatim: its fingerprint (blocked
-    /// wire, ripped-up siblings, and obstacle scene) is remembered, and an identical
-    /// attempt is skipped on later passes until the scene changes.
+/// wire, ripped-up siblings, and obstacle scene) is remembered, and an identical
+/// attempt is skipped on later passes until the scene changes.
 /// </para>
 /// </summary>
 internal sealed class ContentionRepairService
@@ -46,6 +46,9 @@ internal sealed class ContentionRepairService
 
     /// <summary>Maximum routed siblings one repair attempt rips up alongside the blocked wire.</summary>
     private const int MaxContentionRipUpSiblings = 3;
+
+    // Candidate discovery and scene hashing do not spend A* expansions.
+    private const int MaxContentionRepairAttemptsPerPass = 8;
 
     /// <summary>
     /// Fingerprints of attempts that failed in this manager. An identical attempt (same
@@ -122,6 +125,7 @@ internal sealed class ContentionRepairService
     /// <summary>Retries cheapest conflicts until no strict improvement remains or the work budget expires.</summary>
     private void RunAttempts(PathfindingGrid grid, RouteWorkBudget budget, CancellationToken cancellationToken)
     {
+        if (cancellationToken.IsCancellationRequested || budget.IsExhausted) return;
         var all = _snapshotConnections();
         foreach (var failed in all.Where(c => c.IsBlockedFallback))
             grid.RemoveWaveguideObstacle(failed.Id);
@@ -129,6 +133,9 @@ internal sealed class ContentionRepairService
         bool improved;
         do
         {
+            if (AttemptCount >= MaxContentionRepairAttemptsPerPass
+                || cancellationToken.IsCancellationRequested || budget.IsExhausted) return;
+            all = _snapshotConnections();
             improved = false;
             int sceneHash = ObstacleSceneHash(grid, all);
             var candidates = all.Where(IsContentionRepairCandidate)
@@ -139,7 +146,8 @@ internal sealed class ContentionRepairService
                 .ThenBy(item => item.Blocked.PathLengthMicrometers).ToList();
             foreach (var (blocked, siblings) in candidates)
             {
-                if (cancellationToken.IsCancellationRequested || budget.IsExhausted)
+                if (AttemptCount >= MaxContentionRepairAttemptsPerPass
+                    || cancellationToken.IsCancellationRequested || budget.IsExhausted)
                     return;
                 if (!IsContentionRepairCandidate(blocked))
                     continue;
@@ -213,6 +221,7 @@ internal sealed class ContentionRepairService
         var all = _snapshotConnections();
         var touched = new List<WaveguideConnection> { blocked };
         touched.AddRange(siblings);
+        if (touched.Any(c => !all.Contains(c))) return false;
         int blockedBefore = touched.Count(c => c.IsBlockedFallback);
         var saved = touched.ToDictionary(c => c, c => c.RoutedPath!.DeepCopy());
 
@@ -223,11 +232,13 @@ internal sealed class ContentionRepairService
         using (_router.ChargeRoutesTo(passBudget))
             completed = RouteTouched(touched, grid, passBudget.Token);
 
+        all = _snapshotConnections();
         int crossingsAfter = CountCrossingsInvolving(touched, all);
         bool accept = completed
             && !cancellationToken.IsCancellationRequested
-            && touched.All(c => c.IsPathValid)
+            && touched.All(c => all.Contains(c) && c.IsPathValid)
             && touched.Count(c => c.IsBlockedFallback) < blockedBefore
+            // Remaining crossings must not lose their blocked stamp after recalculation.
             && crossingsAfter == 0;
         if (!accept)
         {
@@ -254,10 +265,10 @@ internal sealed class ContentionRepairService
     {
         foreach (var connection in touched)
         {
-            if (attemptToken.IsCancellationRequested)
+            if (attemptToken.IsCancellationRequested || !_snapshotConnections().Contains(connection))
                 return false;
             connection.RecalculateTransmission(_router, cancellationToken: attemptToken);
-            if (attemptToken.IsCancellationRequested)
+            if (attemptToken.IsCancellationRequested || !_snapshotConnections().Contains(connection))
                 return false;
             if (connection.IsPathValid && connection.RoutedPath != null)
             {
@@ -274,8 +285,14 @@ internal sealed class ContentionRepairService
         Dictionary<WaveguideConnection, RoutedPath> saved,
         PathfindingGrid grid)
     {
+        var live = _snapshotConnections().ToHashSet();
         foreach (var connection in touched)
         {
+            if (!live.Contains(connection))
+            {
+                grid.RemoveWaveguideObstacle(connection.Id);
+                continue;
+            }
             connection.ReplaceRoutedPath(saved[connection]);
             grid.AddWaveguideObstacle(
                 connection.Id, connection.RoutedPath!, _obstacleWidth(connection));

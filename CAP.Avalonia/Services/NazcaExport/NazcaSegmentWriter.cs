@@ -114,6 +114,7 @@ internal static class NazcaSegmentWriter
         double angleDeg = Math.Atan2(dy, dx) * 180.0 / Math.PI;
 
         var l = length.ToString("F2", ci);
+        if (l == "0.00") return string.Empty;
         var x = NazcaCoordinateMapper.NormalizeZero(nazcaStartX).ToString("F2", ci);
         var y = NazcaCoordinateMapper.NormalizeZero(nazcaStartY).ToString("F2", ci);
         var a = NazcaCoordinateMapper.NormalizeZero(angleDeg).ToString("F2", ci);
@@ -158,6 +159,7 @@ internal static class NazcaSegmentWriter
         var y = NazcaCoordinateMapper.NormalizeZero(sy).ToString("F2", ci);
         var a = NazcaCoordinateMapper.NormalizeZero(angleDeg).ToString("F2", ci);
         var l = length.ToString("F2", ci);
+        if (l == "0.00") return string.Empty;
         var kwargs = kwargsOverride ?? SegmentKwargs(metal, sourceLayer, crossSection);
 
         return $"        nd.strt(length={l}{kwargs}).put({x}, {y}, {a})";

@@ -25,19 +25,15 @@ The test also checks that affected endpoints reach their moved pins and all H0â†
 
 DRC uses `DesignValidator.Validate(connections, groups, components)`, including nested frozen-path, overlap and footprint checks. This is DRC-lite, not foundry sign-off. The 55 existing findings are `UnconnectedPin` hints (spare optical and phase-control pins, plus scope interfaces); no hint is newly introduced or removed. The three hints inside H00 move with it and return on Undo. Hint comparison uses pin identity rather than its coordinate suffix. No blocked wire, invalid geometry, route overlap, or component-footprint problem is newly reported. The diagnostic `ComponentCollision` field in the JSON is a router occupancy probe, not a DRC finding; existing padded-obstacle contacts must not be interpreted as new design errors.
 
-The adjacent JSON files contain the full segment snapshots, crossing topology, group positions, blocked IDs, and individual DRC descriptions/coordinates for each stage.
+Full geometry and DRC snapshots are generated as local test artifacts; only PNGs are published here. The JSON files are written to `Path.GetTempPath()/cap-pr-media/issue-1806/`, including when `CAP_UPDATE_PR_MEDIA=1`.
 
 ## Before
 
 ![CELL0 before moving H00](before.png)
 
-[Before geometry and DRC](before.json)
-
 ## Move
 
 ![CELL0 after moving H00 20 micrometers](move.png)
-
-[Move geometry and DRC](move.json)
 
 ## Straight corridor detail after the move
 
@@ -46,8 +42,6 @@ The adjacent JSON files contain the full segment snapshots, crossing topology, g
 ## Undo
 
 ![CELL0 after Undo and completion of pending work](undo.png)
-
-[Undo geometry and DRC](undo.json)
 
 ## Verification
 

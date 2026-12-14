@@ -43,7 +43,9 @@ internal sealed class GroupEditJourneyEvidence(DesignCanvasViewModel canvas)
             Issues = issues.Select(i => new { Type = i.Type.ToString(), Wire = i.Connection?.Id, i.X, i.Y, i.Description }).ToArray(),
             Geometry = GroupEditGeometrySnapshot.Capture(canvas)
         };
-        ScreenshotArtifacts.WriteText(Path.Combine(_directory, stage + ".json"),
+        var diagnosticsDirectory = Path.Combine(Path.GetTempPath(), "cap-pr-media", "issue-1806");
+        Directory.CreateDirectory(diagnosticsDirectory);
+        ScreenshotArtifacts.WriteText(Path.Combine(diagnosticsDirectory, stage + ".json"),
             JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
     }
 

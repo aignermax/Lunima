@@ -62,7 +62,8 @@ public class RoutedPath
     /// </summary>
     public RoutingFailureReason FailureReason { get; set; } = RoutingFailureReason.None;
 
-    /// <summary>Registered routed wires obstructing the failed corridor, captured at routing completion.</summary>
+    /// <summary>Registered wires touching real fallback geometry, not proven A* search blockers.
+    /// Empty for placeholder geometry; diagnostic-only, independent of route equality.</summary>
     public System.Collections.Immutable.ImmutableArray<Guid> BlockingConnectionIds { get; set; } = [];
 
     /// <summary>
