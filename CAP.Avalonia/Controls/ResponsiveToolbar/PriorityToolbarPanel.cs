@@ -119,8 +119,17 @@ public sealed class PriorityToolbarPanel : Panel
         foreach (var group in groups)
         {
             foreach (var label in group.GetVisualDescendants().OfType<Control>()
-                         .Where(c => c.Classes.Contains("responsiveLabel")))
+                         .Where(c => c.Classes.Contains("responsiveLabel") && c.IsVisible == compressed).ToArray())
+            {
                 label.IsVisible = !compressed;
+                // The group's cached measure stays valid otherwise and would report the previous
+                // width, so successive passes alternate between compressed and full layouts.
+                foreach (var ancestor in label.GetVisualAncestors().OfType<Control>())
+                {
+                    ancestor.InvalidateMeasure();
+                    if (ancestor == group) break;
+                }
+            }
             group.Measure(new Size(double.PositiveInfinity, height));
             group.InlineSize = group.DesiredSize;
         }
