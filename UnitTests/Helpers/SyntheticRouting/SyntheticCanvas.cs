@@ -2,6 +2,7 @@ using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Components.Core;
+using CAP_Core.Routing;
 using Shouldly;
 
 namespace UnitTests.Helpers.SyntheticRouting;
@@ -19,7 +20,9 @@ internal sealed class SyntheticCanvas
     public SyntheticCanvas(double chipWidth, double chipHeight)
     {
         _templates = TestPdkLoader.LoadAllTemplates();
-        Canvas = new DesignCanvasViewModel();
+        Canvas = new DesignCanvasViewModel(new WaveguideRouter(),
+            (router, manager, components, connections, document) =>
+                new OfflineBakeRouting(router, manager, components, connections, document));
         Canvas.SetRootChipSize(chipWidth, chipHeight);
         Canvas.ChipMinX = 0;
         Canvas.ChipMinY = 0;
