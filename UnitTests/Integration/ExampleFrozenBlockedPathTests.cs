@@ -13,14 +13,15 @@ using CAP_Core.Components.Core;
 using CAP_Core.Export;
 using Shouldly;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Integration;
 
 /// <summary>
 /// Issue #1410: after load + post-load routing, <see cref="DesignValidator"/> must report
 /// blocked fallback wires both at the top level AND frozen inside groups (recursively).
-/// The count is pinned per shipped example and for the nested cell array fixture, whose one
-/// blocked wire is frozen inside a cell group — DRC-lite used to see only the top-level ones.
+/// The count is pinned per shipped example and for the nested arrays fixture, whose blocked
+/// wires are all frozen inside array groups — DRC-lite used to see only the top-level ones.
 /// Counts may only change when the layout or the router changes on purpose. Routes are never
 /// edited.
 /// </summary>
@@ -38,8 +39,11 @@ public class ExampleFrozenBlockedPathTests
     /// <summary>File names of every example listed in the manifest.</summary>
     public static TheoryData<string> ExampleFiles { get; } = LoadExampleFiles();
 
-    /// <summary>Blocked paths of the nested cell array: none at the top level, one frozen in a cell.</summary>
-    private const int NestedCellArrayBlockedPaths = 1;
+    /// <summary>
+    /// Blocked paths of the nested arrays: none at the top level, one frozen in each array (the
+    /// wire the array's buses wall in, see <see cref="NestedArrayLayout"/>).
+    /// </summary>
+    private const int NestedArraysBlockedPaths = RoutingFixtures.NestedArrayCount;
 
     [Theory]
     [MemberData(nameof(ExampleFiles))]
@@ -48,8 +52,8 @@ public class ExampleFrozenBlockedPathTests
             KnownBlockedPathCounts.GetValueOrDefault(exampleFileName));
 
     [Fact]
-    public Task NestedCellArray_ReportsTheBlockedPathFrozenInsideACell() =>
-        AssertBlockedPathCount(RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray), NestedCellArrayBlockedPaths);
+    public async Task NestedArrays_ReportTheBlockedPathsFrozenInsideTheArrays() =>
+        await AssertBlockedPathCount(await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays), NestedArraysBlockedPaths);
 
     private static async Task AssertBlockedPathCount(string path, int expected)
     {

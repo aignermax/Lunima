@@ -18,6 +18,7 @@ using UnitTests.Helpers;
 using UnitTests.Integration;
 using Xunit;
 using AvaloniaFactAttribute = Avalonia.Headless.XUnit.AvaloniaFactAttribute;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.UI;
 
@@ -133,7 +134,7 @@ public class Issue1158PortPitchLabelScreenshotTests
     /// <summary>The interferometer mesh fixture, loaded through the real load path.</summary>
     private static async Task CaptureMeshScene(string dir, List<object> manifest)
     {
-        var path = RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh);
+        var path = await RoutingFixtures.PathAsync(RoutingFixture.MziColumns);
         var canvas = await ExampleCanvasLoader.LoadCanvas(path);
         var bounds = ComputeSceneBounds(canvas);
         var world = bounds.Inflate(30);

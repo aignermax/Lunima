@@ -7,6 +7,7 @@ using UnitTests.Grid.GroupCollision;
 using UnitTests.Integration;
 using Xunit;
 using Xunit.Abstractions;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.ViewModels.Services;
 
@@ -67,7 +68,7 @@ public class GroupGeometryPlacementTests
     public async Task LargeExampleGroup_DragValidation_StaysWithinBudget()
     {
         var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
-            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray));
+            await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays));
         await fileOps.PostLoadRouting;
         var groupVm = canvas.Components
             .Where(c => c.Component is ComponentGroup)

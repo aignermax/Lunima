@@ -6,19 +6,19 @@ using CAP_Core.Components.Core;
 using Shouldly;
 using UnitTests.UI;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.ViewModels.Shell;
 
 /// <summary>
 /// The design checks run on a worker while the UI thread stays free, so the user can keep
-/// editing the canvas — and can close the design — before the run finishes. On a large
-/// nested design fixture: edits made while the checks run must not break the run, and
+/// editing the canvas — and can close the design — before the run finishes. On the crossing
+/// mesh with a sealed wire (16 groups, crossing chains, one blocked path to report): edits made while the checks run must not break the run, and
 /// retiring the shell mid-run must cancel it without publishing findings.
 /// </summary>
 [Collection("LocalizationSingleton")]
 public class DesignValidationConcurrencyTests
 {
-    private static readonly string ExampleFileName = RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh);
     private const string CommandName = "RunDesignChecksCommand";
     private const int EditedGroupCount = 3;
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(30);
@@ -26,7 +26,7 @@ public class DesignValidationConcurrencyTests
     [AvaloniaFact]
     public async Task CanvasEdits_WhileChecksRun_DoNotThrowAndTheRunCompletes()
     {
-        await using var loaded = await ResponsivenessFixture.LoadAsync(ExampleFileName, CommandName);
+        await using var loaded = await ResponsivenessFixture.LoadAsync(await RoutingFixtures.PathAsync(RoutingFixture.CrossingMeshSealedWire), CommandName);
         var vm = loaded.Vm;
         var groups = vm.Canvas.Components
             .Where(c => c.Component is ComponentGroup { IsDie: false } && !c.Component.IsLocked)
@@ -46,7 +46,7 @@ public class DesignValidationConcurrencyTests
     [AvaloniaFact]
     public async Task StoppingTheShell_WhileChecksRun_CancelsWithoutPublishingFindings()
     {
-        await using var loaded = await ResponsivenessFixture.LoadAsync(ExampleFileName, CommandName);
+        await using var loaded = await ResponsivenessFixture.LoadAsync(await RoutingFixtures.PathAsync(RoutingFixture.CrossingMeshSealedWire), CommandName);
         var vm = loaded.Vm;
 
         var run = vm.RunDesignChecksCommand.ExecuteAsync(null);

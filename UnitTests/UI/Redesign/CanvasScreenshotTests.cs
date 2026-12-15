@@ -2,6 +2,7 @@ using UnitTests.Helpers;
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.ViewModels.Canvas;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.UI.Redesign;
 
@@ -9,8 +10,8 @@ namespace UnitTests.UI.Redesign;
 /// Captures the redesigned design canvas headless (production <see cref="CAP.Avalonia.Controls.DesignCanvas"/>,
 /// shipped examples and routing fixtures) into <c>$UI_SHOT_DIR/ui-redesign/</c>: an MZI close-up
 /// with body fallbacks (no Nazca previews headless), a selected and a hovered component, the
-/// interferometer mesh at overview and mid zoom (label declutter + level of detail), a blocked
-/// connection, and the nested cell array overview. No-op unless <c>UI_SHOT_DIR</c> is set.
+/// MZI columns at overview and mid zoom (label declutter + level of detail), a blocked
+/// connection, and the nested arrays overview. No-op unless <c>UI_SHOT_DIR</c> is set.
 /// </summary>
 [Trait("Category", "UiScreenshots")]
 [Collection("LocalizationSingleton")]
@@ -50,7 +51,7 @@ public class CanvasScreenshotTests
     private static async Task CaptureMesh(string outputDir)
     {
         var canvas = await CanvasRenderHarness.LoadExampleAsync(
-            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh));
+            await RoutingFixtures.PathAsync(RoutingFixture.MziColumns));
         double zoom = CanvasRenderHarness.FitToView(canvas, Width, Height);
         Save(canvas, zoom, outputDir, "canvas-03-mesh-overview.png");
 
@@ -63,7 +64,7 @@ public class CanvasScreenshotTests
     private static async Task CaptureBlockedConnection(string outputDir)
     {
         var canvas = await CanvasRenderHarness.LoadExampleAsync(
-            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.CrossingChainSealedPin));
+            await RoutingFixtures.PathAsync(RoutingFixture.CrossingMeshSealedWire));
         var blocked = canvas.Connections.FirstOrDefault(c => c.IsBlockedFallback);
         if (blocked == null)
             return;
@@ -76,9 +77,9 @@ public class CanvasScreenshotTests
     private static async Task CaptureLargeOverview(string outputDir)
     {
         var canvas = await CanvasRenderHarness.LoadExampleAsync(
-            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray));
+            await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays));
         double zoom = CanvasRenderHarness.FitToView(canvas, Width, Height);
-        Save(canvas, zoom, outputDir, "canvas-06-nested-cells-overview.png");
+        Save(canvas, zoom, outputDir, "canvas-06-nested-arrays-overview.png");
     }
 
     private static void Save(DesignCanvasViewModel canvas, double zoom, string outputDir, string fileName,

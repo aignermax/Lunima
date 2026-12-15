@@ -5,6 +5,7 @@ using CAP_Core.Components.Core;
 using Moq;
 using Shouldly;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Integration;
 
@@ -29,9 +30,9 @@ public class DuplicateIdentifierGroupLoadTests : IDisposable
     [Fact]
     public async Task SaveLoadReload_TwoGroupsSharingOneIdentifier_KeepTheirDistinctNames()
     {
-        var first = SingleGroup(await ExampleCanvasLoader.LoadCanvas(CellPath()));
+        var first = SingleGroup(await ExampleCanvasLoader.LoadCanvas(await CellPath()));
         first.GroupName = "DUP1";
-        var second = SingleGroup(await ExampleCanvasLoader.LoadCanvas(CellPath()));
+        var second = SingleGroup(await ExampleCanvasLoader.LoadCanvas(await CellPath()));
         second.GroupName = "DUP2";
         second.Identifier.ShouldBe(first.Identifier,
             "this fixture needs two genuinely identifier-sharing groups");
@@ -50,14 +51,14 @@ public class DuplicateIdentifierGroupLoadTests : IDisposable
     [Fact]
     public async Task SaveLoadReload_NestedGroupSharingIdentifierWithEarlierTopLevelGroup_BindsItsActualChild()
     {
-        var decoy = SingleGroup(await ExampleCanvasLoader.LoadCanvas(CellPath()));
+        var decoy = SingleGroup(await ExampleCanvasLoader.LoadCanvas(await CellPath()));
         decoy.GroupName = "DECOY";
-        var parent = SingleGroup(await ExampleCanvasLoader.LoadCanvas(CellPath()));
+        var parent = SingleGroup(await ExampleCanvasLoader.LoadCanvas(await CellPath()));
         parent.GroupName = "PARENT";
         parent.Identifier = "PARENT-ID";
-        var inner = SingleGroup(await ExampleCanvasLoader.LoadCanvas(CellPath()));
+        var inner = SingleGroup(await ExampleCanvasLoader.LoadCanvas(await CellPath()));
         inner.GroupName = "INNER";
-        var leaf = SingleGroup(await ExampleCanvasLoader.LoadCanvas(CellPath()));
+        var leaf = SingleGroup(await ExampleCanvasLoader.LoadCanvas(await CellPath()));
         leaf.GroupName = "LEAF";
         leaf.Identifier = "LEAF-ID";
 
@@ -80,7 +81,7 @@ public class DuplicateIdentifierGroupLoadTests : IDisposable
             "the parent must bind its actual nested child, not the earlier top-level group sharing its identifier");
     }
 
-    private static string CellPath() => RoutingFixtureFiles.PathOf(RoutingFixtureFiles.SingleCouplerCell);
+    private static Task<string> CellPath() => RoutingFixtures.PathAsync(RoutingFixture.SingleMziCell);
 
     private static ComponentGroup SingleGroup(DesignCanvasViewModel canvas) =>
         (ComponentGroup)canvas.Components.Single(c => c.Component is ComponentGroup).Component;

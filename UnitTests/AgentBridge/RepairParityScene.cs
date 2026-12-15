@@ -4,10 +4,11 @@ using CAP.Avalonia.Services.AgentBridge.Tools;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Routing;
 using UnitTests.Routing.CrossingInsertion.CrossingMove;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.AgentBridge;
 
-/// <summary>The sealed counter exercises crowded repair; an actual four-port scene exercises crossing movement.</summary>
+/// <summary>The sealed-wire mesh exercises crowded repair; an actual four-port scene exercises crossing movement.</summary>
 internal sealed class RepairParityScene(AgentDesignSession session, Action? disposeFileOperations = null) : IAsyncDisposable
 {
     internal AgentDesignSession Session => session;
@@ -19,7 +20,7 @@ internal sealed class RepairParityScene(AgentDesignSession session, Action? disp
     {
         if (family != "move_crossing")
         {
-            var bench = await RepairTestBench.LoadAsync(RepairTestBench.SealedCounterFixture);
+            var bench = await RepairTestBench.LoadAsync(RepairTestBench.SealedWireFixture);
             return new(bench.Session, bench.FileOps.Dispose);
         }
         var canvas = new DesignCanvasViewModel(new WaveguideRouter { Phase1MaxNodes = 2000, Phase2MaxNodes = 5000 });

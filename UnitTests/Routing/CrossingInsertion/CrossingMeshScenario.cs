@@ -5,22 +5,22 @@ using CAP_Core.Components.Core;
 using CAP_Core.Routing.CrossingInsertion;
 using UnitTests.Helpers;
 using UnitTests.Integration;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Routing.CrossingInsertion;
 
 /// <summary>
-/// The crossing-chain network fixture with its router-placed crossing chains, loaded through the
-/// real load path with the crossing binder attached (adaptive insertion on or off), plus the move
-/// that makes two of its chains stale: the group a chain piece ends at goes 150 µm down.
+/// The crossing mesh fixture (<see cref="RoutingFixture.CrossingMesh"/>) with its router-placed
+/// crossing chains, loaded through the real load path with the crossing binder attached
+/// (adaptive insertion on or off), plus the move that makes chains stale: the group a chain
+/// piece ends at goes 150 µm into the corridor between the two columns.
 /// </summary>
-internal sealed class CounterCrossingScenario
+internal sealed class CrossingMeshScenario
 {
-    public const string ExampleFileName = RoutingFixtureFiles.CrossingChainNetwork;
-
     /// <summary>Far enough that every route ending at the moved group goes stale.</summary>
     public const double MoveDistanceMicrometers = 150;
 
-    private CounterCrossingScenario(DesignCanvasViewModel canvas, CrossingInsertionCanvasBinder binder)
+    private CrossingMeshScenario(DesignCanvasViewModel canvas, CrossingInsertionCanvasBinder binder)
     {
         Canvas = canvas;
         Binder = binder;
@@ -31,16 +31,14 @@ internal sealed class CounterCrossingScenario
     public WaveguideConnectionManager Manager => Canvas.ConnectionManager;
 
     /// <summary>
-    /// An earlier bake of the network: one wire (a splitter output into an 8 µm MMI input pair)
-    /// is sealed by its neighbours' routes and cannot be placed. Tests of the unroutable-wire
-    /// handling load this.
+    /// Loads the mesh, or with <paramref name="sealedWireFixture"/> the variant with one more wire
+    /// (an MZI's second output into the 8 µm coupler input pair whose neighbour is taken) sealed
+    /// by its block's routes, which cannot be placed (<see cref="RoutingFixture.CrossingMeshSealedWire"/>).
     /// </summary>
-    public const string SealedPinFixtureFileName = RoutingFixtureFiles.CrossingChainSealedPin;
-
-    public static async Task<CounterCrossingScenario> LoadAsync(bool adaptive, bool sealedPinFixture = false)
+    public static async Task<CrossingMeshScenario> LoadAsync(bool adaptive, bool sealedWireFixture = false)
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
-            RoutingFixtureFiles.PathOf(sealedPinFixture ? SealedPinFixtureFileName : ExampleFileName));
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(await RoutingFixtures.PathAsync(
+            sealedWireFixture ? RoutingFixture.CrossingMeshSealedWire : RoutingFixture.CrossingMesh));
         await fileOps.PostLoadRouting;
         var templates = TestPdkLoader.LoadAllTemplates();
         var preferred = CrossingComponentInstance.PreferredPdksOf(canvas.Components.Select(c => c.Component), templates);
@@ -52,7 +50,7 @@ internal sealed class CounterCrossingScenario
         var commands = new CAP.Avalonia.Commands.CommandManager();
         binder.UndoJournal.Attach(commands);
         canvas.CommandManager = commands;
-        return new CounterCrossingScenario(canvas, binder);
+        return new CrossingMeshScenario(canvas, binder);
     }
 
     /// <summary>The undo history the canvas and the crossing journal share.</summary>
@@ -61,9 +59,21 @@ internal sealed class CounterCrossingScenario
     /// <summary>Moves <paramref name="group"/> through the undo history, like a drag on the canvas.</summary>
     public async Task MoveWithCommandAsync(ComponentViewModel group)
     {
+        double dx = IntoCorridor(Canvas, group, MoveDistanceMicrometers);
         Commands.ExecuteCommand(new CAP.Avalonia.Commands.MoveComponentCommand(
-            Canvas, group, group.X, group.Y, group.X, group.Y + MoveDistanceMicrometers));
+            Canvas, group, group.X, group.Y, group.X + dx, group.Y));
         await Canvas.RecalculateRoutesAsync();
+    }
+
+    /// <summary>
+    /// The x offset that moves <paramref name="item"/> <paramref name="distance"/> µm into the
+    /// corridor between the mesh's two columns (right for the left column, left for the right
+    /// one), so the move leaves every neighbour clear.
+    /// </summary>
+    public static double IntoCorridor(DesignCanvasViewModel canvas, ComponentViewModel item, double distance)
+    {
+        double centre = (canvas.ChipMinX + canvas.ChipMaxX) / 2;
+        return item.X + item.Width / 2 < centre ? distance : -distance;
     }
 
     /// <summary>What the undo tests compare: crossings, connections, blocked wires and components.</summary>
@@ -76,16 +86,25 @@ internal sealed class CounterCrossingScenario
 
     public int BlockedCount() => Manager.Connections.Count(c => c.IsBlockedFallback);
 
-    /// <summary>The group the first chain piece leaving a crossing towards a group ends at.</summary>
+    /// <summary>
+    /// The first group a chain piece leaving a crossing ends at, among the groups no blocked wire
+    /// touches: the move makes that group's chains stale and leaves the sealed wire of
+    /// <see cref="RoutingFixture.CrossingMeshSealedWire"/> as it is.
+    /// </summary>
     public ComponentViewModel GroupToMove()
     {
-        var crossing = Crossings().First();
-        var outer = Pieces(crossing)
+        var blocked = Manager.Connections.Where(c => c.IsBlockedFallback).ToList();
+        return Crossings()
+            .SelectMany(Pieces)
             .SelectMany(p => new[] { p.StartPin.ParentComponent, p.EndPin.ParentComponent })
-            .First(c => !CrossingComponentCatalog.IsCrossing(c));
-        return Canvas.Components.Single(vm => vm.Component == outer
-            || (vm.Component is ComponentGroup g && g.GetAllComponentsRecursive().Contains(outer)));
+            .Where(c => !CrossingComponentCatalog.IsCrossing(c))
+            .Select(TopLevelItemOf)
+            .First(vm => !blocked.Any(new ComponentWireScope(vm.Component).Touches));
     }
+
+    private ComponentViewModel TopLevelItemOf(Component part) =>
+        Canvas.Components.Single(vm => vm.Component == part
+            || (vm.Component is ComponentGroup g && g.GetAllComponentsRecursive().Contains(part)));
 
     /// <summary>Crossings with a piece ending directly at a pin inside <paramref name="moved"/>.</summary>
     public List<Component> CrossingsDockedTo(ComponentViewModel moved)
@@ -104,7 +123,7 @@ internal sealed class CounterCrossingScenario
 
     public async Task MoveAndRouteAsync(ComponentViewModel group)
     {
-        Canvas.MoveComponent(group, 0, MoveDistanceMicrometers);
+        Canvas.MoveComponent(group, IntoCorridor(Canvas, group, MoveDistanceMicrometers), 0);
         await Canvas.RecalculateRoutesAsync();
     }
 }

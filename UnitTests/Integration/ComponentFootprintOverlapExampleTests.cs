@@ -5,18 +5,19 @@ using CAP_Core.Components.Core;
 using Shouldly;
 using Xunit;
 using Component = CAP_Core.Components.Core.Component;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Integration;
 
 /// <summary>
-/// Mutation gate for the component/group footprint overlap check: on the interferometer
-/// mesh fixture, one cell shoved onto another identical cell must surface exactly that
+/// Mutation gate for the component/group footprint overlap check: on the MZI columns
+/// fixture, one cell shoved onto another identical cell must surface exactly that
 /// pair, the fixture as-is and every shipped example must stand clear.
 /// </summary>
 public class ComponentFootprintOverlapExampleTests
 {
     [Fact]
-    public async Task InterferometerMesh_LoadsWithoutFootprintOverlaps()
+    public async Task MziColumns_LoadsWithoutFootprintOverlaps()
     {
         var canvas = await LoadMesh();
 
@@ -24,7 +25,7 @@ public class ComponentFootprintOverlapExampleTests
     }
 
     [Fact]
-    public async Task InterferometerMesh_CellShovedOntoItsTwin_ReportsExactlyThatPair()
+    public async Task MziColumns_CellShovedOntoItsTwin_ReportsExactlyThatPair()
     {
         var canvas = await LoadMesh();
         var groups = ExampleCanvasLoader.GroupsOf(canvas);
@@ -60,13 +61,13 @@ public class ComponentFootprintOverlapExampleTests
             + string.Join("; ", findings));
     }
 
-    /// <summary>Loads the interferometer mesh fixture through the real load path.</summary>
+    /// <summary>Loads the MZI columns fixture through the real load path.</summary>
     private static async Task<DesignCanvasViewModel> LoadMesh()
     {
         var canvas = new DesignCanvasViewModel();
         var fileOps = ExampleCanvasLoader.CreateFileOperations(canvas);
-        (await fileOps.LoadDesignFromPathAsync(RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh)))
-            .ShouldBeTrue("the mesh fixture must load");
+        (await fileOps.LoadDesignFromPathAsync(await RoutingFixtures.PathAsync(RoutingFixture.MziColumns)))
+            .ShouldBeTrue("the columns fixture must load");
         await fileOps.PostLoadRouting;
         return canvas;
     }

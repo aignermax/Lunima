@@ -9,14 +9,14 @@ namespace UnitTests.Routing.CrossingInsertion;
 /// Crossings the router placed are temporary whether or not adaptive crossing insertion is
 /// on: when a wire through them goes stale its chain is taken out, crossings the user placed
 /// are never touched, and re-routing the stale wires never re-routes the whole design.
-/// Checked on the shipped 2-bit counter.
+/// Checked on the crossing mesh fixture.
 /// </summary>
 public class TemporaryCrossingTests
 {
     [Fact]
     public async Task AdaptiveOff_MovingAWireEnd_DissolvesItsStaleChains()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         var group = scenario.GroupToMove();
         var stale = scenario.CrossingsDockedTo(group);
         stale.ShouldNotBeEmpty();
@@ -39,7 +39,7 @@ public class TemporaryCrossingTests
     [Fact]
     public async Task AdaptiveOff_UserPlacedCrossings_StayWhenTheirWireEndMoves()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         var group = scenario.GroupToMove();
         var userPlaced = scenario.CrossingsDockedTo(group);
         foreach (var crossing in userPlaced)
@@ -58,7 +58,7 @@ public class TemporaryCrossingTests
     [Fact]
     public async Task UnchangedDesign_KeepsEveryCrossing_AndRunsNoCascade()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         var before = scenario.Crossings();
         int blockedBefore = scenario.BlockedCount();
 
@@ -72,7 +72,7 @@ public class TemporaryCrossingTests
     [Fact]
     public async Task DeletingAChainPiece_TakesTheChainOut_AndUndoRestoresAWholeWire()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         var crossing = scenario.Crossings().First();
         var piece = scenario.Pieces(crossing).First();
         var pieceVm = scenario.Canvas.Connections.Single(vm => vm.Connection == piece);
@@ -93,7 +93,7 @@ public class TemporaryCrossingTests
             "undo never restores a piece of a crossing that is gone");
     }
 
-    private static bool DocksOnRemovedCrossing(CounterCrossingScenario scenario, CAP_Core.Components.Connections.WaveguideConnection connection) =>
+    private static bool DocksOnRemovedCrossing(CrossingMeshScenario scenario, CAP_Core.Components.Connections.WaveguideConnection connection) =>
         new[] { connection.StartPin.ParentComponent, connection.EndPin.ParentComponent }
             .Any(c => CrossingComponentCatalog.IsCrossing(c) && !scenario.Canvas.Components.Any(vm => vm.Component == c));
 }

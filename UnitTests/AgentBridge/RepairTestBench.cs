@@ -10,6 +10,7 @@ using CAP.Avalonia.ViewModels.Panels;
 using Shouldly;
 using UnitTests.Helpers;
 using UnitTests.Integration;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.AgentBridge;
 
@@ -20,8 +21,6 @@ namespace UnitTests.AgentBridge;
 /// </summary>
 internal sealed class RepairTestBench
 {
-    public const string CrossingNetwork = RoutingFixtureFiles.CrossingChainNetwork;
-
     private RepairTestBench(AgentDesignSession session, FileOperationsViewModel fileOps)
     {
         Session = session;
@@ -34,15 +33,19 @@ internal sealed class RepairTestBench
     public CommandManager Commands => Session.Commands;
 
     /// <summary>
-    /// An earlier bake of the crossing network with one wire sealed in by its neighbours, for
-    /// the repair tools to work on. Loaded from TestData.
+    /// The crossing mesh with one wire walled in by its neighbours' routes, for the repair tools
+    /// to work on (<see cref="RoutingFixture.CrossingMeshTailWire"/>).
     /// </summary>
-    public const string SealedCounterFixture = RoutingFixtureFiles.CrossingChainSealedPin;
+    public const RoutingFixture SealedWireFixture = RoutingFixture.CrossingMeshTailWire;
 
-    /// <summary>Loads a routing fixture (see <see cref="RoutingFixtureFiles"/>) into a repair bench.</summary>
-    public static async Task<RepairTestBench> LoadAsync(string fixture = CrossingNetwork)
+    /// <summary>Loads a synthetic routing fixture (see <see cref="RoutingFixtures"/>) into a repair bench.</summary>
+    public static async Task<RepairTestBench> LoadAsync(RoutingFixture fixture = RoutingFixture.CrossingMesh) =>
+        await LoadFromPathAsync(await RoutingFixtures.PathAsync(fixture));
+
+    /// <summary>Loads the design at <paramref name="path"/> into a repair bench.</summary>
+    public static async Task<RepairTestBench> LoadFromPathAsync(string path)
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(RoutingFixtureFiles.PathOf(fixture));
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(path);
         await fileOps.PostLoadRouting;
         var templates = TestPdkLoader.LoadAllTemplates();
         var preferred = CrossingComponentInstance.PreferredPdksOf(canvas.Components.Select(c => c.Component), templates);

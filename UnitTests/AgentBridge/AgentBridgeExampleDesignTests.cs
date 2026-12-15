@@ -11,6 +11,7 @@ using Shouldly;
 using UnitTests.Helpers;
 using UnitTests.Integration;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.AgentBridge;
 
@@ -27,7 +28,7 @@ public class AgentBridgeExampleDesignTests
     private static async Task<(AgentDesignSession Session, CommandManager Commands)> LoadAsync()
     {
         var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
-            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.CrossingChainNetwork));
+            await RoutingFixtures.PathAsync(RoutingFixture.CrossingMesh));
         await fileOps.PostLoadRouting;
         var commands = new CommandManager();
         return (new AgentDesignSession(canvas, commands, () => fileOps, new ExampleDesignsService(new CAP.Avalonia.Services.FileExampleCatalog())), commands);

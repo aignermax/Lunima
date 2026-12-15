@@ -5,6 +5,7 @@ using CAP.Avalonia.ViewModels.Panels;
 using Shouldly;
 using UnitTests.Integration;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Commands;
 
@@ -15,12 +16,10 @@ namespace UnitTests.Commands;
 /// </summary>
 public class DeleteGroupWiresTests
 {
-    private const string ExampleFileName = RoutingFixtureFiles.GroupedCouplerChain;
-
     [Fact]
     public async Task DeleteAll_InDesignWithGroups_LeavesNoWire()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(RoutingFixtureFiles.PathOf(ExampleFileName));
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(await RoutingFixtures.PathAsync(RoutingFixture.MziChain));
         await fileOps.PostLoadRouting;
         var commands = new CommandManager();
         var interaction = new CanvasInteractionViewModel(canvas, commands);

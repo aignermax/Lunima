@@ -45,7 +45,7 @@ public class ExampleRepairBakeTests
             && !only.Split(';', StringSplitOptions.RemoveEmptyEntries).Any(p => exampleFileName.Contains(p, StringComparison.OrdinalIgnoreCase)))
             return;
 
-        var bench = await LoadAsync(exampleFileName);
+        var bench = await LoadFromPathAsync(Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), exampleFileName));
         if (Environment.GetEnvironmentVariable("CAP_NO_BREAKOUT") == "1") bench.Canvas.Router.UsePinBreakouts = false;
         int before = bench.BlockedCount();
         if (before == 0) return;

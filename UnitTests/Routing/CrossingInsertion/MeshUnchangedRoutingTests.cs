@@ -3,13 +3,13 @@ using Xunit;
 
 namespace UnitTests.Routing.CrossingInsertion;
 
-/// <summary>The shipped counter settles without repeatedly searching its unchanged wires.</summary>
-public class CounterUnchangedRoutingTests
+/// <summary>The crossing mesh settles without repeatedly searching its unchanged wires.</summary>
+public class MeshUnchangedRoutingTests
 {
     [Fact]
-    public async Task SettledCounter_UnchangedPassKeepsRoutesWithoutSearchOrOrderingRetries()
+    public async Task SettledMesh_UnchangedPassKeepsRoutesWithoutSearchOrOrderingRetries()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         // Allow post-load bend optimization to settle before checking route reuse.
         await scenario.Canvas.RecalculateRoutesAsync();
         var before = scenario.Manager.Connections.ToDictionary(c => c, c => c.RoutedPath);

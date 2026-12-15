@@ -9,6 +9,7 @@ using Shouldly;
 using UnitTests.Helpers;
 using UnitTests.Integration;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Scope;
 
@@ -31,7 +32,7 @@ public sealed class LegacyLogicDesignCompatibilityTests : IDisposable
     [Fact]
     public async Task GateMetadata_LoadsAsLinearGroup_WithOneWarning_AndIsNotSavedBack()
     {
-        var legacy = WriteLegacyDesign(workspace: null);
+        var legacy = await WriteLegacyDesign(workspace: null);
 
         var (canvas, fileOps, console) = await MziFringeAnalysis.LoadDesignFromPath(legacy);
         await fileOps.PostLoadRouting;
@@ -53,7 +54,7 @@ public sealed class LegacyLogicDesignCompatibilityTests : IDisposable
     public async Task DesignWithoutGateMetadata_LoadsWithoutTheWarning()
     {
         var (_, fileOps, console) = await MziFringeAnalysis.LoadDesignFromPath(
-            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.SingleCouplerCell));
+            await RoutingFixtures.PathAsync(RoutingFixture.SingleMziCell));
         await fileOps.PostLoadRouting;
 
         console.Entries.ShouldNotContain(entry => entry.Message == ExpectedWarning(1));
@@ -62,7 +63,7 @@ public sealed class LegacyLogicDesignCompatibilityTests : IDisposable
     [Fact]
     public async Task StoredLogicWorkspace_OpensInLayout()
     {
-        var legacy = WriteLegacyDesign(workspace: WorkspaceViewModel.RetiredLogicWorkspaceName);
+        var legacy = await WriteLegacyDesign(workspace: WorkspaceViewModel.RetiredLogicWorkspaceName);
         var vm = MainViewModelTestHelper.CreateMainViewModel();
         vm.WorkspaceSwitch.Current = Workspace.System;
 
@@ -78,9 +79,9 @@ public sealed class LegacyLogicDesignCompatibilityTests : IDisposable
         count);
 
     /// <summary>The single-cell fixture with gate metadata as older versions stored it on the group.</summary>
-    private string WriteLegacyDesign(string? workspace)
+    private async Task<string> WriteLegacyDesign(string? workspace)
     {
-        var design = JsonNode.Parse(File.ReadAllText(RoutingFixtureFiles.PathOf(RoutingFixtureFiles.SingleCouplerCell)))!;
+        var design = JsonNode.Parse(File.ReadAllText(await RoutingFixtures.PathAsync(RoutingFixture.SingleMziCell)))!;
         design["Groups"]![0]![DesignGroupData.LegacyGateMetadataPropertyName] = JsonNode.Parse(
             """{"InputPinNames":["A","B"],"OutputPinNames":["Y"],"BiasPinNames":["AUX"],"Threshold":0.125}""");
         if (workspace != null)
