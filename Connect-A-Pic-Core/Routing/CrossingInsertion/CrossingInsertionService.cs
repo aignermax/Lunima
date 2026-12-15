@@ -71,8 +71,8 @@ public partial class CrossingInsertionService
 
     /// <summary>
     /// Default for <see cref="MaxChainPassNodesExpanded"/>: six crossing-aware routes at the full
-    /// <see cref="WaveguideRouter.DefaultMaxRouteNodesExpanded"/>, which ends the chain pass on the
-    /// RAM 4x4 example sooner than the former 30 s wall-clock budget did.
+    /// <see cref="WaveguideRouter.DefaultMaxRouteNodesExpanded"/>, which ends the chain pass on a
+    /// large nested-cell design sooner than the former 30 s wall-clock budget did.
     /// </summary>
     public const long DefaultMaxChainPassNodesExpanded = 6 * WaveguideRouter.DefaultMaxRouteNodesExpanded;
 
@@ -219,7 +219,7 @@ public partial class CrossingInsertionService
             HeuristicWeight: ChainHeuristicWeight);
         var blockedWires = manager.Connections.Where(c => c.IsBlockedFallback).ToList();
         // Blocked fallbacks are placeholder lines, not geometry: none of them may wall in
-        // another blocked wire's search. Wires that stay blocked get theirs back below.
+        // another blocked wire's search.
         foreach (var blocked in blockedWires)
             router.PathfindingGrid!.RemoveWaveguideObstacle(blocked.Id);
         using var budget = new RouteWorkBudget(MaxChainPassNodesExpanded, cancellationToken);
@@ -250,7 +250,7 @@ public partial class CrossingInsertionService
             bool searchedAll = !cancellationToken.IsCancellationRequested && !budget.IsExhausted;
             foreach (var stillBlocked in blockedWires.Where(c => manager.Connections.Contains(c) && c.IsBlockedFallback))
             {
-                router.PathfindingGrid!.AddWaveguideObstacle(stillBlocked.Id, stillBlocked.RoutedPath!.Segments, manager.WaveguideWidthMicrometers);
+                router.PathfindingGrid!.AddWaveguideObstacle(stillBlocked.Id, stillBlocked.RoutedPath!, manager.WaveguideWidthMicrometers);
                 if (searchedAll)
                     manager.UnroutableWires.MarkChainSearchExhausted(stillBlocked);
             }
@@ -358,7 +358,7 @@ public partial class CrossingInsertionService
             foreach (var other in others)
             {
                 if (other.IsPathValid && other.RoutedPath != null)
-                    grid.AddWaveguideObstacle(other.Id, other.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                    grid.AddWaveguideObstacle(other.Id, other.RoutedPath, manager.WaveguideWidthMicrometers);
             }
 
             CrossingCandidate? candidate = null;
@@ -379,7 +379,7 @@ public partial class CrossingInsertionService
             if (crossing == null)
             {
                 // Keep the detour: restore this connection's own obstacle.
-                grid.AddWaveguideObstacle(connection.Id, connection.RoutedPath.Segments,
+                grid.AddWaveguideObstacle(connection.Id, connection.RoutedPath,
                     manager.WaveguideWidthMicrometers);
                 return false;
             }
@@ -415,7 +415,7 @@ public partial class CrossingInsertionService
         foreach (var c in manager.Connections)
         {
             if (c.IsPathValid && c.RoutedPath != null)
-                grid.AddWaveguideObstacle(c.Id, c.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                grid.AddWaveguideObstacle(c.Id, c.RoutedPath, manager.WaveguideWidthMicrometers);
         }
     }
 
@@ -449,7 +449,7 @@ public partial class CrossingInsertionService
                 manager.Connections.Add(sub);
                 sub.RecalculateTransmission(router);
                 if (sub.IsPathValid && sub.RoutedPath != null)
-                    grid.AddWaveguideObstacle(sub.Id, sub.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                    grid.AddWaveguideObstacle(sub.Id, sub.RoutedPath, manager.WaveguideWidthMicrometers);
             }
 
             if (record.AllSubConnections.Any(sub => !sub.IsPathValid || sub.IsBlockedFallback))
@@ -490,7 +490,7 @@ public partial class CrossingInsertionService
         {
             manager.Connections.Add(original);
             if (original.IsPathValid && original.RoutedPath != null)
-                grid.AddWaveguideObstacle(original.Id, original.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                grid.AddWaveguideObstacle(original.Id, original.RoutedPath, manager.WaveguideWidthMicrometers);
         }
     }
 

@@ -30,7 +30,7 @@ namespace CAP_Core.LightCalculation
         private readonly Dictionary<int, Guid> ReversePinReference; // sometimes we want to find the GUID and only have the ID
         private readonly int size;
         public const int MaxToStringPinGuidSize = 6;
-        public Dictionary<(Guid PinIdStart, Guid PinIdEnd), ConnectionFunction> NonLinearConnections { get; set; }
+        public Dictionary<(Guid PinIdStart, Guid PinIdEnd), ConnectionFunction> FormulaConnections { get; set; }
 
         /// <summary>
         /// Optional rebuild factory used by <c>Component.Clone()</c> when the
@@ -81,7 +81,7 @@ namespace CAP_Core.LightCalculation
                 ReversePinReference.Add(i, pin);
                 i++;
             }
-            NonLinearConnections = new();
+            FormulaConnections = new();
             SliderReference = new();
             foreach (var slider in AllSliders)
             {
@@ -138,12 +138,12 @@ namespace CAP_Core.LightCalculation
             foreach (SMatrix matrix in matrices)
             {
                 var transfers = matrix.GetNonNullValues();
-                var nonLinearTransfers = matrix.NonLinearConnections;
+                var formulaTransfers = matrix.FormulaConnections;
                 sysMat.SetValues(transfers);
-                // also copy the nonlinear functions
-                foreach (var key in nonLinearTransfers.Keys)
+                // also copy the slider-parametrised formula entries
+                foreach (var key in formulaTransfers.Keys)
                 {
-                    sysMat.NonLinearConnections.Add(key, nonLinearTransfers[key]);
+                    sysMat.FormulaConnections.Add(key, formulaTransfers[key]);
                 }
             }
             return sysMat;
@@ -178,8 +178,8 @@ namespace CAP_Core.LightCalculation
         {
             if (maxIterations < 1) return new Dictionary<Guid, Complex>();
 
-            // Update SMat using non-linear connections that don't depend on the current field.
-            await RecomputeSMatNonLinearPartsAsync(inputVector, SkipOuterLoopFunctions: false);
+            // Resolve the slider-parametrised formula entries; they are constant for the run.
+            EvaluateParameterOnlyConnections();
             try
             {
                 // The whole iteration runs as ONE background task: a task hop per iteration
@@ -187,7 +187,7 @@ namespace CAP_Core.LightCalculation
                 // slowly converging ring spent its time waiting on thread switches. The single
                 // await below still resumes on the caller's context, as callers expect.
                 return await Task.Run(
-                    () => IterateToConvergenceAsync(inputVector, maxIterations, convergenceEpsilon, cancellation.Token, requireConvergence),
+                    () => IterateToConvergence(inputVector, maxIterations, convergenceEpsilon, cancellation.Token, requireConvergence),
                     cancellation.Token);
             }
             catch (OperationCanceledException)
@@ -203,22 +203,12 @@ namespace CAP_Core.LightCalculation
             // error-handling layer can log and surface it.
         }
 
-        private List<object> GetWeightParameters(IEnumerable<Guid> parameterGuids, MathNet.Numerics.LinearAlgebra.Vector<Complex>? inputVector)
+        private List<object> GetWeightParameters(IEnumerable<Guid> parameterGuids)
         {
             List<object> usedParameterValues = new();
             foreach (var paramGuid in parameterGuids)
             {
-                // first check if the parameterGuid is in the pin-Dict
-                if (PinReference.TryGetValue(paramGuid, out int pinNumber))
-                {
-                    if (inputVector == null)
-                        throw new InvalidOperationException(
-                            "Field-dependent formula connection needs the current field vector; " +
-                            "only parameter-only connections may be evaluated without one.");
-                    usedParameterValues.Add(inputVector[pinNumber]);
-                }
-                // check if parameterGuid is in the slider Dict
-                else if (SliderReference.TryGetValue(paramGuid, out double sliderPosition))
+                if (SliderReference.TryGetValue(paramGuid, out double sliderPosition))
                 {
                     usedParameterValues.Add(sliderPosition);
                 }
@@ -228,30 +218,24 @@ namespace CAP_Core.LightCalculation
         }
 
         /// <summary>
-        /// Evaluates every parameter-only (slider-driven) formula connection once and writes
-        /// the resulting constant into the linear matrix. Such connections depend on design
-        /// parameters, not on the optical field, so the circuit stays linear for a fixed
-        /// parameter set — callers that require a purely linear system (e.g. the time-domain
-        /// simulation) can use this to resolve them instead of rejecting the design.
-        /// Field-dependent (inner-loop) connections are left untouched.
+        /// Evaluates every formula connection once for the current slider positions and writes
+        /// the resulting constant into the linear matrix. Formula connections depend on design
+        /// parameters only, never on the optical field, so the circuit stays linear for a
+        /// fixed parameter set.
         /// </summary>
         public void EvaluateParameterOnlyConnections()
         {
-            foreach (var connection in NonLinearConnections)
+            foreach (var connection in FormulaConnections)
             {
-                if (connection.Value.IsInnerLoopFunction)
-                    continue;
-                var weightParameters = GetWeightParameters(connection.Value.UsedParameterGuids, inputVector: null);
+                var weightParameters = GetWeightParameters(connection.Value.UsedParameterGuids);
                 var calculatedWeight = connection.Value.CalcConnectionWeightAsync(weightParameters);
                 SMat[PinReference[connection.Key.PinIdEnd], PinReference[connection.Key.PinIdStart]] = calculatedWeight;
             }
         }
 
         /// <summary>
-        /// Returns a lightweight copy of this matrix in which every parameter-only
-        /// (slider-driven) formula connection has been resolved to the numeric value
-        /// implied by the current slider positions. Field-dependent (inner-loop)
-        /// connections cannot be resolved without a field and stay unevaluated.
+        /// Returns a lightweight copy of this matrix in which every formula connection has
+        /// been resolved to the numeric value implied by the current slider positions.
         /// The original matrix is left untouched — used when a numeric snapshot of
         /// the current parameter state is needed (e.g. prefab serialization) without
         /// baking values into the live component.
@@ -262,7 +246,7 @@ namespace CAP_Core.LightCalculation
                 PinReference.Keys.ToList(),
                 SliderReference.Select(kv => (kv.Key, kv.Value)).ToList())
             {
-                NonLinearConnections = NonLinearConnections,
+                FormulaConnections = FormulaConnections,
                 ParametricRebuild = ParametricRebuild,
                 ParametricSnapshot = ParametricSnapshot
             };
@@ -270,7 +254,7 @@ namespace CAP_Core.LightCalculation
             snapshot.EvaluateParameterOnlyConnections();
             return snapshot;
         }
-        private async Task<Dictionary<Guid, Complex>> IterateToConvergenceAsync(
+        private Dictionary<Guid, Complex> IterateToConvergence(
             MathNet.Numerics.LinearAlgebra.Vector<Complex> inputVector,
             int maxIterations,
             double convergenceEpsilon,
@@ -282,9 +266,6 @@ namespace CAP_Core.LightCalculation
             {
                 token.ThrowIfCancellationRequested();
                 var previousField = inputAfterSteps;
-                // Recalculate non-linear entries because the field vector has changed
-                // (e.g. logic gates that switch based on optical power).
-                await RecomputeSMatNonLinearPartsAsync(inputAfterSteps, SkipOuterLoopFunctions: true).ConfigureAwait(false);
                 inputAfterSteps = SMat * inputAfterSteps + inputVector;
 
                 // Residual-based convergence: stop when the field change is negligible.
@@ -298,20 +279,6 @@ namespace CAP_Core.LightCalculation
                     "Possible lasing feedback loop: reduce gain or increase loop loss before simulating again.",
                     NonConvergentCircuitKind.DeclaredGainNonConvergence);
             return ConvertToDictWithGuids(inputAfterSteps);
-        }
-
-        private async Task RecomputeSMatNonLinearPartsAsync(MathNet.Numerics.LinearAlgebra.Vector<Complex> inputVector, bool SkipOuterLoopFunctions = true)
-        {
-            foreach (var connection in NonLinearConnections)
-            {
-                if (connection.Value.IsInnerLoopFunction == false && SkipOuterLoopFunctions == true)// some functions 
-                    continue;
-                var indexStart = PinReference[connection.Key.PinIdStart];
-                var indexEnd = PinReference[connection.Key.PinIdEnd];
-                var weightParameters = GetWeightParameters(connection.Value.UsedParameterGuids, inputVector);
-                var calculatedWeight = connection.Value.CalcConnectionWeightAsync(weightParameters);
-                SMat[indexEnd, indexStart] = calculatedWeight;
-            }
         }
 
         private Dictionary<Guid, Complex> ConvertToDictWithGuids(MathNet.Numerics.LinearAlgebra.Vector<Complex> lightPropagationVector)

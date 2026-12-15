@@ -121,57 +121,6 @@ public class TourAnchorTests
     }
 
     [Fact]
-    public void WatchTour_ActionSteps_AnchorToLogicPanelButtons_ClosingStepFloats()
-    {
-        var steps = WatchTourSteps();
-
-        steps[0].TargetName.ShouldBe("LogicBuildButton");
-        steps[1].TargetName.ShouldBe("LogicStepClockButton");
-        steps[2].TargetName.ShouldBe("LogicRunStopButton");
-        steps[3].TargetName.ShouldBe("LogicRunStopButton");
-        steps[4].TargetName.ShouldBeNull("the closing words have no control to click");
-    }
-
-    [Fact]
-    public void RunProgramTour_ActionSteps_AnchorToTheirControls_ClosingStepFloats()
-    {
-        var steps = RunProgramTourSteps();
-
-        steps[0].TargetName.ShouldBe("LogicBuildButton");
-        steps[1].TargetName.ShouldBe("ToolsMenuButton");
-        steps[2].TargetName.ShouldBe("IsaSamplePicker");
-        steps[3].TargetName.ShouldBe("IsaPhotonicToggle");
-        steps[4].TargetName.ShouldBe("IsaStepButton");
-        steps[5].TargetName.ShouldBeNull("the closing words have no control to click");
-    }
-
-    [Fact]
-    public void RunProgramTour_CardWindow_FollowsStepAdvance()
-    {
-        var logic = new CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.LogicPanelViewModel(
-            new FakeLogicRunClock());
-        var playground = new CAP.Avalonia.ViewModels.Logic.IsaPlayground.IsaPlaygroundViewModel(new CAP.Avalonia.Services.ExampleDesignsService(new CAP.Avalonia.Services.FileExampleCatalog()));
-        var tour = new RunProgramTourViewModel(logic, MakeDock(), playground);
-        tour.Start();
-
-        tour.ShowCardInMainWindow.ShouldBeTrue("the build step anchors in the main window");
-        tour.ShowCardInPlayground.ShouldBeFalse();
-
-        logic.HasNetwork = true;
-        tour.NotifyPlaygroundOpened();
-        tour.CurrentStepIndex.ShouldBe(2);
-        tour.ShowCardInPlayground.ShouldBeTrue("the sample card belongs to the open playground window");
-        tour.ShowCardInMainWindow.ShouldBeFalse();
-
-        tour.NotifyPlaygroundClosed();
-        tour.ShowCardInMainWindow.ShouldBeTrue("closing the playground exposes its reopen action");
-        tour.ShowCardInPlayground.ShouldBeFalse();
-        tour.NotifyPlaygroundOpened();
-        tour.ShowCardInPlayground.ShouldBeTrue();
-        tour.ShowCardInMainWindow.ShouldBeFalse();
-    }
-
-    [Fact]
     public void ConnectChipletsTour_ActionSteps_AnchorToTheirControls_ClosingStepFloats()
     {
         var steps = ConnectChipletsTourSteps();
@@ -184,46 +133,12 @@ public class TourAnchorTests
         steps[5].TargetName.ShouldBeNull("the closing words have no control to click");
     }
 
-    [Fact]
-    public void StoreNumberTour_EveryStep_AnchorsToItsLogicPanelControl()
-    {
-        var steps = StoreNumberTourSteps();
-
-        steps[0].TargetName.ShouldBe("LogicBuildButton");
-        steps[1].TargetName.ShouldBe("LogicInputRows");
-        steps[2].TargetName.ShouldBe("LogicStepClockButton");
-        steps[3].TargetName.ShouldBe("LogicOutputRows");
-        steps[4].TargetName.ShouldBe("LogicCellInstanceHelpButton");
-    }
-
-    private static IReadOnlyList<TutorialStep> StoreNumberTourSteps()
-    {
-        var logic = new CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.LogicPanelViewModel(
-            new FakeLogicRunClock());
-        return new StoreNumberTourViewModel(logic, MakeDock()).Steps;
-    }
-
     private static IReadOnlyList<TutorialStep> ConnectChipletsTourSteps() =>
         new ConnectChipletsTourViewModel(
             new DesignCanvasViewModel(),
             new CAP.Avalonia.ViewModels.Diagnostics.DesignValidationViewModel(),
             MakeDock(),
             new CAP.Avalonia.Commands.CommandManager()).Steps;
-
-    private static IReadOnlyList<TutorialStep> RunProgramTourSteps()
-    {
-        var logic = new CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.LogicPanelViewModel(
-            new FakeLogicRunClock());
-        var playground = new CAP.Avalonia.ViewModels.Logic.IsaPlayground.IsaPlaygroundViewModel(new CAP.Avalonia.Services.ExampleDesignsService(new CAP.Avalonia.Services.FileExampleCatalog()));
-        return new RunProgramTourViewModel(logic, MakeDock(), playground).Steps;
-    }
-
-    private static IReadOnlyList<TutorialStep> WatchTourSteps()
-    {
-        var logic = new CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.LogicPanelViewModel(
-            new FakeLogicRunClock());
-        return new WatchComputeTourViewModel(logic, MakeDock()).Steps;
-    }
 
     private static CAP.Avalonia.ViewModels.Panels.AnalysisDockViewModel MakeDock() =>
         new(new CAP.Avalonia.ViewModels.Analysis.TimeDomainViewModel(),
@@ -233,20 +148,4 @@ public class TourAnchorTests
             new CAP.Avalonia.ViewModels.Analysis.MonteCarloAnalysis.MonteCarloViewModel(),
             new CAP.Avalonia.ViewModels.Analysis.CircuitOptimization.CircuitOptimizationViewModel(
                 new CAP.Avalonia.Commands.CommandManager()));
-
-    /// <summary>Manually fired clock — the panel requires an instance, the tour never fires ticks.</summary>
-    private sealed class FakeLogicRunClock : CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.ILogicRunClock
-    {
-        public event EventHandler? Tick;
-
-        public void Start(TimeSpan interval)
-        {
-        }
-
-        public void Stop()
-        {
-        }
-
-        public void FireTick() => Tick?.Invoke(this, EventArgs.Empty);
-    }
 }

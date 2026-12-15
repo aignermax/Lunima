@@ -99,37 +99,6 @@ public class ImpulseResponseBuilderTests
     }
 
     [Fact]
-    public void Build_WithFieldDependentConnection_ThrowsInvalidOperationException()
-    {
-        // Arrange: system matrix has a truly nonlinear (field-dependent) connection
-        var inputPinId = Guid.NewGuid();
-        var outputPinId = Guid.NewGuid();
-        var allPins = new List<Guid> { inputPinId, outputPinId };
-
-        var mockBuilder = new Mock<ISystemMatrixBuilder>();
-        mockBuilder.Setup(b => b.GetSystemSMatrix(It.IsAny<int>()))
-            .Returns((int _) =>
-            {
-                var matrix = new SMatrix(allPins, new());
-                var key = (inputPinId, outputPinId);
-                var nonLinFn = new ConnectionFunction(
-                    weights => (Complex)weights[0],
-                    "PIN1 * 2",
-                    new List<Guid> { inputPinId },
-                    IsInnerLoopFunction: true);
-                matrix.NonLinearConnections.Add(key, nonLinFn);
-                return matrix;
-            });
-
-        var builder = new ImpulseResponseBuilder(mockBuilder.Object);
-
-        // Act & Assert
-        var ex = Should.Throw<InvalidOperationException>(() =>
-            builder.Build(CenterWavelengthNm, SpanNm, NPoints));
-        ex.Message.ShouldContain("linear circuits only");
-    }
-
-    [Fact]
     public void Build_WithParameterOnlyConnection_EvaluatesSliderValueIntoLinearMatrix()
     {
         // Arrange: a slider-driven formula connection is constant for a fixed slider
@@ -151,9 +120,8 @@ public class ImpulseResponseBuilderTests
                 var formulaFn = new ConnectionFunction(
                     weights => new Complex((double)weights[0], 0),
                     "SLIDER1",
-                    new List<Guid> { sliderId },
-                    IsInnerLoopFunction: false);
-                matrix.NonLinearConnections.Add(key, formulaFn);
+                    new List<Guid> { sliderId });
+                matrix.FormulaConnections.Add(key, formulaFn);
                 return matrix;
             });
 

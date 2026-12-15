@@ -56,7 +56,9 @@ public sealed class NativeGroupLoader
                     continue;
 
                 var child = ComponentTemplates.CreateFromTemplate(
-                    template, childData.X, childData.Y);
+                    template, childData.X, childData.Y, childData.SourceOverride);
+                if (childData.SourceOverride is { } source)
+                    Services.AddCustomComponent.InstanceSourceGeometry.Apply(child, source);
 
                 if (Guid.TryParse(childData.ComponentGuid, out var identity) && identity != Guid.Empty)
                     child.RestorePersistedIdentity(identity);
@@ -121,11 +123,6 @@ public sealed class NativeGroupLoader
                 guidLookup[groupGuid] = group;
             }
             nameFallback[group.Identifier] = group;
-
-            // Truth Table pin roles: restore as persisted on every group — a gate
-            // nested inside a cell instance keeps its roles; the panel silently
-            // skips pin names that no longer match a real external pin.
-            group.TruthTablePinAssignment = groupData.TruthTablePinAssignment;
 
             // Only add top-level groups (groups without a parent) to the canvas
             if (groupData.GroupDto.ParentGroupId == null)

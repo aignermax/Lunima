@@ -35,14 +35,14 @@ public sealed class McpJsonRpcDispatcher
         "connect_bundle. Light: set_light_source (laser on = input, off = output). Verify: simulate, sweep_parameter, " +
         "sweep_spectrum, optimize, validate_design, check_foundry_drc, compare_netlist, screenshot. Repair: " +
         "list_connections blocked_only=true, suggest_fixes, apply_suggestion. Exchange: export_gds, export_netlist, " +
-        "analyze_gds, import_gds. Logic/CPU: create_group, make_gate, save_as_prefab, logic_build, logic_truth_table, " +
-        "logic_step, isa_run. Every edit is undoable (undo/redo); batch runs steps atomically. Connections can be named " +
+        "analyze_gds, import_gds. Hierarchy: create_group, save_as_prefab. Canvas edits are undoable (undo/redo); batch runs supported steps atomically. Source: get_component_source/set_component_source; definition saves are not undoable or batchable. Connections can be named " +
         "by an endpoint 'component.pin'.";
 
     /// <summary>Server instructions when the bridge runs inside the interactive desktop app.</summary>
     public const string DesktopInstructions =
         "Lunima agent bridge: inspect and edit the photonic design open in the running Lunima app while the user " +
-        "watches; the user can undo any edit with Ctrl+Z. Start with get_design_summary. " + ToolOverview;
+        "watches; the user can undo any edit with Ctrl+Z. Start with get_design_summary. " +
+        "To inspect the user's component editor or FDTD window, call list_windows then screenshot with its window id. " + ToolOverview;
 
     /// <summary>Server instructions when Lunima runs headless (stdio MCP server or CLI).</summary>
     public const string HeadlessInstructions =

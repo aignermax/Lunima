@@ -16,7 +16,7 @@ public static class ComponentDescriber
     /// <summary>Describes <paramref name="vm"/> on <paramref name="session"/>'s canvas.</summary>
     /// <param name="session">The design session.</param>
     /// <param name="vm">The component.</param>
-    /// <param name="pinFilter">all (default), signals, connected or free.</param>
+    /// <param name="pinFilter">all (default), connected or free.</param>
     public static object Describe(AgentDesignSession session, ComponentViewModel vm, string? pinFilter = null)
     {
         var component = vm.Component;
@@ -50,7 +50,6 @@ public static class ComponentDescriber
             var connected = json.GetProperty("ConnectedTo").ValueKind != System.Text.Json.JsonValueKind.Null;
             return filter switch
             {
-                "signals" => json.GetProperty("Signal").ValueKind != System.Text.Json.JsonValueKind.Null,
                 "connected" => connected,
                 "free" => !connected,
                 _ => true,
@@ -75,14 +74,9 @@ public static class ComponentDescriber
                 Domain = pin.Pin.MatterType.ToString().ToLowerInvariant(),
                 ConnectedTo = DescribeWire(wires, pin.Pin),
                 Inner = inner == null ? null : $"{(inner is ComponentGroup g ? g.GroupName : inner.Identifier)}.{pin.Pin.Name}",
-                Signal = inner is ComponentGroup { TruthTablePinAssignment: { } roles } ? SignalOf(roles, pin.Pin.Name) : null,
             };
         }).ToList();
     }
-
-    /// <summary>The logic signal a gate pin carries (its signal name, or the pin name for a gate input/output).</summary>
-    private static string? SignalOf(TruthTablePinAssignment roles, string pin) =>
-        roles.InputSignalNames?.GetValueOrDefault(pin) ?? roles.OutputSignalNames?.GetValueOrDefault(pin);
 
     /// <summary>The far end of the wire on <paramref name="pin"/> as <c>component.pin</c>, or null.</summary>
     private static object? DescribeWire(IReadOnlyList<WaveguideConnection> wires, PhysicalPin pin)

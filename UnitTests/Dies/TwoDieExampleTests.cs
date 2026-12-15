@@ -56,7 +56,7 @@ public class TwoDieExampleTests
         vm.WorkspaceSwitch.Current = Workspace.System;
         (await vm.FileOperations.SaveDesignToPathAsync(Path.Combine(examples, TwoDieExampleBuilder.ExampleFileName))).ShouldBeTrue();
 
-        foreach (var legacy in new[] { "Two Chiplets - Edge-Coupler Link.lun", "Logic Gate Across Two Chiplets.lun" })
+        foreach (var legacy in new[] { "Two Chiplets - Edge-Coupler Link.lun" })
         {
             var resave = MainViewModelTestHelper.CreateMainViewModel();
             var path = Path.Combine(examples, legacy);

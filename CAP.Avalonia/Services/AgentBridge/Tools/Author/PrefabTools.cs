@@ -5,9 +5,9 @@ using CAP_Core.Components.Core;
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Author;
 
 /// <summary>
-/// <c>save_as_prefab</c>: stores a group (a cell or a gate) in the component library so it can
+/// <c>save_as_prefab</c>: stores a group (a cell) in the component library so it can
 /// be placed again with <c>place_component</c> — in this design or any other. This is how
-/// hierarchical designs grow: gate → adder slice → ALU. Supersedes the in-app assistant's
+/// hierarchical designs grow: ring filter → filter bank → transceiver. Supersedes the in-app assistant's
 /// variant, which only found groups by their generated id and reported failures as success.
 /// </summary>
 public sealed class SavePrefabTool : IAgentBridgeTool
@@ -22,7 +22,7 @@ public sealed class SavePrefabTool : IAgentBridgeTool
 
     /// <inheritdoc/>
     public string Description =>
-        "Save a group (cell or gate, with its gate definition) to the user's component library under a name; " +
+        "Save a group (cell) to the user's component library under a name; " +
         "place copies with place_component type=<name>, also in other designs. A name that exists is refused " +
         "unless replace=true. Persists across sessions; remove with delete_prefab.";
 
@@ -70,7 +70,6 @@ public sealed class SavePrefabTool : IAgentBridgeTool
             Width = template.WidthMicrometers,
             Height = template.HeightMicrometers,
             Components = template.ComponentCount,
-            IsGate = group.TruthTablePinAssignment != null,
             Pins = group.ExternalPins.Select(p => p.Name).ToList(),
         }));
     }
@@ -90,7 +89,7 @@ public sealed class DeletePrefabTool : IAgentBridgeTool
     public string Name => "delete_prefab";
 
     /// <inheritdoc/>
-    public string Description => "Remove a user group/gate from the component library (placed instances stay).";
+    public string Description => "Remove a user group from the component library (placed instances stay).";
 
     /// <inheritdoc/>
     public object InputSchema => new

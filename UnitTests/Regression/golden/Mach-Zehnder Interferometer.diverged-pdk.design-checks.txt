@@ -1,0 +1,8 @@
+Hint|UnconnectedPin|100|500|Unconnected pin: mzi_input_coupler.fiber at (100, 500)
+Problem|PdkProcessMismatch|300|500|'1x2 MMI Splitter' belongs to 'Demo PDK', which no longer matches the active process.
+Problem|PdkProcessMismatch|670|450|'Phase Shifter' belongs to 'Demo PDK', which no longer matches the active process.
+Problem|PdkProcessMismatch|670|550|'Straight Waveguide 100µm' belongs to 'Demo PDK', which no longer matches the active process.
+Problem|PdkProcessMismatch|1125|500|'2x2 MMI Coupler' belongs to 'Demo PDK', which no longer matches the active process.
+Problem|PdkProcessMismatch|1365|450|'Photodetector' belongs to 'Demo PDK', which no longer matches the active process.
+Problem|PdkProcessMismatch|1365|550|'Photodetector' belongs to 'Demo PDK', which no longer matches the active process.
+Problem|PdkProcessMismatch|150|500|'Grating Coupler' belongs to 'Demo PDK', which no longer matches the active process.

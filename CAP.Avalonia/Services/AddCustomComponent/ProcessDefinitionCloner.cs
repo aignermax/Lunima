@@ -13,6 +13,8 @@ public static class ProcessDefinitionCloner
         Photodetector = source.Photodetector,
         Version = source.Version,
         CoreThicknessNm = source.CoreThicknessNm,
+        WidthToleranceNm = source.WidthToleranceNm,
+        ThicknessToleranceNm = source.ThicknessToleranceNm,
         Layers = source.Layers.Select(l => new ProcessLayer
         {
             Name = l.Name, Layer = l.Layer, Datatype = l.Datatype, Field = l.Field, Description = l.Description,

@@ -13,7 +13,6 @@ using CAP.Avalonia.Services.AgentBridge.Tools.Edit;
 using CAP.Avalonia.Services.AgentBridge.Tools.Exchange;
 using CAP.Avalonia.Services.AgentBridge.Tools.Inspect;
 using CAP.Avalonia.Services.AgentBridge.Tools.Layout;
-using CAP.Avalonia.Services.AgentBridge.Tools.Logic;
 using CAP.Avalonia.Services.AgentBridge.Tools.Repair.Cut;
 using CAP.Avalonia.Services.AgentBridge.Tools.Repair.Geometry;
 using CAP.Avalonia.Services.AgentBridge.Tools.Repair.Suggest;
@@ -59,6 +58,11 @@ internal static class AgentBridgeFeatureExtensions
         services.AddSingleton(sp => new CanvasSnapshotRenderer(() => sp.GetService<MainViewModel>()));
 
         services.AddTransient<IAgentBridgeTool, GetDesignSummaryTool>();
+        services.AddTransient<IAgentBridgeTool, GetLogTool>();
+        services.AddTransient<Services.AgentBridge.Tools.Source.ComponentSourceWriter>();
+        services.AddSingleton<Services.AgentBridge.Tools.Source.ComponentSourceDiagnostics>();
+        services.AddTransient<IAgentBridgeTool, Services.AgentBridge.Tools.Source.GetComponentSourceTool>();
+        services.AddTransient<IAgentBridgeTool, Services.AgentBridge.Tools.Source.SetComponentSourceTool>();
         services.AddTransient<IAgentBridgeTool, ListConnectionsTool>();
         services.AddTransient<IAgentBridgeTool, ListComponentsTool>();
         services.AddTransient<IAgentBridgeTool, GetRoutingTimingsTool>();
@@ -79,6 +83,8 @@ internal static class AgentBridgeFeatureExtensions
             sp.GetRequiredService<AgentDesignSession>(), sp.GetRequiredService<AgentToolCatalog>));
         services.AddTransient<IAgentBridgeTool, LoadExampleTool>();
         services.AddTransient<IAgentBridgeTool, ScreenshotTool>();
+        services.AddSingleton<AppWindowSnapshots>();
+        services.AddTransient<IAgentBridgeTool, ListWindowsTool>();
         services.AddTransient<IAgentBridgeTool, SaveDesignTool>();
         services.AddTransient<IAgentBridgeTool, GetConnectionGeometryTool>();
         services.AddTransient<IAgentBridgeTool, ShiftSegmentTool>();
@@ -105,7 +111,6 @@ internal static class AgentBridgeFeatureExtensions
         services.AddTransient<IAgentBridgeTool, SimulateTool>();
         services.AddTransient<IAgentBridgeTool, NoiseBudgetTool>();
         services.AddTransient<IAgentBridgeTool, PowerBudgetTool>();
-        services.AddTransient<IAgentBridgeTool, CascadeCheckTool>();
         services.AddTransient<IAgentBridgeTool>(sp => new SweepSpectrumTool(sp.GetRequiredService<AgentDesignSession>()));
         services.AddTransient<IAgentBridgeTool, SweepParameterTool>();
         services.AddTransient<IAgentBridgeTool, OptimizeTool>();
@@ -123,13 +128,6 @@ internal static class AgentBridgeFeatureExtensions
         services.AddTransient<IAgentBridgeTool, UngroupTool>();
         services.AddTransient<IAgentBridgeTool, SavePrefabTool>();
         services.AddTransient<IAgentBridgeTool, DeletePrefabTool>();
-        services.AddTransient<IAgentBridgeTool, MakeGateTool>();
-        services.AddTransient<IAgentBridgeTool, RenameSignalsTool>();
-        services.AddTransient<IAgentBridgeTool, LogicBuildTool>();
-        services.AddTransient<IAgentBridgeTool, LogicEvaluateTool>();
-        services.AddTransient<IAgentBridgeTool, LogicTruthTableTool>();
-        services.AddTransient<IAgentBridgeTool, LogicStepTool>();
-        services.AddTransient<IAgentBridgeTool, IsaRunTool>();
         services.AddTransient<IAgentBridgeTool, GetFloorplanTool>();
         services.AddTransient<IAgentBridgeTool, FindFreeSpaceTool>();
         services.AddTransient<IAgentBridgeTool, SetChipSizeTool>();

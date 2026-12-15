@@ -18,6 +18,7 @@ public partial class LeftPanelViewModel
     public void ApplyActiveProcess(ActiveProcessSelection? active, bool preserveMemberToggles = false)
     {
         _lastAppliedProcess = active;
+        UpdatePdkProcessCaptions(active);
         if (active is { IsPlayground: false })
         {
             // ManualTogglesEnabled must be set BEFORE ApplyProcessLock, whose FilterComponents → SavePdkFilterState guard reads it.
@@ -50,6 +51,7 @@ public partial class LeftPanelViewModel
             return;
         }
         _lastAppliedProcess = process;
+        UpdatePdkProcessCaptions(process);
         PdkManager.ManualTogglesEnabled = false;
         PdkManager.ApplyProcessLock(DieScopePdkNames(process, enabledPdkNames).Concat(GetProcessAgnosticPdkNames()));
         FilterComponents();
@@ -122,6 +124,16 @@ public partial class LeftPanelViewModel
         var forkProcess = _loadedPdkDrafts.FirstOrDefault(d =>
             string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))?.Process;
         return ProcessLayerConsistency.LayersConsistent(originalProcess, forkProcess);
+    }
+
+    private void UpdatePdkProcessCaptions(ActiveProcessSelection? active)
+    {
+        var groups = ProcessCatalog.BuildGroups(GetLoadedPdkProcessEntries());
+        foreach (var row in PdkManager.LoadedPdks)
+        {
+            row.ProcessName = groups.FirstOrDefault(g => g.MemberPdkNames.Contains(row.Name, StringComparer.OrdinalIgnoreCase))?.DisplayName ?? row.Name;
+            row.ScopeProcessName = active?.DisplayName ?? "";
+        }
     }
 
     private ActiveProcessSelection? _lastAppliedProcess;

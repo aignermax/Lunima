@@ -23,6 +23,7 @@ public class NewComponentViewModelPdkFirstTests : IDisposable
     private static NazcaPreviewResult Ok() => new()
     {
         Success = true, XMin = 0, YMin = 0, XMax = 8, YMax = 1.5,
+        Polygons = new List<NazcaPreviewPolygon> { new() { Layer = 1, Vertices = new List<(double, double)>() { (0, 0), (8, 0), (8, 1.5), (0, 1.5) } } },
         Pins = new List<NazcaPreviewPin> { new() { Name = "o1", X = 0, Y = 0.75, Angle = 180 }, new() { Name = "o2", X = 8, Y = 0.75, Angle = 0 } }
     };
 

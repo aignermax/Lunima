@@ -64,8 +64,8 @@ public partial class WaveguideConnectionManager
     /// connections (issue #1319). When true, the S-matrix transfer of every optical
     /// routed connection carries the propagation phase exp(-i·2π·n_eff(λ)·L/λ) on top
     /// of the loss-only amplitude, so routed-path length differences (e.g. an MZI arm
-    /// meander) produce interference. Default false: every existing design, golden
-    /// file and logic truth table is unaffected. Frozen paths inside ComponentGroups
+    /// meander) produce interference. Default false: every existing design and golden
+    /// file is unaffected. Frozen paths inside ComponentGroups
     /// are deliberately not phase-aware yet. This flag is the future anchor for a UI
     /// toggle and .lun persistence; it lives here because this manager is shared by
     /// the canvas and every simulation grid built from it.
@@ -155,10 +155,18 @@ public partial class WaveguideConnectionManager
     /// Registers the cached route as an obstacle in the pathfinding grid.
     /// Used when loading designs with cached route data.
     /// </summary>
+    /// <param name="startPin">Start pin of the connection.</param>
+    /// <param name="endPin">End pin of the connection.</param>
+    /// <param name="cachedPath">The route to restore instead of routing.</param>
+    /// <param name="connectionId">
+    /// Identity to give the connection before its obstacle is registered, so the grid
+    /// obstacle stays keyed to the connection's persisted Id; a fresh Id when null.
+    /// </param>
     public WaveguideConnection AddConnectionWithCachedRoute(
         PhysicalPin startPin,
         PhysicalPin endPin,
-        RoutedPath cachedPath)
+        RoutedPath cachedPath,
+        Guid? connectionId = null)
     {
         ValidatePlanarEndpoints(startPin, endPin);
         var connection = new WaveguideConnection
@@ -171,6 +179,8 @@ public partial class WaveguideConnectionManager
             DispersionModel = ResolveWaveguideDispersion(startPin, endPin)
         };
 
+        if (connectionId.HasValue)
+            connection.Id = connectionId.Value;
         connection.RestoreCachedPath(cachedPath);
         // The .lun format persists the blocked flag but not the reason — classify the
         // restored blocked fallback so the design checks can say why the wire is blocked.
@@ -188,7 +198,7 @@ public partial class WaveguideConnectionManager
         {
             router.PathfindingGrid.AddWaveguideObstacle(
                 connection.Id,
-                connection.RoutedPath.Segments,
+                connection.RoutedPath,
                 ObstacleWidthFor(connection));
         }
 
@@ -478,6 +488,8 @@ public partial class WaveguideConnectionManager
         }
         RememberPersistentCascadeFailures(cancellationToken);
         PruneReroutesInPlace();
+        foreach (var connection in SnapshotConnections().Where(c => c.RoutedPath != null))
+            _router.RefreshContentionDiagnostics(connection.RoutedPath!, connection.StartPin, connection.EndPin);
 
         totalWatch.Stop();
         LastRoutingPassTimings = timings.Build(
@@ -637,7 +649,7 @@ public partial class WaveguideConnectionManager
                 continue;
             grid.AddWaveguideObstacle(
                 connection.Id,
-                connection.RoutedPath!.Segments,
+                connection.RoutedPath!,
                 ObstacleWidthFor(connection));
         }
 
@@ -662,19 +674,16 @@ public partial class WaveguideConnectionManager
             // whole design through the ordering cascade.
             bool cascadeWorthy = !provenUnroutable && !_rerouteAfterDissolution.Contains(connection);
 
-            // Register ALL paths with valid geometry as obstacles, including blocked fallbacks.
-            // This ensures all routes (A* and Manhattan) are visible to subsequent routing.
             if (connection.IsPathValid && connection.RoutedPath != null)
             {
                 grid.AddWaveguideObstacle(
                     connection.Id,
-                    connection.RoutedPath.Segments,
+                    connection.RoutedPath,
                     ObstacleWidthFor(connection));
 
                 // A route that geometrically crosses a sibling counts as a failure so the
                 // full re-route with ordering strategies gets a chance to untangle it.
-                // Blocked fallbacks are otherwise NOT counted as failures here: they have
-                // valid geometry and are registered as obstacles.
+                // Blocked fallbacks are left to local repair rather than rerouting every sibling.
                 if (cascadeWorthy && RouteCrossingPolicy.CrossesAnyRoutedSibling(connection, routedSoFar))
                     failedCount++;
                 routedSoFar.Add(connection);
@@ -770,16 +779,11 @@ public partial class WaveguideConnectionManager
             RefreshStyledObstacleCollision(connection, router);
             progressCallback?.Invoke();
 
-            // Register ANY path with valid geometry as an obstacle, including blocked fallbacks.
-            // This ensures:
-            // 1. A* routes see Manhattan fallback paths as obstacles
-            // 2. Manhattan fallback paths see other Manhattan paths
-            // Paths without valid geometry (empty or disconnected) are not registered.
             if (connection.IsPathValid && connection.RoutedPath != null)
             {
                 router.PathfindingGrid.AddWaveguideObstacle(
                     connection.Id,
-                    connection.RoutedPath.Segments,
+                    connection.RoutedPath,
                     ObstacleWidthFor(connection));
 
                 // Count blocked fallbacks and routes that geometrically cross a sibling

@@ -184,7 +184,7 @@ public class CrossingRecordRegistry
             {
                 manager.Connections.Add(sub);
                 if (sub.IsPathValid && sub.RoutedPath != null)
-                    router.PathfindingGrid?.AddWaveguideObstacle(sub.Id, sub.RoutedPath.Segments, manager.WaveguideWidthMicrometers);
+                    router.PathfindingGrid?.AddWaveguideObstacle(sub.Id, sub.RoutedPath, manager.WaveguideWidthMicrometers);
             }
         }
         _records.Add(record);

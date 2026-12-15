@@ -21,9 +21,9 @@ public sealed class CreateGroupTool : IAgentBridgeTool
 
     /// <inheritdoc/>
     public string Description =>
-        "Group top-level components into one cell (a gate, an adder slice, a chip block): internal wires move " +
-        "inside; open pins and wires leaving the group become its external pins. Make it a logic gate with make_gate " +
-        "or store it in the library with save_as_prefab. Undoable.";
+        "Group top-level components into one cell (a ring filter, a switch stage, a chip block): internal wires move " +
+        "inside; open pins and wires leaving the group become its external pins. Store it in the library with " +
+        "save_as_prefab. Undoable.";
 
     /// <inheritdoc/>
     public object InputSchema => new
@@ -32,7 +32,7 @@ public sealed class CreateGroupTool : IAgentBridgeTool
         properties = new
         {
             component_ids = new { type = "array", items = new { type = "string" }, description = "Ids or unique names of the components to group (at least 2)." },
-            name = new { type = "string", description = "Group name (also the gate id in logic networks)." },
+            name = new { type = "string", description = "Group name." },
         },
         required = new[] { "component_ids" },
     };

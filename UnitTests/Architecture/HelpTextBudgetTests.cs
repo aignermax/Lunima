@@ -40,16 +40,12 @@ public class HelpTextBudgetTests
 
     /// <summary>
     /// Keys of flyouts not yet migrated to the short-sections-plus-animation pattern —
-    /// currently the help flyouts that only exist on the dev-ki lineage (Logic panel,
-    /// Registry download) — written before this budget
+    /// currently the Registry download help — written before this budget
     /// existed and migrated in follow-ups. Adding an entry is a deliberate, review-visible
     /// act; remove it once the flyout is migrated.
     /// </summary>
     private static readonly HashSet<string> ExemptNotYetMigrated = new(StringComparer.Ordinal)
     {
-        // Logic panel flyouts (dev-ki lineage) — the timeline and timing flyouts were
-        // migrated in #1206, the fan-out flyout in #1216; none remain exempt.
-
         // Registry browser download help (dev-ki lineage, not yet migrated)
         "Registry.DownloadHelpContent",
     };

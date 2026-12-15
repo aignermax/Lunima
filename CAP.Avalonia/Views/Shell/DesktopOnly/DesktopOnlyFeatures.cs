@@ -11,7 +11,6 @@ internal static class DesktopOnlyFeatures
     public const string Export = "DesktopOnly.Feature.Export";
     public const string OnaAnalyzer = "DesktopOnly.Feature.OnaAnalyzer";
     public const string AiAssistant = "DesktopOnly.Feature.AiAssistant";
-    public const string IsaPlayground = "DesktopOnly.Feature.IsaPlayground";
     public const string ModeSolver = "Toolbar.ComputeModes";
     public const string Registry = "Toolbar.ComponentRegistry";
     public const string PdkCheck = "Toolbar.CheckPdks";

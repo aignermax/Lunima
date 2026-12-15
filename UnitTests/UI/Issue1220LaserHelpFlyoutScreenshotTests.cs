@@ -24,7 +24,6 @@ namespace UnitTests.UI;
 /// <c>AutoPlay</c> off makes every frame deterministic — no timer involved. The mid
 /// frame must differ from the first (proof the pulses/glows actually move); PNGs +
 /// manifest.json land in <c>docs/pr-media/issue-1220/</c> for PR review embedding.
-/// Same pattern as <see cref="Issue1207TruthTableHelpFlyoutScreenshotTests"/>.
 /// </summary>
 [Trait("Category", "UiScreenshots")]
 [Collection("LocalizationSingleton")]

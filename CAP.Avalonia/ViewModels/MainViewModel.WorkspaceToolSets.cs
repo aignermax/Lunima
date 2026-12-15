@@ -107,14 +107,4 @@ public partial class MainViewModel
         WorkspaceSwitch.Current = Workspace.Layout;
         LeftRail.Show(LeftRailSection.Library);
     }
-
-    /// <summary>Context menu "Show in Layout": switches to Layout centred on the element under the cursor.</summary>
-    [RelayCommand]
-    private void ShowInLayout()
-    {
-        var target = CanvasInteraction.SelectedComponent;
-        WorkspaceSwitch.Current = Workspace.Layout;
-        if (target != null)
-            ViewportControl.NavigateCanvasTo(target.X + target.Width / 2, target.Y + target.Height / 2);
-    }
 }

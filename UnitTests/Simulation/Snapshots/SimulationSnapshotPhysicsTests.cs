@@ -68,17 +68,15 @@ public sealed class SimulationSnapshotPhysicsTests
 
     [Theory]
     [InlineData("ToComplex(SLIDER0, 0)", 0.5)]
-    [InlineData("Mul(PIN0, SLIDER0)", 0.25)]
-    public async Task RawFormulaAndFieldDependentNonlinearity_MatchGridCalculator(string expression, double expected)
+    public async Task RawSliderFormula_MatchesGridCalculator(string expression, double expected)
     {
         var component = CreateComponent(2);
         var pins = component.GetAllPins();
         var slider = new Slider(Guid.NewGuid(), 0, 0.5, 1, 0);
         component.AddSlider(0, slider);
-        // Legacy raw formulas require the explicit complex functions: a bare slider returns
-        // Double, and NCalc's '*' does not multiply a Complex pin field by a Double slider.
-        component.WaveLengthToSMatrixMap[1550].NonLinearConnections[(pins[0].IDInFlow, pins[1].IDOutFlow)] =
-            MathExpressionReader.ConvertToDelegate(expression, pins, [slider])!.Value;
+        // Legacy raw formulas require the explicit complex functions: a bare slider returns Double.
+        component.WaveLengthToSMatrixMap[1550].FormulaConnections[(pins[0].IDInFlow, pins[1].IDOutFlow)] =
+            MathExpressionReader.ConvertToDelegate(expression, [slider])!.Value;
         var result = await CompareAsync([component], [], pins[0], field: new Complex(0.5, 0));
         result.Fields[pins[1].IDOutFlow].Real.ShouldBe(expected * 0.5, 1e-9);
     }

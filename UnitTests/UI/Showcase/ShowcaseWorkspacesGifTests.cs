@@ -12,8 +12,8 @@ namespace UnitTests.UI.Showcase;
 
 /// <summary>
 /// Feature showcase: <c>workspaces.gif</c> — the shipped two-chiplet edge-coupler link seen
-/// through Layout → Optics → Logic → System: the accent colour, the Run button's meaning,
-/// the contextual left panel (library, sources, gates, chiplets) and the analysis dock's
+/// through Layout → Optics → System: the accent colour, the Run button's meaning,
+/// the contextual left panel (library, sources, chiplets) and the analysis dock's
 /// tabs follow the workspace. Opt-in via <c>UI_SHOT_DIR</c>.
 /// </summary>
 [Trait("Category", "Showcase")]
@@ -29,11 +29,11 @@ public class ShowcaseWorkspacesGifTests
     private const int ViewHoldMs = 1200;
 
     private static readonly Workspace[] Sequence =
-        { Workspace.Layout, Workspace.Optics, Workspace.Logic, Workspace.System };
+        { Workspace.Layout, Workspace.Optics, Workspace.System };
 
     /// <summary>Run is pressed where it has something to show on this design: the design
-    /// checks in Layout and the CW simulation in Optics (the design has no logic gates;
-    /// System keeps the simulation running and adds the chiplet strip).</summary>
+    /// checks in Layout and the CW simulation in Optics (System keeps the simulation
+    /// running and adds the chiplet strip).</summary>
     private static bool RunsIn(Workspace workspace) =>
         workspace is Workspace.Layout or Workspace.Optics;
 
@@ -82,7 +82,7 @@ public class ShowcaseWorkspacesGifTests
         });
     }
 
-    /// <summary>Presses the workspace's Run button (simulate / build logic / system run)
+    /// <summary>Presses the workspace's Run button (checks / simulate / system run)
     /// unless it is already active, and waits for the work to settle.</summary>
     private static async Task RunAsync(CAP.Avalonia.ViewModels.MainViewModel vm)
     {

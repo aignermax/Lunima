@@ -8,7 +8,6 @@ using CAP_Core.Components.Process;
 using Shouldly;
 using UnitTests.Helpers;
 using UnitTests.Integration;
-using UnitTests.Integration.RamScale;
 using UnitTests.UI.Showcase;
 using Xunit;
 
@@ -105,8 +104,8 @@ public class ShellScreenshotTests
     private static async Task<MainViewModel> LoadExampleAsync()
     {
         var canvas = new CAP.Avalonia.ViewModels.Canvas.DesignCanvasViewModel();
-        var fileOps = Ram4x4FeasibilityTests.CreateFileOperations(canvas);
-        fileOps.ApplyChipSizeAfterLoad = (w, h) => Ram4x4FeasibilityTests.ApplyChipSize(canvas, w, h);
+        var fileOps = ExampleCanvasLoader.CreateFileOperations(canvas);
+        fileOps.ApplyChipSizeAfterLoad = (w, h) => ExampleCanvasLoader.ApplyChipSize(canvas, w, h);
         var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), ExampleFileName);
         (await fileOps.LoadDesignFromPathAsync(path)).ShouldBeTrue($"'{ExampleFileName}' must load");
         await fileOps.PostLoadRouting;

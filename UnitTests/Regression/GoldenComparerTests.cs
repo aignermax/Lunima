@@ -83,45 +83,6 @@ public class GoldenComparerTests
     }
 
     [Fact]
-    public void Compare_TruthRowMismatch_Fails()
-    {
-        var reference = new GoldenReference
-        {
-            WavelengthsNm = new[] { 1500.0, 1600.0 },
-            Transmission = { ["out.pin"] = new[] { 0.5, 0.4 } },
-            TruthTable = { new GoldenTruthRow
-            {
-                WavelengthNm = 1550,
-                Inputs = { new GoldenInput { Pin = "in.pin", Power = 0 } },
-                Expected = { ["logic.out"] = 0.0 }
-            } }
-        };
-        var run = Run(new[] { 0.5, 0.4 });
-        run.TruthActuals.Add(new Dictionary<string, double> { ["logic.out"] = 0.9 });
-
-        var failures = GoldenComparer.Compare(Entry(), reference, run);
-
-        failures.Count.ShouldBe(1);
-        failures[0].ShouldContain("truth row 0");
-        failures[0].ShouldContain("logic.out");
-    }
-
-    [Fact]
-    public void Compare_TruthRowUnEvaluated_Fails()
-    {
-        var reference = new GoldenReference
-        {
-            WavelengthsNm = new[] { 1500.0, 1600.0 },
-            Transmission = { ["out.pin"] = new[] { 0.5, 0.4 } },
-            TruthTable = { new GoldenTruthRow { WavelengthNm = 1550 } }
-        };
-
-        var failures = GoldenComparer.Compare(Entry(), reference, Run(new[] { 0.5, 0.4 }));
-
-        failures.Single().ShouldContain("not evaluated");
-    }
-
-    [Fact]
     public void Compare_ZeroExpected_DeviationWithinFloorTolerance_Passes()
     {
         var reference = new GoldenReference

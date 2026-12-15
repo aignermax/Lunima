@@ -39,12 +39,18 @@ public class DesignGroupData
     public ActiveProcessData? ProcessBinding { get; set; }
 
     /// <summary>
-    /// Truth Table pin-role assignment of a top-level group (issue #981): the input,
-    /// output, and bias pins plus threshold the panel last successfully extracted with.
-    /// Null when the group was never extracted — including every file saved before the
-    /// persistence existed — so legacy .lun files stay clean of unused blocks.
+    /// Read-only marker for optical-logic gate metadata that older Lunima versions stored on
+    /// a group. The metadata is no longer supported: the loader only checks its presence to
+    /// warn the user that it was dropped, and the saver never writes it — the group itself
+    /// loads as an ordinary linear photonic group.
     /// </summary>
-    public CAP_Core.Components.Core.TruthTablePinAssignment? TruthTablePinAssignment { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName(LegacyGateMetadataPropertyName)]
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.JsonElement? LegacyGateMetadata { get; set; }
+
+    /// <summary>JSON property name under which older versions stored the gate metadata.</summary>
+    public const string LegacyGateMetadataPropertyName = "TruthTablePinAssignment";
 
     /// <summary>
     /// Die definition of a top-level group that is a die of a multi-die assembly

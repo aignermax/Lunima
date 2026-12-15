@@ -8,13 +8,13 @@ using CAP_Core.Routing.CrossingInsertion;
 namespace UnitTests.Integration;
 
 /// <summary>
-/// Example-authoring step for a top-level wire that ends deep inside a group (a RAM word
-/// cell's gate pin behind the cell's frozen wiring): a route can never pass a group's frozen
+/// Example-authoring step for a top-level wire that ends deep inside a group (a nested
+/// cell's part pin behind the cell's frozen wiring): a route can never pass a group's frozen
 /// paths, so the wire stays blocked however open the rest of the way is. A short straight
 /// feed-through is placed just inside the group's edge facing the wire's other end (the group's
 /// outline does not grow) and becomes part of the group; a lead from the gate pin to the feed-through is routed inside the group (where
 /// the group's own wires are ordinary, crossable wires); the top-level wire then only has to
-/// reach the feed-through. A two-pin feed-through is transparent to the logic network. Every
+/// reach the feed-through. A two-pin feed-through is an optically transparent straight. Every
 /// step is undone when the top-level wire still cannot connect.
 /// </summary>
 internal static class GroupPortLeadBake

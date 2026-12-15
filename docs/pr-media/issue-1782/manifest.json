@@ -1,0 +1,46 @@
+[
+  {
+    "file": "01-initial.png",
+    "caption": "The component editor is ready to preview the user\u0027s cell."
+  },
+  {
+    "file": "02-preview-error.png",
+    "caption": "The preview reports the misplaced pin below the code and underlines its declaration."
+  },
+  {
+    "file": "03-preflight.png",
+    "caption": "FDTD stops before solving and shows the same pin diagnostic."
+  },
+  {
+    "file": "04-german-diagnostic.png",
+    "caption": "The existing editor displays the pin error and source underline in German."
+  },
+  {
+    "file": "05-inward.png",
+    "caption": "The pin is now on the end face but points inward."
+  },
+  {
+    "file": "06-width-warning.png",
+    "caption": "A declared width mismatch is shown as a warning."
+  },
+  {
+    "file": "07-python-error.png",
+    "caption": "A Python traceback underlines the failing user-code line."
+  },
+  {
+    "file": "08-corrected.png",
+    "caption": "After correcting the pin, the preview has no pin diagnostics."
+  },
+  {
+    "file": "09-estimate.png",
+    "caption": "The repaired cell reaches one cloud estimate and waits for confirmation."
+  },
+  {
+    "file": "10-solved.png",
+    "caption": "Confirming the repaired cell publishes the result from exactly one solve."
+  },
+  {
+    "file": "11-instance-preflight.png",
+    "caption": "The instance FDTD dialog blocks cloud estimation with a German pin diagnostic."
+  }
+]

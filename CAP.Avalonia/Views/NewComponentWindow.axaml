@@ -3,6 +3,7 @@
         xmlns:vm="using:CAP.Avalonia.ViewModels.Components.AddCustomComponent"
         xmlns:edit="using:AvaloniaEdit"
         xmlns:behaviors="using:CAP.Avalonia.Behaviors"
+        xmlns:diagnostics="using:CAP.Avalonia.Services.PinGeometry"
         xmlns:controls="using:CAP.Avalonia.Controls"
         xmlns:run="using:CAP.Avalonia.Controls.FdtdRun"
         xmlns:cs="using:CAP.Avalonia.ViewModels.ComponentSettings"
@@ -93,11 +94,12 @@
                                         <TextBox Text="{Binding ComponentName}" IsReadOnly="{Binding IsRecovery}"/>
                                     </StackPanel>
 
-                                    <Grid Grid.Row="3" RowDefinitions="Auto,*" RowSpacing="4">
+                                    <Grid Grid.Row="3" RowDefinitions="Auto,*,Auto" RowSpacing="4">
                                         <TextBlock Classes="label" Text="{loc:Localize NewComponent.StructureLabel}"/>
                                         <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True">
                                             <controls:FillRowDecorator MinHeight="180">
                                                 <edit:TextEditor behaviors:TextEditorBindingBehavior.BoundText="{Binding Code, Mode=TwoWay}"
+                                                                 behaviors:EditorDiagnosticsBehavior.Diagnostics="{Binding Diagnostics}"
                                                                  ShowLineNumbers="True"
                                                                  WordWrap="False"
                                                                  FontFamily="{DynamicResource Font.Mono}"
@@ -108,6 +110,16 @@
                                                                  VerticalScrollBarVisibility="Auto"/>
                                             </controls:FillRowDecorator>
                                         </Border>
+                                        <ScrollViewer Grid.Row="2" MaxHeight="120" IsVisible="{Binding Diagnostics.Count}">
+                                            <ItemsControl ItemsSource="{Binding Diagnostics}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="diagnostics:EditorDiagnostic">
+                                                        <SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="4"
+                                                                             Classes="caption"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
                                     </Grid>
 
                                     <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">

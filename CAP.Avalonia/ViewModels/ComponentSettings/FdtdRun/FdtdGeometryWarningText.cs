@@ -13,7 +13,8 @@ internal static class FdtdGeometryWarningText
         warning.PortName, warning.FallbackWidthUm);
 
     internal static string Append(FdtdSMatrixRequest request, string status) =>
-        request.GeometryWarnings.Count == 0
+        request.GeometryWarnings.Count == 0 && request.PinDiagnostics.Count == 0
             ? status
-            : status + "\n" + string.Join("\n", request.GeometryWarnings.Select(Format));
+            : status + "\n" + string.Join("\n", request.GeometryWarnings.Select(Format)
+                .Concat(request.PinDiagnostics.Select(Services.PinGeometry.PinDiagnosticText.Format)));
 }

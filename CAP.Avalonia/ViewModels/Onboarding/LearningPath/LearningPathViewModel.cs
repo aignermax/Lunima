@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using CAP_Core.Preferences;
 using CAP.Avalonia.Services.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -36,15 +37,22 @@ public partial class LearningPathViewModel : ObservableObject
     public LearningPathViewModel(ILearningPreferences preferences)
     {
         _preferences = preferences;
-        string[] titles = ["Home.Learn.FirstSteps", "Home.FirstGateTour", "Home.WatchComputeTour", "Home.StoreNumberTour",
-            "Home.RunProgramTour", "Home.ConnectChipletsTour", "LearningPath.Manufacturing"];
+        string[] titles = ["Home.Learn.FirstSteps", "Home.ConnectChipletsTour", "LearningPath.Manufacturing"];
         Chapters = titles.Select((title, index) => new LearningChapterViewModel(index + 1, title,
             new AsyncRelayCommand(() => StartChapterAsync(index + 1), () => !_starting))).ToArray();
         var completed = preferences.GetCompletedLearningChapters();
         foreach (var chapter in Chapters) chapter.IsCompleted = completed.Contains(chapter.Number);
         CurrentNumber = preferences.GetLastLearningChapter();
         Chapters[CurrentNumber - 1].IsCurrent = true;
-        LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.Refresh());
+        LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.RefreshLanguage());
+    }
+
+    private void RefreshLanguage()
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            Refresh();
+        else
+            Dispatcher.UIThread.Post(Refresh);
     }
 
     public void Activate(int number)

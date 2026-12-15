@@ -179,7 +179,9 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService, CAP_Core.Solvers.Fd
 
             var run = await _processRunner.RunAsync(si, string.Empty, request.Timeout ?? _timeout, ct,
                 onStderrLine: line => { if (IsProgressLine(line)) progress?.Report(CleanProgressLine(line)); });
-            return MapRun(run, request);
+            var result = MapRun(run, request);
+            await FdtdRunLog.SaveAsync(result, run);
+            return result;
         }
         finally
         {
@@ -312,8 +314,10 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService, CAP_Core.Solvers.Fd
             await new MeepImageCleanup(_launchFactory, _processRunner, _dockerExe).RemoveObsoleteAsync(_imageTag, ct);
             return null;
         }
-        return FdtdSMatrixResult.Fail(
+        var failure = FdtdSMatrixResult.Fail(
             $"Failed to provision FDTD image '{_imageTag}'. {built.Outcome}.", rawStderr: built.Stderr);
+        await FdtdRunLog.SaveAsync(failure, built);
+        return failure;
     }
 
     /// <summary>
@@ -325,12 +329,12 @@ public class DockerFdtdSMatrixService : IFdtdSMatrixService, CAP_Core.Solvers.Fd
         Math.Clamp(cores * ShmMbPerRank, ShmFloorMb, ShmCeilingMb);
 
     /// <summary>
-    /// Keeps the noise down: only forward solver lines that carry useful progress
-    /// (a tqdm/meep percentage or time-step), not every warning.
+    /// Keeps terminal redraws out of the status while retaining Meep time-step updates.
     /// </summary>
     private static bool IsProgressLine(string line) =>
-        line.Contains('%') || line.Contains("time step", StringComparison.OrdinalIgnoreCase)
-        || line.Contains("Meep progress", StringComparison.OrdinalIgnoreCase);
+        !line.Contains('\r') && !line.Contains('|') &&
+        (line.Contains("time step", StringComparison.OrdinalIgnoreCase)
+        || line.Contains("Meep progress", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Strips the tqdm bar art (Unicode block-element glyphs and surrounding pipes)

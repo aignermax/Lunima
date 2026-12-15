@@ -8,18 +8,20 @@ namespace CAP_Core.Routing.Snapshots;
 /// <summary>Scalar geometry only; reconstruction never aliases editor segments or polygon lists.</summary>
 internal sealed record RouteGeometryValue(ImmutableArray<RouteSegmentValue> Segments, bool Blocked,
     bool Invalid, bool Placeholder, RoutingFailureReason Failure, bool ViolatesFloor,
-    bool ThroughComponent, bool Direct, WaveguideType? Style)
+    bool ThroughComponent, bool Direct, WaveguideType? Style, ImmutableArray<Guid> BlockingConnectionIds)
 {
     internal static RouteGeometryValue? Capture(RoutedPath? path) => path == null ? null : new(
         path.Segments.Select(RouteSegmentValue.Capture).ToImmutableArray(), path.IsBlockedFallback,
         path.IsInvalidGeometry, path.IsPlaceholderGeometry, path.FailureReason,
-        path.ViolatesProcessMinBendRadius, path.PassesThroughComponent, path.IsDirectStyledRoute, path.DirectStyle);
+        path.ViolatesProcessMinBendRadius, path.PassesThroughComponent, path.IsDirectStyledRoute, path.DirectStyle,
+        path.BlockingConnectionIds);
 
     internal RoutedPath Build()
     {
         var path = new RoutedPath { IsBlockedFallback = Blocked, IsInvalidGeometry = Invalid,
             IsPlaceholderGeometry = Placeholder, FailureReason = Failure, ViolatesProcessMinBendRadius = ViolatesFloor,
-            PassesThroughComponent = ThroughComponent, IsDirectStyledRoute = Direct, DirectStyle = Style };
+            PassesThroughComponent = ThroughComponent, IsDirectStyledRoute = Direct, DirectStyle = Style,
+            BlockingConnectionIds = BlockingConnectionIds };
         path.Segments.AddRange(Segments.Select(segment => segment.Build()));
         return path;
     }
@@ -27,6 +29,7 @@ internal sealed record RouteGeometryValue(ImmutableArray<RouteSegmentValue> Segm
     internal bool Matches(RoutedPath? path)
     {
         if (path == null || Blocked != path.IsBlockedFallback || Invalid != path.IsInvalidGeometry
+            || !BlockingConnectionIds.SequenceEqual(path.BlockingConnectionIds)
             || Placeholder != path.IsPlaceholderGeometry || Failure != path.FailureReason
             || ViolatesFloor != path.ViolatesProcessMinBendRadius || ThroughComponent != path.PassesThroughComponent
             || Direct != path.IsDirectStyledRoute || Style != path.DirectStyle || Segments.Length != path.Segments.Count)

@@ -18,7 +18,7 @@ internal static class CrossingRoutePolicy
     /// <summary>
     /// A piece whose route cannot stay: gone, blocked, or detached from one of its pins (a
     /// component it ends at moved). Grid collisions are deliberately not a criterion: a piece
-    /// docks into a crossing port and often ends between the narrow pins of a gate input, so
+    /// docks into a crossing port and often ends between the narrow input pins of an MMI, so
     /// the rasterized grid reports settled pieces as touching component cells.
     /// </summary>
     internal static bool IsStalePiece(WaveguideConnection piece)

@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Export.Contracts;
 using CAP_Core.Export.OpenEbl;
 using CAP.Avalonia.Services;
@@ -60,7 +61,7 @@ public class OpenEblAddDropRingCheckerTests
     {
         var examplePath = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(),
             EBeamAddDropRingExampleAuthoringTests.ExampleFileName);
-        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(examplePath);
+        var canvas = await ExampleCanvasLoader.LoadCanvas(examplePath);
 
         var skippedConnections = new List<string>();
         var exportWarnings = new List<string>();

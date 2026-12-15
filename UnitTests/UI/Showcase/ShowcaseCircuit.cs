@@ -148,9 +148,28 @@ internal static class ShowcaseCircuit
     {
         var groupLibrary = new CAP_Core.Components.Creation.GroupLibraryManager(
             Path.Combine(Path.GetTempPath(), $"lunima-showcase-groups-{Guid.NewGuid():N}"));
-        var vm = UnitTests.Helpers.MainViewModelTestHelper.CreateMainViewModel(libraryManager: groupLibrary);
+        var vm = UnitTests.Helpers.MainViewModelTestHelper.CreateMainViewModel(
+            libraryManager: groupLibrary, previewService: CreateCapturePreviews());
         vm.FileOperations.SetActiveProcess(ActiveProcessSelection.Playground(), markDirty: false);
         return vm;
+    }
+
+    /// <summary>
+    /// Real Nazca and gdsfactory preview renderers for media capture, so recorded frames show
+    /// component geometry. Null outside capture runs: regular tests keep the helper's
+    /// non-rendering default and never start a Python process.
+    /// </summary>
+    private static CAP.Avalonia.Controls.Canvas.ComponentPreview.GdsPreviewRenderService? CreateCapturePreviews()
+    {
+        if (!ShowcaseCapture.Enabled) return null;
+        var python = ShowcaseExportedGds.FindGdsFactoryPython();
+        if (python == null) return null;
+        return new CAP.Avalonia.Controls.Canvas.ComponentPreview.GdsPreviewRenderService(
+            new CAP_Core.Export.NazcaComponentPreviewService(python,
+                CAP.Avalonia.Services.PythonResolution.FindScript("render_component_preview.py")),
+            new CAP.Avalonia.Controls.Canvas.ComponentPreview.GdsPreviewDiskCache(),
+            new CAP_Core.Export.GdsFactoryComponentPreviewService(python,
+                CAP.Avalonia.Services.PythonResolution.FindScript("render_gdsfactory_preview.py")));
     }
 
     /// <summary>Boots the real MainWindow around <paramref name="vm"/> (DataContext after

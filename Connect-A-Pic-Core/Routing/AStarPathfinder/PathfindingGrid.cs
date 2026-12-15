@@ -185,7 +185,7 @@ public partial class PathfindingGrid
         // These are stored in the group as FrozenWaveguidePath instances
         foreach (var frozenPath in group.InternalPaths)
         {
-            if (frozenPath?.Path?.Segments == null) continue;
+            if (frozenPath?.Path is not { IsBlockedFallback: false, IsPlaceholderGeometry: false }) continue;
 
             // Convert RoutedPath segments to PathSegments
             var pathSegments = new List<PathSegment>();
@@ -728,6 +728,15 @@ public partial class PathfindingGrid
         }
         WaveguideVersion++;
         OnWaveguideCellsAdded?.Invoke(cells);
+    }
+
+    /// <summary>Registers routed geometry only; failed display paths cannot occupy a corridor.</summary>
+    public void AddWaveguideObstacle(Guid connectionId, RoutedPath path, double waveguideWidth)
+    {
+        if (path.IsBlockedFallback || path.IsPlaceholderGeometry || !path.IsValid)
+            RemoveWaveguideObstacle(connectionId);
+        else
+            AddWaveguideObstacle(connectionId, path.Segments, waveguideWidth);
     }
 
     /// <summary>

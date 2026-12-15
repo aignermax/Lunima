@@ -58,10 +58,10 @@ internal sealed record MatrixDefinitionSnapshot(ImmutableArray<Guid> FlowIds,
             throw new InvalidDataException("A custom matrix factory requires a detached parametric definition.");
         var ids = new Guid[matrix.PinReference.Count];
         foreach (var pair in matrix.PinReference) ids[pair.Value] = pair.Key;
-        var formulas = matrix.NonLinearConnections.Count == 0 ? Array.Empty<SnapshotFormula>()
-            : new SnapshotFormula[matrix.NonLinearConnections.Count];
+        var formulas = matrix.FormulaConnections.Count == 0 ? Array.Empty<SnapshotFormula>()
+            : new SnapshotFormula[matrix.FormulaConnections.Count];
         var index = 0;
-        foreach (var pair in matrix.NonLinearConnections)
+        foreach (var pair in matrix.FormulaConnections)
             formulas[index++] = new(pair.Key.PinIdStart, pair.Key.PinIdEnd, pair.Value.ConnectionsFunctionRaw);
         var definition = matrix.ParametricSnapshot;
         var parameters = definition?.Parameters.Count is > 0
@@ -92,22 +92,18 @@ internal sealed record MatrixDefinitionSnapshot(ImmutableArray<Guid> FlowIds,
             parametric = ParametricSMatrixFactory.Build(pins, sliders,
                 new ParametricSMatrixSnapshot(Parameters, ParametricConnections));
         }
-        // Match MathExpressionReader's existing last-wins number maps; named parametric ports
-        // can legitimately share a legacy PinNumber while remaining distinct by name/flow ID.
-        var pinMap = new Dictionary<string, Guid>();
-        foreach (var pin in pinValues) pinMap[$"PIN{pin.Number}"] = pin.In;
         var sliderMap = new Dictionary<string, Guid>();
         foreach (var slider in sliderValues) sliderMap[$"SLIDER{slider.Number}"] = slider.Id;
         foreach (var formula in Formulas)
         {
             var key = (formula.From, formula.To);
             ConnectionFunction rebuilt;
-            if (parametric != null && parametric.NonLinearConnections.TryGetValue(key, out var candidate)
+            if (parametric != null && parametric.FormulaConnections.TryGetValue(key, out var candidate)
                 && candidate.ConnectionsFunctionRaw == formula.Expression)
                 rebuilt = candidate;
             else
-                rebuilt = MathExpressionReader.ConvertToDelegate(formula.Expression, pinMap, sliderMap);
-            matrix.NonLinearConnections.Add(key, rebuilt);
+                rebuilt = MathExpressionReader.ConvertToDelegate(formula.Expression, sliderMap);
+            matrix.FormulaConnections.Add(key, rebuilt);
         }
         return matrix;
     }

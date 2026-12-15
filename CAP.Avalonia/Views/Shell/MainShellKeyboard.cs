@@ -133,8 +133,6 @@ internal sealed class MainShellKeyboard
             case Key.V:
                 if (ctrlPressed)
                     mainVm.PasteSelected(_canvas.LastCanvasPosition.X, _canvas.LastCanvasPosition.Y);
-                else
-                    mainVm.GateView.ToggleCommand.Execute(null);
                 break;
             case Key.D:
                 if (!ctrlPressed)

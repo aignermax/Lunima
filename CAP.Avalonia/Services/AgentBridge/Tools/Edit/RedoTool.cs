@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CAP_Core;
 using CAP.Avalonia.Services.AgentBridge.Tools.Inspect;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Edit;
@@ -10,9 +11,16 @@ namespace CAP.Avalonia.Services.AgentBridge.Tools.Edit;
 public sealed class RedoTool : IAgentBridgeTool
 {
     private readonly AgentDesignSession _session;
+    private readonly HistoryStepToolRunner _runner;
 
     /// <summary>Creates the tool.</summary>
-    public RedoTool(AgentDesignSession session) => _session = session;
+    /// <param name="session">The open design and its shared history.</param>
+    /// <param name="console">Error console that records failed steps; optional in tests.</param>
+    public RedoTool(AgentDesignSession session, ErrorConsoleService? console = null)
+    {
+        _session = session;
+        _runner = new HistoryStepToolRunner(session, console);
+    }
 
     /// <inheritdoc/>
     public string Name => "redo";
@@ -31,27 +39,16 @@ public sealed class RedoTool : IAgentBridgeTool
     /// <inheritdoc/>
     public Task<AgentToolResult> ExecuteAsync(JsonElement arguments, AgentToolContext context) => ExecuteCoreAsync(arguments, context);
 
-    private async Task<AgentToolResult> ExecuteCoreAsync(JsonElement arguments, AgentToolContext? context)
+    private Task<AgentToolResult> ExecuteCoreAsync(JsonElement arguments, AgentToolContext? context)
     {
-        await using var edit = new AgentDocumentOperation(_session.Canvas, context);
-        var description = _session.Commands.RedoDescription;
-        var routing = _session.Canvas.Routing;
-        var restoredBefore = routing.RestoredGeometryVersion;
-        if (!await routing.ExecuteHistoryChangeAsync(() => edit.Commit(_session.Commands.Redo),
-                () => { edit.EnsureCurrent(); return _session.Commands.CanRedo; }))
-            return AgentToolResult.Error("Nothing to redo.");
-
-        var routed = routing.RestoredGeometryVersion != restoredBefore
-            || await edit.RouteAsync();
-        await edit.CompleteDerivedWorkAsync();
-        edit.Commit(_session.Canvas.InvalidateSimulation);
-
-        return AgentToolResult.Json(new
+        var commands = _session.Commands;
+        var description = commands.RedoDescription;
+        return _runner.RunAsync(context, "redo", commands.Redo, () => commands.CanRedo, routed => AgentToolResult.Json(new
         {
             Redone = description,
-            RemainingRedoSteps = _session.Commands.RedoCount,
+            RemainingRedoSteps = commands.RedoCount,
             RoutingComplete = routed,
             Routing = ConnectionSnapshot.Report(_session),
-        });
+        }));
     }
 }

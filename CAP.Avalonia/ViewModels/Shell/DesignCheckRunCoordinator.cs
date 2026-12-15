@@ -57,7 +57,7 @@ internal sealed class DesignCheckRunCoordinator : ObservableObject
             // edit that diverges a PDK from the design's active process is flagged for review even
             // though the already-placed components themselves are never touched or deleted.
             // Only the references are captured here; the per-component template lookups, nested
-            // group children included, scale with the gate count and run on the worker.
+            // group children included, scale with the part count and run on the worker.
             var libraryTemplates = _library.AllTemplates.ToList();
             var pdkSources = ComponentPdkSourceSnapshot.Capture(_canvas.Components, groups, libraryTemplates);
 

@@ -104,7 +104,7 @@ public class DesignFileData
     public bool? CoherentPropagationPhase { get; set; }
 
     /// <summary>
-    /// The workspace (Layout / Optics / Logic / System) the design was last saved in.
+    /// The workspace (Layout / Optics / System) the design was last saved in.
     /// Null in files saved before workspaces existed — the design then opens in a
     /// content-based default (see <c>WorkspaceDefaults</c>).
     /// </summary>

@@ -7,8 +7,8 @@ namespace CAP_Core.Routing;
 /// The coarse-grid retry of <see cref="WaveguideRouter"/> (issue #1418): before a wire is
 /// degraded to a blocked fallback, the A* runs once more on a coarser copy of the obstacle
 /// grid. On the fine grid the search can flood the huge free plane between component rows
-/// and exhaust its node budget before reaching an empty detour lane (the RAM word-cell
-/// select trunk, issue #1412); the coarse grid has factor² fewer cells, so the same budget
+/// and exhaust its node budget before reaching an empty detour lane (a select trunk
+/// along a row of nested cells); the coarse grid has factor² fewer cells, so the same budget
 /// reaches the lane. A coarse result is only accepted after smoothing AND a collision check
 /// on the fine grid, so no new overlaps sneak in.
 /// </summary>

@@ -37,6 +37,8 @@ public static class InherentBackendClassifier
     /// <param name="library">The loaded component library; may be empty when unavailable.</param>
     public static InherentBackend Classify(Component component, IEnumerable<ComponentTemplate> library)
     {
+        if (component.SourceOverride is { } source)
+            return source.Backend == GdsFactoryBackendName ? InherentBackend.GdsFactory : InherentBackend.Nazca;
         var template = ResolveTemplate(component, library);
         if (!string.IsNullOrEmpty(template?.RawCode))
             return string.Equals(template!.RawCodeBackend, GdsFactoryBackendName, StringComparison.OrdinalIgnoreCase)
@@ -60,6 +62,9 @@ public static class InherentBackendClassifier
     internal static ComponentTemplate? ResolveTemplate(
         Component component, IEnumerable<ComponentTemplate> library)
     {
+        if (component.SourceOverride is { } source)
+            return new ComponentTemplate { Name = component.TemplateName ?? component.Name,
+                RawCode = source.Code, RawCodeBackend = source.Backend };
         var templates = library as IReadOnlyCollection<ComponentTemplate> ?? library.ToList();
         if (!string.IsNullOrEmpty(component.GdsFactoryFunction))
         {

@@ -19,12 +19,14 @@ public sealed class ScreenshotTool : IAgentBridgeTool
 
     private readonly AgentDesignSession _session;
     private readonly CanvasSnapshotRenderer _renderer;
+    private readonly AppWindowSnapshots _windows;
 
     /// <summary>Creates the tool.</summary>
-    public ScreenshotTool(AgentDesignSession session, CanvasSnapshotRenderer renderer)
+    public ScreenshotTool(AgentDesignSession session, CanvasSnapshotRenderer renderer, AppWindowSnapshots windows)
     {
         _session = session;
         _renderer = renderer;
+        _windows = windows;
     }
 
     /// <inheritdoc/>
@@ -34,7 +36,8 @@ public sealed class ScreenshotTool : IAgentBridgeTool
     public string Description =>
         "PNG screenshot of the design canvas as Lunima draws it (blocked routes are red). Without a region it " +
         "frames the whole design; pass x, y, width, height in µm to zoom into a region (e.g. around a blocked " +
-        "connection's endpoints). width_px sets the image width (default 1600, max 4096).";
+        "connection's endpoints). width_px sets the image width (default 1600, max 4096). " +
+        "Alternatively pass window from list_windows to capture its current client area at native pixel size; canvas options cannot be combined with window.";
 
     /// <inheritdoc/>
     public object InputSchema => new
@@ -42,6 +45,7 @@ public sealed class ScreenshotTool : IAgentBridgeTool
         type = "object",
         properties = new
         {
+            window = new { type = "string", description = "App-owned window id returned by list_windows (optional)." },
             x = new { type = "number", description = "Region left edge in µm (optional)." },
             y = new { type = "number", description = "Region top edge in µm (optional)." },
             width = new { type = "number", description = "Region width in µm (optional)." },
@@ -53,6 +57,14 @@ public sealed class ScreenshotTool : IAgentBridgeTool
     /// <inheritdoc/>
     public Task<AgentToolResult> ExecuteAsync(JsonElement arguments)
     {
+        if (arguments.TryGetProperty("window", out var window))
+        {
+            if (window.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(window.GetString()))
+                return Task.FromResult(AgentToolResult.Error("window must be a nonempty id from list_windows."));
+            if (new[] { "x", "y", "width", "height", "width_px" }.Any(name => arguments.TryGetProperty(name, out _)))
+                return Task.FromResult(AgentToolResult.Error("Use window alone; region and width_px options apply only to canvas screenshots."));
+            return Task.FromResult(_windows.Capture(window.GetString()!));
+        }
         var region = ReadRegion(arguments) ?? DesignRegion(_session.Canvas);
         if (region.Width <= 0 || region.Height <= 0)
             return Task.FromResult(AgentToolResult.Error("The region needs a positive width and height."));

@@ -84,7 +84,7 @@ public class ComponentNameLabelComputerTests
     {
         // A component tall enough to host its own label keeps the classic inside-top-left
         // anchor — pushing every label below its footprint would drop it onto neighbouring
-        // components or waveguides in dense layouts (e.g. the Full Adder example).
+        // components or waveguides in dense layouts.
         var comp = MakeComponent("tall", x: 100, y: 200, width: 250, height: 250);
 
         var anchor = ComponentNameLabelComputer.GetLabelAnchor(comp, TypicalLabelHeight);
@@ -146,7 +146,7 @@ public class ComponentNameLabelComputerTests
     [AvaloniaFact]
     public void GroupChildren_TwoFlatChildrenStackedSixteenMicrometersApart_ExactlyOneLabelVisible()
     {
-        // Regression (issue #1158 review): the Full Adder's paired straight waveguides are
+        // Regression: paired straight waveguides in a dense group are
         // flat group CHILDREN stacked micrometers apart. Child labels used to bypass the
         // overlap resolver entirely, so both names were drawn on top of each other as
         // illegible text. At zoom 0.25 the screen-space font floor makes each label ~28 µm
@@ -398,8 +398,8 @@ public class ComponentNameLabelComputerTests
     }
 
     /// <summary>Group with two flat (1 µm tall, label-height-exceeding) children sharing the
-    /// same X, the second <paramref name="verticalSpacing"/> µm below the first — the Full
-    /// Adder's stacked "Straight Waveguide 100µm" pair in miniature.</summary>
+    /// same X, the second <paramref name="verticalSpacing"/> µm below the first — a stacked
+    /// "Straight Waveguide 100µm" pair in miniature.</summary>
     private static ComponentViewModel MakeGroupWithTwoFlatStackedChildren(
         double verticalSpacing, out Component childA, out Component childB)
     {

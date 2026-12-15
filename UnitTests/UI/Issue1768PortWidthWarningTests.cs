@@ -8,6 +8,8 @@ using Avalonia.VisualTree;
 using CAP.Avalonia.Controls.FdtdRun;
 using CAP.Avalonia.Services.Localization;
 using CAP.Avalonia.Services.Solvers;
+using CAP.Avalonia.Services.PinGeometry;
+using CAP_Core.Solvers.Fdtd.PinGeometry;
 using CAP_Core.Solvers.Fdtd;
 using CAP.Avalonia.ViewModels.ComponentSettings.FdtdRun;
 using Moq;
@@ -67,8 +69,7 @@ public class Issue1768PortWidthWarningTests
 
     private async Task RunHost(bool definition, bool cloud)
     {
-        var warning = FdtdGeometryWarningText.Format(ComponentFdtdRequestFactory.BuildFromPreview(
-            PortWidthWarningHost.Preview(), ["in", "out"]).GeometryWarnings.Single());
+        var warning = PinDiagnosticText.Format(PreviewPinGeometry.Check(PortWidthWarningHost.Preview()).Single());
         warning.ShouldStartWith(cloud ? "Warnung:" : "Warning:");
         warning.ShouldContain(cloud ? "0,5 µm" : "0.5 µm");
         var release = new TaskCompletionSource<FdtdSMatrixResult>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -82,7 +83,7 @@ public class Issue1768PortWidthWarningTests
         {
             actual.Ports[0].Width.ShouldBe(0.5);
             actual.Ports[1].Width.ShouldBe(0.8, 1e-8);
-            FdtdGeometryWarningText.Format(actual.GeometryWarnings.Single()).ShouldBe(warning);
+            PinDiagnosticText.Format(actual.PinDiagnostics.Single()).ShouldBe(warning);
             progress = reporter;
             entered.SetResult();
             return release.Task.WaitAsync(ct);
@@ -125,7 +126,7 @@ public class Issue1768PortWidthWarningTests
             vm.SolverStatus.ShouldContain("Solving port in");
             vm.SolverStatus.ShouldContain(warning);
             host.Console.Entries.Count(e => e.Message == warning).ShouldBe(1);
-            Capture(host.Window, prefix + "-running", "Solver progress retains the exact pin name and fallback width.");
+            Capture(host.Window, prefix + "-running", "Solver progress retains the exact pin name and declared/measured widths.");
             release.SetResult(new FdtdSMatrixResult
             {
                 Success = true, Is3D = cloud, Ports = ["in", "out"], Wavelengths = [1.55],

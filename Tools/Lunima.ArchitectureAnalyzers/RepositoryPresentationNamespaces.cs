@@ -15,13 +15,13 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Commands.Dies", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Commands.Ownership", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.ResponsiveToolbar", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.AnalysisOutput", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.BendHandles", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.ComponentPreview", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.CrossingDrag", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.LengthLock", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.CutTool", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.Controls.Canvas.GateView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.LibraryDrop", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.SegmentShiftHandles", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.TouchGestures", RepositoryModules.Presentation);
@@ -29,9 +29,10 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Controls.Handlers", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.FdtdRun", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.FieldView", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.ProcessCutAway", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.ProcessCutAway.TopView", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Help", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.HelpAnimations", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.Controls.HelpAnimations.Isa", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.HelpAnimations.Pdk", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Plotting", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Rendering", RepositoryModules.Presentation);
@@ -45,7 +46,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Selection", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AddCustomComponent", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.Services.Analysis.FabCheck", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.PinGeometry", RepositoryModules.Presentation);
         // The windowless agent host builds the production container and drives it: a composition root.
         yield return new("CAP.Avalonia.Services.AgentBridge.Headless", RepositoryModules.Composition);
         yield return new("CAP.Avalonia.Services.AgentBridge.Hosting", RepositoryModules.Infrastructure);
@@ -59,12 +60,12 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Exchange", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Inspect", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Layout", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Logic", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Repair", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Repair.Cut", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Repair.Geometry", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Repair.Suggest", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Session", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.AgentBridge.Tools.Source", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AgentBridge.Transport", RepositoryModules.Infrastructure);
         yield return new("CAP.Avalonia.Services.AiTools", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.AiTools.GridTools", RepositoryModules.Presentation);
@@ -98,11 +99,6 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Analysis.AnalysisReadiness", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.CircuitOptimization", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.EyeDiagram", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Analysis.FabCheck", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.BusView", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.MakeGate", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.Waveform", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.MonteCarloAnalysis", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.OnaAnalysis", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.TimeTrace", RepositoryModules.Presentation);
@@ -137,9 +133,6 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Hierarchy", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Home", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Library", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Logic.GateView", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Logic.GateView.Layout", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Logic.IsaPlayground", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Onboarding.FirstStepsTutorial", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Onboarding.LearningJourneys", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Onboarding.LearningPath", RepositoryModules.Presentation);
@@ -152,6 +145,11 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.PdkOffset", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.PdkResolution", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Process", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Editing", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Inspector", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Rows", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Scene", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties.Editors", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Settings", RepositoryModules.Presentation);
@@ -166,13 +164,11 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Solvers.ModeProbe", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Update", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Workspaces", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.ViewModels.Workspaces.ContextPanels", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Workspaces.Presentation", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Workspaces.ToolSets", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Dialogs", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Panels", RepositoryModules.Presentation);
-        yield return new("CAP.Avalonia.Views.Panels.LogicTab", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Panels.WorkspaceRail", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.PdkImport", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Process", RepositoryModules.Presentation);

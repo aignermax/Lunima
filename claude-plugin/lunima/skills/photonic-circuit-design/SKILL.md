@@ -51,9 +51,43 @@ are degrees counter-clockwise, powers are linear relative to a unit laser (dB = 
 
 - **Blocked wire** (`blocked: true`, `failure_reason`): move a part with `move_component {id, dx, dy}`, or call `suggest_fixes {connection_id}` and then `apply_suggestion {id: "s1"}`. Crossing wires can be cut with `list_cut_candidates` and `insert_crossing`.
 - **High loss**: look at `loss.bends_db` and `min_bend_radius_um` in `list_connections`. Give the router more room.
-- **Mistakes**: every edit is undoable with `undo`.
+- **Mistakes**: canvas edits are undoable with `undo`; user PDK definition saves are not.
 
 ## Verify, do not assume
 
 - After each design step, re-read the state (`get_component`, `list_connections {blocked_only: true}`) instead of trusting the plan.
 - A passive circuit can never output more power than it receives. A sum of outputs above the injected power means a modelling error, so report it.
+
+## Repairing a user component
+
+Keep the user's read/fix/preview goal throughout the loop. Call
+`get_component_source {id}` for one placed instance, or
+`get_component_source {type, pdk}` for a library definition. Inspect `source_scope`,
+`source_available`, backend, pins/widths, and diagnostics. Missing source is not an
+invitation to infer it from the function name.
+Check `pin_diagnostics` for existing recovery errors (pin, axis, position and limit)
+even before the first write. `diagnostics_available` covers these and the last write attempt.
+Inspect `diagnostics.findings` after each write and subsequent read: `pin_name`,
+`message`, `is_error` (error versus warning), and nullable one-based source `line`.
+Locations refer to `diagnostics.attempted_code`; generated/ambiguous declarations
+may have no line. A corrected preview clears these findings. Saving with findings
+does not imply FDTD readiness. Attempt diagnostics are session-only and remain the
+last attempt after undo/redo, so compare the attempted and current source.
+
+Send complete replacement `code` with the same selector to `set_component_source`.
+The editor preview and process/pin validation run before commit. On rejection,
+read again: original source remains, while diagnostics describe the attempted code.
+A bundled definition requires the normal editor fork path first. Definition writes
+save the managed user PDK immediately and preserve siblings; they are not undoable.
+Instance writes preserve port names, require an unlocked unrotated/unmirrored leaf,
+are undoable, and need `save_design` for `.lun` persistence. Do not put source writes
+in `batch`. Use the reported persistence state rather than assuming a design was saved.
+
+Loaded instance source is readable but does not execute in automatic canvas previews.
+After reviewing it, an authorized `set_component_source` call with the complete code
+validates it and enables previews for that exact snapshot in the current session.
+Saving and reopening never carries this execution authorization into the new design.
+Pin kind, polarization and port role are preserved with the override geometry.
+
+No paid solver is needed for this loop. Customer automation is currently disabled;
+do not report the independent customer retry as accepted merely because tool tests pass.

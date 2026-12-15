@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -23,6 +24,22 @@ public partial class WorkspaceLibraryPane : UserControl
         {
             if (this.GetVisualRoot() != null) ObserveLibrary((DataContext as MainViewModel)?.LeftPanel);
         };
+    }
+
+    private void LockedPdk_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: PdkInfoViewModel row } button
+            || DataContext is not MainViewModel main) return;
+        var actions = new LockedPdkActionsViewModel(row, main.NewDie,
+            name => main.NewProjectCommand.ExecuteAsync(name));
+        var flyout = new Flyout
+        {
+            Placement = PlacementMode.RightEdgeAlignedTop,
+            Content = new Views.Panels.LockedPdkFlyout { DataContext = actions }
+        };
+        actions.CloseRequested = flyout.Hide;
+        FlyoutBase.SetAttachedFlyout(button, flyout);
+        flyout.ShowAt(button);
     }
 
     private void ObserveLibrary(LeftPanelViewModel? library)

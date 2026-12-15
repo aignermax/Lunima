@@ -17,13 +17,11 @@
 
 ## Workspaces
 
-Layout, Optics, Logic and System look at the same design — each with its own accent colour, its own **Run** button (check, simulate, build logic, link chiplets) and the left panel and analysis tabs that fit the job.
-
-![Switching the shipped two-chiplet example through the Layout, Optics, Logic and System workspaces: accent colour, Run button, left panel and analysis tabs change with each](docs/media/v0.17/workspaces.gif)
+Layout, Optics and System look at the same design — each with its own accent colour, its own **Run** button (check the design, simulate, link chiplets) and the left panel and analysis tabs that fit the job.
 
 ## Live simulation
 
-Switch the simulation on once — every edit after that re-runs it in the background. Connect a wire and it lights up; turn a phase shifter and watch the light move between the outputs.
+Switch the simulation on once — every edit after that re-runs it in the background. Lunima solves the whole circuit as one linear S-matrix network, so interference in Mach-Zehnder interferometers, couplers and ring resonators comes out of the same solve. Connect a wire and it lights up; turn a phase shifter and watch the light move between the outputs.
 
 ![With the simulation on, connecting the missing combiner-to-detector wire lights it up by itself; sweeping the phase shifter through 360 degrees moves the light between the photodetector and the output coupler](docs/media/v0.17/live-simulation.gif)
 
@@ -32,12 +30,6 @@ Switch the simulation on once — every edit after that re-runs it in the backgr
 Cut any wire — even one coming out of a crossing — and a real PDK crossing drops in. Slide a crossing along its wire and only the two perpendicular pieces re-route.
 
 ![The Cut tool cuts a wire coming out of a crossing, a new crossing drops in and a third wire runs through it; dragging the first crossing along its wire re-routes only the perpendicular pieces](docs/media/v0.17/crossings.gif)
-
-## Make a logic gate
-
-Select a few photonic parts and press **Make gate**: Lunima groups them, simulates every input combination and proposes the threshold that turns optical power into a truth table.
-
-![In the Logic workspace the gate kit is box-selected, Make gate groups it, and the simulated truth table with its automatic threshold reads NAND in every row](docs/media/v0.17/make-gate.gif)
 
 ## Chiplets
 
@@ -51,14 +43,13 @@ Lunima speaks MCP: an agent such as Claude can inspect and edit the open design 
 
 ![Claude repairs the design through Lunima's MCP agent bridge: list_connections finds the blocked metal trace, suggest_fixes tries nudges in a sandbox, move_component moves the probe pad clear and all 12 connections route](docs/media/v0.17/agent-bridge.gif)
 
-**Headless, for agents.** The same engine also runs without a window, as an MCP server (`CAP.Desktop mcp`) or as a JSON command line (`CAP.Desktop agent …`). It has about 70 tools, which an agent can use to:
+**Headless, for agents.** The same engine also runs without a window, as an MCP server (`CAP.Desktop mcp`) or as a JSON command line (`CAP.Desktop agent …`). It has dozens of tools, which an agent can use to:
 - build a circuit from nothing, or apply a whole design from JSON or gdsfactory YAML
 - route bundles, match lengths and add fibre arrays
 - simulate, sweep and optimise
 - run DRC-lite or a foundry KLayout deck, and compare against a reference netlist (LVS)
 - import, analyse and export GDS and netlists
 - design chiplets
-- turn optics into logic gates and run programs on the photonic 4-bit CPU
 
 The repository is also a Claude Code plugin marketplace with workflow skills (`/plugin marketplace add aignermax/Lunima`). See [docs/AGENT_BRIDGE.md](docs/AGENT_BRIDGE.md).
 
@@ -81,6 +72,8 @@ The repository is also a Claude Code plugin marketplace with workflow skills (`/
 *Left: the canvas. Right: the real exported GDS — the generated gdsfactory script was executed and `design.gds` rendered back at the same scale and position.*
 
 ![The Export flyout over the chip, the PDK calibration editor showing the SiEPIC grating coupler's real GDS geometry with its pins aligned, and an all-green Check-All report](docs/media/v0.17/gds-export.png)
+
+**Learn and teach photonics.** Shipped examples to open and change — Mach-Zehnder interferometers, an add-drop ring, edge-coupled chiplets — animated `(?)` help for the non-obvious parts, and a browser version ([docs/WEB-APP.md](docs/WEB-APP.md)) whose share links carry the whole design, so a class can start from the same circuit without installing anything.
 
 **Open by design.** Open JSON PDKs ([format](docs/PDK_JSON_FORMAT.md)), netlists you can feed to SAX, routing you can style, freeze or replace per connection, and a UI in five languages (English, Deutsch, Español, 简体中文, 日本語).
 

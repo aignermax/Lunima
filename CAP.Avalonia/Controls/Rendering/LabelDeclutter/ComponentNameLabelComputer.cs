@@ -38,7 +38,7 @@ public sealed class ComponentNameLabelComputer
 
     /// <summary>Inset from the top-left corner for components tall enough to host their own
     /// label — pushing every label below its footprint would drop it onto neighbouring
-    /// components or waveguides in dense layouts (e.g. the Full Adder example).</summary>
+    /// components or waveguides in dense layouts.</summary>
     private const double LabelInsetInside = 5.0;
 
     /// <summary>Top-left anchor of a component's name label in world coordinates. Flat
@@ -174,7 +174,7 @@ public sealed class ComponentNameLabelComputer
 
     /// <summary>Adds every (recursively nested) group child's label as a Normal-priority
     /// candidate, measured and anchored exactly like a top-level component — children can be
-    /// stacked only micrometers apart (e.g. the Full Adder's paired straight waveguides), so
+    /// stacked only micrometers apart (e.g. paired straight waveguides), so
     /// skipping them from overlap resolution drew both names as illegible overlapping text.</summary>
     private void AddGroupChildCandidates(ComponentGroup group, double fontSize,
         List<LabelCandidate> candidates, Dictionary<Guid, Rect> bounds, Dictionary<Guid, FormattedText> text)

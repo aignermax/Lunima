@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lunima — draw the chip, watch the light</title>
-<meta name="description" content="Lunima is a free, open-source design tool for photonic integrated circuits: workspaces for layout, optics, logic and chiplet systems, live on-canvas simulation, your own PDKs, and open formats end to end.">
+<meta name="description" content="Lunima is a free, open-source design tool for photonic integrated circuits: workspaces for layout, optics and chiplet systems, live linear circuit simulation on the canvas, your own PDKs, and open formats end to end.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lunima.org/">
 <meta property="og:title" content="Lunima — draw the chip, watch the light">
@@ -351,11 +351,11 @@
 
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#top"><img src="media/brand/lunima-wordmark-dark.svg" width="101" height="26" alt="Lunima"><span class="v" data-release-version>v0.25.0</span></a>
+    <a class="brand" href="#top"><img src="media/brand/lunima-wordmark-dark.svg" width="101" height="26" alt="Lunima"><span class="v" data-release-version>v0.26.0</span></a>
     <nav class="nav-links" aria-label="Main">
       <a class="gh-txt" data-web-app href="app/" hidden>Open in browser</a>
       <a class="gh-txt" href="https://github.com/aignermax/Lunima">GitHub</a>
-      <a class="gh-txt" data-release-notes href="https://github.com/aignermax/Lunima/releases/tag/v0.25.0">Release notes</a>
+      <a class="gh-txt" data-release-notes href="https://github.com/aignermax/Lunima/releases/tag/v0.26.0">Release notes</a>
       <a class="btn-sm" href="#download">Download</a>
     </nav>
   </div>
@@ -372,12 +372,12 @@
       <p class="lede">
         Lunima is a free, open-source design tool for photonic integrated circuits.
         Place parts, let the router wire them, <strong>press Run and watch the simulated
-        power flow on the canvas</strong> — then build logic gates, link chiplets, and
+        power flow on the canvas</strong> — then tune interferometers and rings, link chiplets, and
         take everything with you as a fab-ready GDS and open formats.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" data-web-app data-web-app-cta href="app/" hidden>Open Lunima in your browser</a>
-        <a class="btn btn-primary" data-release-cta href="https://github.com/aignermax/Lunima/releases/tag/v0.25.0">Download v0.25.0</a>
+        <a class="btn btn-primary" data-release-cta href="https://github.com/aignermax/Lunima/releases/tag/v0.26.0">Download v0.26.0</a>
         <a class="btn btn-ghost" href="https://github.com/aignermax/Lunima">View on GitHub</a>
       </div>
       <p class="web-note" data-web-app hidden><span aria-hidden="true">●</span> No install · free · your designs never leave your device</p>
@@ -450,32 +450,19 @@
   </section>
 
   <!-- ================= WORKSPACES ================= -->
-  <section class="wrap feature" id="workspaces">
-    <div class="feat-text">
-      <p class="eyebrow">One design, four views</p>
-      <h2>Workspaces that know what you're doing</h2>
-      <p>
-        Layout, Optics, Logic and System look at the same design. Each brings its own
-        accent colour, its own Run button and the left panel and analysis tabs you need
-        right now — nothing else.
-      </p>
-      <ul>
-        <li><strong>Layout</strong> — component library, routing tools; Run checks the design.</li>
-        <li><strong>Optics</strong> — sources &amp; detectors; Run toggles the live simulation.</li>
-        <li><strong>Logic</strong> — gates and starter circuits; Run builds the logic network.</li>
-        <li><strong>System</strong> — chiplets and their links, with the loss across each link.</li>
-      </ul>
-    </div>
-    <div class="feat-media">
-      <figure class="frame">
-        <div class="frame-bar">
-          <span><span class="ok">Ctrl+1…4</span>&nbsp; Layout · Optics · Logic · System</span>
-          <span class="hud">Two Chiplets — Edge-Coupler Link</span>
-        </div>
-        <img src="media/v0.17/workspaces.gif" width="1280" height="720" loading="lazy" decoding="async"
-             alt="Switching the shipped two-chiplet example through the Layout, Optics, Logic and System workspaces: the accent colour, the Run button, the left panel (library, sources, gates, chiplets) and the analysis tabs change with each workspace.">
-      </figure>
-    </div>
+  <section class="wrap solo" id="workspaces">
+    <p class="eyebrow">One design, three views</p>
+    <h2>Workspaces that know what you're doing</h2>
+    <p class="solo-lede">
+      Layout, Optics and System look at the same design. Each brings its own
+      accent colour, its own Run button and the left panel and analysis tabs you need
+      right now — nothing else.
+    </p>
+    <ul class="solo-grid">
+      <li><strong>Layout</strong> — component library, routing tools; Run checks the design.</li>
+      <li><strong>Optics</strong> — sources &amp; detectors; Run toggles the live simulation.</li>
+      <li><strong>System</strong> — chiplets and their links, with the loss across each link.</li>
+    </ul>
   </section>
 
   <!-- ================= LIVE SIMULATION ================= -->
@@ -489,6 +476,7 @@
       </p>
       <ul>
         <li><strong>Live CW power flow</strong> — dB and percent on every waveguide, updated as you edit.</li>
+        <li><strong>Interference you can see</strong> — MZIs, rings and couplers solved as one linear S-matrix network; turn a phase shifter and the light moves.</li>
         <li><strong>Transient &amp; Eye / BER</strong> — IFFT of the circuit S-parameters, PRBS eye heat maps with Q-factor and BER, CSV export.</li>
         <li><strong>ONA sweeps &amp; spectra</strong> — transmission over wavelength per output pin.</li>
         <li><strong>FDTD with Meep</strong> — recompute a component's S-matrix from its geometry in Docker.</li>
@@ -544,34 +532,6 @@
     </div>
   </section>
 
-  <!-- ================= LOGIC ================= -->
-  <section class="wrap feature flip" id="logic">
-    <div class="feat-text">
-      <p class="eyebrow">If you compute with light</p>
-      <h2>From parts to a logic gate</h2>
-      <p>
-        Select a few photonic parts and press <em>Make gate</em>. Lunima groups them,
-        simulates every input combination and proposes the threshold that turns the
-        optical powers into a truth table.
-      </p>
-      <ul>
-        <li><strong>Make gate</strong> — pin roles, real simulation, suggested threshold and margin in dB.</li>
-        <li><strong>Gate library</strong> — save gates and drag them into bigger circuits: adders, latches, RAM, an ALU.</li>
-        <li><strong>Logic network</strong> — toggle inputs and watch every gate output live, or step the clock.</li>
-      </ul>
-    </div>
-    <div class="feat-media">
-      <figure class="frame">
-        <div class="frame-bar">
-          <span><span class="ok">Logic</span>&nbsp; Make gate → NAND</span>
-          <span class="hud">Reads NAND in every row</span>
-        </div>
-        <img src="media/v0.17/make-gate.gif" width="1440" height="835" loading="lazy" decoding="async"
-             alt="In the Logic workspace the parts of the gate kit are box-selected, Make gate groups them and opens the gate steps, and the simulated truth table with its automatic threshold reads NAND in every row.">
-      </figure>
-    </div>
-  </section>
-
   <!-- ================= CHIPLETS ================= -->
   <section class="wrap feature" id="chiplets">
     <div class="feat-text">
@@ -586,7 +546,6 @@
         <li><strong>Dies with their own process</strong> — the System workspace lists every chiplet with its process.</li>
         <li><strong>Link loss you can see</strong> — every edge-coupler link carries its loss in dB.</li>
         <li><strong>Align chiplet</strong> — a lateral offset is a design-check finding with a one-click fix.</li>
-        <li><strong>Logic across dies</strong> — gate networks follow the light through edge-coupler links.</li>
       </ul>
     </div>
     <div class="feat-media">
@@ -714,7 +673,7 @@
 
   <section class="download wrap" id="download">
     <p class="eyebrow">Get Lunima</p>
-    <h2 data-release-heading>Download v0.25.0</h2>
+    <h2 data-release-heading>Download v0.26.0</h2>
     <p class="sub">
       Free and MIT-licensed. Once installed, Lunima updates itself in place —
       download, swap, relaunch — on all three platforms.
@@ -723,21 +682,21 @@
       <div class="dl-card">
         <h3>Windows</h3>
         <p class="arch">x64</p>
-        <a class="asset" data-release-asset="msi" href="https://github.com/aignermax/Lunima/releases/download/v0.25.0/Lunima-Setup-0.25.0.msi">Lunima-Setup-0.25.0.msi</a>
-        <a class="asset" data-release-asset="win-zip" href="https://github.com/aignermax/Lunima/releases/download/v0.25.0/Lunima-0.25.0-win-x64.zip">Lunima-0.25.0-win-x64.zip</a>
+        <a class="asset" data-release-asset="msi" href="https://github.com/aignermax/Lunima/releases/download/v0.26.0/Lunima-Setup-0.26.0.msi">Lunima-Setup-0.26.0.msi</a>
+        <a class="asset" data-release-asset="win-zip" href="https://github.com/aignermax/Lunima/releases/download/v0.26.0/Lunima-0.26.0-win-x64.zip">Lunima-0.26.0-win-x64.zip</a>
         <p class="note">Installer, or portable zip — unzip and run.</p>
       </div>
       <div class="dl-card">
         <h3>Linux</h3>
         <p class="arch">x64</p>
-        <a class="asset" data-release-asset="linux-tar" href="https://github.com/aignermax/Lunima/releases/download/v0.25.0/Lunima-0.25.0-linux-x64.tar.gz">Lunima-0.25.0-linux-x64.tar.gz</a>
+        <a class="asset" data-release-asset="linux-tar" href="https://github.com/aignermax/Lunima/releases/download/v0.26.0/Lunima-0.26.0-linux-x64.tar.gz">Lunima-0.26.0-linux-x64.tar.gz</a>
         <p class="note">Extract into its own folder and run.</p>
       </div>
       <div class="dl-card">
         <h3>macOS</h3>
         <p class="arch">Apple Silicon · Intel</p>
-        <a class="asset" data-release-asset="osx-arm" href="https://github.com/aignermax/Lunima/releases/download/v0.25.0/Lunima-0.25.0-osx-arm64.dmg">Lunima-0.25.0-osx-arm64.dmg</a>
-        <a class="asset" data-release-asset="osx-x64" href="https://github.com/aignermax/Lunima/releases/download/v0.25.0/Lunima-0.25.0-osx-x64.dmg">Lunima-0.25.0-osx-x64.dmg</a>
+        <a class="asset" data-release-asset="osx-arm" href="https://github.com/aignermax/Lunima/releases/download/v0.26.0/Lunima-0.26.0-osx-arm64.dmg">Lunima-0.26.0-osx-arm64.dmg</a>
+        <a class="asset" data-release-asset="osx-x64" href="https://github.com/aignermax/Lunima/releases/download/v0.26.0/Lunima-0.26.0-osx-x64.dmg">Lunima-0.26.0-osx-x64.dmg</a>
         <p class="note">Unsigned build — see the first-launch note below.</p>
       </div>
     </div>
@@ -760,7 +719,7 @@
       <a class="brand" href="#top"><img src="media/brand/lunima-wordmark-dark.svg" width="101" height="26" alt="Lunima" loading="lazy"></a>
       <nav class="foot-links" aria-label="Footer">
         <a href="https://github.com/aignermax/Lunima">GitHub</a>
-        <a data-release-notes href="https://github.com/aignermax/Lunima/releases/tag/v0.25.0">Release notes</a>
+        <a data-release-notes href="https://github.com/aignermax/Lunima/releases/tag/v0.26.0">Release notes</a>
         <a href="https://github.com/aignermax/Lunima/blob/main/docs/PDK_JSON_FORMAT.md">PDK format</a>
         <a href="https://www.akhetonics.com/">Akhetonics</a>
         <a href="https://akhetonics.com/impressum">Imprint</a>
@@ -823,7 +782,7 @@
 <script src="site/web-app.js" defer></script>
 
 <!-- ================= DYNAMIC RELEASE INFO ================= -->
-<!-- Keeps the static v0.25.0 fallback above in sync with the latest GitHub
+<!-- Keeps the static v0.26.0 fallback above in sync with the latest GitHub
      release. Anonymous, unauthenticated API read only — no tracking, no
      storage, matching the privacy promise above. Any failure (offline, rate
      limit, missing asset) leaves the static markup exactly as it is. -->
@@ -889,7 +848,7 @@
     .then(function (response) { return response.ok ? response.json() : null; })
     .then(applyRelease)
     .catch(function () {
-      // Offline, rate-limited, or malformed response — the static v0.25.0
+      // Offline, rate-limited, or malformed response — the static v0.26.0
       // fallback markup above stays exactly as authored.
     });
 })();

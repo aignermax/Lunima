@@ -99,8 +99,6 @@ internal static class CanvasAndPanelExtensions
         // Right panel sub-ViewModels
         services.AddSingleton<ChipSizeViewModel>();
         services.AddTransient<ParameterSweepViewModel>();
-        services.AddTransient<ViewModels.Analysis.LogicAnalysis.TruthTableViewModel>();
-        services.AddTransient<ViewModels.Analysis.LogicAnalysis.LogicPanelViewModel>();
         services.AddTransient<ViewModels.Analysis.CircuitOptimization.CircuitOptimizationViewModel>();
         services.AddSingleton<CAP_Core.Analysis.CircuitOptimization.ICircuitOptimizationRunner,
             CAP_Core.Analysis.CircuitOptimization.CircuitOptimizationRunner>();
@@ -148,8 +146,6 @@ internal static class CanvasAndPanelExtensions
         services.AddSingleton<LeftPanelViewModel>();
         services.AddSingleton<RightPanelViewModel>();
         services.AddSingleton<AnalysisDockViewModel>();
-        services.AddTransient<ViewModels.Analysis.FabCheck.FabCheckViewModel>();
-        services.AddSingleton<Services.Analysis.FabCheck.IFabCheckRunner, Services.Analysis.FabCheck.FabCheckRunner>();
         services.AddSingleton<BottomPanelViewModel>();
 
         return services;

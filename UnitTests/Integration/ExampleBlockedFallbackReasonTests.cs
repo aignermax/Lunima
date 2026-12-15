@@ -29,12 +29,10 @@ public class ExampleBlockedFallbackReasonTests
     public static TheoryData<string> QuickExamples { get; } = new()
     {
         "Mach-Zehnder Interferometer.lun",
-        "Logic Gate Half Adder.lun",
-        "Logic Gate MUX.lun",
-        "Logic Gate SR-Latch.lun",
-        "Logic Gate Bit.lun",
-        "Logic Gate ALU 1-bit.lun",
-        "Logic Gate Register 2-bit.lun",
+        "EBeam Mach-Zehnder Interferometer.lun",
+        "EBeam Add-Drop Ring.lun",
+        "Length Matching - Fiber Array Fan-In.lun",
+        "Two Chiplets - Edge-Coupler Link.lun",
     };
 
     [Theory]

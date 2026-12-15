@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
-using CAP_Core.Analysis.LogicAnalysis;
 using AnimCanvas = global::Avalonia.Controls.Canvas;
 
 namespace CAP.Avalonia.Controls.HelpAnimations;
@@ -14,10 +13,8 @@ namespace CAP.Avalonia.Controls.HelpAnimations;
 /// together; the short straight arm delivers its pulse to the combiner first, the longer
 /// detour arm later — the arrival-time gap is the phase slip. Then the short arm grows a
 /// meander (length matched) and a second pair arrives together. The ΔL / Δt readout uses
-/// the real group-delay relation Δt = ΔL·n_g/c with the core's
-/// <see cref="GateDelayCalculator.DefaultGroupIndex"/> and
-/// <see cref="GateDelayCalculator.SpeedOfLightMicrometersPerPicosecond"/> — never a
-/// hard-coded number, so the help can never drift from the simulation. Panel-specific,
+/// the real group-delay relation Δt = ΔL·n_g/c with the group index of a standard silicon
+/// strip waveguide (<see cref="DefaultGroupIndex"/>). Panel-specific,
 /// not a reusable primitive: a pure function of <see cref="HelpAnimationBase.Progress"/>;
 /// the last frame keeps the matched end state visible. Both pulses travel at the same
 /// pixel speed in both runs — light speed does not change when the meander appears.
@@ -133,12 +130,17 @@ public class LengthMatchArrivalAnimation : HelpAnimationBase
         MaxLengthMismatchMicrometers * (1 - MeanderFillAt(progress));
 
     /// <summary>
-    /// Arrival-time gap (ps) for a length mismatch: Δt = ΔL·n_g/c with the core's default
-    /// silicon-strip group index — the convention <see cref="WireDelayCalculator"/> applies.
+    /// Arrival-time gap (ps) for a length mismatch: Δt = ΔL·n_g/c with the default
+    /// silicon-strip group index.
     /// </summary>
     public static double GroupDelayPicoseconds(double lengthMismatchMicrometers) =>
-        lengthMismatchMicrometers * GateDelayCalculator.DefaultGroupIndex
-        / GateDelayCalculator.SpeedOfLightMicrometersPerPicosecond;
+        lengthMismatchMicrometers * DefaultGroupIndex / SpeedOfLightMicrometersPerPicosecond;
+
+    /// <summary>Group index of a standard silicon strip waveguide.</summary>
+    public const double DefaultGroupIndex = 4.2;
+
+    /// <summary>Speed of light in micrometers per picosecond.</summary>
+    public const double SpeedOfLightMicrometersPerPicosecond = 299.792458;
 
     /// <summary>Arrival-time gap (ps) between the arms at a loop position.</summary>
     public static double DelayPicosecondsAt(double progress) =>

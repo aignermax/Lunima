@@ -163,7 +163,8 @@ public static class SMatrixOverrideApplicator
         foreach (var comp in componentList)
         {
             string? resolvedKey = null;
-            if (storedSMatrices.TryGetValue(comp.Identifier, out var data))
+            ComponentSMatrixData? data = null;
+            if (comp.SourceOverride is null && storedSMatrices.TryGetValue(comp.Identifier, out data))
                 resolvedKey = comp.Identifier;
             else
             {
@@ -172,7 +173,7 @@ public static class SMatrixOverrideApplicator
                     resolvedKey = geomKey;
                 else
                 {
-                    var templateKey = templateKeyResolver?.Invoke(comp);
+                    var templateKey = comp.SourceOverride is null ? templateKeyResolver?.Invoke(comp) : null;
                     if (templateKey != null && storedSMatrices.TryGetValue(templateKey, out data))
                         resolvedKey = templateKey;
                 }

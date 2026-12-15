@@ -3,11 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using CAP.Avalonia.Controls.Canvas.AnalysisOutput;
 using CAP.Avalonia.Controls.Canvas.BendHandles;
 using CAP.Avalonia.Controls.Canvas.CrossingDrag;
 using CAP.Avalonia.Controls.Canvas.CutTool;
-using CAP.Avalonia.Controls.Canvas.GateView;
 using CAP.Avalonia.Controls.Canvas.LengthLock;
 using CAP.Avalonia.Controls.Canvas.LibraryDrop;
 using CAP.Avalonia.Controls.Canvas.SegmentShiftHandles;
@@ -94,7 +94,6 @@ public partial class DesignCanvas : Control
     private readonly CutToolOverlayRenderer _cutToolOverlayRenderer;
     private readonly CrossingAxisDragOverlayRenderer _crossingAxisDragRenderer;
     private readonly CanvasOverlayRenderer _overlayRenderer;
-    private readonly GateViewRenderer _gateViewRenderer = new();
 
     // ── Input Handlers ─────────────────────────────────────────────────────
 
@@ -154,13 +153,17 @@ public partial class DesignCanvas : Control
     {
         base.OnDetachedFromVisualTree(e);
         LocalizationService.Instance.PropertyChanged -= OnLocalizationChanged;
-        _gateConnectionGesture?.Cancel();
         ResetTouch();
     }
 
     // Redraw the code-drawn HUD (mode indicator, status line) in the newly chosen language.
     private void OnLocalizationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => InvalidateVisual();
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            InvalidateVisual();
+        else
+            Dispatcher.UIThread.Post(InvalidateVisual);
+    }
 
     // ── Rendering ──────────────────────────────────────────────────────────
 
@@ -187,13 +190,6 @@ public partial class DesignCanvas : Control
         Motion.BeginFrame();
         _gridRenderer.RenderBackground(context, rc);
 
-        var gateView = MainViewModel?.GateView;
-        if (gateView is { IsShown: true })
-        {
-            RenderGateView(context, rc, vm, gateView);
-            return;
-        }
-
         using (context.PushTransform(Matrix.CreateTranslation(vm.PanX, vm.PanY)))
         using (context.PushTransform(Matrix.CreateScale(Zoom, Zoom)))
         {
@@ -218,12 +214,6 @@ public partial class DesignCanvas : Control
             // Analysis-output overlay (#754) sits on top of components so the candidate
             // glow and the designated "OUT" tag are never hidden by component fills.
             _analysisOutputRenderer.Render(context, rc);
-            // Logic-state badges (#994) ride on top of the gate groups like the
-            // analysis overlay: a chip must never sink under a component fill.
-            LogicGateStateBadgeRenderer.Render(context, rc);
-            // Register markers sit at the group's top-left corner, opposite the
-            // badges: visible on load, following the Register toggle live.
-            LogicGateRegisterMarkerRenderer.Render(context, rc);
             _previewRenderer.Render(context, rc);
             // Cut tool overlay: guide lines and insertion candidates sit above
             // components and waveguides so the clickable markers are never obscured.
@@ -243,11 +233,6 @@ public partial class DesignCanvas : Control
             TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());
     }
 
-    /// <summary>
-    /// The Logic workspace's gate view: gates and signal nets replace the physical
-    /// geometry; placement ghosts, the drag preview and the HUD stay, the waveguide
-    /// handles and overlays do not (gate view edits whole gates only).
-    /// </summary>
     // ── Mouse Input (delegates to gesture recognizers) ─────────────────────
 
     /// <inheritdoc/>
@@ -271,15 +256,11 @@ public partial class DesignCanvas : Control
         if (vm == null) return;
         var canvasPoint = ScreenToCanvas(point);
         _activeGesture = null;
-        var gateViewShown = MainViewModel?.GateView is { IsShown: true };
         foreach (var recognizer in _gestureRecognizers)
         {
-            if (gateViewShown && !GateViewGestures.Allows(recognizer))
-                continue;
             if (recognizer.TryRecognize(e, canvasPoint, vm, MainViewModel))
             {
                 _activeGesture = recognizer;
-                if (recognizer == _gateConnectionGesture) e.Pointer.Capture(this);
                 break;
             }
         }
@@ -350,7 +331,6 @@ public partial class DesignCanvas : Control
     {
         if (ViewModel != null)
             _activeGesture?.OnPointerReleased(e, ViewModel, MainViewModel);
-        if (_activeGesture == _gateConnectionGesture) e.Pointer.Capture(null);
         _activeGesture = null;
     }
 
@@ -411,7 +391,6 @@ public partial class DesignCanvas : Control
     private void InitGestures()
     {
         var componentDrag = new ComponentDragGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom, c => Cursor = c);
-        InitGateConnectionGesture();
         _gestureRecognizers =
         [
             // First: a bend-radius handle grab must win over selection / component drag (#574).
@@ -423,7 +402,6 @@ public partial class DesignCanvas : Control
             new LengthLockGestureRecognizer(() => Zoom, (connection, main) => LengthLockMenu.Open(this, connection, main)),
             new PanGestureRecognizer(_interactionState, InvalidateVisual),
             new CutToolGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
-            _gateConnectionGesture,
             new ConnectionGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
             new PlacementGestureRecognizer(_interactionState, InvalidateVisual),
             // A crossing with wires slides along one of them; Shift (at the press or mid-drag)
@@ -456,14 +434,12 @@ public partial class DesignCanvas : Control
             oldVm.CommandManager.StateChanged -= OnCommandStateChanged;
             oldVm.GdsPreviewRenderService.OnPreviewLoaded -= InvalidateVisual;
             oldVm.CanvasInteraction.PropertyChanged -= OnInteractionPropertyChanged;
-            oldVm.GateView.Changed -= InvalidateVisual;
         }
         if (e.NewValue is MainViewModel newVm)
         {
             newVm.CommandManager.StateChanged += OnCommandStateChanged;
             newVm.GdsPreviewRenderService.OnPreviewLoaded += InvalidateVisual;
             newVm.CanvasInteraction.PropertyChanged += OnInteractionPropertyChanged;
-            newVm.GateView.Changed += InvalidateVisual;
         }
         InvalidateVisual();
     }
@@ -479,7 +455,6 @@ public partial class DesignCanvas : Control
             oldCanvas.CanvasFrozenPaths.CollectionChanged -= OnConnectionsCollectionChanged;
             oldCanvas.AnalysisOutput.PropertyChanged -= OnAnalysisOutputChanged;
             oldCanvas.ViewSettings.PropertyChanged -= OnAnalysisOutputChanged;
-            oldCanvas.LogicGateStates.StatesChanged -= OnLogicGateStatesChanged;
         }
         if (e.NewValue is DesignCanvasViewModel newCanvas)
         {
@@ -490,16 +465,11 @@ public partial class DesignCanvas : Control
             newCanvas.CanvasFrozenPaths.CollectionChanged += OnConnectionsCollectionChanged;
             newCanvas.AnalysisOutput.PropertyChanged += OnAnalysisOutputChanged;
             newCanvas.ViewSettings.PropertyChanged += OnAnalysisOutputChanged;
-            newCanvas.LogicGateStates.StatesChanged += OnLogicGateStatesChanged;
         }
     }
 
     /// <summary>Repaints when the designated analysis output (the "OUT" tag) or the workspace view settings change.</summary>
     private void OnAnalysisOutputChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => InvalidateVisual();
-
-    /// <summary>Repaints when a logic-state badge flips or the overlay clears (#994).</summary>
-    private void OnLogicGateStatesChanged(object? sender, EventArgs e)
         => InvalidateVisual();
 
     private void OnComponentsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)

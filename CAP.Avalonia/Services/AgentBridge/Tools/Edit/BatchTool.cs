@@ -13,6 +13,7 @@ public sealed class BatchTool : IAgentBridgeTool
     private static readonly HashSet<string> NotBatchable = new(StringComparer.Ordinal)
     {
         "batch", "new_design", "open_design", "load_example", "clear_grid", "import_gds",
+        "set_component_source",
     };
 
     private static readonly JsonElement NoArguments = JsonDocument.Parse("{}").RootElement.Clone();
@@ -34,7 +35,8 @@ public sealed class BatchTool : IAgentBridgeTool
     public string Description =>
         "Run several tool calls in order in one request: steps = [{tool, arguments}]. atomic=true (default) undoes " +
         "every edit of the batch when a step fails, so the design is changed fully or not at all. Returns each step's " +
-        "result. Session-replacing tools (new_design, open_design, load_example, clear_grid, import_gds) are not allowed.";
+        "result. Session-replacing tools (new_design, open_design, load_example, clear_grid, import_gds) " +
+        "and set_component_source are not allowed.";
 
     /// <inheritdoc/>
     public object InputSchema => new

@@ -42,10 +42,8 @@ public class PanelScreenshotTests
             Save(dir, "eye-diagram", new EyeDiagramPanel { DataContext = vm }, PanelWidth);
             Save(dir, "spectrum", new WavelengthSpectrumPanel { DataContext = vm }, PanelWidth);
             Save(dir, "monte-carlo", new MonteCarloPanel { DataContext = vm }, PanelWidth);
-            Save(dir, "logic", new LogicPanel { DataContext = vm }, PanelWidth);
             Save(dir, "design-checks", new DesignChecksPanel { DataContext = vm }, PanelWidth);
             Save(dir, "parameter-sweep", new ParameterSweepPanel { DataContext = vm }, PanelWidth);
-            Save(dir, "truth-table", new TruthTablePanel { DataContext = vm }, SidebarWidth);
             Save(dir, "routing-diagnostics", new RoutingDiagnosticsPanel { DataContext = vm }, SidebarWidth);
             Save(dir, "layout-compression", new LayoutCompressionPanel { DataContext = vm }, SidebarWidth);
             Save(dir, "component-dimension", new ComponentDimensionDiagnosticsPanel { DataContext = vm }, SidebarWidth);
@@ -68,19 +66,19 @@ public class PanelScreenshotTests
         LocalizationService.Instance.SetLanguage(SupportedLanguage.English.Code);
         try
         {
-            var title = new TextBlock { Text = "Logic analysis", VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = "Eye diagram", VerticalAlignment = VerticalAlignment.Center };
             title.Classes.Add("subtitle");
             var header = new Avalonia.Controls.Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(12) };
             header.Children.Add(title);
-            var help = new HelpFlyoutButton { Title = "Logic help" };
+            var help = new HelpFlyoutButton { Title = "Eye diagram help" };
             Avalonia.Controls.Grid.SetColumn(help, 1);
             header.Children.Add(help);
             Save(dir, "help-button", header, 360);
 
             var card = new Border { Margin = new Thickness(24), Width = 440, Child = new StackPanel { Spacing = 8, Children =
             {
-                Heading("Logic help"),
-                new LogicHelpFlyout(),
+                Heading("Eye diagram help"),
+                new EyeHelpFlyout(),
             } } };
             card.Classes.Add("overlay");
             Save(dir, "help-card", card, 520);

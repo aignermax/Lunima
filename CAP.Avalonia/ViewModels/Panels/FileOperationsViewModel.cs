@@ -739,6 +739,7 @@ public partial class FileOperationsViewModel : ObservableObject, IDisposable
         _loadDiagnostics.ReportDisplacedConnections(UpdateStatus);
         _loadDiagnostics.ReportFailedGroups(UpdateStatus);
         _loadDiagnostics.ReportVerticalPortConnections(UpdateStatus);
+        _loadDiagnostics.ReportDroppedLogicMetadata(designData, UpdateStatus);
         _commandManager.NotifyStateChanged();
 
         // Rebuild hierarchy tree after loading

@@ -30,7 +30,6 @@ public partial class MainShellView : UserControl
     private readonly CallbackBindings _bindings = new();
     private readonly SingleInstanceWindow<RegistryBrowserWindow> _registryBrowser = new();
     private readonly SingleInstanceWindow<AiAssistantWindow> _aiAssistant = new();
-    private readonly SingleInstanceWindow<IsaPlaygroundWindow> _isaPlayground = new();
     private readonly MainShellKeyboard _keyboard;
     private ShellFileDialogBindings? _fileDialogs;
     private IShellDialogPresenter? _dialogs;
@@ -158,7 +157,7 @@ public partial class MainShellView : UserControl
             () => new PdkOffsetEditorWindow { DataContext = vm.PdkOffsetEditor }.Show(owner));
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
-            var selection = new ProcessSelectionViewModel(groups);
+            var selection = new ProcessSelectionViewModel(groups, vm.PreselectedProcessPdkName);
             await new ProcessSelectionDialog { DataContext = selection }.ShowDialog(owner);
             return selection.Result;
         });
@@ -196,7 +195,7 @@ public partial class MainShellView : UserControl
         WindowlessShellWiring.Wire(vm, _bindings, _desktopOnly, _host.Input, dialogs, _toolWindows.CreateSettingsModel);
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
-            var selection = new ProcessSelectionViewModel(groups);
+            var selection = new ProcessSelectionViewModel(groups, vm.PreselectedProcessPdkName);
             var title = Services.Localization.LocalizationService.Instance.Translate("ProcessSelection.Title");
             await dialogs.ShowModalAsync(new ShellDialogRequest(title, new Process.ProcessSelectionView { DataContext = selection })
             {
@@ -346,22 +345,6 @@ public partial class MainShellView : UserControl
             return;
         if (OwnerWindow is { } owner && DataContext is MainViewModel vm)
             _aiAssistant.ShowOrActivate(owner, () => new AiAssistantWindow { DataContext = vm });
-    }
-
-    /// <summary>Opens the non-modal ISA playground tool window from the Tools flyout.</summary>
-    private void OpenIsaPlayground_Click(object? sender, RoutedEventArgs e)
-    {
-        if (OfferDesktopApp(DesktopOnlyFeatures.IsaPlayground) || OwnerWindow is not { } owner)
-            return;
-        _isaPlayground.ShowOrActivate(owner, () =>
-        {
-            var window = _toolWindows.CreatePlayground();
-            if (window?.DataContext is not ViewModels.Logic.IsaPlayground.IsaPlaygroundViewModel playground)
-                return null;
-            if (DataContext is MainViewModel main)
-                IsaPlaygroundNavigation.Attach(playground, main);
-            return window;
-        });
     }
 
     /// <summary>Opens the "Check PDKs against Python" dialog from the Tools menu.</summary>

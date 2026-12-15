@@ -71,7 +71,7 @@ internal static class ShowcaseFraming
     }
 
     /// <summary>Scrolls the properties column so <paramref name="target"/>'s bottom edge is in view
-    /// (the Make-gate results sit below the pin table).</summary>
+    /// (e.g. results that sit below a pin table).</summary>
     public static void ScrollRightPanelTo(Window window, Visual target)
     {
         var panel = window.GetVisualDescendants().OfType<Border>().First(b => b.Name == "RightPanelBorder");

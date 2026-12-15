@@ -33,7 +33,7 @@ public partial class LeftRailViewModel : ObservableObject
     /// <summary>The section currently shown in the left pane.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibraryActive), nameof(IsHierarchyActive), nameof(IsPdksActive),
-        nameof(IsGatesActive), nameof(IsChipletsActive))]
+        nameof(IsChipletsActive))]
     private LeftRailSection _activeSection = LeftRailSection.Library;
 
     /// <summary>True while the component library is shown.</summary>
@@ -44,9 +44,6 @@ public partial class LeftRailViewModel : ObservableObject
 
     /// <summary>True while PDK management is shown.</summary>
     public bool IsPdksActive => ActiveSection == LeftRailSection.Pdks;
-
-    /// <summary>True while the Gates panel is shown.</summary>
-    public bool IsGatesActive => ActiveSection == LeftRailSection.Gates;
 
     /// <summary>True while the Chiplets panel is shown.</summary>
     public bool IsChipletsActive => ActiveSection == LeftRailSection.Chiplets;
@@ -66,9 +63,6 @@ public partial class LeftRailViewModel : ObservableObject
     /// <summary>True when the rail shows the PDKs icon.</summary>
     public bool IsPdksAvailable => IsAvailable(LeftRailSection.Pdks);
 
-    /// <summary>True when the rail shows the Gates icon.</summary>
-    public bool IsGatesAvailable => IsAvailable(LeftRailSection.Gates);
-
     /// <summary>True when the rail shows the Chiplets icon.</summary>
     public bool IsChipletsAvailable => IsAvailable(LeftRailSection.Chiplets);
 
@@ -80,9 +74,6 @@ public partial class LeftRailViewModel : ObservableObject
 
     /// <summary>Rail position of the PDKs icon.</summary>
     public int PdksOrder => OrderOf(LeftRailSection.Pdks);
-
-    /// <summary>Rail position of the Gates icon.</summary>
-    public int GatesOrder => OrderOf(LeftRailSection.Gates);
 
     /// <summary>Rail position of the Chiplets icon.</summary>
     public int ChipletsOrder => OrderOf(LeftRailSection.Chiplets);
@@ -98,10 +89,6 @@ public partial class LeftRailViewModel : ObservableObject
     /// <summary>Shows PDK management.</summary>
     [RelayCommand]
     private void ShowPdks() => Show(LeftRailSection.Pdks);
-
-    /// <summary>Shows the Gates panel.</summary>
-    [RelayCommand]
-    private void ShowGates() => Show(LeftRailSection.Gates);
 
     /// <summary>Shows the Chiplets panel.</summary>
     [RelayCommand]
@@ -121,12 +108,10 @@ public partial class LeftRailViewModel : ObservableObject
         OnPropertyChanged(nameof(LibraryOrder));
         OnPropertyChanged(nameof(HierarchyOrder));
         OnPropertyChanged(nameof(PdksOrder));
-        OnPropertyChanged(nameof(GatesOrder));
         OnPropertyChanged(nameof(ChipletsOrder));
         OnPropertyChanged(nameof(IsLibraryAvailable));
         OnPropertyChanged(nameof(IsHierarchyAvailable));
         OnPropertyChanged(nameof(IsPdksAvailable));
-        OnPropertyChanged(nameof(IsGatesAvailable));
         OnPropertyChanged(nameof(IsChipletsAvailable));
     }
 

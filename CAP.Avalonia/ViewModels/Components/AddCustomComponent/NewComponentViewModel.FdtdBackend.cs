@@ -24,7 +24,8 @@ public partial class NewComponentViewModel : IFdtdRunHost
         Services.Lifetime.ApplicationWorkCoordinator? applicationWork, FdtdMemoryBudget? memoryBudget)
     {
         var selection = registry == null ? null : new FdtdBackendSelectionViewModel(registry, urlLauncher, applicationWork);
-        FdtdRun = new FdtdRunViewModel(this, _fdtd, selection, memoryBudget: memoryBudget, errorConsole: _errorConsole);
+        FdtdRun = new FdtdRunViewModel(this, _fdtd, selection, memoryBudget: memoryBudget,
+            errorConsole: _errorConsole, urlLauncher: urlLauncher);
         FdtdRun.OnHostConfigured();
         FdtdRun.PropertyChanged += OnFdtdRunChanged;
     }
@@ -44,7 +45,8 @@ public partial class NewComponentViewModel : IFdtdRunHost
             throw new InvalidOperationException(LocalizationService.Instance.Translate("NewComp.SelectPdkBeforeCompute"));
         if (!await EnsurePreviewAsync(ct) || _lastPreview is not { Success: true } preview)
             throw new InvalidOperationException(StatusText);
-        return ComponentFdtdRequestFactory.BuildFromPreview(preview.Raw, preview.Pins.Select(p => p.Name).ToList());
+        return await Task.Run(() => ComponentFdtdRequestFactory.BuildFromPreview(
+            preview.Raw, preview.Pins.Select(p => p.Name).ToList()), ct);
     }
 
     /// <summary>Keeps the computed matrix as the draft's model until "Save" writes it to the PDK.</summary>

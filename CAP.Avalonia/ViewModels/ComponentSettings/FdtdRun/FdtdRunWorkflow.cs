@@ -21,7 +21,7 @@ internal sealed class FdtdRunWorkflow(
     /// <summary>Runs the recompute started by the user, up to the cost confirmation for cloud backends.</summary>
     public async Task RecalculateAsync(CancellationToken stop)
     {
-        if (!run.IsCurrent) return;
+        if (!run.IsCurrent || run.IsBusy) return;
         var service = run.ActiveFdtdService;
         if (service == null || !run.CanRecalculate)
         {
@@ -31,6 +31,7 @@ internal sealed class FdtdRunWorkflow(
         }
 
         run.IsComputing = true;
+        run.RunLogPath = null;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(stop);
         run.TrackRun(cancellation);
         ComponentSettingsOperation? operation = null;
@@ -107,8 +108,18 @@ internal sealed class FdtdRunWorkflow(
         if (request == null)
             return;
 
+        var diagnostics = request.PinDiagnostics;
+        if (diagnostics.Any(d => d.IsError))
+        {
+            run.SolverStatus = string.Join("\n", diagnostics.Select(Services.PinGeometry.PinDiagnosticText.Format));
+            errorConsole?.LogError(run.SolverStatus);
+            return;
+        }
+
         foreach (var warning in request.GeometryWarnings)
             errorConsole?.LogWarning(FdtdGeometryWarningText.Format(warning));
+        foreach (var warning in diagnostics)
+            errorConsole?.LogWarning(Services.PinGeometry.PinDiagnosticText.Format(warning));
         run.SolverStatus = FdtdGeometryWarningText.Append(request, run.SolverStatus);
 
         // Cloud backends cost credits: estimate first and wait for an explicit

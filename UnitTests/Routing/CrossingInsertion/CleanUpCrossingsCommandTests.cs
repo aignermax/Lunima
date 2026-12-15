@@ -16,7 +16,7 @@ public class CleanUpCrossingsCommandTests
     [Trait("Category", "Heavy")]
     public async Task CleanUp_RemovesRouterCrossings_KeepsUserCrossings_AndUndoRestoresThem()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         var crossings = scenario.Crossings();
         var userPlaced = crossings[^1];
         userPlaced.IsInsertedCrossing = false;
@@ -50,7 +50,7 @@ public class CleanUpCrossingsCommandTests
     [Trait("Category", "Heavy")]
     public async Task CleanUp_WithAdaptiveInsertionOff_LeavesNoRouterCrossingAfterRouting()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
 
         scenario.Canvas.CleanUpCrossingsCommand.Execute(null);
         await scenario.Canvas.RecalculateRoutesAsync();

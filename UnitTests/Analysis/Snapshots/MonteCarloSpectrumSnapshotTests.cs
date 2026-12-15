@@ -20,7 +20,7 @@ public sealed class MonteCarloSpectrumSnapshotTests
         var fixture = new MonteCarloSnapshotFixture();
         var captured = fixture.Capture();
         var expected = await fixture.LegacyAsync();
-        var barrier = new LogicSnapshotFixture.WorkerBarrier();
+        var barrier = new SnapshotWorkerBarrier();
         var running = Task.Run(async () =>
         {
             await barrier.WaitAsync();

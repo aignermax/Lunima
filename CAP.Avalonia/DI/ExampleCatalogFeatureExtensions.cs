@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CAP.Avalonia.DI;
 
-/// <summary>Shared example discovery for independently composed Home and ISA features.</summary>
+/// <summary>Shared example discovery for the Home feature.</summary>
 internal static class ExampleCatalogFeatureExtensions
 {
     internal static IServiceCollection AddExampleCatalog(this IServiceCollection services)

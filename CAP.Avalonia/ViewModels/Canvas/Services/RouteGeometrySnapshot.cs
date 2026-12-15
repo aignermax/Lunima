@@ -37,7 +37,8 @@ public sealed class RouteGeometrySnapshot
                 if (entry.AsDrawn is { } asDrawn) entry.Connection.AttachAsDrawnGeometry(asDrawn);
             }
             canvas.Router.PathfindingGrid?.RestoreWaveguideObstacles(restoring.Select(entry =>
-                (entry.Connection.Id, (IReadOnlyList<PathSegment>?)entry.Connection.RoutedPath?.Segments,
+                (entry.Connection.Id, entry.Connection.RoutedPath is { IsBlockedFallback: false, IsPlaceholderGeometry: false } path
+                    ? (IReadOnlyList<PathSegment>?)path.Segments : null,
                     canvas.ConnectionManager.ObstacleWidthFor(entry.Connection))));
         }
         canvas.Groups.PublishRouteChanges(canvas.Connections);

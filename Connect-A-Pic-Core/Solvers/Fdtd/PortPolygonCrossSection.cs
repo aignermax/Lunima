@@ -3,7 +3,7 @@ namespace CAP_Core.Solvers.Fdtd;
 /// <summary>Measures the connected core cross-section containing a pin.</summary>
 public static class PortPolygonCrossSection
 {
-    // Suppress trigonometric roundoff at polygon end faces, far below GDS precision.
+    // Interval connectivity needs only arithmetic roundoff, not an allowance for physical gaps.
     private const double RoundoffUm = 1e-9;
 
     /// <summary>Returns the connected polygon width perpendicular to the pin direction, in µm.</summary>
@@ -15,15 +15,16 @@ public static class PortPolygonCrossSection
         var intervals = new List<(double Start, double End)>();
         foreach (var polygon in polygons)
         {
+            var tolerance = GdsCoordinateTolerance.Position([polygon]);
             var points = polygon.Points.Select(p =>
-                (X: Snap((p.X - x) * cos + (p.Y - y) * sin),
+                (X: Snap((p.X - x) * cos + (p.Y - y) * sin, tolerance),
                  Y: -(p.X - x) * sin + (p.Y - y) * cos)).ToArray();
             AddIntervals(points, intervals);
         }
         return ConnectedWidth(intervals);
     }
 
-    private static double Snap(double value) => Math.Abs(value) <= RoundoffUm ? 0 : value;
+    private static double Snap(double value, double tolerance) => Math.Abs(value) <= tolerance ? 0 : value;
 
     private static void AddIntervals((double X, double Y)[] points,
         List<(double Start, double End)> intervals)

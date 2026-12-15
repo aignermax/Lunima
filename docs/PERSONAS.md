@@ -8,7 +8,7 @@ When personas conflict, the priority order for product decisions is: **Peter ≥
 
 ## Persona 1: Peter — The Precision Layout Engineer
 
-**Role:** Photonic engineer at a photonic-CPU company.
+**Role:** Photonic engineer at a photonic integrated circuit company.
 **Background:** Computer science + physics. Expert-level Nazca user. Loves cats, works long hours, very communicative — he will file detailed feedback and expects the tool to keep up with him.
 
 ### What he wants
@@ -60,7 +60,7 @@ When personas conflict, the priority order for product decisions is: **Peter ≥
 
 ## Persona 3: Mirko — The Full-Stack System Simulator
 
-**Role:** Physicist building toward his own photonic CPU.
+**Role:** Physicist building large photonic systems from linear PIC building blocks.
 **Background:** Owns an Ansys Lumerical license but **prefers open-source tools**. Uses **Tidy3D** for FDTD-derived S-matrices. Deeply skeptical of black boxes — he has written **his own Python autorouting scripts** because he doesn't trust built-in autorouting.
 
 ### What he wants
@@ -69,7 +69,7 @@ When personas conflict, the priority order for product decisions is: **Peter ≥
 - **Export netlists** in formats other tools can consume.
 - A **photonic intermediate representation (IR)**: one artifact that can hold S-matrices, netlists, FDTD results, and possibly PDK data — portable, inspectable, scriptable.
 - Better/deeper **Tidy3D integration** for generating S-matrices.
-- **End goal:** co-simulate a PIC together with a simulated electronic FPGA, across multiple chiplets — a full photonic-CPU system simulation with every intermediate step verifiable.
+- **End goal:** co-simulate a PIC together with its simulated drive and readout electronics, across multiple chiplets — a full system simulation with every intermediate step verifiable.
 
 ### What frustrates him
 
@@ -86,30 +86,30 @@ When personas conflict, the priority order for product decisions is: **Peter ≥
 
 ---
 
-## Persona 4: Jonas — The University Student Building a Photonic Computer
+## Persona 4: Jonas — The University Student Building His First Photonic Chip
 
 **Role:** Master's student in electrical engineering / photonics; uses Lunima both to *learn* photonics and for his thesis project.
-**Background:** Solid digital-logic knowledge (loved the NAND game / NAND2TETRIS), beginner in photonics. No foundry contacts, small budget — his realistic fabrication path is a shared **MPW (multi-project wafer) run** (e.g. Cornerstone SiN/SOI for passives, small InP dies only where gain is needed).
+**Background:** Solid circuits and signals background, beginner in photonics. No foundry contacts, small budget — his realistic fabrication path is a shared **MPW (multi-project wafer) run** (e.g. Cornerstone SiN or SiEPIC/openEBL SOI).
 
 ### What he wants
 
 - **Learn while designing:** clickable help `(?)` buttons everywhere physics is non-obvious, with **animated explanations** — see how light propagates through a coupler, why an MZI switches, what a bend radius does to loss.
-- **Multi-wafer / multi-chiplet design:** configure the **fabrication layer stack per chiplet** (different processes on one canvas — SiN passive logic next to an InP active die), place several chiplets, and connect them via **edge couplers** into one larger system.
-- Build logic **NAND-game style**: start from small gates (however they are realized — hybrid modulator+photodiode "transistors" are fine), compose them into adders and registers, and work toward a **small photonic computer** he could actually tape out on MPW shuttles.
-- **Watch it run:** animated light/signal propagation through the finished circuit, so he can *see* his computer compute.
+- **Multi-wafer / multi-chiplet design:** configure the **fabrication layer stack per chiplet** (different processes on one canvas — an SOI die next to a SiN die), place several chiplets, and connect them via **edge couplers** into one larger system.
+- Build up **step by step**: from a single coupler to an MZI, a switch, a ring filter and networks of interferometers (for example a small MZI mesh for linear matrix operations), and work toward a chip he could actually tape out on an MPW shuttle.
+- **Watch it run:** animated light propagation through the finished circuit, so he can *see* the interference he designed.
 
 ### What frustrates him
 
 - Tools that assume he already knows photonics — jargon without explanation, no way to learn inside the tool.
-- Single-chip assumptions: no way to represent "this part is SiN, that die is InP" or to connect chips at their edges.
+- Single-chip assumptions: no way to represent "this die is SOI, that die is SiN" or to connect chips at their edges.
 - Tape-out paths priced for companies; anything that hides which parts of his design are MPW-compatible.
 
 ### Design implications
 
 - **Education is a core feature, not an add-on**: help flyouts with animations ship with new physics-touching features, not after them.
 - The data model must eventually support **multiple chiplets with distinct process/layer stacks** and **inter-chiplet edge-coupler connections** — new features should not bake in single-chip assumptions.
-- Composability matters: gates → circuits → systems, with hierarchy the student can navigate and reuse.
-- Where real photonic logic is still research (photonic transistors), offer **behavioral/hybrid components** so the computer can be *designed and simulated* today.
+- Composability matters: components → sub-circuits → systems, with hierarchy the student can navigate and reuse.
+- Model limits stay visible: the circuit simulation is linear, and the tool says so where it matters instead of hiding assumptions.
 
 ---
 

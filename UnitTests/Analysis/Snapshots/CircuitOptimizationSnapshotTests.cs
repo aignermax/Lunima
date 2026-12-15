@@ -119,8 +119,8 @@ public sealed class CircuitOptimizationSnapshotTests
         expected.TopVariants[0].Score.ShouldBeGreaterThan(expected.BaselineScore);
         var snapshot = CircuitOptimizationSnapshot.Capture(settings, circuit.Grid);
         matrix.ParametricRebuild = (_, _) => throw new InvalidOperationException("live parametric factory escaped");
-        foreach (var key in matrix.NonLinearConnections.Keys.ToArray())
-            matrix.NonLinearConnections[key] = matrix.NonLinearConnections[key] with
+        foreach (var key in matrix.FormulaConnections.Keys.ToArray())
+            matrix.FormulaConnections[key] = matrix.FormulaConnections[key] with
                 { CalcConnectionWeightAsync = _ => throw new InvalidOperationException("live formula escaped") };
         slider.Value = 0.91;
 
@@ -138,8 +138,8 @@ public sealed class CircuitOptimizationSnapshotTests
         var from = circuit.First.PhysicalPins[0].LogicalPin.IDInFlow;
         var to = circuit.First.PhysicalPins[1].LogicalPin.IDOutFlow;
         foreach (var matrix in circuit.First.WaveLengthToSMatrixMap.Values.Distinct())
-            matrix.NonLinearConnections[(from, to)] = MathExpressionReader.ConvertToDelegate("ToComplex(SLIDER0, 0)",
-                new Dictionary<string, Guid>(), new Dictionary<string, Guid> { ["SLIDER0"] = slider.ID });
+            matrix.FormulaConnections[(from, to)] = MathExpressionReader.ConvertToDelegate("ToComplex(SLIDER0, 0)",
+                new Dictionary<string, Guid> { ["SLIDER0"] = slider.ID });
         var settings = new OptimizationSettings([new(circuit.First, 0, "Coupling")],
             new PinPowerObjective([circuit.Output], "output"), StandardWaveLengths.RedNM, 32, 42);
         return (circuit, slider, settings);

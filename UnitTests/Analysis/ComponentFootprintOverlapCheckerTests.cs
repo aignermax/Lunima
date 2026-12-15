@@ -21,15 +21,15 @@ public class ComponentFootprintOverlapCheckerTests
     [Fact]
     public void TwoOverlappingComponents_ReportOneIssueNamingBothAndTheOverlapSize()
     {
-        var first = CreateComponent("AND0", x: 0, y: 0, width: 100, height: 50);
-        var second = CreateComponent("NOT0", x: 80, y: 20, width: 100, height: 50);
+        var first = CreateComponent("MMI0", x: 0, y: 0, width: 100, height: 50);
+        var second = CreateComponent("RING0", x: 80, y: 20, width: 100, height: 50);
 
         var issues = _checker.DetectOverlaps(new[] { first, second });
 
         issues.Count.ShouldBe(1);
         issues[0].Type.ShouldBe(DesignIssueType.ComponentFootprintOverlap);
-        issues[0].Description.ShouldContain("AND0");
-        issues[0].Description.ShouldContain("NOT0");
+        issues[0].Description.ShouldContain("MMI0");
+        issues[0].Description.ShouldContain("RING0");
         // Overlap rectangle: x 80..100 (20 µm), y 20..50 (30 µm).
         issues[0].Description.ShouldContain("20.0 × 30.0 µm");
         issues[0].X.ShouldBe(90, 0.001);
@@ -114,25 +114,25 @@ public class ComponentFootprintOverlapCheckerTests
     [Fact]
     public void GroupOverlappingLooseComponent_ReportsEachClashingChildNamingBoth()
     {
-        var group = new ComponentGroup("AND0");
+        var group = new ComponentGroup("MMI0");
         group.AddChild(CreateComponent("ChildA", x: 0, y: 0, width: 100, height: 50));
         group.AddChild(CreateComponent("ChildB", x: 0, y: 60, width: 100, height: 50));
-        var loose = CreateComponent("NOT0", x: 50, y: 40, width: 100, height: 50);
+        var loose = CreateComponent("RING0", x: 50, y: 40, width: 100, height: 50);
 
         var issues = _checker.DetectOverlaps(new Component[] { group, loose });
 
         issues.Count.ShouldBe(2, "the loose component overlaps both children");
         issues.ShouldAllBe(i => i.Type == DesignIssueType.ComponentFootprintOverlap);
-        issues.ShouldAllBe(i => i.Description.Contains("AND0/") && i.Description.Contains("NOT0"));
+        issues.ShouldAllBe(i => i.Description.Contains("MMI0/") && i.Description.Contains("RING0"));
     }
 
     [Fact]
     public void LooseComponentInEmptyCornerOfGroupHull_IsNotFlagged()
     {
-        var group = new ComponentGroup("AND0");
+        var group = new ComponentGroup("MMI0");
         group.AddChild(CreateComponent("ChildA", x: 0, y: 0, width: 100, height: 50));
         group.AddChild(CreateComponent("ChildB", x: 300, y: 300, width: 100, height: 50));
-        var loose = CreateComponent("NOT0", x: 300, y: 0, width: 100, height: 50);
+        var loose = CreateComponent("RING0", x: 300, y: 0, width: 100, height: 50);
 
         _checker.DetectOverlaps(new Component[] { group, loose }).ShouldBeEmpty(
             "only real child footprints count, not the group's bounding hull");
@@ -141,9 +141,9 @@ public class ComponentFootprintOverlapCheckerTests
     [Fact]
     public void GroupStandingClearOfLooseComponent_ReportsNoIssue()
     {
-        var group = new ComponentGroup("AND0");
+        var group = new ComponentGroup("MMI0");
         group.AddChild(CreateComponent("ChildA", x: 0, y: 0, width: 100, height: 50));
-        var loose = CreateComponent("NOT0", x: 0, y: 200, width: 100, height: 50);
+        var loose = CreateComponent("RING0", x: 0, y: 200, width: 100, height: 50);
 
         _checker.DetectOverlaps(new Component[] { group, loose }).ShouldBeEmpty();
     }
@@ -162,8 +162,8 @@ public class ComponentFootprintOverlapCheckerTests
     [Fact]
     public void DesignValidator_FullAggregation_ReportsFootprintOverlapOnce()
     {
-        var first = CreateComponent("AND0", x: 0, y: 0, width: 100, height: 50);
-        var second = CreateComponent("NOT0", x: 80, y: 20, width: 100, height: 50);
+        var first = CreateComponent("MMI0", x: 0, y: 0, width: 100, height: 50);
+        var second = CreateComponent("RING0", x: 80, y: 20, width: 100, height: 50);
 
         var issues = new DesignValidator().Validate(
             Array.Empty<WaveguideConnection>(),
@@ -176,8 +176,8 @@ public class ComponentFootprintOverlapCheckerTests
     [Fact]
     public void DesignValidator_ComponentsOnlyOverload_ReportsFootprintOverlap()
     {
-        var first = CreateComponent("AND0", x: 0, y: 0, width: 100, height: 50);
-        var second = CreateComponent("NOT0", x: 80, y: 20, width: 100, height: 50);
+        var first = CreateComponent("MMI0", x: 0, y: 0, width: 100, height: 50);
+        var second = CreateComponent("RING0", x: 80, y: 20, width: 100, height: 50);
 
         var issues = new DesignValidator().Validate(
             Array.Empty<WaveguideConnection>(),

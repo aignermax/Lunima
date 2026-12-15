@@ -9,9 +9,6 @@ public enum LibraryScope
     /// <summary>Only instruments: where light enters, leaves or is measured (Optics).</summary>
     Instruments,
 
-    /// <summary>Only saved groups that are logic gates; placing one places its physical group (Logic).</summary>
-    Gates,
-
     /// <summary>Only edge couplers — the die-edge facets that link dies (System).</summary>
     DieFacets,
 

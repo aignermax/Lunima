@@ -19,12 +19,13 @@ const EXAMPLES = /\[Lunima\] Examples ready: (\d+) example files\./;
 // Without a GPU, Skia falls back from WebGL to software rendering and says so on stderr.
 const BENIGN_ERRORS = [/render target/i, /WebGL/i];
 const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
+const viewportWidth = Number(process.env.LUNIMA_SMOKE_WIDTH || 1600);
 
 const browser = await puppeteer.launch({
   executablePath: chrome,
   headless: true,
-  args: ['--no-sandbox', '--window-size=1600,1000', '--force-device-scale-factor=1'],
-  defaultViewport: { width: 1600, height: 1000 },
+  args: ['--no-sandbox', `--window-size=${viewportWidth},1000`, '--force-device-scale-factor=1'],
+  defaultViewport: { width: viewportWidth, height: 1000 },
 });
 const failures = [];
 let started = null;

@@ -166,6 +166,9 @@ public partial class Component : ICloneable
     [JsonIgnore]
     public string? TemplateName { get; set; }
 
+    /// <summary>Instance-local source; null inherits the library definition.</summary>
+    public ComponentSource? SourceOverride { get; set; }
+
     /// <summary>
     /// gdsfactory factory name for gdsfactory-backend PDK components (e.g.
     /// "cspdk.sin300.mmi1x2"); null for Nazca components. When set, the gdsfactory export
@@ -415,10 +418,10 @@ public partial class Component : ICloneable
             var newConnections = CreateConnectionsWithUpdatedPins(oldToNewPinIds, oldMatrix);
             newMat.SetValues(newConnections);
 
-            // now recreate the nonLinearConnections and assign them to the Matrix
-            foreach (var nonLin in oldMatrix.NonLinearConnections)
+            // now recreate the formula connections and assign them to the Matrix
+            foreach (var nonLin in oldMatrix.FormulaConnections)
             {
-                // Skip non-linear connections on pins absent from the cloned set (see the
+                // Skip formula connections on pins absent from the cloned set (see the
                 // linear-connection note above): an override may have replaced the ports.
                 if (!oldToNewPinIds.TryGetValue(nonLin.Key.PinIdStart, out var nlStart) ||
                     !oldToNewPinIds.TryGetValue(nonLin.Key.PinIdEnd, out var nlEnd))
@@ -426,10 +429,10 @@ public partial class Component : ICloneable
 
                 // convert the old Key to the new one.
                 var newKey = (nlStart, nlEnd);
-                // recreate the non linear function with the new Pins.
-                var newFunction = MathExpressionReader.ConvertToDelegate(nonLin.Value.ConnectionsFunctionRaw, clonedPins, clonedSliderMap.Values.ToList());
+                // recreate the formula function for the cloned sliders.
+                var newFunction = MathExpressionReader.ConvertToDelegate(nonLin.Value.ConnectionsFunctionRaw, clonedSliderMap.Values.ToList());
                 // assign the new Pin and new function to our dictionary
-                newMat.NonLinearConnections.Add(newKey, (ConnectionFunction)newFunction);
+                newMat.FormulaConnections.Add(newKey, (ConnectionFunction)newFunction);
             }
             clonedLaserSMatrixMap.Add(laserAndMatrix.Key, newMat);
         }
@@ -468,6 +471,7 @@ public partial class Component : ICloneable
         clonedComponent.Amplifier = Amplifier;
         clonedComponent.HumanReadableName = HumanReadableName;
         clonedComponent.TemplateName = TemplateName;
+        clonedComponent.SourceOverride = SourceOverride;
         clonedComponent.ModeFieldDiameterMicrometers = ModeFieldDiameterMicrometers;
         clonedComponent.WaveguideDispersion = WaveguideDispersion;
         clonedComponent.WaveguideBendLoss = WaveguideBendLoss;

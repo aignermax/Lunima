@@ -11,10 +11,10 @@ using CommunityToolkit.Mvvm.Input;
 namespace CAP.Avalonia.ViewModels.Workspaces;
 
 /// <summary>
-/// The toolbar's workspace switch (Layout / Optics / Logic / System): holds the active
+/// The toolbar's workspace switch (Layout / Optics / System): holds the active
 /// <see cref="Workspace"/>, restricts the analysis dock to the workspace's tabs (returning to
-/// the tab last used there), places the workspace-dependent tools (primary toolbar or "More
-/// tools") and exposes the Run button's label, tooltip and pressed state. The workspace is stored per design in the .lun file
+/// the tab last used there), prioritizes workspace-dependent tools and exposes Run's label,
+/// tooltip and pressed state. The workspace is stored per design in the .lun file
 /// (<see cref="CaptureForSave"/> / <see cref="RestoreAfterLoad"/>); switching it is a view
 /// change and does not mark the design dirty.
 /// </summary>
@@ -22,8 +22,11 @@ public partial class WorkspaceViewModel : ObservableObject
 {
     private const string ActiveRunLabelKey = "Workspace.RunActive";
     private const string ActiveRunTipKey = "Workspace.RunActiveTip";
-    private const string LogicStepLabelKey = "Workspace.RunLogicStep";
-    private const string LogicStepTipKey = "Workspace.RunLogicStepTip";
+    private const int PrimaryToolPriority = 60;
+
+    /// <summary>Name older files stored for the retired optical-logic workspace.</summary>
+    public const string RetiredLogicWorkspaceName = "Logic";
+    private const int SecondaryToolPriority = 20;
 
     private readonly AnalysisDockViewModel _dock;
     private readonly Dictionary<Workspace, int> _rememberedDockTab = new();
@@ -36,10 +39,10 @@ public partial class WorkspaceViewModel : ObservableObject
 
     /// <summary>The active workspace.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLayout), nameof(IsOptics), nameof(IsLogic), nameof(IsSystem),
+    [NotifyPropertyChangedFor(nameof(IsLayout), nameof(IsOptics), nameof(IsSystem),
         nameof(Profile), nameof(RunLabel), nameof(RunTip), nameof(IsOpticalWorkspace),
-        nameof(ShowsProbeTool), nameof(ShowsGateTools), nameof(DisplayName), nameof(IsRunActive),
-        nameof(IsCutPrimary), nameof(IsProbeInOverflow), nameof(IsCutInOverflow), nameof(HasOverflowTools))]
+        nameof(ShowsProbeTool), nameof(DisplayName), nameof(IsRunActive),
+        nameof(ProbePriority), nameof(CutPriority), nameof(IsCutPrimary))]
     private Workspace _current;
 
     /// <summary>
@@ -49,15 +52,6 @@ public partial class WorkspaceViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRunActive), nameof(RunLabel), nameof(RunTip))]
     private bool _isSimulationOn;
-
-    /// <summary>
-    /// Whether the Logic tab holds a built network with registers to clock. In Logic it
-    /// decides what Run does next — build the network, or step its clock — and the Run
-    /// label says which.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(RunLabel), nameof(RunTip))]
-    private bool _canStepLogicClock;
 
     /// <summary>Creates the switch over the analysis dock it filters; starts in <see cref="Workspace.Layout"/>.</summary>
     public WorkspaceViewModel(AnalysisDockViewModel dock)
@@ -76,37 +70,23 @@ public partial class WorkspaceViewModel : ObservableObject
     /// <summary>True in the Optics workspace (shows the CW/Transient sub-choice).</summary>
     public bool IsOptics => Current == Workspace.Optics;
 
-    /// <summary>True in the Logic workspace.</summary>
-    public bool IsLogic => Current == Workspace.Logic;
-
     /// <summary>True in the System workspace.</summary>
     public bool IsSystem => Current == Workspace.System;
 
     /// <summary>True where Run simulates light (Optics, System): Run toggles the simulation, and the analysis-output picker shows.</summary>
     public bool IsOpticalWorkspace => Current is Workspace.Optics or Workspace.System;
 
-    /// <summary>
-    /// True where the Probe tool (cross-section mode slice) sits in the primary toolbar:
-    /// Layout and Optics, where waveguide geometry and modes matter. Elsewhere it is one
-    /// click away under "More tools". Select / Connect / Delete are primary everywhere —
-    /// manual edits are never locked away.
-    /// </summary>
+    /// <summary>Whether the workspace profile gives Probe primary toolbar priority.</summary>
     public bool ShowsProbeTool => Profile.Presentation.IsPrimary(WorkspaceTool.Probe);
 
-    /// <summary>True where the Cut tool sits in the primary toolbar (not in Optics, where geometry recedes).</summary>
+    /// <summary>Whether the workspace profile gives Cut primary toolbar priority.</summary>
     public bool IsCutPrimary => Profile.Presentation.IsPrimary(WorkspaceTool.Cut);
 
-    /// <summary>True where Probe is offered under "More tools" instead of the primary toolbar.</summary>
-    public bool IsProbeInOverflow => !ShowsProbeTool;
+    /// <summary>Profile-primary probe remains inline longer than secondary tools.</summary>
+    public int ProbePriority => ShowsProbeTool ? PrimaryToolPriority : SecondaryToolPriority;
 
-    /// <summary>True where Cut is offered under "More tools" instead of the primary toolbar.</summary>
-    public bool IsCutInOverflow => !IsCutPrimary;
-
-    /// <summary>True when the toolbar shows the "More tools" overflow button.</summary>
-    public bool HasOverflowTools => Profile.Presentation.OverflowTools.Count > 0;
-
-    /// <summary>True where the Truth Table / Make gate section belongs: Logic and System.</summary>
-    public bool ShowsGateTools => Current is Workspace.Logic or Workspace.System;
+    /// <summary>Profile-primary cut remains inline longer than secondary tools.</summary>
+    public int CutPriority => IsCutPrimary ? PrimaryToolPriority : SecondaryToolPriority;
 
     /// <summary>Localized name of the active workspace (status-bar chip).</summary>
     public string DisplayName => LocalizationService.Instance.Translate($"Workspace.{Current}");
@@ -119,16 +99,13 @@ public partial class WorkspaceViewModel : ObservableObject
 
     /// <summary>Run button label naming the action, e.g. "Run checks", or "Simulation on" while active.</summary>
     public string RunLabel => LocalizationService.Instance.Translate(
-        IsRunActive ? ActiveRunLabelKey : IsLogicStep ? LogicStepLabelKey : Profile.RunLabelKey);
+        IsRunActive ? ActiveRunLabelKey : Profile.RunLabelKey);
 
     /// <summary>Run button tooltip: what Run does in this workspace (or how to turn it off), with its key hint.</summary>
     public string RunTip => LocalizationService.Instance.Translate(
-        IsRunActive ? ActiveRunTipKey : IsLogicStep ? LogicStepTipKey : Profile.RunTipKey);
+        IsRunActive ? ActiveRunTipKey : Profile.RunTipKey);
 
-    /// <summary>True when Run steps the clock of an already built logic network.</summary>
-    private bool IsLogicStep => IsLogic && CanStepLogicClock;
-
-    /// <summary>Switches to <paramref name="workspace"/> (toolbar segments, Ctrl+1..4).</summary>
+    /// <summary>Switches to <paramref name="workspace"/> (toolbar segments, Ctrl+1/2/4).</summary>
     [RelayCommand]
     private void Select(Workspace workspace) => Current = workspace;
 
@@ -148,7 +125,8 @@ public partial class WorkspaceViewModel : ObservableObject
 
     /// <summary>
     /// Restores the workspace after a design load: the stored value when it names a
-    /// workspace, otherwise the content-based default of <see cref="WorkspaceDefaults"/>.
+    /// workspace, <see cref="Workspace.Layout"/> for the retired optical-logic workspace,
+    /// otherwise the content-based default of <see cref="WorkspaceDefaults"/>.
     /// </summary>
     /// <param name="stored">The .lun file's workspace field; null for files without one.</param>
     /// <param name="topLevelComponents">The loaded design's top-level components.</param>
@@ -158,6 +136,11 @@ public partial class WorkspaceViewModel : ObservableObject
         IReadOnlyCollection<Component> topLevelComponents,
         IReadOnlyCollection<WaveguideConnection> connections)
     {
+        if (string.Equals(stored, RetiredLogicWorkspaceName, StringComparison.OrdinalIgnoreCase))
+        {
+            Current = Workspace.Layout;
+            return;
+        }
         Current = Enum.TryParse<Workspace>(stored, ignoreCase: true, out var parsed)
                   && Enum.IsDefined(parsed)
             ? parsed

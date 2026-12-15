@@ -32,7 +32,7 @@ public partial class ProcessSelectionViewModel : ObservableObject
     public bool CanConfirm => SelectedChoice != null;
 
     /// <summary>Builds the choice list from the derived process groups.</summary>
-    public ProcessSelectionViewModel(IReadOnlyList<ProcessGroup> groups)
+    public ProcessSelectionViewModel(IReadOnlyList<ProcessGroup> groups, string? pdkName = null)
     {
         foreach (var g in groups)
             Choices.Add(new ProcessChoiceItem(
@@ -44,6 +44,8 @@ public partial class ProcessSelectionViewModel : ObservableObject
             LocalizationService.Instance.Translate("Process.Playground"),
             LocalizationService.Instance.Translate("Process.PlaygroundSubtitle"),
             ActiveProcessSelection.Playground(), IsPlayground: true));
+        SelectedChoice = Choices.FirstOrDefault(c =>
+            c.Selection.MemberPdkNames.Contains(pdkName ?? "", System.StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Confirms the current selection into <see cref="Result"/>.</summary>

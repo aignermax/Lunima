@@ -61,6 +61,6 @@ is deployed there.
 Everything that launches an external tool or opens its own window stays desktop-only and says so
 with a "Download Lunima / Download design (.lun)" prompt: Nazca/gdsfactory GDS export and
 previews, the mode solver, Docker/Meep and Tidy3D FDTD, PDK import and editing, the component
-editor, openEBL and PDK checks, the ONA window, the AI assistant, the ISA playground and the agent
+editor, openEBL and PDK checks, the ONA window, the AI assistant and the agent
 bridge. Settings open in-page with the pages that work there (grid, routing, chip size,
 interconnects, language). Progress is tracked in #1679.

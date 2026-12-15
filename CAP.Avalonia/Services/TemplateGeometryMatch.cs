@@ -27,7 +27,8 @@ public static class TemplateGeometryMatch
         string? templateFunctionName,
         string? templateFunctionParameters)
     {
-        return SameText(component.NazcaModuleName, templateModuleName)
+        return component.SourceOverride is null
+            && SameText(component.NazcaModuleName, templateModuleName)
             && SameText(component.NazcaFunctionName, templateFunctionName)
             && SameText(component.NazcaFunctionParameters, templateFunctionParameters);
     }

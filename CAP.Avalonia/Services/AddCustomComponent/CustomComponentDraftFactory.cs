@@ -38,5 +38,7 @@ public static class CustomComponentDraftFactory
             OffsetXMicrometers = p.OffsetXMicrometers,
             OffsetYMicrometers = p.OffsetYMicrometers,
             AngleDegrees = p.AngleDegrees,
+            WaveguideWidthMicrometers = p.WaveguideWidthMicrometers,
+            Layer = p.Layer,
         }).ToList();
 }

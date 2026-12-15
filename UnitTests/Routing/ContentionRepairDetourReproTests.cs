@@ -12,12 +12,11 @@ using Xunit;
 namespace UnitTests.Routing;
 
 /// <summary>
-/// Inverted repro for issue #1412 (fix verified per issue #1418): the RAM word cell (issue
-/// #1400 floorplan) used to stamp the cell-spanning select trunk CSEL0R.Y2 → CSEL0_0.A
-/// blocked — a degraded straight crossing five routed siblings — although the word cell's
-/// row 0 is an empty highway the trunk could detour through. This fixture rebuilds that
-/// trunk's geometry with plain box components at the coordinates <c>RamWordCellBuilder</c>
-/// emits (column pitch 1200, row pitch 400, origin (400,100), gate bodies 320×60), routes
+/// Inverted repro: a nested cell array used to stamp the cell-spanning select trunk
+/// CSEL0R.Y2 → CSEL0_0.A blocked — a degraded straight crossing five routed siblings —
+/// although the cell's row 0 is an empty highway the trunk could detour through. This
+/// fixture rebuilds that trunk's geometry with plain box components (column pitch 1200,
+/// row pitch 400, origin (400,100), part bodies 320×60), routes
 /// it through the real <see cref="WaveguideConnectionManager"/> pipeline, and pins the
 /// fixed behaviour: the trunk routes WITHOUT <see cref="RoutedPath.IsBlockedFallback"/>
 /// and crosses no routed sibling, while a hand-constructed detour through the empty
@@ -25,8 +24,8 @@ namespace UnitTests.Routing;
 /// <para>
 /// The A* node budgets are scaled down from the defaults so the test meets its time
 /// budget. The failure mode this fixture pinned was budget-independent: the flat search
-/// flooded the huge free region between the gate rows and exhausted its node budget
-/// before it ever reached the empty highway row. The fix (issue #1418) retries the A* on
+/// flooded the huge free region between the part rows and exhausted its node budget
+/// before it ever reached the empty highway row. The fix retries the A* on
 /// a coarser grid before degrading to the blocked fallback — factor² fewer cells let the
 /// same budget reach the highway, and the coarse result is only accepted after smoothing
 /// and a collision check on the fine grid.
@@ -36,9 +35,9 @@ public class ContentionRepairDetourReproTests
 {
     private const double BendRadius = 10.0;
 
-    /// <summary>Gate body size matching the RAM gate templates (pin offsets reach +320/+32).</summary>
-    private const double GateWidth = 320;
-    private const double GateHeight = 60;
+    /// <summary>Part body size of the cell array (pin offsets reach +320/+32).</summary>
+    private const double PartWidth = 320;
+    private const double PartHeight = 60;
 
     [Fact]
     public void SelectTrunk_FreeHighwayDetourExists_RouterFindsDetour()
@@ -103,7 +102,7 @@ public class ContentionRepairDetourReproTests
     /// does (half-cell steps, one-cell margins at the segment ends) and requires every
     /// sample to be free — waveguide-blocked cells (state 2) always count, component cells
     /// (state 1) count unless they lie inside the detour's own pin-escape corridors, which
-    /// the router legitimately punches through its own gate's padding band.
+    /// the router legitimately punches through its own part's padding band.
     /// </summary>
     private static void AssertDetourFreeOnGrid(
         RoutedPath detour, PathfindingGrid grid, PhysicalPin startPin, PhysicalPin endPin)
@@ -137,8 +136,8 @@ public class ContentionRepairDetourReproTests
     /// <summary>
     /// The trunk scene at real word-cell coordinates: the select trunk
     /// (CSEL0R.Y2@(720,526) ang 0 → CSEL0_0.A@(13600,1724) ang 180) plus the five sibling
-    /// wires its blocked straight crosses in the routed word cell, and the gate bodies
-    /// lining the corridor. Wire order mirrors <c>RamWordCellBuilder</c>: the short hops
+    /// wires its blocked straight crosses in the routed word cell, and the part bodies
+    /// lining the corridor. Wire order mirrors the cell array build order: the short hops
     /// first, the cell-spanning trunk last.
     /// </summary>
     internal sealed class SelectTrunkScene
@@ -153,7 +152,7 @@ public class ContentionRepairDetourReproTests
         public static SelectTrunkScene Build() => Build(sealTrunkEnd: false);
 
         /// <summary>
-        /// The trunk scene with the trunk's END pin buried inside its gate body
+        /// The trunk scene with the trunk's END pin buried inside its part body
         /// (issue #1426): the pin corridor punches only 3·radius into a body, so a
         /// pin 160 µm deep has no physical route — every detour (highway or inter-row)
         /// fails and the wire ends blocked. The perf-guard measurement uses this
@@ -163,25 +162,25 @@ public class ContentionRepairDetourReproTests
 
         private static SelectTrunkScene Build(bool sealTrunkEnd)
         {
-            // Gates at RamWordCellBuilder coordinates, each with the pins the wires need
+            // Parts at the cell array coordinates, each with the pins the wires need
             // (registered on the component so the rasterizer carves their escape corridors).
-            var csel0R = Gate(400, 500, (320, 26, 0));
+            var csel0R = Part(400, 500, (320, 26, 0));
             var csel0_0 = sealTrunkEnd
-                ? Gate(13600, 1700, (160, 24, 180))
-                : Gate(13600, 1700, (0, 24, 180));
-            var en0 = Gate(1600, 500);
-            var cpea0 = Gate(4000, 500);
-            var iw0 = Gate(5200, 500);
-            var cpeb0_0 = Gate(5200, 900, (320, 26, 0));
-            var cpi0_0 = Gate(7600, 500, (320, 22, 0), (320, 26, 0));
-            var cpeb0_1 = Gate(8800, 900);
-            var cpi0_1 = Gate(8800, 1300, (0, 24, 180), (320, 22, 0));
-            var cpeb0_2 = Gate(8800, 2500, (0, 24, 180));
-            var cpi0_2 = Gate(8800, 2900, (0, 24, 180));
-            var le01 = Gate(10000, 1700, (320, 24, 0));
-            var reg01 = Gate(11200, 1300, (0, 32, 180));
-            var le00 = Gate(10000, 900, (0, 32, 180));
-            var h03 = Gate(10000, 2900);
+                ? Part(13600, 1700, (160, 24, 180))
+                : Part(13600, 1700, (0, 24, 180));
+            var en0 = Part(1600, 500);
+            var cpea0 = Part(4000, 500);
+            var iw0 = Part(5200, 500);
+            var cpeb0_0 = Part(5200, 900, (320, 26, 0));
+            var cpi0_0 = Part(7600, 500, (320, 22, 0), (320, 26, 0));
+            var cpeb0_1 = Part(8800, 900);
+            var cpi0_1 = Part(8800, 1300, (0, 24, 180), (320, 22, 0));
+            var cpeb0_2 = Part(8800, 2500, (0, 24, 180));
+            var cpi0_2 = Part(8800, 2900, (0, 24, 180));
+            var le01 = Part(10000, 1700, (320, 24, 0));
+            var reg01 = Part(11200, 1300, (0, 32, 180));
+            var le00 = Part(10000, 900, (0, 32, 180));
+            var h03 = Part(10000, 2900);
 
             var components = new Component[]
             {
@@ -233,8 +232,8 @@ public class ContentionRepairDetourReproTests
 
         /// <summary>
         /// The detour the router declines: out of CSEL0R.Y2 heading east, north into the
-        /// empty highway row 0 (y = 300, above every gate), across the cell, then south
-        /// onto CSEL0_0.A — all waypoints clear of gates and wires.
+        /// empty highway row 0 (y = 300, above every part), across the cell, then south
+        /// onto CSEL0_0.A — all waypoints clear of parts and wires.
         /// </summary>
         public static RoutedPath BuildHighwayDetour(SelectTrunkScene scene)
         {
@@ -258,7 +257,7 @@ public class ContentionRepairDetourReproTests
             path.Segments.Add(new StraightSegment(x1, y1, x2, y2, heading));
         }
 
-        private static Component Gate(double x, double y, params (double X, double Y, double Angle)[] pins)
+        private static Component Part(double x, double y, params (double X, double Y, double Angle)[] pins)
         {
             var physicalPins = pins.Select((p, i) => new PhysicalPin
             {
@@ -276,11 +275,11 @@ public class ContentionRepairDetourReproTests
                 nazcaFunctionParams: "",
                 parts: parts,
                 typeNumber: 0,
-                identifier: $"Gate_{x}_{y}",
+                identifier: $"Part_{x}_{y}",
                 rotationCounterClock: DiscreteRotation.R0,
                 physicalPins: physicalPins);
-            component.WidthMicrometers = GateWidth;
-            component.HeightMicrometers = GateHeight;
+            component.WidthMicrometers = PartWidth;
+            component.HeightMicrometers = PartHeight;
             component.PhysicalX = x;
             component.PhysicalY = y;
             return component;

@@ -62,6 +62,9 @@ public class RoutedPath
     /// </summary>
     public RoutingFailureReason FailureReason { get; set; } = RoutingFailureReason.None;
 
+    /// <summary>Registered routed wires obstructing the failed corridor, captured at routing completion.</summary>
+    public System.Collections.Immutable.ImmutableArray<Guid> BlockingConnectionIds { get; set; } = [];
+
     /// <summary>
     /// True when this blocked fallback exists only because the route's work budget ran out
     /// (<see cref="WaveguideRouter.MaxRouteNodesExpanded"/>), not because no path exists. Such a
@@ -127,6 +130,7 @@ public class RoutedPath
             IsInvalidGeometry = IsInvalidGeometry,
             IsPlaceholderGeometry = IsPlaceholderGeometry,
             FailureReason = FailureReason,
+            BlockingConnectionIds = BlockingConnectionIds,
             SearchBudgetExhausted = SearchBudgetExhausted,
             ViolatesProcessMinBendRadius = ViolatesProcessMinBendRadius,
             PassesThroughComponent = PassesThroughComponent,

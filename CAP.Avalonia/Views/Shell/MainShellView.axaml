@@ -24,8 +24,7 @@
         <KeyBinding Gesture="F12" Command="{Binding BottomPanel.ErrorConsole.ToggleCommand}" />
         <KeyBinding Gesture="Ctrl+D1" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Layout}" />
         <KeyBinding Gesture="Ctrl+D2" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Optics}" />
-        <KeyBinding Gesture="Ctrl+D3" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Logic}" />
-        <KeyBinding Gesture="Ctrl+D4" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.System}" />
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.System}" />
     </UserControl.KeyBindings>
 
     <!-- Root: publishes the active workspace's hue (Brush.Workspace.Current.*) to the window. -->
@@ -43,7 +42,6 @@
                                ModeSolverRequested="OpenModeSolverDialog_Click"
                                PdkResolutionCheckRequested="OpenPdkResolutionCheckDialog_Click"
                                RegistryBrowserRequested="OpenRegistryBrowser_Click"
-                               IsaPlaygroundRequested="OpenIsaPlayground_Click"
                                AiAssistantRequested="OpenAiAssistant_Click"/>
         <!-- Accent line in the active workspace's hue: the switch shows beyond its toolbar segment. -->
         <Border DockPanel.Dock="Top" x:Name="WorkspaceAccentLine" Classes="wsAccentLine"/>
@@ -170,7 +168,7 @@
                 </StackPanel>
                 <Border DockPanel.Dock="Left" Classes="statusDivider"/>
                 <TextBlock Classes="statusText muted" Text="{Binding StatusText}" Margin="8,0"
-                           TextTrimming="CharacterEllipsis"/>
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}"/>
             </DockPanel>
         </Border>
 
@@ -284,7 +282,6 @@
                             <panels:LengthEqualizationPanel/>
                             <panels:GdsLayerVisibilityPanel/>
                             <panels:RerouteImportedPanel/>
-                            <panels:TruthTablePanel IsVisible="{Binding !DieProperties.IsVisible}"/>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
@@ -398,11 +395,6 @@
                               IsVisible="{Binding CanvasContextMenu.ShowsEditComponent}">
                         <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Settings}"/></MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="{loc:Localize Context.ShowInLayout}" Command="{Binding ShowInLayoutCommand}"
-                              IsVisible="{Binding CanvasContextMenu.ShowsShowInLayout}"
-                              ToolTip.Tip="{loc:Localize Context.ShowInLayoutTip}">
-                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Shapes}"/></MenuItem.Icon>
-                    </MenuItem>
                     <Separator/>
                     <MenuItem Header="{loc:Localize Context.SelectAll}" Command="{Binding SelectAllCommand}" InputGesture="Ctrl+A"/>
                     <MenuItem Header="{loc:Localize Context.Copy}" Command="{Binding CopySelectedCommand}" InputGesture="Ctrl+C">
@@ -415,16 +407,6 @@
                     <MenuItem Header="{loc:Localize Context.CreateGroup}" Command="{Binding CanvasInteraction.CreateGroupCommand}" InputGesture="Ctrl+G"
                               ToolTip.Tip="{Binding CanvasInteraction.GroupBlockedReason}" ToolTip.ShowOnDisabled="True">
                         <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Group}"/></MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="{loc:Localize Context.MakeGate}" Command="{Binding MakeGateCommand}"
-                              IsVisible="{Binding CanvasContextMenu.ShowsMakeGate}"
-                              ToolTip.Tip="{loc:Localize Context.MakeGateTip}">
-                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Binary}"/></MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="{loc:Localize Context.EditGate}" Command="{Binding MakeGateCommand}"
-                              IsVisible="{Binding CanvasContextMenu.ShowsEditGate}"
-                              ToolTip.Tip="{loc:Localize Context.EditGateTip}">
-                        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Binary}"/></MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="{loc:Localize Context.Ungroup}" Command="{Binding UngroupCommand}" InputGesture="Ctrl+Shift+G"
                               IsVisible="{Binding !CanvasInteraction.IsDieSelected}">
@@ -487,33 +469,6 @@
         </tour:TourAnchorOverlay.Card>
     </tour:TourAnchorOverlay>
 
-    <tour:TourAnchorOverlay IsVisible="{Binding FirstGateTour.IsActive, FallbackValue=False}"
-                                Demonstrate="True"
-                                TargetCanvasPoint="{Binding FirstGateTour.CurrentCanvasPoint}"
-                                TargetCanvasDestinationPoint="{Binding FirstGateTour.CurrentCanvasDestinationPoint}"
-                                TargetName="{Binding FirstGateTour.CurrentTargetName}">
-        <tour:TourAnchorOverlay.Card>
-            <panels:FirstGateTourPanel DataContext="{Binding FirstGateTour}"/>
-        </tour:TourAnchorOverlay.Card>
-    </tour:TourAnchorOverlay>
-
-    <tour:TourAnchorOverlay IsVisible="{Binding WatchTour.IsActive, FallbackValue=False}" Demonstrate="True"
-                                TargetName="{Binding WatchTour.CurrentTargetName}">
-        <tour:TourAnchorOverlay.Card>
-            <panels:WatchComputeTourPanel DataContext="{Binding WatchTour}"/>
-        </tour:TourAnchorOverlay.Card>
-    </tour:TourAnchorOverlay>
-
-    <!-- Hosts Logic Build and the direct ISA-open action in this window; the
-         playground steps are hosted by the overlay in IsaPlaygroundWindow. -->
-    <tour:TourAnchorOverlay IsVisible="{Binding RunProgramTour.ShowCardInMainWindow, FallbackValue=False}"
-                                TargetName="{Binding RunProgramTour.CurrentTargetName}" Demonstrate="True">
-        <tour:TourAnchorOverlay.Card>
-            <panels:RunProgramTourPanel DataContext="{Binding RunProgramTour}"
-                                        OpenPlaygroundRequested="OpenIsaPlayground_Click"/>
-        </tour:TourAnchorOverlay.Card>
-    </tour:TourAnchorOverlay>
-
     <tour:TourAnchorOverlay IsVisible="{Binding ConnectChipletsTour.IsActive, FallbackValue=False}"
                            Demonstrate="True"
                            TargetName="{Binding ConnectChipletsTour.CurrentTargetName}"
@@ -521,14 +476,6 @@
                            TargetCanvasDestinationPoint="{Binding ConnectChipletsTour.CurrentCanvasDestinationPoint}">
         <tour:TourAnchorOverlay.Card>
             <panels:ConnectChipletsTourPanel DataContext="{Binding ConnectChipletsTour}"/>
-        </tour:TourAnchorOverlay.Card>
-    </tour:TourAnchorOverlay>
-
-    <tour:TourAnchorOverlay IsVisible="{Binding StoreNumberTour.IsActive, FallbackValue=False}"
-                                Demonstrate="True" TargetName="{Binding StoreNumberTour.CurrentTargetName}"
-                                TargetItem="{Binding StoreNumberTour.CurrentTargetItem}">
-        <tour:TourAnchorOverlay.Card>
-            <panels:StoreNumberTourPanel DataContext="{Binding StoreNumberTour}"/>
         </tour:TourAnchorOverlay.Card>
     </tour:TourAnchorOverlay>
 

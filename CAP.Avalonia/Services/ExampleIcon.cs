@@ -10,19 +10,9 @@ public static class ExampleIcon
     private static readonly (string[] Keywords, string Icon)[] Rules =
     {
         (new[] { "Chiplet", "Chiplets" }, "Icon.Link"),
-        (new[] { "RAM", "Memory", "Register" }, "Icon.MemoryStick"),
-        (new[] { "Adder", "ALU", "Counter", "Unit", "PC" }, "Icon.Calculator"),
-        (new[] { "Logic", "NAND", "AND", "NOT", "XOR", "OR", "Latch", "MUX" }, "Icon.Zap"),
         (new[] { "Ring" }, "Icon.CircleDot"),
         (new[] { "Mach-Zehnder", "Interferometer", "MZI" }, "Icon.Waves"),
     };
-
-    /// <summary>Name prefix the tiles drop: the logic icon already says it.</summary>
-    private const string LogicGatePrefix = "Logic Gate ";
-
-    /// <summary>The tile caption: the name without the redundant "Logic Gate " family prefix.</summary>
-    public static string ShortName(string name) =>
-        name.StartsWith(LogicGatePrefix, StringComparison.OrdinalIgnoreCase) ? name[LogicGatePrefix.Length..] : name;
 
     /// <summary>The icon resource key for an example named <paramref name="name"/>.</summary>
     public static string For(string name)

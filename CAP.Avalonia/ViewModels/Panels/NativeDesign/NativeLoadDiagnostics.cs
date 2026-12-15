@@ -108,4 +108,32 @@ public sealed class NativeLoadDiagnostics
             + string.Join("; ", FailedGroups));
         FailedGroups.Clear();
     }
+
+    /// <summary>
+    /// Warns once when the loaded file carries optical-logic gate metadata written by an
+    /// older version (gate pin roles, thresholds, signal names). The metadata is
+    /// no longer supported: the groups load as ordinary linear photonic groups and the
+    /// next save does not write the metadata back. Files without it report nothing.
+    /// </summary>
+    /// <param name="design">The loaded design file.</param>
+    /// <param name="updateStatus">Status-bar sink; may be null.</param>
+    /// <returns>The number of groups whose gate metadata was dropped.</returns>
+    public int ReportDroppedLogicMetadata(DesignFileData design, Action<string>? updateStatus)
+    {
+        var count = design.Groups?.Count(group => group.LegacyGateMetadata is { } metadata
+            && metadata.ValueKind != System.Text.Json.JsonValueKind.Null) ?? 0;
+        if (count == 0)
+            return 0;
+
+        var message = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            Services.Localization.LocalizationService.Instance.Translate(DroppedLogicMetadataKey),
+            count);
+        updateStatus?.Invoke(message);
+        _errorConsole?.LogWarning(message);
+        return count;
+    }
+
+    /// <summary>Localization key of the dropped optical-logic metadata warning.</summary>
+    public const string DroppedLogicMetadataKey = "Load.OpticalLogicMetadataDropped";
 }

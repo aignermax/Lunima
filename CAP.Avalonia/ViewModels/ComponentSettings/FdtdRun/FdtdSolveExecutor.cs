@@ -29,8 +29,14 @@ internal sealed class FdtdSolveExecutor(
     public async Task ExecuteAsync(IFdtdSMatrixService service, FdtdSMatrixRequest request,
         ComponentSettingsOperation operation, CancellationToken caller, string? provenanceLabel = null)
     {
+        errorConsole?.LogInfo($"FDTD started for '{Host.DisplayName}'".ReplaceLineEndings(" "));
         var result = await SolveWithLiveStatusAsync(service, request, operation, caller);
+        if (operation.IsContextCurrent) run.RunLogPath = result.RunLogPath;
         operation.ThrowIfObsolete(caller);
+        if (result.RunLogPath != null)
+            errorConsole?.LogInfo($"FDTD details: {result.RunLogPath}");
+        if (result.RunLogError != null)
+            errorConsole?.LogWarning($"Could not save FDTD details: {result.RunLogError.ReplaceLineEndings(" ")}");
         if (!result.Success)
         {
             ReportFailure(result, caller);
@@ -49,7 +55,10 @@ internal sealed class FdtdSolveExecutor(
                 notificationService?.ShowSuccess(outcome.SuccessNotice);
         });
         if (committed)
+        {
+            errorConsole?.LogInfo($"FDTD completed for '{Host.DisplayName}'".ReplaceLineEndings(" "));
             await run.Field.ShowRunFieldAsync(result, Host.FieldScopeKey, Host.DisplayName);
+        }
     }
 
     private async Task<FdtdSMatrixResult> SolveWithLiveStatusAsync(IFdtdSMatrixService service,
@@ -86,7 +95,10 @@ internal sealed class FdtdSolveExecutor(
         run.SolverStatus = result.MissingDependency != null
             ? string.Format(Translate("CompSettings.FdtdUnavailableDependency"), result.MissingDependency, result.Error)
             : string.Format(Translate("CompSettings.FdtdFailed"), result.Error);
-        errorConsole?.LogError($"FDTD recompute failed for '{Host.DisplayName}': {result.Error}\n{result.RawStderr}");
+        var message = $"FDTD recompute failed for '{Host.DisplayName}': {result.Error}".ReplaceLineEndings(" ");
+        if (result.RunLogPath == null && result.RunLogError == null && !string.IsNullOrEmpty(result.RawStderr))
+            message += $"\n{result.RawStderr}";
+        errorConsole?.LogError(message);
     }
 
     /// <summary>Reports an unexpected exception of a run in the status and the error console.</summary>

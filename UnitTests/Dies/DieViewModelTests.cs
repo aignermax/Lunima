@@ -46,10 +46,10 @@ public class DieViewModelTests
         var props = new DiePropertiesViewModel(canvas, commands, () => new[] { SiN, InP });
         props.Show(die);
 
-        props.Name = "Logic die";
+        props.Name = "Laser die";
         props.WidthMillimeters = 1.5;
 
-        die.GroupName.ShouldBe("Logic die");
+        die.GroupName.ShouldBe("Laser die");
         die.Die!.WidthMicrometers.ShouldBe(1500);
         commands.Undo();
         die.Die!.WidthMicrometers.ShouldBe(1000);

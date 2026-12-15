@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Diagnostics;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Components.Core;
@@ -6,13 +7,14 @@ using UnitTests.Grid.GroupCollision;
 using UnitTests.Integration;
 using Xunit;
 using Xunit.Abstractions;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.ViewModels.Services;
 
 /// <summary>
 /// Canvas-level placement around groups uses their real geometry: plain components may
 /// sit in a group's empty corners, group drags interleave, and validation of a large
-/// example group stays within the per-pointer-move budget.
+/// nested group stays within the per-pointer-move budget.
 /// </summary>
 public class GroupGeometryPlacementTests
 {
@@ -65,7 +67,8 @@ public class GroupGeometryPlacementTests
     [Fact]
     public async Task LargeExampleGroup_DragValidation_StaysWithinBudget()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample("Logic Gate ALU + RAM + ACC.lun");
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
+            await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays));
         await fileOps.PostLoadRouting;
         var groupVm = canvas.Components
             .Where(c => c.Component is ComponentGroup)

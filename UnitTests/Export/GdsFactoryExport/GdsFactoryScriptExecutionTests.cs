@@ -20,10 +20,57 @@ public class GdsFactoryScriptExecutionTests
     {
         var candidates = new[]
         {
+            Environment.GetEnvironmentVariable("GDSFACTORY_TEST_PYTHON"),
             Path.Combine(Path.GetTempPath(), "gf-groundtruth", "Scripts", "python.exe"),
             Path.Combine(Path.GetTempPath(), "gf-groundtruth", "bin", "python"),
         };
         return candidates.FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>Every preview source-selection variant exports the same real geometry.</summary>
+    [Theory]
+    [InlineData("component = gf.components.straight(length=17)")]
+    [InlineData("c = gf.components.straight(length=17)")]
+    [InlineData("cell = gf.components.straight(length=17)")]
+    [InlineData("arbitrary = gf.components.straight(length=17)")]
+    [InlineData("component = None\nc = gf.components.straight(length=17)")]
+    [InlineData("component = gf.components.straight(length=17)\nc = gf.components.straight(length=30)")]
+    public async Task InstanceSource_PreviewAndExportAcceptSameComponent(string code)
+    {
+        var python = FindGdsFactoryPython();
+        if (python == null) return;
+        var canvas = CreateSingleComponentCanvas(out var component);
+        component.SourceOverride = new(code, "gdsfactory", 17, 0.5, []);
+        var script = new GdsFactoryExporter().Export(
+            canvas, new(GdsFactoryComponentMode.StandaloneStubs));
+        var dir = Path.Combine(Path.GetTempPath(), $"gf-source-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root != null && !File.Exists(Path.Combine(root.FullName, "scripts", "render_gdsfactory_preview.py")))
+                root = root.Parent;
+            root.ShouldNotBeNull();
+            var sourcePath = Path.Combine(dir, "source.py");
+            await File.WriteAllTextAsync(sourcePath, code);
+            var preview = await RunPythonAsync(python,
+                Path.Combine(root!.FullName, "scripts", "render_gdsfactory_preview.py"), sourcePath);
+            preview.exitCode.ShouldBe(0, preview.stderr);
+            preview.output.ShouldContain("\"success\": true");
+            var scriptPath = Path.Combine(dir, "design.py");
+            await File.WriteAllTextAsync(scriptPath, script);
+            var export = await RunPythonAsync(python, scriptPath);
+            export.exitCode.ShouldBe(0, export.stderr);
+            var gdsPath = Path.Combine(dir, "design.gds");
+            new FileInfo(gdsPath).Length.ShouldBeGreaterThan(0);
+            var probe = await RunPythonAsync(python, "-c",
+                "import gdstk, sys; lib = gdstk.read_gds(sys.argv[1]); " +
+                "top = next(c for c in lib.cells if c.name == 'ConnectAPIC_Design'); " +
+                "b = top.bounding_box(); assert abs(b[1][0] - b[0][0] - 17) < 0.01; " +
+                "assert abs(b[1][1] - b[0][1] - 0.5) < 0.01", gdsPath);
+            probe.exitCode.ShouldBe(0, probe.stderr);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
     }
 
     /// <summary>

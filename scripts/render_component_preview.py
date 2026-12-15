@@ -224,6 +224,7 @@ def _extract_polygons_gdstk(gds_path):
         for poly in cell.polygons:
             polygons.append({
                 "layer": int(poly.layer),
+                "coordinate_resolution_um": float(lib.precision / lib.unit),
                 "vertices": [[float(v[0]), float(v[1])] for v in poly.points],
             })
     return polygons
@@ -231,7 +232,7 @@ def _extract_polygons_gdstk(gds_path):
 
 def _extract_polygons_gdspy(gds_path):
     import gdspy
-    lib = gdspy.GdsLibrary(infile=gds_path)
+    lib = gdspy.GdsLibrary(infile=gds_path, units="import")
     polygons = []
     for cell in lib.cells.values():
         for poly in cell.polygons:
@@ -239,6 +240,7 @@ def _extract_polygons_gdspy(gds_path):
                 layer = poly.layers[i] if i < len(poly.layers) else 0
                 polygons.append({
                     "layer": int(layer),
+                    "coordinate_resolution_um": float(lib.precision / lib.unit),
                     "vertices": [[float(v[0]), float(v[1])] for v in verts],
                 })
     return polygons
@@ -566,7 +568,7 @@ def _render_siepic_via_klayout(module_name, function_name, stub_length, paramete
                 verts = [[float(p.x * dbu), float(p.y * dbu)]
                          for p in poly.each_point_hull()]
                 if len(verts) >= 3:
-                    polygons.append({"layer": info.layer, "vertices": verts})
+                    polygons.append({"layer": info.layer, "vertices": verts, "coordinate_resolution_um": float(dbu)})
             it.next()
 
     # Pins: SiEPIC stores each pin on layer 1/10 (PinRec) as a Path + a Text.
@@ -654,7 +656,8 @@ def main():
         try:
             result = _do_render(args)
         except Exception as exc:
-            result = {"success": False, "error": str(exc)}
+            import traceback
+            result = {"success": False, "error": str(exc) + "\n" + traceback.format_exc()}
 
     # Outside the redirect — write the JSON to the real stdout.
     print(json.dumps(result))

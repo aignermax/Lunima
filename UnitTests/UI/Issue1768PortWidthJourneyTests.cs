@@ -58,6 +58,7 @@ public sealed class Issue1768PortWidthJourneyTests
         var untouched = Matrix(neighbour);
         using var files = GdsImportJourneyFixture.CreateFileOperations(canvas, scope);
         var renderer = PortWidthJourneyFixture.Renderer(missingWidth, declaredWidths);
+        var expectedRenders = missingWidth ? 2 : 1;
         var factory = new ComponentFdtdRequestFactory(renderer.Object);
         var console = new ErrorConsoleService();
         await using var settings = new ComponentSettingsDialogViewModel(SParameterImportTestCatalog.Create(),
@@ -72,6 +73,23 @@ public sealed class Issue1768PortWidthJourneyTests
         run.RefreshRunEstimate();
 
         await run.RecalculateSMatrixCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(30));
+        if (missingWidth)
+        {
+            run.SolverStatus.ShouldContain("'port 1'");
+            run.SolverStatus.ShouldContain("1 µm");
+            run.Cloud.IsAwaitingCloudConfirmation.ShouldBeFalse();
+            File.Exists(PortWidthJourneyFixture.RequestPath(process, "solve")).ShouldBeFalse();
+            File.Exists(PortWidthJourneyFixture.RequestPath(process, "estimate")).ShouldBeFalse();
+            files.StoredSMatrices.ShouldBeEmpty();
+            Matrix(neighbour).ShouldBe(untouched);
+            var repaired = PortWidthJourneyFixture.Renderer(false, declaredWidths).Object;
+            renderer.Setup(r => r.RenderAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns((string? module, string function, string? parameters, CancellationToken ct) =>
+                    repaired.RenderAsync(module, function, parameters, ct));
+            missingWidth = false;
+            await run.RecalculateSMatrixCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(30));
+        }
         run.Cloud.IsAwaitingCloudConfirmation.ShouldBeTrue(run.SolverStatus);
         File.Exists(PortWidthJourneyFixture.RequestPath(process, "solve")).ShouldBeFalse();
         AssertWarning(run, console, missingWidth);
@@ -81,7 +99,7 @@ public sealed class Issue1768PortWidthJourneyTests
         AssertRequest(PortWidthJourneyFixture.RequestPath(process, "estimate"), missingWidth);
         AssertWarning(run, console, missingWidth);
         renderer.Verify(r => r.RenderAsync(target.NazcaModuleName, target.NazcaFunctionName,
-            target.NazcaFunctionParameters, It.IsAny<CancellationToken>()), Times.Once);
+            target.NazcaFunctionParameters, It.IsAny<CancellationToken>()), Times.Exactly(expectedRenders));
         files.StoredSMatrices.Keys.ShouldBe(new[] { target.Identifier });
         AssertKnownMatrix(target);
         Matrix(neighbour).ShouldBe(untouched);

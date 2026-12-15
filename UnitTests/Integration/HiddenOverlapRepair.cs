@@ -5,8 +5,8 @@ using CAP_Core.Routing;
 namespace UnitTests.Integration;
 
 /// <summary>
-/// Undoes overlaps an earlier group bake left behind: a path frozen inside a plain group (a
-/// word cell's wiring, not a gate's own waveguides) that cuts through a top-level wire is
+/// Undoes overlaps an earlier group bake left behind: a path frozen inside a group that cuts
+/// through a top-level wire is
 /// turned back into a blocked placeholder, so the design reports it honestly and the fenced
 /// group bake can route it again properly.
 /// </summary>
@@ -20,7 +20,6 @@ internal static class HiddenOverlapRepair
         int demoted = 0;
         foreach (var group in canvas.Components.Select(c => c.Component).OfType<ComponentGroup>())
         {
-            if (group.TruthTablePinAssignment != null) continue;
             foreach (var path in group.InternalPaths.ToList())
             {
                 if (path.Path.IsBlockedFallback || path.StartPin == null || path.EndPin == null) continue;

@@ -19,15 +19,7 @@
         <!-- Contextual rail: each workspace shows the sections of its tool set, in its
              order (Grid.Row), opening on the first (WorkspaceRailLayout). Layout shows all. -->
         <Border DockPanel.Dock="Left" Classes="rail">
-            <Grid x:Name="LeftRailIcons" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                <Button Classes="rail" Command="{Binding LeftRail.ShowGatesCommand}"
-                        Grid.Row="{Binding LeftRail.GatesOrder}" Margin="0,0,0,4"
-                        IsVisible="{Binding LeftRail.IsGatesAvailable}"
-                        Classes.active="{Binding LeftRail.IsGatesActive}"
-                        ToolTip.Tip="{loc:Localize LeftRail.Gates}"
-                        ToolTip.Placement="Right">
-                    <controls:Icon Data="{StaticResource Icon.Binary}" Size="18"/>
-                </Button>
+            <Grid x:Name="LeftRailIcons" RowDefinitions="Auto,Auto,Auto,Auto">
                 <Button x:Name="ChipletsRailButton" Classes="rail" Command="{Binding LeftRail.ShowChipletsCommand}"
                         Grid.Row="{Binding LeftRail.ChipletsOrder}" Margin="0,0,0,4"
                         IsVisible="{Binding LeftRail.IsChipletsAvailable}"
@@ -367,12 +359,6 @@
                 </ScrollViewer>
             </DockPanel>
 
-            <!-- ── Gates (Logic default) ── -->
-            <Border Classes="railPane" IsVisible="{Binding LeftRail.IsGatesActive}"
-                    behaviors:RevealOnShowBehavior.IsEnabled="True" behaviors:RevealOnShowBehavior.FromX="-8">
-                <wsPanels:GatesPane/>
-            </Border>
-
             <!-- ── Chiplets (System default) ── -->
             <Border Classes="railPane" IsVisible="{Binding LeftRail.IsChipletsActive}"
                     behaviors:RevealOnShowBehavior.IsEnabled="True" behaviors:RevealOnShowBehavior.FromX="-8">
@@ -453,13 +439,22 @@
                                             </Button>
                                         </StackPanel>
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <CheckBox IsChecked="{Binding IsEnabled}"
+                                            <CheckBox IsVisible="{Binding !IsLockedByProcess}" IsChecked="{Binding IsEnabled}"
                                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                                       ToolTip.Tip="{Binding Name}"
                                                       AutomationProperties.Name="{Binding Name}"
                                                       IsEnabled="{Binding !IsLockedByProcess}">
                                                 <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                             </CheckBox>
+                                            <Button Classes="menuItem" IsVisible="{Binding IsLockedByProcess}"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    Click="LockedPdk_Click" ToolTip.Tip="{Binding LockedProcessCaption}"
+                                                    AutomationProperties.Name="{Binding Name}">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                    <TextBlock Classes="caption" Text="{Binding LockedProcessCaption}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Button>
                                             <controls:Icon Grid.Column="1" Margin="6,0,0,0" Data="{StaticResource Icon.Lock}" Size="12"
                                                            Foreground="{DynamicResource Brush.Text.Tertiary}"
                                                            VerticalAlignment="Center"

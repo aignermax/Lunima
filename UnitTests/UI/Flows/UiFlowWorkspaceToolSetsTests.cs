@@ -10,8 +10,7 @@ namespace UnitTests.UI.Flows;
 
 /// <summary>
 /// User story: each workspace's left panel offers its own tool set. Optics lists instruments
-/// only (no saved groups) with a "Place circuit parts in Layout" hint; Logic shows the gate
-/// library instead of the component library; clicking the hint switches to Layout with the
+/// only (no saved groups) with a "Place circuit parts in Layout" hint; clicking the hint switches to Layout with the
 /// full library — one click, no silent refusal.
 /// </summary>
 [Trait("Category", "UiFlows")]
@@ -37,13 +36,6 @@ public class UiFlowWorkspaceToolSetsTests
         items.ShouldAllBe(t => InstrumentTemplates.IsInstrument(t));
         Named<ListBox>(win, "UserGroupsListBox").IsEffectivelyVisible.ShouldBeFalse("saved groups are circuit parts");
         VisibleHint(win).ShouldNotBeNull("Optics points to Layout for circuit parts");
-
-        UiInput.Click(win, Segment(win, "Logic"));
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Logic);
-        library.IsEffectivelyVisible.ShouldBeFalse("Logic shows the gate library instead");
-        vm.LeftRail.IsGatesActive.ShouldBeTrue();
-        UiInput.Descendants<Button>(win).First(b => b.Name == "GatesMakeGateButton")
-            .IsEffectivelyVisible.ShouldBeTrue();
 
         UiInput.Click(win, VisibleHint(win).ShouldNotBeNull());
         vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Layout, "the hint is the one-click way to Layout");

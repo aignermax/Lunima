@@ -5,7 +5,7 @@ namespace CAP_Core.Components.Connections;
 /// <summary>
 /// Speculative parallel evaluation of the ordering cascade (issue #1360). Every cascade
 /// attempt is an independent full re-route that starts from the same component-only grid
-/// state and differs only in the wire ordering — the profile of the RAM 2×4 benchmark shows
+/// state and differs only in the wire ordering — the profile of a large nested-cell benchmark shows
 /// the attempts are the dominant re-route cost and spend it almost entirely in A* searches
 /// of wires that keep failing. Instead of running the orderings one after another on the
 /// live connections, each ordering runs on its own isolated router clone
@@ -104,7 +104,7 @@ public partial class WaveguideConnectionManager
 
             if (proxy.IsPathValid && proxy.RoutedPath != null)
             {
-                grid.AddWaveguideObstacle(proxy.Id, proxy.RoutedPath.Segments, ObstacleWidthFor(proxy));
+                grid.AddWaveguideObstacle(proxy.Id, proxy.RoutedPath, ObstacleWidthFor(proxy));
                 if (proxy.IsBlockedFallback || RouteCrossingPolicy.CrossesAnyRoutedSibling(proxy, routedSoFar))
                 {
                     failedProxies.Add(proxy);
@@ -198,7 +198,7 @@ public partial class WaveguideConnectionManager
             {
                 grid.AddWaveguideObstacle(
                     connection.Id,
-                    connection.RoutedPath.Segments,
+                    connection.RoutedPath,
                     ObstacleWidthFor(connection));
             }
         }

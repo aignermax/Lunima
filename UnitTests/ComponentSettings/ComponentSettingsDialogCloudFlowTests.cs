@@ -126,9 +126,10 @@ public class ComponentSettingsDialogCloudFlowTests : IDisposable
         var service = ReadyCloudService();
         var request = ComponentFdtdRequestFactory.BuildFromPreview(new CAP_Core.Export.NazcaPreviewResult
         {
-            Pins = [new() { Name = "o1" }, new() { Name = "o2", X = 20, Width = 0.8 }],
+            Pins = [new() { Name = "o1", Angle = 180, Width = 0.5 }, new() { Name = "o2", X = 20, Width = 0.8 }],
+            Polygons = [new() { Layer = 1, Vertices = [(0, -0.4), (20, -0.4), (20, 0.4), (0, 0.4)] }],
         }, ["o1", "o2"]);
-        var warning = FdtdGeometryWarningText.Format(request.GeometryWarnings.Single());
+        var warning = CAP.Avalonia.Services.PinGeometry.PinDiagnosticText.Format(request.PinDiagnostics.Single());
         var console = new CAP_Core.ErrorConsoleService();
         await using var vm = new ComponentSettingsDialogViewModel(
             global::UnitTests.Helpers.SParameterImportTestCatalog.Create(), Mock.Of<IFileDialogService>(), console,

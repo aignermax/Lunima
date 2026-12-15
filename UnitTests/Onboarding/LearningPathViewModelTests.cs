@@ -17,14 +17,14 @@ public class LearningPathViewModelTests
             int starts = 0;
             model.Pausing += () => visibleAtPause = model.IsVisible;
             model.StartChapterRequested = _ => { starts++; return Task.CompletedTask; };
-            model.Activate(4);
+            model.Activate(2);
             model.CloseCommand.Execute(null);
             visibleAtPause.ShouldBeTrue();
             model.IsVisible.ShouldBeFalse();
             model.RevealCommand.Execute(null);
             model.IsVisible.ShouldBeTrue();
             model.IsExpanded.ShouldBeTrue();
-            model.CurrentNumber.ShouldBe(4);
+            model.CurrentNumber.ShouldBe(2);
             starts.ShouldBe(0);
         }
         finally { File.Delete(path); }
@@ -100,12 +100,12 @@ public class LearningPathViewModelTests
         try
         {
             var model = new LearningPathViewModel(Preferences(path));
-            model.Complete(4);
+            model.Complete(2);
             model.CompletedCount.ShouldBe(0);
-            model.Activate(7);
-            model.Complete(6);
+            model.Activate(3);
+            model.Complete(2);
             model.CompletedCount.ShouldBe(0);
-            model.Complete(7);
+            model.Complete(3);
             model.CanContinue.ShouldBeFalse();
             model.CompletedCount.ShouldBe(1);
         }

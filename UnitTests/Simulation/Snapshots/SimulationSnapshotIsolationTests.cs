@@ -63,8 +63,8 @@ public sealed class SimulationSnapshotIsolationTests
 
         // Poison every old delegate/factory: neither worker may invoke the live evaluation closure.
         matrix.ParametricRebuild = (_, _) => throw new InvalidOperationException("live factory escaped capture");
-        foreach (var key in matrix.NonLinearConnections.Keys.ToArray())
-            matrix.NonLinearConnections[key] = matrix.NonLinearConnections[key] with
+        foreach (var key in matrix.FormulaConnections.Keys.ToArray())
+            matrix.FormulaConnections[key] = matrix.FormulaConnections[key] with
                 { CalcConnectionWeightAsync = _ => throw new InvalidOperationException("live formula escaped capture") };
         slider.Value = 0.99;
         matrix.SliderReference[slider.ID] = 0.99;

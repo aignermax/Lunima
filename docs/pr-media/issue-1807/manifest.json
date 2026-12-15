@@ -1,0 +1,14 @@
+[
+  {
+    "file": "01-before-undo.png",
+    "caption": "The undo history contains a failed crossing edit above an earlier component deletion."
+  },
+  {
+    "file": "02-undo-skipped.png",
+    "caption": "The status bar explains the skipped step and that earlier undo steps remain available."
+  },
+  {
+    "file": "03-earlier-step-restored.png",
+    "caption": "Undo restores the component from the earlier step."
+  }
+]

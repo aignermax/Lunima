@@ -51,8 +51,6 @@ public static class PowerBudgetAnalyzer
         {
             token.ThrowIfCancellationRequested();
             var matrix = WavelengthInterpolator.GetMatrix(component.Matrix.Rebuild(), wavelength, out _);
-            if (matrix.NonLinearConnections.Values.Any(connection => connection.IsInnerLoopFunction))
-                throw new InvalidDataException($"'{component.Name}' has field-dependent transmission; a static power budget is unavailable.");
             foreach (var (pins, value) in matrix.CreateEvaluatedSnapshot().GetNonNullValues())
             {
                 var magnitude = value.Magnitude;

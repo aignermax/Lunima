@@ -3,25 +3,8 @@ using System.Text.Json;
 namespace UnitTests.Regression;
 
 /// <summary>
-/// One truth-table row of a logic-gate golden: drive the listed inputs at the
-/// given wavelength and expect these output transmissions. Rows are reviewed
-/// in the PR like snapshot data; the gate fails on any wrong row.
-/// </summary>
-public sealed class GoldenTruthRow
-{
-    /// <summary>Wavelength (nm) the row is evaluated at.</summary>
-    public int WavelengthNm { get; set; }
-
-    /// <summary>Inputs driven for this row (component.pin + power).</summary>
-    public List<GoldenInput> Inputs { get; set; } = new();
-
-    /// <summary>Expected linear transmission per output pin reference.</summary>
-    public Dictionary<string, double> Expected { get; set; } = new();
-}
-
-/// <summary>
 /// Pinned reference of one shipped example: the expected transmission spectrum
-/// per output pin plus optional truth-table rows. Generated once with
+/// per output pin. Generated once with
 /// <c>LUNIMA_UPDATE_GOLDEN=1</c> and reviewed in the PR.
 /// </summary>
 public sealed class GoldenReference
@@ -31,9 +14,6 @@ public sealed class GoldenReference
 
     /// <summary>Expected linear transmission per output pin reference, one value per wavelength.</summary>
     public Dictionary<string, double[]> Transmission { get; set; } = new();
-
-    /// <summary>Optional truth-table rows (logic-gate examples).</summary>
-    public List<GoldenTruthRow> TruthTable { get; set; } = new();
 
     private static readonly JsonSerializerOptions Options = new()
     {
