@@ -14,7 +14,7 @@ namespace UnitTests.UI;
 
 /// <summary>
 /// Visual documentation of the per-workspace tool sets: the left panel (rail + pane) in Layout
-/// (full library), Optics (instruments + hint), Logic (gate library + hint) and System
+/// (full library), Optics (instruments + hint) and System
 /// (Chiplets). Opt-in (UI_SHOT_DIR); PNGs land in <c>docs/pr-media/workspace-tool-sets/</c>
 /// with <c>CAP_UPDATE_PR_MEDIA=1</c>, otherwise in a temp directory.
 /// </summary>
@@ -44,7 +44,7 @@ public class WorkspaceToolSetsScreenshotTests
         try
         {
             vm.Home.IsHomeVisible = false;
-            foreach (var workspace in new[] { Workspace.Layout, Workspace.Optics, Workspace.Logic, Workspace.System })
+            foreach (var workspace in new[] { Workspace.Layout, Workspace.Optics, Workspace.System })
             {
                 vm.WorkspaceSwitch.Current = workspace;
                 Dispatcher.UIThread.RunJobs();

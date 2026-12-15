@@ -47,7 +47,7 @@ public class HomeManufacturingEntryTests
         {
             Assert.True(host.Vm.ManufacturingTour.IsActive);
             Assert.False(host.Vm.Home.IsHomeVisible);
-            Assert.Equal(7, host.Vm.LearningPath.CurrentNumber);
+            Assert.Equal(3, host.Vm.LearningPath.CurrentNumber);
         }
     }
 }

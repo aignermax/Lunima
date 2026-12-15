@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Analysis;
 using CAP_Core.Components.Core;
@@ -8,41 +9,35 @@ using Component = CAP_Core.Components.Core.Component;
 namespace UnitTests.Integration;
 
 /// <summary>
-/// Mutation gate for the component/group footprint overlap check over the shipped
-/// examples: the Logic Unit 4-bit mutation from the #1304 kill-review (slice NOT0
-/// shoved 120 µm up into AND0's footprint) must surface exactly the pair
-/// (AND0, NOT0), and every shipped example as-is must stand clear.
+/// Mutation gate for the component/group footprint overlap check: on the interferometer
+/// mesh fixture, one cell shoved onto another identical cell must surface exactly that
+/// pair, the fixture as-is and every shipped example must stand clear.
 /// </summary>
 public class ComponentFootprintOverlapExampleTests
 {
-    private const string LogicUnitFileName = "Logic Gate Logic Unit 4-bit.lun";
-
     [Fact]
-    public async Task LogicUnit4Bit_ShipsWithoutFootprintOverlaps()
+    public async Task InterferometerMesh_LoadsWithoutFootprintOverlaps()
     {
-        var canvas = await LoadLogicUnit();
+        var canvas = await LoadMesh();
 
-        FootprintIssuesOf(canvas).ShouldBeEmpty(
-            "the eight slices must stand clear of each other as shipped");
+        FootprintIssuesOf(canvas).ShouldBeEmpty("the cells must stand clear of each other as saved");
     }
 
     [Fact]
-    public async Task LogicUnit4Bit_Not0Shoved120UmIntoAnd0_ReportsExactlyThatPair()
+    public async Task InterferometerMesh_CellShovedOntoItsTwin_ReportsExactlyThatPair()
     {
-        var canvas = await LoadLogicUnit();
-        var groups = LogicGateHalfAdderExampleTests.GroupsOf(canvas);
-        var not0 = groups.Single(g => g.GroupName == "NOT0");
+        var canvas = await LoadMesh();
+        var groups = ExampleCanvasLoader.GroupsOf(canvas);
+        var target = groups[0];
+        var twin = groups.Skip(1).First(g => g.ChildComponents.Count == target.ChildComponents.Count);
 
-        // NOT0 stands below AND0; 120 µm up (negative Y, Y-down plane) shoves it
-        // into AND0's footprint — the #1304 kill-review mutation that passed DRC-lite.
-        not0.MoveGroup(0, -120);
+        twin.MoveGroup(target.PhysicalX - twin.PhysicalX, target.PhysicalY - twin.PhysicalY);
 
-        // Groups are compared child by child, so every clashing (AND0 child, NOT0 child)
-        // pair is reported — and nothing else.
+        // Groups are compared child by child, so every clashing child pair is reported — and nothing else.
         var issues = FootprintIssuesOf(canvas);
         issues.ShouldNotBeEmpty("the shove must be reported");
-        issues.ShouldAllBe(i => i.Description.Contains("'AND0/") && i.Description.Contains("'NOT0/"),
-            "only children of the (AND0, NOT0) pair may overlap after the shove");
+        issues.ShouldAllBe(i => i.Description.Contains($"'{target.GroupName}/") && i.Description.Contains($"'{twin.GroupName}/"),
+            "only children of the shoved pair may overlap");
     }
 
     [Fact]
@@ -53,7 +48,7 @@ public class ComponentFootprintOverlapExampleTests
         foreach (var examplePath in Directory.GetFiles(
                      ExampleDesignFilesTests.ExamplesDirectory(), "*.lun"))
         {
-            var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(examplePath);
+            var canvas = await ExampleCanvasLoader.LoadCanvas(examplePath);
             foreach (var issue in FootprintIssuesOf(canvas))
             {
                 findings.Add($"{Path.GetFileName(examplePath)}: {issue.Description}");
@@ -65,14 +60,13 @@ public class ComponentFootprintOverlapExampleTests
             + string.Join("; ", findings));
     }
 
-    /// <summary>Loads the Logic Unit 4-bit example through the real Home-screen path.</summary>
-    private static async Task<DesignCanvasViewModel> LoadLogicUnit()
+    /// <summary>Loads the interferometer mesh fixture through the real load path.</summary>
+    private static async Task<DesignCanvasViewModel> LoadMesh()
     {
-        var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), LogicUnitFileName);
         var canvas = new DesignCanvasViewModel();
-        var fileOps = LogicGateHalfAdderExampleTests.CreateFileOperations(canvas);
-        (await fileOps.OpenDesignAsCopyAsync(path)).ShouldBeTrue(
-            $"'{LogicUnitFileName}' must open from the Home screen");
+        var fileOps = ExampleCanvasLoader.CreateFileOperations(canvas);
+        (await fileOps.LoadDesignFromPathAsync(RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh)))
+            .ShouldBeTrue("the mesh fixture must load");
         await fileOps.PostLoadRouting;
         return canvas;
     }

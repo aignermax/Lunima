@@ -7,7 +7,7 @@ namespace CAP.Avalonia.ViewModels.Library;
 /// The inputs of a design-wide PDK-source resolution, captured on the UI thread so the
 /// resolution itself can run on a worker thread. <see cref="Capture"/> only copies
 /// references — placed components with their template snapshots, every nested group child
-/// and the library templates; the template lookups, which scale with the gate count, happen
+/// and the library templates; the template lookups, which scale with the part count, happen
 /// in <see cref="Resolve"/>, which reads nothing but the captured lists.
 /// </summary>
 public sealed class ComponentPdkSourceSnapshot

@@ -35,7 +35,7 @@ public class LaunchRequestOpenerTests
     [Fact]
     public async Task ClipboardHandoff_WithDesignTooLargeForAShareLink_StillOpens()
     {
-        var json = ExampleJson("Logic Gate 4-Bit Adder.lun");
+        var json = File.ReadAllText(RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray));
         DesignShareLink.TryCreate(DesignShareLink.PublicAppUrl, json).ShouldBeNull("the case only matters for designs links refuse");
         var shareLink = DesignShareLink.Create(DesignShareLink.PublicAppUrl, json);
         var vm = MainViewModelTestHelper.CreateMainViewModel();

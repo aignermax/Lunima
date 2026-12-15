@@ -32,7 +32,7 @@
                     <controls:Icon Data="{StaticResource Icon.RefreshCw}"/>
                 </Button>
                 <Button Classes="headerIcon" Command="{Binding LeftRail.ShowLibraryCommand}"
-                        ToolTip.Tip="{loc:Localize LeftRail.Gates.ShowLibraryTip}">
+                        ToolTip.Tip="{loc:Localize LeftRail.ShowLibraryTip}">
                     <controls:Icon Data="{StaticResource Icon.Shapes}"/>
                 </Button>
             </StackPanel>

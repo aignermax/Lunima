@@ -127,25 +127,25 @@ namespace UnitTests.Analysis.MonteCarloAnalysis.FabricationVariance
         }
 
         [Fact]
-        public void GetSystemSMatrix_NonLinearEntries_AreWrappedWithTheFactor()
+        public void GetSystemSMatrix_FormulaEntries_AreWrappedWithTheFactor()
         {
             var (component, inner, key) = CreateStraightSetup(new Complex(0.9, 0));
             var source = CreateAppliedSource(component);
             var builder = new PerturbedSystemMatrixBuilder(inner, source);
             var baseMatrix = inner.GetSystemSMatrix(StandardWaveLengths.RedNM);
-            baseMatrix.NonLinearConnections[key] = new ConnectionFunction(
-                _ => new Complex(0.8, 0), "0.8", new List<Guid>(), false);
+            baseMatrix.FormulaConnections[key] = new ConnectionFunction(
+                _ => new Complex(0.8, 0), "0.8", new List<Guid>());
             var wrappingInner = new PassThroughBuilder(baseMatrix);
             var wrappingBuilder = new PerturbedSystemMatrixBuilder(wrappingInner, source);
 
             var matrix = wrappingBuilder.GetSystemSMatrix(StandardWaveLengths.RedNM);
-            var wrapped = matrix.NonLinearConnections[key].CalcConnectionWeightAsync(new List<object>());
+            var wrapped = matrix.FormulaConnections[key].CalcConnectionWeightAsync(new List<object>());
 
             wrapped.Magnitude.ShouldBeLessThan(0.8);
             wrapped.Phase.ShouldNotBe(0.0);
         }
 
-        /// <summary>Inner builder stub returning the SAME matrix instance (for nonlinear wrap tests).</summary>
+        /// <summary>Inner builder stub returning the SAME matrix instance (for formula wrap tests).</summary>
         private sealed class PassThroughBuilder : ISystemMatrixBuilder
         {
             private readonly SMatrix _matrix;

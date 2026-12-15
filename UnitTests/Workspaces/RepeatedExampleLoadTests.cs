@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using Xunit.Abstractions;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -15,13 +16,17 @@ namespace UnitTests.Workspaces;
 [Collection("LocalizationSingleton")]
 public class RepeatedExampleLoadTests(ITestOutputHelper output)
 {
+    private const int LargeDesignPartCount = 600;
+    private const double PartPitchMicrometers = 150;
+    private const int PartsPerRow = 30;
+
     [AvaloniaFact]
     [Trait("Category", "Slow")]
-    public async Task ReplacingLargeAdder_RebuildsHierarchyOnlyAtBoundaries_AndSwitchesKeepIt()
+    public async Task ReplacingLargeDesign_RebuildsHierarchyOnlyAtBoundaries_AndSwitchesKeepIt()
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();
         var window = UnitTests.UI.Showcase.ShowcaseCircuit.BootMainWindow(vm);
-        var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Logic Gate 4-Bit Adder.lun");
+        var path = WriteLargeLinearDesign();
         int resets = 0;
         vm.LeftPanel.HierarchyPanel.RootNodes.CollectionChanged += (_, e) =>
         {
@@ -46,7 +51,7 @@ public class RepeatedExampleLoadTests(ITestOutputHelper output)
                 output.WriteLine($"Load {iteration + 1}: {elapsed.Elapsed.TotalSeconds:F3}s; hierarchy resets={resets}");
                 var roots = vm.LeftPanel.HierarchyPanel.RootNodes.ToArray();
                 roots.Length.ShouldBe(vm.Canvas.Components.Count);
-                roots.Length.ShouldBeGreaterThan(500, "exercise the shipped large adder");
+                roots.Length.ShouldBeGreaterThan(500, "exercise a design with hundreds of parts");
                 resets = 0;
                 elapsed.Restart();
                 for (int i = 0; i < 3; i++)
@@ -55,13 +60,12 @@ public class RepeatedExampleLoadTests(ITestOutputHelper output)
                     window.UpdateLayout();
                     Dispatcher.UIThread.RunJobs();
                     AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                    vm.WorkspaceSwitch.Current = Workspace.Logic;
-                    await vm.GateView.PendingRebuild;
+                    vm.WorkspaceSwitch.Current = Workspace.Optics;
                     window.UpdateLayout();
                     Dispatcher.UIThread.RunJobs();
                     AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 }
-                output.WriteLine($"Three System/Logic round trips: {elapsed.Elapsed.TotalSeconds:F3}s; hierarchy resets={resets}");
+                output.WriteLine($"Three System/Optics round trips: {elapsed.Elapsed.TotalSeconds:F3}s; hierarchy resets={resets}");
                 resets.ShouldBe(0);
                 vm.LeftPanel.HierarchyPanel.RootNodes.ShouldBe(roots);
             }
@@ -71,6 +75,35 @@ public class RepeatedExampleLoadTests(ITestOutputHelper output)
             vm.FileOperations.HasUnsavedChanges = false;
             window.Close();
             Dispatcher.UIThread.RunJobs();
+            File.Delete(path);
         }
+    }
+
+    /// <summary>
+    /// Writes a design with hundreds of unconnected parts, cloned from a part of the shipped
+    /// fan-in example so every part resolves against the bundled PDK on load.
+    /// </summary>
+    private static string WriteLargeLinearDesign()
+    {
+        var source = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Length Matching - Fiber Array Fan-In.lun");
+        var design = JsonNode.Parse(File.ReadAllText(source))!.AsObject();
+        var prototype = design["Components"]!.AsArray()
+            .First(c => !c!.AsObject().ContainsKey("LaserWavelengthNm"))!;
+        var parts = new JsonArray();
+        for (int i = 0; i < LargeDesignPartCount; i++)
+        {
+            var part = prototype.DeepClone().AsObject();
+            part["Identifier"] = $"Part_{i}";
+            part["X"] = (i % PartsPerRow) * PartPitchMicrometers;
+            part["Y"] = (i / PartsPerRow) * PartPitchMicrometers;
+            parts.Add(part);
+        }
+        design["Components"] = parts;
+        design["Connections"] = new JsonArray();
+        design["ChipWidthMicrometers"] = PartsPerRow * PartPitchMicrometers + PartPitchMicrometers;
+        design["ChipHeightMicrometers"] = (LargeDesignPartCount / PartsPerRow + 1) * PartPitchMicrometers;
+        var path = Path.Combine(Path.GetTempPath(), $"lunima-large-design-{Guid.NewGuid():N}.lun");
+        File.WriteAllText(path, design.ToJsonString());
+        return path;
     }
 }

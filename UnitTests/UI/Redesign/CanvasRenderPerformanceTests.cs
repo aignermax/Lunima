@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Headless.XUnit;
@@ -9,7 +10,7 @@ using Xunit.Abstractions;
 namespace UnitTests.UI.Redesign;
 
 /// <summary>
-/// Times full canvas frames of the largest shipped example (ALU + RAM: 345 gate groups,
+/// Times full canvas frames of the nested cell array fixture (hundreds of nested groups,
 /// thousands of frozen waveguide paths) at the zoom-to-fit overview and at 100 % zoom. The
 /// budget is generous — headless Skia on a shared CI runner — and only catches an
 /// order-of-magnitude regression; the measured medians are written to the test output.
@@ -18,7 +19,7 @@ namespace UnitTests.UI.Redesign;
 [Collection("LocalizationSingleton")]
 public class CanvasRenderPerformanceTests
 {
-    private const string LargeExample = "Logic Gate ALU + RAM.lun";
+    private static readonly string LargeExample = RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray);
     private const int Width = 1600;
     private const int Height = 1000;
     private const int WarmupFrames = 2;

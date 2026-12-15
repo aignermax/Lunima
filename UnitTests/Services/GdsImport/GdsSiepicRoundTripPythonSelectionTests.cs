@@ -7,7 +7,7 @@ namespace UnitTests.Services.GdsImport;
 /// Regression pin for #1353: the SiEPIC round-trip interpreter selection must
 /// never let a nazca-only managed env shadow a full-stack interpreter. On the
 /// Windows dev machine a stale nazca-only env
-/// (%LOCALAPPDATA%/Lunima/envs/fulladder995) enumerated BEFORE the full one
+/// (%LOCALAPPDATA%/Lunima/envs/minimal995) enumerated BEFORE the full one
 /// (openebl-check) and the CI PATH python; the old nazca-only probe selected
 /// it, the export's klayout upgrade silently kept the stub boxes, and the
 /// round trip failed with the stub topology (extra <c>heur_N</c> edge pins,
@@ -26,10 +26,10 @@ public class GdsSiepicRoundTripPythonSelectionTests
     public void Selection_NazcaOnlyEnvEnumeratedFirst_StillPicksTheFullStackInterpreter()
     {
         // The exact Windows failure shape: the nazca-only env enumerates FIRST
-        // (NTFS hands directory entries back alphabetically: fulladder995 < openebl-check).
+        // (NTFS hands directory entries back alphabetically: minimal995 < openebl-check).
         var selected = GdsUserDesignFixture.SelectRoundTripPython(new[]
         {
-            Candidate(@"C:\envs\fulladder995\Scripts\python.exe", hasNazca: true, hasSiepicUpgradeStack: false),
+            Candidate(@"C:\envs\minimal995\Scripts\python.exe", hasNazca: true, hasSiepicUpgradeStack: false),
             Candidate(@"C:\envs\openebl-check\Scripts\python.exe", hasNazca: true, hasSiepicUpgradeStack: true),
         });
 

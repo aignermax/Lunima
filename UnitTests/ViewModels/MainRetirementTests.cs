@@ -37,7 +37,7 @@ public sealed class MainRetirementTests
         main.Dispose();
         var rail = main.LeftRail.ActiveSection;
 
-        main.WorkspaceSwitch.Current = Workspace.Logic;
+        main.WorkspaceSwitch.Current = Workspace.System;
 
         main.LeftRail.ActiveSection.ShouldBe(rail);
     }

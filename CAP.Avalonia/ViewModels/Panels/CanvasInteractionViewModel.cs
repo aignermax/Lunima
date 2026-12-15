@@ -174,7 +174,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         set => _placementActions.ComponentPlacementRefusal = value;
     }
 
-    /// <summary>The group-template twin of <see cref="ComponentPlacementRefusal"/> (saved groups, PDK macros, gates).</summary>
+    /// <summary>The group-template twin of <see cref="ComponentPlacementRefusal"/> (saved groups, PDK macros).</summary>
     public Func<GroupTemplate, string?>? GroupPlacementRefusal
     {
         get => _placementActions.GroupPlacementRefusal;

@@ -17,7 +17,7 @@ public class WebToDesktopHandoffTests
 {
     [Theory]
     [InlineData("EBeam Mach-Zehnder Interferometer.lun")]
-    [InlineData("Logic Gate 4-Bit Adder.lun")]
+    [InlineData("Two Chiplets - Edge-Coupler Link.lun")]
     public async Task DesignOpenInTheWebApp_ArrivesInTheDesktopApp(string example)
     {
         var web = MainViewModelTestHelper.CreateMainViewModel();

@@ -24,7 +24,7 @@ public sealed class LoadExampleTool : IAgentBridgeTool
 
     /// <inheritdoc/>
     public string Description =>
-        "Open a shipped example design (e.g. \"Logic Gate Counter 2-bit.lun\") as an untitled copy, replacing " +
+        "Open a shipped example design (e.g. \"Mach-Zehnder Interferometer.lun\") as an untitled copy, replacing " +
         "the open design — Lunima asks the user first if there are unsaved changes. Call without a name to list " +
         "the available examples. Waits for routing and returns the blocked connections.";
 

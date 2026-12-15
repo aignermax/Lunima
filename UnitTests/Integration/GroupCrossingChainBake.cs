@@ -6,7 +6,7 @@ using CAP_Core.Routing.CrossingInsertion;
 namespace UnitTests.Integration;
 
 /// <summary>
-/// Crossing bake for wires frozen inside a group (e.g. the intra-cell wires of a RAM word
+/// Crossing bake for wires frozen inside a group (e.g. the intra-cell wires of a nested
 /// cell): the group's frozen paths become connections on a scratch router holding only the
 /// group's children, the production crossing-chain pass connects the blocked ones, and the
 /// result is written back as the group's frozen paths with the placed crossings as its

@@ -19,7 +19,7 @@ public sealed class NativeDesignFileStoreTests : IDisposable
         if (existing) await File.WriteAllTextAsync(path, "original");
         var data = new DesignFileData
         {
-            FormatVersion = "2.0", Workspace = "Logic", ChipWidthMicrometers = 1234.5,
+            FormatVersion = "2.0", Workspace = "System", ChipWidthMicrometers = 1234.5,
             Components = [new() { Identifier = "input", TemplateName = "straight", X = 12, Y = 34 }]
         };
         var expected = JsonSerializer.Serialize(data, new JsonSerializerOptions

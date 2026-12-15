@@ -14,8 +14,8 @@ public class ExampleRouteBakeCensusFormatTests
     [Fact]
     public void FormatCensusLine_PrintsBlockedWithReasonBreakdown()
     {
-        ExampleRouteBakeTests.FormatCensusLine("Logic Gate PC 2-bit.lun", blocked: 5, endpoint: 3, contention: 1, unclassified: 1)
-            .ShouldBe("[bake] Logic Gate PC 2-bit.lun: blocked=5 (endpoint=3, contention=1, unclassified=1)");
+        ExampleRouteBakeTests.FormatCensusLine("Two Chiplets - Edge-Coupler Link.lun", blocked: 5, endpoint: 3, contention: 1, unclassified: 1)
+            .ShouldBe("[bake] Two Chiplets - Edge-Coupler Link.lun: blocked=5 (endpoint=3, contention=1, unclassified=1)");
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public class ExampleRouteBakeCensusFormatTests
             ContentionRepairAccepts = 0,
         };
 
-        ExampleRouteBakeTests.FormatPassTimingsLine("Logic Gate Register 2-bit.lun", timings)
-            .ShouldBe("[bake] Logic Gate Register 2-bit.lun: passes total=420.5s ("
+        ExampleRouteBakeTests.FormatPassTimingsLine("Length Matching - Fiber Array Fan-In.lun", timings)
+            .ShouldBe("[bake] Length Matching - Fiber Array Fan-In.lun: passes total=420.5s ("
                 + "initial=12.3s, ordering-cascade=300.0s/6 attempts, crossing-dissolve=0.0s, "
                 + "crossing-insert=5.1s, pin-lead-collapse=1.0s, bend-upsize=2.0s, "
                 + "crossing-scan=0.5s, contention-repair=100.0s/8 attempts/0 accepts)");
@@ -63,8 +63,8 @@ public class ExampleRouteBakeCensusFormatTests
             OrderingEarlyStopped = true,
         };
 
-        ExampleRouteBakeTests.FormatPassTimingsLine("Logic Gate Register 2-bit.lun", timings)
-            .ShouldBe("[bake] Logic Gate Register 2-bit.lun: passes total=120.4s ("
+        ExampleRouteBakeTests.FormatPassTimingsLine("Length Matching - Fiber Array Fan-In.lun", timings)
+            .ShouldBe("[bake] Length Matching - Fiber Array Fan-In.lun: passes total=120.4s ("
                 + "initial=10.0s, ordering-cascade=60.0s/3 attempts, crossing-dissolve=0.0s, "
                 + "crossing-insert=0.0s, pin-lead-collapse=0.0s, bend-upsize=0.0s, "
                 + "crossing-scan=0.0s, contention-repair=0.0s/0 attempts/0 accepts) [early-stop]");
@@ -81,8 +81,8 @@ public class ExampleRouteBakeCensusFormatTests
             WasCancelled = true,
         };
 
-        ExampleRouteBakeTests.FormatPassTimingsLine("Logic Gate ALU 1-bit.lun", timings)
-            .ShouldBe("[bake] Logic Gate ALU 1-bit.lun: passes total=3.0s ("
+        ExampleRouteBakeTests.FormatPassTimingsLine("EBeam Add-Drop Ring.lun", timings)
+            .ShouldBe("[bake] EBeam Add-Drop Ring.lun: passes total=3.0s ("
                 + "initial=3.0s, ordering-cascade=0.0s/0 attempts, crossing-dissolve=0.0s, "
                 + "crossing-insert=0.0s, pin-lead-collapse=0.0s, bend-upsize=0.0s, "
                 + "crossing-scan=0.0s, contention-repair=0.0s/0 attempts/0 accepts) [cancelled]");

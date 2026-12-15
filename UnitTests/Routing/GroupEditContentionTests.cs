@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
@@ -57,9 +58,10 @@ public class GroupEditContentionTests
 
     [AvaloniaFact]
     [Trait("Category", "Slow")]
-    public async Task RamCell_SmallGroupMove_PreservesGeometryAndCrossings_AndUndoRestoresEverything()
+    public async Task NestedCell_SmallGroupMove_PreservesGeometryAndCrossings_AndUndoRestoresEverything()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample("Logic Gate RAM 2x4.lun");
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
+            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray));
         await fileOps.PostLoadRouting;
         var templates = TestPdkLoader.LoadAllTemplates();
         var preferred = CrossingComponentInstance.PreferredPdksOf(canvas.Components.Select(c => c.Component), templates);
@@ -78,7 +80,7 @@ public class GroupEditContentionTests
         var holdScopes = cell.ChildComponents.OfType<ComponentGroup>()
             .Where(g => g.GroupName.StartsWith("H0", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
         var registerScopes = cell.ChildComponents.OfType<ComponentGroup>()
-            .Where(g => g.GroupName.StartsWith("REG0", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
+            .Where(g => g.GroupName.StartsWith("HOLD0", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
         var straightIds = canvas.ConnectionManager.Connections
             .Where(c => holdScopes.Any(s => s.Touches(c)) && registerScopes.Any(s => s.Touches(c)))
             .Select(c => c.Id).ToHashSet();

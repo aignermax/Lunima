@@ -35,7 +35,6 @@ public class SelectAllRegressionTests
     [Theory]
     [InlineData(Workspace.Layout)]
     [InlineData(Workspace.Optics)]
-    [InlineData(Workspace.Logic)]
     [InlineData(Workspace.System)]
     public void ControlA_SelectsEveryComponentWithoutRepeatingPanelUpdates(Workspace workspace)
     {

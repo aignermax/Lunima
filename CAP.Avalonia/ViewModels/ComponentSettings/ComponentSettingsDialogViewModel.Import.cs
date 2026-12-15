@@ -21,12 +21,6 @@ public partial class ComponentSettingsDialogViewModel
             var resolved = EffectiveSMatrixResolution.Resolve(_liveComponent, _effectiveSMatrices,
                 _effectivePins, _availablePinNames, overrides);
             var hasOverrides = resolved.OverriddenWavelengths.Count > 0;
-            if (resolved.Matrices.Values.Any(matrix =>
-                    matrix.NonLinearConnections.Values.Any(c => c.IsInnerLoopFunction)))
-            {
-                StatusText = LocalizationService.Instance.Translate("CompSettings.ExportFieldDependent");
-                return;
-            }
             var snapshot = EffectiveSMatrixSnapshot.Capture(resolved.Matrices, _effectivePins, _availablePinNames,
                 hasOverrides ? overrides!.SourceNote : _draftSourceNote,
                 hasOverrides ? overrides!.Dimensionality : _draftDimensionality);

@@ -18,7 +18,7 @@ using static UnitTests.AgentBridge.RepairTestBench;
 namespace UnitTests.AgentBridge;
 
 /// <summary>
-/// The repair tools on an earlier bake of the <c>Logic Gate Counter 2-bit</c> example with one
+/// The repair tools on an earlier bake of the crossing-chain network fixture with one
 /// sealed wire (<see cref="RepairTestBench.SealedCounterFixture"/>, loaded through the
 /// production load path, crossing undo journal attached): cut candidates, crossing insertion
 /// and undo, crossing slides, segment shifts, the suggest/apply loop on its blocked wire, and a

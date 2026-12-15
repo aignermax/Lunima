@@ -5,7 +5,7 @@ namespace CAP.Avalonia.ViewModels.Workspaces;
 
 /// <summary>
 /// The brief, non-modal hint under the Run button that names what the L key just did
-/// ("L — Design checks", "L — Logic step"). The same key means a different action per
+/// ("L — Design checks", "L — Simulation on"). The same key means a different action per
 /// workspace, so the first few presses of each action say it out loud; after that the
 /// user knows and the hint stays quiet. Hides itself after a moment and never takes focus.
 /// </summary>

@@ -78,10 +78,6 @@ public sealed class NativeGroupCapture
             // Only top-level groups act as chiplets (issue #938); a nested group's
             // process scope is its top-level parent's.
             ProcessBinding = group.ParentGroup == null ? resolveBinding(group) : null,
-            // Truth Table pin roles persist on every group: a gate nested inside a
-            // cell instance must keep its assignment or hierarchical designs lose
-            // their gates on save.
-            TruthTablePinAssignment = group.TruthTablePinAssignment?.Copy(),
             Die = group.ParentGroup == null ? DieData.From(group.Die) : null
         });
     }
@@ -111,9 +107,7 @@ public sealed class NativeGroupCapture
             GroupDto = groupDto,
             ChildComponents = childDataList,
             CanvasX = group.PhysicalX,
-            CanvasY = group.PhysicalY,
-            // A nested gate keeps its Truth Table pin roles like a top-level one.
-            TruthTablePinAssignment = group.TruthTablePinAssignment?.Copy()
+            CanvasY = group.PhysicalY
         });
     }
 

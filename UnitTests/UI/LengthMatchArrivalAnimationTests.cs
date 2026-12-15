@@ -1,23 +1,20 @@
 using System.Globalization;
 using CAP.Avalonia.Controls.HelpAnimations;
-using CAP_Core.Analysis.LogicAnalysis;
 using Shouldly;
 using Xunit;
 
 namespace UnitTests.UI;
 
 /// <summary>
-/// Pins the #1256 help animation's readout to the simulation: the arrival-time gap the
-/// Length Matching flyout shows is the group-delay relation Δt = ΔL·n_g/c evaluated with
-/// the core's <see cref="GateDelayCalculator.DefaultGroupIndex"/> and
-/// <see cref="GateDelayCalculator.SpeedOfLightMicrometersPerPicosecond"/> — the same
-/// constants <see cref="WireDelayCalculator"/> applies to routed wires — never a
-/// hard-coded number, so the help can never drift from the simulation. Static entry
-/// points only — no UI thread needed.
+/// Pins the Length Matching help animation's readout to physics: the arrival-time gap the
+/// flyout shows is the group-delay relation Δt = ΔL·n_g/c for a silicon strip waveguide
+/// (n_g = 4.2, c = 299.792458 µm/ps). Static entry points only — no UI thread needed.
 /// </summary>
 public class LengthMatchArrivalAnimationTests
 {
     private const double Tolerance = 1e-12;
+    private const double SiliconStripGroupIndex = 4.2;
+    private const double SpeedOfLightMicrometersPerPicosecond = 299.792458;
 
     /// <summary>Mismatched run: full length difference, meander not grown yet.</summary>
     [Fact]
@@ -47,8 +44,7 @@ public class LengthMatchArrivalAnimationTests
     public void DelayReadout_EqualsCoreGroupDelayFormula()
     {
         const double deltaLMicrometers = 200;
-        var expected = deltaLMicrometers * GateDelayCalculator.DefaultGroupIndex
-            / GateDelayCalculator.SpeedOfLightMicrometersPerPicosecond;
+        var expected = deltaLMicrometers * SiliconStripGroupIndex / SpeedOfLightMicrometersPerPicosecond;
 
         LengthMatchArrivalAnimation.GroupDelayPicoseconds(deltaLMicrometers)
             .ShouldBe(expected, Tolerance);

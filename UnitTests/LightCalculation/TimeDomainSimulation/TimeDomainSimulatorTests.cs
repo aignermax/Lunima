@@ -125,37 +125,6 @@ public class TimeDomainSimulatorTests
     }
 
     [Fact]
-    public void Run_WithNonlinearCircuit_ThrowsInvalidOperationException()
-    {
-        var inputPin = Guid.NewGuid();
-        var outputPin = Guid.NewGuid();
-        var allPins = new List<Guid> { inputPin, outputPin };
-
-        var mockBuilder = new Mock<ISystemMatrixBuilder>();
-        mockBuilder.Setup(b => b.GetSystemSMatrix(It.IsAny<int>()))
-            .Returns((int _) =>
-            {
-                var matrix = new SMatrix(allPins, new());
-                // truly nonlinear: the transfer depends on the pin's field amplitude
-                var nonLinFn = new ConnectionFunction(
-                    weights => (Complex)weights[0], "PIN1 * 2", new List<Guid> { inputPin }, IsInnerLoopFunction: true);
-                matrix.NonLinearConnections.Add((inputPin, outputPin), nonLinFn);
-                return matrix;
-            });
-
-        var timeDef = TimeSignalDefinition.FromWavelengthSweep(CenterWavelengthNm, SpanNm, NPoints);
-        var inputSignals = new Dictionary<Guid, double[]>
-        {
-            { inputPin, new double[NPoints] }
-        };
-
-        var simulator = new TimeDomainSimulator(mockBuilder.Object);
-
-        Should.Throw<InvalidOperationException>(() =>
-            simulator.Run(inputSignals, timeDef, CenterWavelengthNm, SpanNm, NPoints));
-    }
-
-    [Fact]
     public void Run_NullInputSignals_ThrowsArgumentNullException()
     {
         var mockBuilder = new Mock<ISystemMatrixBuilder>();

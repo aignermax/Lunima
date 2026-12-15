@@ -46,17 +46,14 @@ public static class MainViewModelTestHelper
         GroupLibraryManager? libraryManager = null,
         DesignCanvasViewModel? canvas = null,
         LeftPanelViewModel? leftPanel = null,
-        CAP.Avalonia.Services.BuiltLogicNetworkProvider? logicNetworkProvider = null,
         UpdateViewModel? updateViewModel = null,
         GdsPreviewRenderService? previewService = null,
         CAP.Avalonia.ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
-        CAP.Avalonia.ViewModels.Logic.IsaPlayground.IsaPlaygroundViewModel? isaPlayground = null,
         CAP_DataAccess.Persistence.NativeDesign.INativeDesignFileStore? designFiles = null,
         GdsExportViewModel? gdsExportViewModel = null,
         MonteCarloViewModel? monteCarloViewModel = null,
         TimeDomainViewModel? transientViewModel = null,
-        EyeDiagramViewModel? eyeViewModel = null,
-        CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.TruthTableViewModel? truthTableViewModel = null)
+        EyeDiagramViewModel? eyeViewModel = null)
     {
         canvas ??= new DesignCanvasViewModel();
         commandManager ??= new CommandManager();
@@ -74,7 +71,7 @@ public static class MainViewModelTestHelper
             new UnitTests.ComponentRegistry.RegistryClient.RegistryTestHarness().CreateClient());
         // A caller-supplied LeftPanel (UI-flow tests) must share canvas/prefs with the rest of the VM.
         leftPanel ??= CreateLeftPanelViewModel(canvas, libraryManager, pdkLoader, preferencesService, commandManager, registryBrowser);
-        var rightPanel = CreateRightPanelViewModel(canvas, preferencesService, logicNetworkProvider, truthTableViewModel);
+        var rightPanel = CreateRightPanelViewModel(canvas, preferencesService);
         var bottomPanel = CreateBottomPanelViewModel(canvas, commandManager, monteCarloViewModel, transientViewModel, eyeViewModel);
 
         var errorConsoleService = new CAP_Core.ErrorConsoleService();
@@ -107,14 +104,13 @@ public static class MainViewModelTestHelper
 
         var examples = new ExampleDesignsService(new FileExampleCatalog());
         var recentProjects = new RecentProjectsService(preferencesService);
-        isaPlayground ??= new CAP.Avalonia.ViewModels.Logic.IsaPlayground.IsaPlaygroundViewModel(examples);
         var home = new CAP.Avalonia.ViewModels.Home.HomeViewModel(recentProjects, preferencesService, examples);
 
         return new MainViewModel(
             Moq.Mock.Of<CAP.Avalonia.Services.IUrlLauncher>(),
             home,
             CAP.Avalonia.ViewModels.Onboarding.LearningJourneys.LearningJourneyChapters.Create(
-                canvas, rightPanel, bottomPanel, commandManager, isaPlayground),
+                canvas, rightPanel, bottomPanel, commandManager),
             designFiles ?? new CAP_DataAccess.Persistence.NativeDesign.NativeDesignFileStore(),
             canvas,
             simulationService,
@@ -196,9 +192,7 @@ public static class MainViewModelTestHelper
     /// </summary>
     public static RightPanelViewModel CreateRightPanelViewModel(
         DesignCanvasViewModel? canvas = null,
-        UserPreferencesService? preferencesService = null,
-        CAP.Avalonia.Services.BuiltLogicNetworkProvider? logicNetworkProvider = null,
-        CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.TruthTableViewModel? truthTableViewModel = null)
+        UserPreferencesService? preferencesService = null)
     {
         canvas ??= new DesignCanvasViewModel();
         preferencesService ??= new UserPreferencesService(
@@ -221,9 +215,6 @@ public static class MainViewModelTestHelper
             new AiAssistantViewModel(Moq.Mock.Of<CAP.Avalonia.Services.IUrlLauncher>(), Mock.Of<IAiService>(), preferencesService),
             new OnaSweepViewModel(),
             new CAP.Avalonia.ViewModels.Export.Netlist.NetlistViewModel(),
-            truthTableViewModel ?? new CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.TruthTableViewModel(),
-            new CAP.Avalonia.ViewModels.Analysis.LogicAnalysis.LogicPanelViewModel(
-                builtNetworkProvider: logicNetworkProvider),
             // Production provider order (CanvasAndPanelExtensions): most specific
             // first, generic fallback last — so panel tests see real editors.
             new ComponentEditorFactory(new IComponentEditorProvider[]

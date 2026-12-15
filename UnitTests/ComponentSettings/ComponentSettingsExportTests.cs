@@ -28,10 +28,8 @@ public sealed class ComponentSettingsExportTests
         vm.StatusText.ShouldBeEmpty();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Export_ResolvesParameterOnlyModels_ButRejectsFieldDependentModels(bool fieldDependent)
+    [Fact]
+    public async Task Export_ResolvesFormulaModels()
     {
         LocalizationService.Instance.SetLanguage("en");
         var files = new Mock<IFileDialogService>();
@@ -43,22 +41,13 @@ public sealed class ComponentSettingsExportTests
         var component = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
         var pins = component.GetAllPins();
         foreach (var matrix in component.WaveLengthToSMatrixMap.Values)
-            matrix.NonLinearConnections[(pins[0].IDInFlow, pins[1].IDOutFlow)] =
-                new(_ => new System.Numerics.Complex(0.42, -0.3), "fixture", [], fieldDependent);
+            matrix.FormulaConnections[(pins[0].IDInFlow, pins[1].IDOutFlow)] =
+                new(_ => new System.Numerics.Complex(0.42, -0.3), "fixture", []);
         await using var vm = new ComponentSettingsDialogViewModel(global::UnitTests.Helpers.SParameterImportTestCatalog.Create(), files.Object, matrixWriter: writer.Object);
         vm.Configure("key", "key", "Test", new(), effectiveSMatrices: component.WaveLengthToSMatrixMap, effectivePins: pins);
         await vm.ExportSMatrixCommand.ExecuteAsync(null);
-        if (fieldDependent)
-        {
-            saved.ShouldBeNull();
-            vm.StatusText.ShouldContain("field-dependent");
-            files.Verify(f => f.ShowSaveFileDialogAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        }
-        else
-        {
-            saved.ShouldNotBeNull();
-            saved.Wavelengths.Values.ShouldAllBe(e => e.Real[2] == 0.42 && e.Imag[2] == -0.3);
-        }
+        saved.ShouldNotBeNull();
+        saved.Wavelengths.Values.ShouldAllBe(e => e.Real[2] == 0.42 && e.Imag[2] == -0.3);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ namespace UnitTests.UI;
 /// Connect-mode markers instead of one merged blob (<see cref="PinPitchSizer"/>), (2) a flat
 /// directional coupler's name label sits below its footprint instead of covering the geometry,
 /// while (3) taller components keep the classic inside-the-footprint anchor so a dense design
-/// (the shipped Full Adder example) doesn't get labels spilling onto neighbours. "Before"
+/// (the interferometer mesh fixture) doesn't get labels spilling onto neighbours. "Before"
 /// frames reproduce the pre-fix constants (full-size markers / in-body label) on top of the
 /// same production scene. PNGs + manifest.json go to <c>artifacts/ui-screenshots/issue-1158/</c>.
 /// </summary>
@@ -55,7 +55,7 @@ public class Issue1158PortPitchLabelScreenshotTests
 
         CaptureMmiScenes(dir, manifest);
         CaptureDirectionalCouplerScenes(dir, manifest);
-        await CaptureFullAdderScene(dir, manifest);
+        await CaptureMeshScene(dir, manifest);
 
         ScreenshotArtifacts.WriteText(Path.Combine(dir, "manifest.json"),
             JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
@@ -130,30 +130,30 @@ public class Issue1158PortPitchLabelScreenshotTests
         });
     }
 
-    /// <summary>The shipped Full Adder example, loaded through the real load path.</summary>
-    private static async Task CaptureFullAdderScene(string dir, List<object> manifest)
+    /// <summary>The interferometer mesh fixture, loaded through the real load path.</summary>
+    private static async Task CaptureMeshScene(string dir, List<object> manifest)
     {
-        var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Logic Gate Full Adder.lun");
-        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(path);
+        var path = RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh);
+        var canvas = await ExampleCanvasLoader.LoadCanvas(path);
         var bounds = ComputeSceneBounds(canvas);
         var world = bounds.Inflate(30);
 
-        Capture(new Issue1158SceneControl(canvas, world), world, dir, "05-full-adder-dense.png");
+        Capture(new Issue1158SceneControl(canvas, world), world, dir, "05-mesh-dense.png");
         manifest.Add(new
         {
-            file = "05-full-adder-dense.png",
-            caption = "Dense check on the shipped Full Adder example (full design): components "
+            file = "05-mesh-dense.png",
+            caption = "Dense check on the interferometer mesh fixture (full design): components "
                 + "tall enough to host their own label keep the classic inside-the-footprint "
                 + "anchor, so no label falls onto neighbouring components or waveguides.",
         });
 
         // Close-up at working zoom (2 px/µm) on the design's dense top-left region.
         var crop = new Rect(bounds.X - 10, bounds.Y - 10, 600, 300);
-        Capture(new Issue1158SceneControl(canvas, crop), crop, dir, "06-full-adder-closeup.png");
+        Capture(new Issue1158SceneControl(canvas, crop), crop, dir, "06-mesh-closeup.png");
         manifest.Add(new
         {
-            file = "06-full-adder-closeup.png",
-            caption = "Full Adder close-up at working zoom: group-child labels now go through "
+            file = "06-mesh-closeup.png",
+            caption = "Mesh close-up at working zoom: group-child labels now go through "
                 + "the same declutter pass as top-level names, so of the two stacked flat "
                 + "'Straight Waveguide 100µm' children exactly one label is drawn — no label "
                 + "covers another label.",

@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.ViewModels.Canvas;
 using Xunit;
@@ -6,10 +7,10 @@ namespace UnitTests.UI.Redesign;
 
 /// <summary>
 /// Captures the redesigned design canvas headless (production <see cref="CAP.Avalonia.Controls.DesignCanvas"/>,
-/// shipped examples) into <c>$UI_SHOT_DIR/ui-redesign/</c>: an MZI close-up with body
-/// fallbacks (no Nazca previews headless), a selected and a hovered component, the Full Adder
-/// at overview and mid zoom (label declutter + level of detail), a blocked connection, and the
-/// ALU + RAM overview. No-op unless <c>UI_SHOT_DIR</c> is set.
+/// shipped examples and routing fixtures) into <c>$UI_SHOT_DIR/ui-redesign/</c>: an MZI close-up
+/// with body fallbacks (no Nazca previews headless), a selected and a hovered component, the
+/// interferometer mesh at overview and mid zoom (label declutter + level of detail), a blocked
+/// connection, and the nested cell array overview. No-op unless <c>UI_SHOT_DIR</c> is set.
 /// </summary>
 [Trait("Category", "UiScreenshots")]
 [Collection("LocalizationSingleton")]
@@ -28,7 +29,7 @@ public class CanvasScreenshotTests
         Directory.CreateDirectory(outputDir);
 
         await CaptureMzi(outputDir);
-        await CaptureFullAdder(outputDir);
+        await CaptureMesh(outputDir);
         await CaptureBlockedConnection(outputDir);
         await CaptureLargeOverview(outputDir);
     }
@@ -46,21 +47,23 @@ public class CanvasScreenshotTests
         Save(canvas, zoom, outputDir, "canvas-02-mzi-selected-hovered.png", hovered);
     }
 
-    private static async Task CaptureFullAdder(string outputDir)
+    private static async Task CaptureMesh(string outputDir)
     {
-        var canvas = await CanvasRenderHarness.LoadExampleAsync("Logic Gate Full Adder.lun");
+        var canvas = await CanvasRenderHarness.LoadExampleAsync(
+            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.InterferometerMesh));
         double zoom = CanvasRenderHarness.FitToView(canvas, Width, Height);
-        Save(canvas, zoom, outputDir, "canvas-03-full-adder-overview.png");
+        Save(canvas, zoom, outputDir, "canvas-03-mesh-overview.png");
 
         var first = canvas.Components[0];
         const double MidZoom = 0.6;
         CanvasRenderHarness.CenterOn(canvas, first.X + first.Width / 2, first.Y + first.Height / 2, MidZoom, Width, Height);
-        Save(canvas, MidZoom, outputDir, "canvas-04-full-adder-mid-zoom.png");
+        Save(canvas, MidZoom, outputDir, "canvas-04-mesh-mid-zoom.png");
     }
 
     private static async Task CaptureBlockedConnection(string outputDir)
     {
-        var canvas = await CanvasRenderHarness.LoadExampleAsync("Logic Gate Counter 2-bit.lun");
+        var canvas = await CanvasRenderHarness.LoadExampleAsync(
+            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.CrossingChainSealedPin));
         var blocked = canvas.Connections.FirstOrDefault(c => c.IsBlockedFallback);
         if (blocked == null)
             return;
@@ -72,9 +75,10 @@ public class CanvasScreenshotTests
 
     private static async Task CaptureLargeOverview(string outputDir)
     {
-        var canvas = await CanvasRenderHarness.LoadExampleAsync("Logic Gate ALU + RAM.lun");
+        var canvas = await CanvasRenderHarness.LoadExampleAsync(
+            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.NestedCellArray));
         double zoom = CanvasRenderHarness.FitToView(canvas, Width, Height);
-        Save(canvas, zoom, outputDir, "canvas-06-alu-ram-overview.png");
+        Save(canvas, zoom, outputDir, "canvas-06-nested-cells-overview.png");
     }
 
     private static void Save(DesignCanvasViewModel canvas, double zoom, string outputDir, string fileName,

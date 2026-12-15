@@ -5,7 +5,7 @@ using CAP_Core.Components.Creation;
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Author;
 
 /// <summary>
-/// Places a library group (a saved cell or gate prefab) for <c>place_component</c>: the same
+/// Places a library group (a saved cell prefab) for <c>place_component</c>: the same
 /// <see cref="PlaceGroupTemplateCommand"/> as dragging it from the library, at a top-left
 /// position, then the optional rotation and display name — one undo step each.
 /// </summary>

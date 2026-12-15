@@ -14,9 +14,6 @@ namespace CAP.Avalonia.ViewModels.Panels;
 /// <summary>Bottom analysis dock: collapsible host for the Transient, Eye/BER and Spectrum tabs (#570/#535/#816).</summary>
 public partial class AnalysisDockViewModel : ObservableObject
 {
-    /// <summary>Passive whole-design report and JSON export.</summary>
-    public Analysis.FabCheck.FabCheckViewModel FabCheck { get; }
-
     /// <summary>Transient (time-domain) analysis tab.</summary>
     public TimeDomainViewModel Transient { get; }
 
@@ -63,9 +60,6 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// <summary>Index of the Design Checks tab in the dock (tab order in AnalysisDockPanel.axaml).</summary>
     private const int ChecksTabIndex = (int)AnalysisDockTab.Checks;
 
-    /// <summary>Index of the Logic tab in the dock (tab order in AnalysisDockPanel.axaml).</summary>
-    private const int LogicTabIndex = (int)AnalysisDockTab.Logic;
-
     /// <summary>Minimum dock content height (px) when dragging the resize grip.</summary>
     public const double MinDockHeight = 120;
 
@@ -90,8 +84,7 @@ public partial class AnalysisDockViewModel : ObservableObject
     public AnalysisDockViewModel(
         TimeDomainViewModel transient, EyeDiagramViewModel eye,
         WavelengthSpectrumViewModel spectrum, AnalysisOutputPanelViewModel output,
-        MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization,
-        Analysis.FabCheck.FabCheckViewModel? fabCheck = null)
+        MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization)
     {
         Transient = transient;
         Eye = eye;
@@ -99,7 +92,6 @@ public partial class AnalysisDockViewModel : ObservableObject
         Output = output;
         MonteCarlo = monteCarlo;
         Optimization = optimization;
-        FabCheck = fabCheck ?? new Analysis.FabCheck.FabCheckViewModel();
         Readiness = new AnalysisReadinessViewModel(output);
     }
 
@@ -113,7 +105,6 @@ public partial class AnalysisDockViewModel : ObservableObject
         MonteCarlo.Configure(canvas);
         Optimization.ConfigureForCanvas(canvas);
         Readiness.Configure(canvas);
-        FabCheck.Configure(canvas);
     }
 
     /// <summary>Opens the dock on the Transient tab (called when Run is invoked in Transient mode).</summary>
@@ -130,18 +121,11 @@ public partial class AnalysisDockViewModel : ObservableObject
         IsVisible = true;
     }
 
-    /// <summary>Opens the dock on the Logic tab (called when the "Watch it compute" tour starts).</summary>
-    public void OpenLogic()
-    {
-        SelectedTabIndex = LogicTabIndex;
-        IsVisible = true;
-    }
-
     /// <summary>
     /// Restricts the shown tab headers to <paramref name="tabs"/> (the active workspace's
     /// set). When the selected tab falls outside the set, the first tab of the set is
-    /// selected. The selected tab always stays shown, so a programmatic jump (a tour
-    /// opening the Logic tab, the "Check design" menu) never lands on a hidden tab.
+    /// selected. The selected tab always stays shown, so a programmatic jump (the
+    /// "Check design" menu) never lands on a hidden tab.
     /// </summary>
     public void ApplyWorkspaceTabs(IReadOnlyList<AnalysisDockTab> tabs)
     {

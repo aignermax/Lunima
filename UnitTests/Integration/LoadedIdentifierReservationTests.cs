@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
 using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Components.Core;
@@ -16,7 +17,8 @@ public class LoadedIdentifierReservationTests
     [Fact]
     public async Task CrossingCreatedAfterLoad_GetsAnIdentifierTheDesignDoesNotUse()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample("Logic Gate PC 2-bit.lun");
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
+            RoutingFixtureFiles.PathOf(RoutingFixtureFiles.CrossingChainNetwork));
         await fileOps.PostLoadRouting;
         var inUse = canvas.Components.Select(c => c.Component)
             .SelectMany(c => c is ComponentGroup g ? g.GetAllComponentsRecursive().Prepend(c) : new[] { c })

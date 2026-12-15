@@ -19,8 +19,8 @@ public sealed class ParameterSweepSnapshotTests
         var from = fixture.First.PhysicalPins[0].LogicalPin;
         var to = fixture.First.PhysicalPins[1].LogicalPin;
         foreach (var matrix in fixture.First.WaveLengthToSMatrixMap.Values.Distinct())
-            matrix.NonLinearConnections[(from.IDInFlow, to.IDOutFlow)] = MathExpressionReader.ConvertToDelegate(
-                "ToComplex(SLIDER0, 0)", new Dictionary<string, Guid>(), new Dictionary<string, Guid> { ["SLIDER0"] = slider.ID });
+            matrix.FormulaConnections[(from.IDInFlow, to.IDOutFlow)] = MathExpressionReader.ConvertToDelegate(
+                "ToComplex(SLIDER0, 0)", new Dictionary<string, Guid> { ["SLIDER0"] = slider.ID });
         var config = new SweepConfiguration(new SweepParameter(fixture.First, 0, "Coupling"), 0.2, 0.8, 3, wavelength);
         var expected = await new ParameterSweeper(new GridLightCalculator(new SystemMatrixBuilder(fixture.Grid), fixture.Grid))
             .RunSweepAsync(config);

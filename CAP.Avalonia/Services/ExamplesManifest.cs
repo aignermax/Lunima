@@ -60,7 +60,7 @@ internal sealed class ExamplesManifestEntry
     [JsonPropertyName("rank")]
     public int Rank { get; set; }
 
-    /// <summary>Difficulty band of the ladder rung (Basics / Adders / Datapath).</summary>
+    /// <summary>Difficulty band of the ladder rung (Basics / Systems).</summary>
     [JsonPropertyName("level")]
     public string? Level { get; set; }
 

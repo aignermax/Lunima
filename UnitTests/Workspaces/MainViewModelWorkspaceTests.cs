@@ -34,33 +34,6 @@ public class MainViewModelWorkspaceTests
     }
 
     [Fact]
-    public async Task Run_InLogic_WithoutGates_OpensLogicTab_AndExplainsWhy()
-    {
-        var vm = MainViewModelTestHelper.CreateMainViewModel();
-        vm.WorkspaceSwitch.Current = Workspace.Logic;
-
-        await vm.RunWorkspaceCommand.ExecuteAsync(null);
-
-        vm.BottomPanel.Analysis.SelectedTabIndex.ShouldBe((int)AnalysisDockTab.Logic);
-        vm.RightPanel.Logic.HasNetwork.ShouldBeFalse();
-        vm.RightPanel.Logic.StatusText.ShouldContain("truth-table");
-    }
-
-    [Fact]
-    public async Task Run_InLogic_OnGateExample_BuildsTheNetwork()
-    {
-        var vm = MainViewModelTestHelper.CreateMainViewModel();
-        var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Logic Gate NOT-NAND.lun");
-        (await vm.FileOperations.OpenDesignAsCopyAsync(path)).ShouldBeTrue();
-        await vm.FileOperations.PostLoadRouting;
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Logic);
-
-        await vm.RunWorkspaceCommand.ExecuteAsync(null);
-
-        vm.RightPanel.Logic.HasNetwork.ShouldBeTrue(vm.RightPanel.Logic.StatusText);
-    }
-
-    [Fact]
     public async Task Run_InOptics_WhileSimulationIsOn_TurnsItOff()
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();
@@ -186,7 +159,7 @@ public class MainViewModelWorkspaceTests
     public async Task NewProject_ResetsToLayout()
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();
-        vm.WorkspaceSwitch.Current = Workspace.Logic;
+        vm.WorkspaceSwitch.Current = Workspace.System;
 
         (await vm.FileOperations.TryNewProjectAsync()).ShouldBeTrue();
 

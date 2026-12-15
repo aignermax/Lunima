@@ -79,12 +79,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         UnwireWorkspaceContext();
         UnwireWorkspacePresentation();
         UnwireWorkspaceToolSets();
-        UnwireMakeGate();
-        CanvasInteraction.PropertyChanged -= OnInteractionModeChangedForGateView;
-        RightPanel.Logic.PropertyChanged -= OnLogicPanelChangedForRun;
         StatusBar.Dispose();
         BlockedConnections.Dispose();
-        GatesPanel.Dispose();
         _bindings.Dispose();
         if (_ownsLayerVisibility) LayerVisibility.Dispose();
         _selectionPanels.Dispose();
@@ -102,12 +98,11 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     public Task StopAsync() => _retirement ??= Task.WhenAll(
         _activation.StopAsync(), _liveSimulation.StopAsync(), _work.StopAsync(),
         Canvas.Document.RetireAsync(), ModeProbe?.StopAsync() ?? Task.CompletedTask,
-        _designChecks.StopAsync(), GateView.StopAsync(), RunHint.StopAsync(), Update.StopAsync(),
-        RightPanel.OnaAnalysis.StopAsync(), BottomPanel.Analysis.Spectrum.StopAsync(), RightPanel.Logic.StopAsync(),
-        RightPanel.TruthTable.StopAsync(), RightPanel.Sweep.StopAsync(), RightPanel.MakeGate.StopAsync(), RightPanel.CompressLayout.StopAsync(),
+        _designChecks.StopAsync(), RunHint.StopAsync(), Update.StopAsync(),
+        RightPanel.OnaAnalysis.StopAsync(), BottomPanel.Analysis.Spectrum.StopAsync(),
+        RightPanel.Sweep.StopAsync(), RightPanel.CompressLayout.StopAsync(),
         BottomPanel.Analysis.Transient.StopAsync(), BottomPanel.Analysis.Eye.StopAsync(),
         BottomPanel.Analysis.Optimization.StopAsync(), BottomPanel.Analysis.MonteCarlo.StopAsync(),
-        BottomPanel.Analysis.FabCheck.StopAsync(),
         FileOperations.GdsExport.StopAsync(), GdsFactoryExport.StopAsync());
     public async ValueTask DisposeAsync() { try { await StopAsync(); } finally { Dispose(); } }
 
@@ -193,18 +188,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     public ViewModels.Onboarding.FirstStepsTutorial.TutorialViewModel Tutorial => _learning.Chapters.Tutorial;
 
-    public ViewModels.Onboarding.FirstStepsTutorial.WatchComputeTourViewModel WatchTour => _learning.Chapters.Watch;
-
-    public ViewModels.Onboarding.FirstStepsTutorial.FirstGateTourViewModel FirstGateTour => _learning.Chapters.FirstGate;
-
     /// <summary>Optional startup prompt for connecting the agent bridge.</summary>
     public ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? ClaudeConnectPrompt { get; }
 
-    public ViewModels.Onboarding.FirstStepsTutorial.RunProgramTourViewModel RunProgramTour => _learning.Chapters.Program;
-
     public ViewModels.Onboarding.FirstStepsTutorial.ConnectChipletsTourViewModel ConnectChipletsTour => _learning.Chapters.Chiplets;
-
-    public ViewModels.Onboarding.FirstStepsTutorial.StoreNumberTourViewModel StoreNumberTour => _learning.Chapters.Memory;
 
     /// <summary>Opens what the app was started or activated with: a file, a link, a browser handoff.</summary>
     public Sharing.LaunchRequestOpener Launches { get; }
@@ -401,17 +388,14 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         WorkspaceSwitch = InitializeWorkspaces();
         InitializeWorkspaceContext();
         InitializeWorkspacePresentation();
-        InitializeGateView();
-        InitializeRunHint();
         InitializeWorkspaceToolSets();
         var chapters = learningChapters;
-        chapters.Attach(CanvasInteraction, LeftPanel, WorkspaceSwitch, LeftRail, BottomPanel, SelectGroupAndOpenMakeGate);
+        chapters.Attach(CanvasInteraction, LeftPanel, WorkspaceSwitch, LeftRail);
         _learning = new Onboarding.LearningJourneys.LearningJourneysCoordinator(chapters, Canvas, FileOperations,
             Home, _processContext, WorkspaceSwitch, ViewportControl, LeftRail, learningPreferences);
         _learning.PropertyChanged += LearningStateChanged;
         _projectProcess = new Shell.ProjectProcessCoordinator(FileOperations, _processContext, _learning.Guidance);
         _bindings.Bind(() => FileOperations.ProjectOpened, value => FileOperations.ProjectOpened = value, OnProjectOpened);
-        WireMakeGate();
 
         // Build the unified Export menu (add new IExportFormat here for new formats)
         PhotonTorchExportFormat = new PhotonTorchExportFormat();

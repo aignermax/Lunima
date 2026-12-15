@@ -16,12 +16,6 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.CircuitOptimization", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.EyeDiagram", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.Hierarchy", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.GateBuilding", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.GateView", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveLogicReport", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MeasuredSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);
@@ -73,7 +67,6 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.LightCalculation.TimeDomainSimulation.Sampling", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.TimeDomainSimulation.Sources", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.Validation", RepositoryModules.Domain);
-        yield return new("CAP_Core.Logic.Isa", RepositoryModules.Domain);
         yield return new("CAP_Core.Preferences", RepositoryModules.Contracts);
         yield return new("CAP_Core.Routing", RepositoryModules.Domain);
         yield return new("CAP_Core.Routing.AStarPathfinder", RepositoryModules.Domain);

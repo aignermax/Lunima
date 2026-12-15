@@ -14,13 +14,13 @@ namespace UnitTests.Dies.DieWorkspaceRules;
 
 /// <summary>
 /// Releasing a dragged die must not stall the UI thread: the carrier's routing grid (a second
-/// or more on a full-adder sized design) is rebuilt in the background, the drop itself stays
+/// or more on a design with hundreds of parts) is rebuilt in the background, the drop itself stays
 /// within the 100 ms interaction budget.
 /// </summary>
 [Collection("LocalizationSingleton")]
 public class DieDropResponsivenessTests
 {
-    private const string ExampleFileName = "Logic Gate Full Adder.lun";
+    private const string ExampleFileName = RoutingFixtureFiles.InterferometerMesh;
     private const double DragMicrometers = 3000;
 
     [AvaloniaFact]
@@ -80,7 +80,7 @@ public class DieDropResponsivenessTests
     private static async Task<MainViewModel> LoadAssemblyAsync()
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();
-        var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), ExampleFileName);
+        var path = RoutingFixtureFiles.PathOf(ExampleFileName);
         (await vm.FileOperations.LoadDesignFromPathAsync(path)).ShouldBeTrue();
         vm.NewDie.Prepare();
         vm.NewDie.CreateCommand.Execute(null);

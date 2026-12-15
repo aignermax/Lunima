@@ -60,10 +60,7 @@ public static class GroupTemplateSerializer
             PhysicalY = group.PhysicalY,
             WidthMicrometers = group.WidthMicrometers,
             HeightMicrometers = group.HeightMicrometers,
-            Rotation = (int)group.Rotation90CounterClock,
-            // A prefabbed gate cell must stay a gate: without the roles, instances
-            // placed after an app restart lose their logic identity silently.
-            TruthTablePinAssignment = group.TruthTablePinAssignment?.Copy()
+            Rotation = (int)group.Rotation90CounterClock
         };
 
         // Serialize child components inline
@@ -110,10 +107,7 @@ public static class GroupTemplateSerializer
             PhysicalX = dto.PhysicalX,
             PhysicalY = dto.PhysicalY,
             WidthMicrometers = dto.WidthMicrometers,
-            HeightMicrometers = dto.HeightMicrometers,
-            // Copied, not shared: the lists are mutable, so a template and its later
-            // edits must not alias the deserialized assignment.
-            TruthTablePinAssignment = dto.TruthTablePinAssignment?.Copy()
+            HeightMicrometers = dto.HeightMicrometers
         };
 
         // Deserialize child components
@@ -608,7 +602,7 @@ public static class GroupTemplateSerializer
         List<Component> children)
     {
         int childIdx = children.IndexOf(pin.InternalPin.ParentComponent);
-        // A cell port bound to a pin inside a nested gate group needs the index path
+        // A cell port bound to a pin inside a nested group needs the index path
         // through the group tree — the flat child index alone cannot reach it.
         var childPath = FindChildPath(children, pin.InternalPin.ParentComponent);
 
@@ -670,15 +664,6 @@ public class GroupTemplateDto
     public double WidthMicrometers { get; set; }
     public double HeightMicrometers { get; set; }
     public int Rotation { get; set; }
-
-    /// <summary>
-    /// Pin-role assignment when the group is a logic gate (or a gate cell whose nested
-    /// gates carry their own assignments). Null for plain groups and for templates
-    /// written before gate roles persisted into the library.
-    /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(
-        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public TruthTablePinAssignment? TruthTablePinAssignment { get; set; }
 
     public List<ChildComponentDto> Children { get; set; } = new();
     public List<FrozenPathDto> InternalPaths { get; set; } = new();

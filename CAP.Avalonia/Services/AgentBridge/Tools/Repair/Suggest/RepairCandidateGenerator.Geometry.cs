@@ -74,7 +74,7 @@ public sealed partial class RepairCandidateGenerator
 
     /// <summary>
     /// Moves the component at either end along its pin's axis — towards or away from the
-    /// wire. Moving a gate a pitch away from a crowded channel widens the channel in front of
+    /// wire. Moving a component a pitch away from a crowded channel widens the channel in front of
     /// its pins, which an across-pin nudge cannot do.
     /// </summary>
     private IEnumerable<RepairCandidate> AxisNudges()

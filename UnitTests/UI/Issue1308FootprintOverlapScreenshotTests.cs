@@ -54,8 +54,8 @@ public class Issue1308FootprintOverlapScreenshotTests
             var warning = window.GetVisualDescendants().OfType<TextBlock>()
                 .FirstOrDefault(t => t.Text?.Contains("Overlapping component footprints") == true);
             warning.ShouldNotBeNull("the Design Checks tab must show the footprint-overlap warning");
-            warning.Text.ShouldContain("AND0");
-            warning.Text.ShouldContain("NOT0");
+            warning.Text.ShouldContain("MMI0");
+            warning.Text.ShouldContain("RING0");
             warning.Text.ShouldContain("µm");
         }
         finally
@@ -78,13 +78,13 @@ public class Issue1308FootprintOverlapScreenshotTests
         var cleanVm = MainViewModelTestHelper.CreateMainViewModel();
         RunValidation(cleanVm, overlapping: false);
         Capture(cleanVm, Path.Combine(dir, "01-design-checks-clean.png"),
-            "Design Checks tab with the AND0/NOT0 slices standing clear: no footprint-overlap finding.",
+            "Design Checks tab with the MMI0/RING0 slices standing clear: no footprint-overlap finding.",
             manifest);
 
         var overlapVm = MainViewModelTestHelper.CreateMainViewModel();
         RunValidation(overlapVm, overlapping: true);
         Capture(overlapVm, Path.Combine(dir, "02-design-checks-footprint-overlap.png"),
-            "Same tab after NOT0 is shoved 120 µm into AND0's footprint: the DRC-lite warning names both items and the overlap size.",
+            "Same tab after RING0 is shoved 120 µm into MMI0's footprint: the DRC-lite warning names both items and the overlap size.",
             manifest);
 
         ScreenshotArtifacts.WriteText(
@@ -98,19 +98,19 @@ public class Issue1308FootprintOverlapScreenshotTests
     }
 
     /// <summary>
-    /// Runs the validation the way the Design Checks button does, over two gate slices
-    /// (AND0 above NOT0, as in the Logic Unit 4-bit example) — either standing clear
-    /// or with NOT0 shoved 120 µm up into AND0's footprint (the #1304 mutation).
+    /// Runs the validation the way the Design Checks button does, over two group slices
+    /// (MMI0 above RING0) — either standing clear
+    /// or with RING0 shoved 120 µm up into MMI0's footprint.
     /// </summary>
     private static void RunValidation(
         CAP.Avalonia.ViewModels.MainViewModel vm, bool overlapping)
     {
-        var and0 = CreateSlice("AND0", x: 0, y: 0);
-        var not0 = CreateSlice("NOT0", x: 0, y: overlapping ? 80 : 200);
+        var mmi0 = CreateSlice("MMI0", x: 0, y: 0);
+        var ring0 = CreateSlice("RING0", x: 0, y: overlapping ? 80 : 200);
 
         vm.RightPanel.DesignValidation.RunValidation(
             Array.Empty<WaveguideConnection>(),
-            allComponents: new Component[] { and0, not0 },
+            allComponents: new Component[] { mmi0, ring0 },
             processLockActive: false);
     }
 

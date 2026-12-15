@@ -45,15 +45,9 @@ public sealed record WorkspaceProfile(
         "Workspace.RunOptics", "Workspace.RunOpticsTip",
         WorkspacePresentation.Optics, WorkspaceToolSet.Optics);
 
-    private static readonly WorkspaceProfile LogicProfile = new(
-        Workspace.Logic,
-        [AnalysisDockTab.Logic, AnalysisDockTab.FabCheck],
-        "Workspace.RunLogic", "Workspace.RunLogicTip",
-        WorkspacePresentation.Neutral, WorkspaceToolSet.Logic);
-
     private static readonly WorkspaceProfile SystemProfile = new(
         Workspace.System,
-        [AnalysisDockTab.Checks, AnalysisDockTab.Logic, AnalysisDockTab.FabCheck, AnalysisDockTab.Spectrum],
+        [AnalysisDockTab.Checks, AnalysisDockTab.Spectrum],
         "Workspace.RunSystem", "Workspace.RunSystemTip",
         WorkspacePresentation.Neutral, WorkspaceToolSet.System,
         LocksDieContent: true);
@@ -62,7 +56,6 @@ public sealed record WorkspaceProfile(
     public static WorkspaceProfile For(Workspace workspace) => workspace switch
     {
         Workspace.Optics => OpticsProfile,
-        Workspace.Logic => LogicProfile,
         Workspace.System => SystemProfile,
         _ => LayoutProfile,
     };

@@ -50,7 +50,7 @@ public class FrozenBlockedPathChecker
     /// <summary>
     /// Builds the issue for one blocked frozen path. The location is the midpoint of
     /// the first segment (frozen paths are stored in absolute coordinates); the
-    /// description names the group's name path ("RAM/CELL1") and both endpoint pins when available.
+    /// description names the group's name path ("ARRAY/CELL1") and both endpoint pins when available.
     /// </summary>
     private static DesignIssue CreateIssue(FrozenWaveguidePath frozen, string groupPath)
     {

@@ -110,7 +110,7 @@ public class NestedGroupPinLoadTests
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Builds a chiplet that nests a gate group and exposes one of the gate's pins,
+    /// Builds a chiplet that nests a group and exposes one of its pins,
     /// plus a standalone source wired to that exposed pin. Returns the chiplet and
     /// the physical pin behind the exposed nested-group pin.
     /// </summary>

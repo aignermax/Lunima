@@ -12,7 +12,7 @@ namespace CAP.Avalonia.ViewModels;
 /// </summary>
 public partial class MainViewModel
 {
-    /// <summary>The Layout / Optics / Logic / System switch next to Run.</summary>
+    /// <summary>The Layout / Optics / System switch next to Run.</summary>
     public WorkspaceViewModel WorkspaceSwitch { get; private set; } = null!;
 
     /// <summary>Chiplets and cross-chiplet links shown in the System workspace's dock header.</summary>
@@ -59,7 +59,7 @@ public partial class MainViewModel
 
     /// <summary>
     /// The Run button and the L key: runs what the active workspace means by "run".
-    /// Layout checks the design; Logic builds the logic network, then steps the clock.
+    /// Layout checks the design.
     /// Optics (CW) and System toggle: the first press simulates and shows the power
     /// overlay (System checks the chiplet links first), the next press turns the
     /// simulation off. Optics in Transient mode starts a transient run each press.
@@ -83,27 +83,11 @@ public partial class MainViewModel
                 if (!TryTurnSimulationOff())
                     await RunSimulation();
                 break;
-            case Workspace.Logic:
-                await RunLogicStep();
-                break;
             case Workspace.System:
                 if (!TryTurnSimulationOff())
                     await RunSystem();
                 break;
         }
-    }
-
-    /// <summary>Builds the logic network when none is shown, otherwise clocks it once.</summary>
-    private async Task RunLogicStep()
-    {
-        var logic = RightPanel.Logic;
-        BottomPanel.Analysis.OpenLogic();
-        if (logic.HasNetwork && logic.StepClockCommand.CanExecute(null))
-        {
-            logic.StepClockCommand.Execute(null);
-            return;
-        }
-        await logic.BuildNetworkCommand.ExecuteAsync(null);
     }
 
     /// <summary>
@@ -180,7 +164,7 @@ public partial class MainViewModel
     public void RefreshSystemOverview()
     {
         // The System overview always describes the design root, including while a
-        // logic group's contents temporarily occupy the editing canvas.
+        // group's contents temporarily occupy the editing canvas.
         var rootComponents = Canvas.Groups.RootComponents.Select(c => c.Component).ToList();
         var context = CanvasInteraction.PlacementContext;
         var wavelengthNm = Canvas.Components.FirstOrDefault(c => c.IsLightSource)?.LaserConfig?.WavelengthNm

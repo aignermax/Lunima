@@ -26,7 +26,7 @@ public class ParametricMmiSimulationTests
         var from = pins.First(p => p.Name == fromPin);
         var to = pins.First(p => p.Name == toPin);
         return component.WaveLengthToSMatrixMap[1550]
-            .NonLinearConnections[(from.IDInFlow, to.IDOutFlow)];
+            .FormulaConnections[(from.IDInFlow, to.IDOutFlow)];
     }
 
     [Fact]

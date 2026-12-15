@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Panels;
@@ -8,18 +9,18 @@ using Xunit;
 namespace UnitTests.Commands;
 
 /// <summary>
-/// Top-level wires to a gate end at the leaf pins inside the gate group, not at a pin of the
+/// Top-level wires to a group end at the leaf pins inside the group, not at a pin of the
 /// group itself. Deleting the group must still take those wires with it — on the canvas and
 /// in the connection manager — and undo must bring them back.
 /// </summary>
 public class DeleteGroupWiresTests
 {
-    private const string ExampleFileName = "Logic Gate Half Adder.lun";
+    private const string ExampleFileName = RoutingFixtureFiles.GroupedCouplerChain;
 
     [Fact]
-    public async Task DeleteAll_InExampleWithGates_LeavesNoWire()
+    public async Task DeleteAll_InDesignWithGroups_LeavesNoWire()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample(ExampleFileName);
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(RoutingFixtureFiles.PathOf(ExampleFileName));
         await fileOps.PostLoadRouting;
         var commands = new CommandManager();
         var interaction = new CanvasInteractionViewModel(canvas, commands);

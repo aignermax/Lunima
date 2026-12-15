@@ -14,7 +14,7 @@ the published files stay untouched. Every launch gets a sandboxed HOME / XDG_* /
 LOCALAPPDATA, a closed stdin and a timeout.
 
 Checks: ``agent tools`` lists the tools; every design of the bundled examples/examples.json,
-the ISA sample programs, the openEBL scripts and the Python helper scripts sit where the app
+the openEBL scripts and the Python helper scripts sit where the app
 looks for them;
 ``get_design_summary`` opens a shipped design; ``simulate`` returns plausible output powers.
 The foundry DRC launcher starts a Python child and captures its expected option diagnostic.
@@ -43,13 +43,10 @@ EXCERPT_LINES = 15
 POWER_TOLERANCE = 1e-6
 SUMMARY_TOOL = "get_design_summary"
 SIMULATE_TOOL = "simulate"
-SUMMARY_DESIGN = "Logic Gate Full Adder.lun"
+SUMMARY_DESIGN = "Two Chiplets - Edge-Coupler Link.lun"
 SIMULATION_DESIGN = "Mach-Zehnder Interferometer.lun"
 EXAMPLES = Path("examples")
 EXAMPLES_MANIFEST = "examples.json"
-# IsaSampleProgramCatalog offers these from examples/isa/; the Run-program tour opens multiply-3x4.asm.
-ISA_SAMPLES_DIR = Path("examples", "isa")
-ISA_SAMPLES = ("count-to-5.asm", "add-two-numbers.asm", "multiply-3x4.asm", "mask-and-invert.asm")
 # OpenEblSubmissionChecker runs both from the nearest scripts/openebl/ at or above the binary.
 OPENEBL_DIR = Path("scripts", "openebl")
 OPENEBL_SCRIPTS = ("openebl_submission_check.py", "openebl_verification.py")
@@ -224,7 +221,7 @@ def bundled_files(relative: Path, names: Sequence[str]) -> Callable[[PackagedApp
 
 
 def check_design_summary(app: PackagedApp) -> str:
-    """The shipped full adder opens and has components."""
+    """A shipped multi-chiplet design opens and has components."""
     result = app.call_tool(SUMMARY_TOOL, app.example(SUMMARY_DESIGN))
     count = result.get("component_count") if isinstance(result, dict) else None
     if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
@@ -299,7 +296,6 @@ CHECKS: Tuple[Tuple[str, Callable[[PackagedApp], str]], ...] = (
     ("link and file associations", check_macos_associations),
     ("agent tools", check_tool_list),
     ("bundled example designs", check_example_designs),
-    ("bundled ISA samples", bundled_files(ISA_SAMPLES_DIR, ISA_SAMPLES)),
     ("bundled openEBL scripts", bundled_files(OPENEBL_DIR, OPENEBL_SCRIPTS)),
     ("bundled helper scripts", bundled_files(HELPER_SCRIPTS_DIR, HELPER_SCRIPTS)),
     (f"{SUMMARY_TOOL} on {SUMMARY_DESIGN}", check_design_summary),

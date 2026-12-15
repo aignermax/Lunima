@@ -197,8 +197,8 @@ jobs:
           python-version: '3.x'
 
       # Self-contained single file renamed to Lunima[.exe], with the repo's example designs
-      # merged in beside it (the Home screen's Examples section and the ISA playground find
-      # them by walking up from the app base directory). PackagedAppSmoke.yaml publishes
+      # merged in beside it (the Home screen's Examples section finds them by walking up
+      # from the app base directory). PackagedAppSmoke.yaml publishes
       # pull requests through the same script, so the two cannot drift.
       # A preview stamps X.Y.Z-dev.N into the app (its updater channel and "Current: v...");
       # stable builds keep the project version exactly as before.

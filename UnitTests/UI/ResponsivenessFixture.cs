@@ -65,21 +65,13 @@ internal sealed class ResponsivenessFixture(MainViewModel vm, string preferences
                 Vm.CommandManager.RedoCount.ShouldBe(1);
             }
         }
-        if (commandName == "MakeGateCommand")
+        if (commandName == "SwitchToLayoutCommand")
         {
-            var group = Vm.Canvas.Components.First(c => c.Component is ComponentGroup { IsDie: false });
-            Vm.Canvas.Selection.SelectSingle(group);
-            Vm.Canvas.SelectedComponent = group;
-            Vm.CanvasInteraction.SelectedComponent = group;
-            Vm.CanvasInteraction.SelectionHasDie.ShouldBeFalse();
-        }
-        if (commandName is "SwitchToLayoutCommand" or "ShowInLayoutCommand")
-        {
-            Vm.WorkspaceSwitch.Current = Workspace.Logic;
+            Vm.WorkspaceSwitch.Current = Workspace.Optics;
             Vm.CanvasInteraction.SelectedComponent = Vm.Canvas.Components[0];
         }
         if (commandName is "RunWorkspaceCommand" or "RunWorkspaceFromShortcutCommand")
-            Vm.WorkspaceSwitch.Current = Workspace.Logic;
+            Vm.WorkspaceSwitch.Current = Workspace.Layout;
         if (commandName.StartsWith("Set", StringComparison.Ordinal) && commandName.EndsWith("ModeCommand", StringComparison.Ordinal))
         {
             if (commandName == "SetSelectModeCommand") Vm.SetConnectModeCommand.Execute(null);

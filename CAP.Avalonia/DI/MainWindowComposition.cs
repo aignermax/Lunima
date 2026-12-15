@@ -4,8 +4,6 @@ using CAP.Avalonia.Services.Notifications;
 using CAP.Avalonia.Services.Solvers;
 using CAP.Avalonia.ViewModels;
 using CAP.Avalonia.ViewModels.Export.OpenEbl;
-using CAP.Avalonia.ViewModels.Logic.IsaPlayground;
-using CAP.Avalonia.ViewModels.Onboarding.FirstStepsTutorial;
 using CAP.Avalonia.ViewModels.PdkResolution;
 using CAP.Avalonia.ViewModels.Properties.Editors;
 using CAP.Avalonia.ViewModels.Settings;
@@ -45,8 +43,7 @@ public static class MainWindowComposition
             services.GetService<ProcessEditorFactory>());
         var tools = new ShellToolWindowFactory(
             () => services.GetRequiredService<SettingsWindowViewModel>(),
-            owner => ModeSolverWindowComposition.ShowAsync(services, owner), () => services.GetService<IsaPlaygroundViewModel>(),
-            () => services.GetService<RunProgramTourViewModel>(), () => services.GetService<PdkResolutionCheckViewModel>(),
+            owner => ModeSolverWindowComposition.ShowAsync(services, owner), () => services.GetService<PdkResolutionCheckViewModel>(),
             () => services.GetService<OpenEblCheckViewModel>(),
             () => services.GetRequiredService<ViewModels.Analysis.OnaAnalysis.OnaSweepViewModel>());
         var panels = new ShellPanelDialogBindings(services.GetService<IPdkImportWorkflow>(),

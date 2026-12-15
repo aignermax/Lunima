@@ -28,7 +28,7 @@ public class UiFlowWorkspaceSwitchTests
         UiInput.PressKey(host.Window, Key.D2, RawInputModifiers.Control);
         vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Optics);
         UiInput.PressKey(host.Window, Key.D3, RawInputModifiers.Control);
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Logic);
+        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Optics, "Ctrl+3 is unassigned since the third workspace was retired");
         UiInput.PressKey(host.Window, Key.D4, RawInputModifiers.Control);
         vm.WorkspaceSwitch.Current.ShouldBe(Workspace.System);
         UiInput.PressKey(host.Window, Key.D1, RawInputModifiers.Control);
@@ -42,14 +42,15 @@ public class UiFlowWorkspaceSwitchTests
         var vm = host.Vm;
         var win = host.Window;
         var bar = UiInput.Named<Border>(win, "WorkspaceSwitchBar").ShouldNotBeNull();
-        var logicSegment = UiInput.Descendants<Button>(bar).First(b => Equals(b.Content, "Logic"));
+        UiInput.Descendants<Button>(bar).Select(b => b.Content as string)
+            .ShouldBe(new[] { "Layout", "Optics", "System" }, ignoreOrder: true);
+        var systemSegment = UiInput.Descendants<Button>(bar).First(b => Equals(b.Content, "System"));
 
-        UiInput.Click(win, logicSegment);
+        UiInput.Click(win, systemSegment);
 
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Logic);
+        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.System);
         var run = UiInput.Named<Button>(win, "RunSimulationButton").ShouldNotBeNull();
-        UiInput.Descendants<TextBlock>(run).Any(t => t.Text == "Build logic").ShouldBeTrue();
-        vm.BottomPanel.Analysis.Tabs.IsShown(AnalysisDockTab.Logic).ShouldBeTrue();
-        vm.BottomPanel.Analysis.Tabs.IsShown(AnalysisDockTab.Spectrum).ShouldBeFalse();
+        UiInput.Descendants<TextBlock>(run).Any(t => t.Text == "Run system").ShouldBeTrue();
+        vm.BottomPanel.Analysis.Tabs.IsShown(AnalysisDockTab.Checks).ShouldBeTrue();
     }
 }

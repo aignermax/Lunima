@@ -3,18 +3,19 @@ using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.Routing.CrossingInsertion;
+using UnitTests.Helpers;
 using UnitTests.Integration;
 
 namespace UnitTests.Routing.CrossingInsertion;
 
 /// <summary>
-/// The shipped 2-bit counter with its router-placed crossing chains, loaded through the real
-/// load path with the crossing binder attached (adaptive insertion on or off), plus the move
-/// that makes two of its chains stale: the gate group a chain piece ends at goes 150 µm down.
+/// The crossing-chain network fixture with its router-placed crossing chains, loaded through the
+/// real load path with the crossing binder attached (adaptive insertion on or off), plus the move
+/// that makes two of its chains stale: the group a chain piece ends at goes 150 µm down.
 /// </summary>
 internal sealed class CounterCrossingScenario
 {
-    public const string ExampleFileName = "Logic Gate Counter 2-bit.lun";
+    public const string ExampleFileName = RoutingFixtureFiles.CrossingChainNetwork;
 
     /// <summary>Far enough that every route ending at the moved group goes stale.</summary>
     public const double MoveDistanceMicrometers = 150;
@@ -30,17 +31,16 @@ internal sealed class CounterCrossingScenario
     public WaveguideConnectionManager Manager => Canvas.ConnectionManager;
 
     /// <summary>
-    /// An earlier bake of the counter, kept as a fixture: one wire (a splitter output into an
-    /// 8 µm MMI input pair) is sealed by its neighbours' routes and cannot be placed. The
-    /// shipped example routes every wire now, so tests of the unroutable-wire handling load this.
+    /// An earlier bake of the network: one wire (a splitter output into an 8 µm MMI input pair)
+    /// is sealed by its neighbours' routes and cannot be placed. Tests of the unroutable-wire
+    /// handling load this.
     /// </summary>
-    public const string SealedPinFixtureFileName = "counter-sealed-pin.lun";
+    public const string SealedPinFixtureFileName = RoutingFixtureFiles.CrossingChainSealedPin;
 
     public static async Task<CounterCrossingScenario> LoadAsync(bool adaptive, bool sealedPinFixture = false)
     {
-        var (canvas, fileOps, _) = sealedPinFixture
-            ? await MziFringeAnalysis.LoadDesignFromPath(Path.Combine(AppContext.BaseDirectory, "TestData", SealedPinFixtureFileName))
-            : await MziFringeAnalysis.LoadExample(ExampleFileName);
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
+            RoutingFixtureFiles.PathOf(sealedPinFixture ? SealedPinFixtureFileName : ExampleFileName));
         await fileOps.PostLoadRouting;
         var templates = TestPdkLoader.LoadAllTemplates();
         var preferred = CrossingComponentInstance.PreferredPdksOf(canvas.Components.Select(c => c.Component), templates);
@@ -76,7 +76,7 @@ internal sealed class CounterCrossingScenario
 
     public int BlockedCount() => Manager.Connections.Count(c => c.IsBlockedFallback);
 
-    /// <summary>The gate group the first chain piece leaving a crossing towards a gate ends at.</summary>
+    /// <summary>The group the first chain piece leaving a crossing towards a group ends at.</summary>
     public ComponentViewModel GroupToMove()
     {
         var crossing = Crossings().First();

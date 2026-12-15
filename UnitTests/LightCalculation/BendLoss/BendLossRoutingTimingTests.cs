@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Diagnostics;
 using Shouldly;
 using UnitTests.Integration;
@@ -6,7 +7,7 @@ using Xunit;
 namespace UnitTests.LightCalculation.BendLoss;
 
 /// <summary>
-/// Measures a full routing recalculation of the shipped 2-bit counter example (every
+/// Measures a full routing recalculation of the crossing-chain network fixture (every
 /// top-level route invalidated, then re-routed through the real orchestrator, including
 /// the post-routing bend-upsizing pass). Reports the median of a few runs so the
 /// loss-aware upsizer's cost can be compared against the previous constant-loss router.
@@ -15,7 +16,7 @@ namespace UnitTests.LightCalculation.BendLoss;
 [Trait("Category", "Slow")]
 public class BendLossRoutingTimingTests
 {
-    private const string ExampleFileName = "Logic Gate Counter 2-bit.lun";
+    private const string ExampleFileName = RoutingFixtureFiles.CrossingChainNetwork;
     private const int Runs = 3;
 
     /// <summary>Generous ceiling that only catches pathological slowdowns (runner speed varies widely).</summary>
@@ -27,9 +28,9 @@ public class BendLossRoutingTimingTests
     public BendLossRoutingTimingTests(ITestOutputHelper output) => _output = output;
 
     [Fact]
-    public async Task Counter2Bit_FullRecalculation_StaysFast()
+    public async Task CrossingNetwork_FullRecalculation_StaysFast()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample(ExampleFileName);
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(RoutingFixtureFiles.PathOf(ExampleFileName));
         await fileOps.PostLoadRouting;
 
         var timings = new List<double>();
@@ -50,7 +51,7 @@ public class BendLossRoutingTimingTests
         timings.Sort();
         double median = timings[timings.Count / 2];
         _output.WriteLine(
-            $"Counter 2-bit full recalculation: median {median:F0} ms over {Runs} runs " +
+            $"Crossing network full recalculation: median {median:F0} ms over {Runs} runs " +
             $"({string.Join(", ", timings.Select(t => t.ToString("F0")))} ms)");
         median.ShouldBeLessThan(MaxMedianMilliseconds);
     }

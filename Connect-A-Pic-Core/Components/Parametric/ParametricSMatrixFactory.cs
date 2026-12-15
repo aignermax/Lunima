@@ -86,10 +86,10 @@ namespace CAP_Core.Components.Parametric
                 };
 
                 var rawFormula = $"mag={conn.MagnitudeFormula};phase={conn.PhaseDegFormula}";
-                var connFn = new ConnectionFunction(calcFunc, rawFormula, usedSliderGuids, false);
+                var connFn = new ConnectionFunction(calcFunc, rawFormula, usedSliderGuids);
 
-                sMatrix.NonLinearConnections[(fromPin.IDInFlow, toPin.IDOutFlow)] = connFn;
-                sMatrix.NonLinearConnections[(toPin.IDInFlow, fromPin.IDOutFlow)] = connFn;
+                sMatrix.FormulaConnections[(fromPin.IDInFlow, toPin.IDOutFlow)] = connFn;
+                sMatrix.FormulaConnections[(toPin.IDInFlow, fromPin.IDOutFlow)] = connFn;
             }
 
             return sMatrix;

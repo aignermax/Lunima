@@ -37,8 +37,8 @@ public class DesignChecksGroupsScreenshotTests
 
     private sealed record ManifestEntry(string File, string Caption);
 
-    /// <summary>RAM ⊃ CELL1 ⊃ { B, C } with a blocked B.out → C.in fallback, plus a clean sibling cell.</summary>
-    private static ComponentGroup BuildRam()
+    /// <summary>ARRAY ⊃ CELL1 ⊃ { B, C } with a blocked B.out → C.in fallback, plus a clean sibling cell.</summary>
+    private static ComponentGroup BuildArray()
     {
         var b = Leaf("B", 160, 120);
         var c = Leaf("C", 360, 160);
@@ -50,7 +50,7 @@ public class DesignChecksGroupsScreenshotTests
         var e = Leaf("E", 360, 300);
         var cell0 = Group("CELL0", d, e);
         Frozen(cell0, Pin(d, "out"), Pin(e, "in"), (260, 310), (360, 310));
-        return Group("RAM", cell1, cell0);
+        return Group("ARRAY", cell1, cell0);
     }
 
     [AvaloniaFact]
@@ -64,24 +64,24 @@ public class DesignChecksGroupsScreenshotTests
         var manifest = new List<ManifestEntry>();
 
         var canvas = new DesignCanvasViewModel();
-        var ram = BuildRam();
-        canvas.Components.Add(new ComponentViewModel(ram));
+        var array = BuildArray();
+        canvas.Components.Add(new ComponentViewModel(array));
         var vm = MainViewModelTestHelper.CreateMainViewModel(canvas: canvas);
         vm.RightPanel.DesignValidation.RunValidation(
-            canvas.ConnectionManager.Connections, new[] { ram }, new Component[] { ram }, processLockActive: false);
+            canvas.ConnectionManager.Connections, new[] { array }, new Component[] { array }, processLockActive: false);
 
         CapturePanel(vm, Path.Combine(dir, "01-checks-nested-blocked-hints-hidden.png"), manifest,
-            "Checks tab: the blocked frozen path two groups deep is listed as 'Blocked path in group RAM/CELL1'; "
+            "Checks tab: the blocked frozen path two groups deep is listed as 'Blocked path in group ARRAY/CELL1'; "
             + "the unconnected-pin hints are hidden behind the toggle (count in brackets) and not counted as issues.",
-            expectText: "Blocked path in group 'RAM/CELL1'");
+            expectText: "Blocked path in group 'ARRAY/CELL1'");
 
         vm.RightPanel.DesignValidation.ShowUnconnectedPins = true;
         CapturePanel(vm, Path.Combine(dir, "02-checks-hints-shown.png"), manifest,
             "Same run with 'Show unconnected pins' on: the open pins appear after the real problems.",
-            expectText: "Blocked path in group 'RAM/CELL1'");
+            expectText: "Blocked path in group 'ARRAY/CELL1'");
 
         CaptureCanvas(vm, canvas, Path.Combine(dir, "03-canvas-group-broken-path-marker.png"), manifest,
-            "Canvas from the top level: RAM and CELL1 carry the red dashed outline and '!' badge because a "
+            "Canvas from the top level: ARRAY and CELL1 carry the red dashed outline and '!' badge because a "
             + "frozen path inside is blocked; the blocked path itself draws red. CELL0 is clean.");
 
         ScreenshotArtifacts.WriteText(Path.Combine(dir, "manifest.json"),

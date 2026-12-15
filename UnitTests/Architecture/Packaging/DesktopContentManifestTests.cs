@@ -14,7 +14,7 @@ public sealed class DesktopContentManifestTests : IDisposable
     [Fact]
     public void Load_ExpandsLiteralsAndWildcards_AtTheirLink()
     {
-        WriteFiles("scripts/a.py", "scripts/drc/x.lydrc", "scripts/drc/notes.txt", "examples/isa/p.asm", "examples/m.lun");
+        WriteFiles("scripts/a.py", "scripts/drc/x.lydrc", "scripts/drc/notes.txt", "examples/sub/p.json", "examples/m.lun");
         var manifest = LoadProject("""
             <Content Include="..\scripts\a.py" Link="scripts\a.py" CopyToPublishDirectory="PreserveNewest" />
             <Content Include="..\scripts\drc\*.lydrc" Link="scripts\drc\%(Filename)%(Extension)" CopyToPublishDirectory="Always" />
@@ -23,7 +23,7 @@ public sealed class DesktopContentManifestTests : IDisposable
 
         manifest.ShippedFiles.Order(StringComparer.Ordinal).ShouldBe(new[]
         {
-            "examples/isa/p.asm", "examples/m.lun", "scripts/a.py", "scripts/drc/x.lydrc",
+            "examples/m.lun", "examples/sub/p.json", "scripts/a.py", "scripts/drc/x.lydrc",
         });
         manifest.Ships("scripts/drc").ShouldBeTrue();
         manifest.Ships("scripts/dr").ShouldBeFalse();

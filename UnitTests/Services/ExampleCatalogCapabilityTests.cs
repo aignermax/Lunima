@@ -14,7 +14,7 @@ public sealed class ExampleCatalogCapabilityTests
         catalog.Setup(value => value.GetExamples()).Returns(new[]
         {
             new ExampleFileEntry("Second by name", "virtual/first.lun", "example.first", "Basics"),
-            new ExampleFileEntry("First by name", "virtual/second.lun", null, "Adders")
+            new ExampleFileEntry("First by name", "virtual/second.lun", null, "Filters")
         });
         var services = new ServiceCollection();
         CAP.Avalonia.App.ConfigureServices(services);
@@ -27,7 +27,7 @@ public sealed class ExampleCatalogCapabilityTests
             .ShouldBe(new[]
             {
                 ("Second by name", "virtual/first.lun", "example.first", "Basics"),
-                ("First by name", "virtual/second.lun", (string?)null, "Adders")
+                ("First by name", "virtual/second.lun", (string?)null, "Filters")
             });
         catalog.Verify(value => value.GetExamples(), Times.Once);
     }

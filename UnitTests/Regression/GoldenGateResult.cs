@@ -12,6 +12,4 @@ public sealed class GoldenGateResult
     /// <summary>Measured linear transmission per output pin reference.</summary>
     public Dictionary<string, double[]> Transmission { get; } = new();
 
-    /// <summary>Measured linear transmission per truth-table row, keyed by pin reference.</summary>
-    public List<Dictionary<string, double>> TruthActuals { get; } = new();
 }

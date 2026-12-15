@@ -52,7 +52,7 @@ public sealed class AgentDesignSession
     public IReadOnlyList<CAP_Core.Components.Process.ProcessGroup> Processes => _processes();
 
     /// <summary>
-    /// The main view-model (analysis panels, design checks, logic, export), or null while it is
+    /// The main view-model (analysis panels, design checks, export), or null while it is
     /// not built yet or in tests that only host a canvas.
     /// </summary>
     public ViewModels.MainViewModel? Main => _main();

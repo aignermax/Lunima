@@ -12,24 +12,6 @@ namespace UnitTests.AgentBridge.Headless;
 /// <summary>Characterizes the blockers to a receiver-budget journey on the shipped chiplet examples.</summary>
 public class ChipletPowerBudgetJourneyTests
 {
-    /// <summary>The uninstrumented logic example cannot establish a passing receiver budget.</summary>
-    [AvaloniaFact]
-    public async Task LogicExampleWithoutReceiversReportsNoPathsOrWeakestReceiver()
-    {
-        await using var session = HeadlessAgentSession.Create(TextWriter.Null);
-        await Call(session, "load_example", new { name = "Logic Gate Across Two Chiplets.lun" });
-        var leaves = SimulationService.GetAllComponentsRecursively(session.Main.Canvas.Components)
-            .Where(c => c is not CAP_Core.Components.Core.ComponentGroup);
-        foreach (var component in leaves)
-            foreach (var matrix in component.WaveLengthToSMatrixMap.Values)
-                matrix.NonLinearConnections.Values.ShouldNotContain(c => c.IsInnerLoopFunction);
-        var report = await Call(session, "power_budget", new { });
-        report.GetProperty("paths").EnumerateArray().ShouldBeEmpty();
-        report.GetProperty("weakest_path").ValueKind.ShouldBe(JsonValueKind.Null);
-        report.GetProperty("warnings").EnumerateArray().Select(w => w.GetString())
-            .ShouldContain("No source-to-receiver path above the transmission floor was found.");
-    }
-
     /// <summary>The downstream receiver cannot fit on the shipped die through port-relative placement.</summary>
     [AvaloniaFact]
     public async Task EdgeCouplerExample_ReceiverPlacementIsBlockedWithoutMutatingDesign()

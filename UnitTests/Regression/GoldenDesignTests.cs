@@ -8,7 +8,7 @@ namespace UnitTests.Regression;
 /// Golden-design regression gate: every example listed in
 /// <c>UnitTests/Regression/golden/manifest.json</c> is loaded, re-routed, checked with DRC-lite
 /// (no red routes, no overlaps/unconnected pins/bounds issues), and simulated;
-/// its transmission spectrum — and any authored truth-table rows — must match
+/// its transmission spectrum must match
 /// the pinned reference in <c>UnitTests/Regression/golden/</c> within the
 /// manifest tolerance. Regenerate references by running this test with
 /// <c>LUNIMA_UPDATE_GOLDEN=1</c> once and review the JSON like a snapshot.
@@ -82,8 +82,7 @@ public class GoldenDesignTests
         var entry = GoldenManifest.Load(root).Single(e => e.File == exampleFile);
         var goldenPath = GoldenManifest.GoldenPath(root, entry);
 
-        var existing = File.Exists(goldenPath) ? GoldenReference.Read(goldenPath) : null;
-        var run = await GoldenGate.RunAsync(entry, root, existing);
+        var run = await GoldenGate.RunAsync(entry, root);
 
         run.Violations.Count.ShouldBe(
             0, "Gate violations: " + string.Join("; ", run.Violations));
@@ -94,7 +93,6 @@ public class GoldenDesignTests
             {
                 WavelengthsNm = run.WavelengthsNm,
                 Transmission = run.Transmission,
-                TruthTable = existing?.TruthTable ?? new List<GoldenTruthRow>(),
             });
             return;
         }

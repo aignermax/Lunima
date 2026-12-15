@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP_Core.Export.Contracts;
 using CAP_Core.Export.OpenEbl;
 using CAP.Avalonia.Services;
@@ -101,7 +102,7 @@ public class OpenEblSubmissionCheckerIntegrationTests
     private static async Task<string> ExportExampleToGdsAsync(string python, string exampleFileName, string workDir)
     {
         var examplePath = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), exampleFileName);
-        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(examplePath);
+        var canvas = await ExampleCanvasLoader.LoadCanvas(examplePath);
 
         var skippedConnections = new List<string>();
         var exportWarnings = new List<string>();

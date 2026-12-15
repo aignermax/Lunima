@@ -195,8 +195,8 @@ internal static class DesignIssueFixtures
 
     private static DesignIssue ProduceFootprintOverlapIssue()
     {
-        var first = CreateComponent("AND0", 0, 0, 100, 50);
-        var second = CreateComponent("NOT0", 80, 20, 100, 50);
+        var first = CreateComponent("MMI0", 0, 0, 100, 50);
+        var second = CreateComponent("RING0", 80, 20, 100, 50);
 
         return new ComponentFootprintOverlapChecker()
             .DetectOverlaps(new[] { first, second })

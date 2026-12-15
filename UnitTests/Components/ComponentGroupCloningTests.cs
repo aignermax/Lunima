@@ -264,14 +264,14 @@ public class ComponentGroupCloningTests
     }
 
     /// <summary>
-    /// A cell that exposes a pin of a nested gate group — how a full adder made of gate groups
+    /// A cell that exposes a pin of a nested group — how a circuit made of sub-groups
     /// becomes a library cell — must clone. The nested group's pins exist only after its pins
     /// are materialised from its external pins, so a fresh copy has to do that itself.
     /// </summary>
     [Fact]
     public void Clone_OuterPinExposingANestedGroupPin_Resolves()
     {
-        var gate = new ComponentGroup("Gate");
+        var gate = new ComponentGroup("Inner");
         var leaf = CreateComponentWithPins("Leaf", 100, 100);
         gate.AddChild(leaf);
         gate.AddExternalPin(new GroupPin { Name = "A", InternalPin = leaf.PhysicalPins[0], RelativeX = 0, RelativeY = 125, AngleDegrees = 180 });
@@ -343,43 +343,5 @@ public class ComponentGroupCloningTests
         // Verify clone2 is unaffected
         clone2.PhysicalX.ShouldBe(original.PhysicalX,
             "Modifying one clone should not affect another");
-    }
-
-    /// <summary>
-    /// Verifies that DeepCopy carries the persisted Truth Table pin roles as an
-    /// independent copy: a duplicated gate must stay a gate, and the assignment's
-    /// mutable lists must not be shared with the original.
-    /// </summary>
-    [Fact]
-    public void DeepCopy_GroupWithPersistedPinRoles_CarriesAnIndependentCopy()
-    {
-        var original = TestComponentFactory.CreateComponentGroup("GateGroup", addChildren: false);
-        original.TruthTablePinAssignment = new TruthTablePinAssignment
-        {
-            InputPinNames = new List<string> { "A", "B" },
-            OutputPinNames = new List<string> { "Y" },
-            BiasPinNames = new List<string> { "BIAS" },
-            Threshold = 0.125,
-            InputSignalNames = new Dictionary<string, string> { ["A"] = "A" },
-            IsRegister = true
-        };
-
-        var copy = original.DeepCopy();
-
-        var copiedRoles = copy.TruthTablePinAssignment.ShouldNotBeNull(
-            "a duplicated gate must keep its pin roles");
-        copiedRoles.ShouldNotBeSameAs(original.TruthTablePinAssignment,
-            "the assignment and its lists are mutable — copies must not share them");
-        copiedRoles.InputPinNames.ShouldBe(original.TruthTablePinAssignment!.InputPinNames);
-        copiedRoles.OutputPinNames.ShouldBe(original.TruthTablePinAssignment.OutputPinNames);
-        copiedRoles.BiasPinNames.ShouldBe(original.TruthTablePinAssignment.BiasPinNames);
-        copiedRoles.Threshold.ShouldBe(original.TruthTablePinAssignment.Threshold);
-        copiedRoles.InputSignalNames.ShouldBe(original.TruthTablePinAssignment.InputSignalNames);
-        copiedRoles.IsRegister.ShouldBeTrue(
-            "a duplicated register gate must stay a register");
-
-        copiedRoles.InputPinNames.Add("Mutated");
-        original.TruthTablePinAssignment.InputPinNames.Count.ShouldBe(2,
-            "mutating the copy's role list must not leak into the original");
     }
 }
