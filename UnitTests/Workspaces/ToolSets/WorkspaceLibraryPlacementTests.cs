@@ -5,7 +5,6 @@ using CAP.Avalonia.ViewModels.Workspaces;
 using CAP.Avalonia.ViewModels.Workspaces.ToolSets;
 using CAP_Core.Components.Creation;
 using Shouldly;
-using UnitTests.Analysis.LogicAnalysis;
 using UnitTests.Helpers;
 using Xunit;
 using Avalonia.Controls;
@@ -26,7 +25,6 @@ public class WorkspaceLibraryPlacementTests
     [AvaloniaTheory]
     [InlineData(Workspace.System)]
     [InlineData(Workspace.Optics)]
-    [InlineData(Workspace.Logic)]
     public void WorkspaceSwitch_WithBoundLibrarySelection_DisarmsRefusedPlacement(Workspace target)
     {
         var vm = CreateWithLibrary("MMI 2x2");
@@ -96,9 +94,6 @@ public class WorkspaceLibraryPlacementTests
         Library(vm).ShouldNotContain("Test MMI 2x2");
         Library(vm).ShouldNotContain("Test Straight Waveguide");
 
-        vm.WorkspaceSwitch.Current = Workspace.Logic;
-        Library(vm).ShouldBeEmpty("Logic places gates from the gate library, not raw components");
-
         vm.WorkspaceSwitch.Current = Workspace.Layout;
         ours.ShouldAllBe(name => Library(vm).Contains(name));
     }
@@ -123,7 +118,7 @@ public class WorkspaceLibraryPlacementTests
     public void DragAndDrop_FollowsTheSameRule()
     {
         var vm = CreateWithLibrary("MMI 2x2");
-        vm.WorkspaceSwitch.Current = Workspace.Logic;
+        vm.WorkspaceSwitch.Current = Workspace.Optics;
 
         vm.CanvasInteraction.DropComponentTemplateAt(T("MMI 2x2"), 500, 300);
 
@@ -132,20 +127,20 @@ public class WorkspaceLibraryPlacementTests
     }
 
     [Fact]
-    public void Logic_PlacesGatesOnly()
+    public void Groups_ArePlacedInLayoutOnly()
     {
         var vm = CreateWithLibrary();
-        vm.WorkspaceSwitch.Current = Workspace.Logic;
-
-        vm.CanvasInteraction.SelectedGroupTemplate = new GroupTemplate
+        var group = new GroupTemplate
         {
-            Name = "Splitter tree", TemplateGroup = LogicGateFixtureFactory.CreateCombinerGroup(),
+            Name = "Splitter tree", TemplateGroup = LinearGroupFixtureFactory.CreateCombinerGroup(),
         };
-        vm.CanvasInteraction.SelectedGroupTemplate.ShouldBeNull("a plain group is a circuit part");
+        vm.WorkspaceSwitch.Current = Workspace.Optics;
+        vm.CanvasInteraction.SelectedGroupTemplate = group;
+        vm.CanvasInteraction.SelectedGroupTemplate.ShouldBeNull("a group is a circuit part");
 
-        var gate = new GroupTemplate { Name = "My NAND", TemplateGroup = WorkspaceToolSetTests.Gate() };
-        vm.CanvasInteraction.SelectedGroupTemplate = gate;
-        vm.CanvasInteraction.SelectedGroupTemplate.ShouldBe(gate);
+        vm.WorkspaceSwitch.Current = Workspace.Layout;
+        vm.CanvasInteraction.SelectedGroupTemplate = group;
+        vm.CanvasInteraction.SelectedGroupTemplate.ShouldBe(group);
         vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.PlaceGroupTemplate);
     }
 
@@ -182,20 +177,6 @@ public class WorkspaceLibraryPlacementTests
         vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.PlaceComponent);
     }
 
-    [Theory]
-    [InlineData(Workspace.Logic)]
-    public void ShowLibrary_FromAWorkspaceWithoutIt_SwitchesToLayout(Workspace workspace)
-    {
-        var vm = CreateWithLibrary();
-        vm.WorkspaceSwitch.Current = workspace;
-        vm.LeftRail.IsLibraryAvailable.ShouldBeFalse();
-
-        vm.LeftRail.ShowLibraryCommand.Execute(null);
-
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Layout);
-        vm.LeftRail.IsLibraryActive.ShouldBeTrue();
-    }
-
     [Fact]
     public void SwitchToLayout_OpensTheFullLibrary()
     {
@@ -212,10 +193,10 @@ public class WorkspaceLibraryPlacementTests
     }
 
     [Fact]
-    public void PlaceLightSource_FromLogic_HandsOverToOptics()
+    public void PlaceLightSource_FromSystem_HandsOverToOptics()
     {
         var vm = CreateWithLibrary("Grating Coupler TE 1550");
-        vm.WorkspaceSwitch.Current = Workspace.Logic;
+        vm.WorkspaceSwitch.Current = Workspace.System;
 
         vm.BottomPanel.Analysis.Readiness.PlaceLightSourceCommand.Execute(null);
 

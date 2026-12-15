@@ -1,34 +1,21 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Workspaces;
 using CAP.Avalonia.ViewModels.Workspaces.ToolSets;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Creation;
 using Shouldly;
-using UnitTests.Analysis.LogicAnalysis;
 using Xunit;
 
 namespace UnitTests.Workspaces.ToolSets;
 
 /// <summary>
 /// Each workspace's tool set decides what it places: Layout everything, Optics instruments
-/// only, Logic gates only, System nothing — and only Layout and Optics offer the component editor.
+/// only, System nothing — and only Layout and Optics offer the component editor.
 /// </summary>
 public class WorkspaceToolSetTests
 {
     private static ComponentTemplate T(string name, string category = "Test") => new() { Name = name, Category = category };
-
-    internal static ComponentGroup Gate()
-    {
-        var group = LogicGateFixtureFactory.CreateCombinerGroup();
-        group.TruthTablePinAssignment = new TruthTablePinAssignment
-        {
-            InputPinNames = new List<string> { "a", "b" },
-            OutputPinNames = new List<string> { "y" },
-            BiasPinNames = new List<string>(),
-            Threshold = 0.25,
-        };
-        return group;
-    }
 
     private static GroupTemplate G(string name, ComponentGroup group) => new() { Name = name, TemplateGroup = group };
 
@@ -57,7 +44,6 @@ public class WorkspaceToolSetTests
     [Theory]
     [InlineData(Workspace.Layout, true, true)]
     [InlineData(Workspace.Optics, true, false)]
-    [InlineData(Workspace.Logic, false, false)]
     [InlineData(Workspace.System, false, false)]
     public void ComponentPlacement_FollowsTheWorkspace(Workspace workspace, bool instrument, bool circuitPart)
     {
@@ -68,22 +54,19 @@ public class WorkspaceToolSetTests
     }
 
     [Theory]
-    [InlineData(Workspace.Layout, true, true)]
-    [InlineData(Workspace.Optics, false, false)]
-    [InlineData(Workspace.Logic, true, false)]
-    [InlineData(Workspace.System, false, false)]
-    public void GroupPlacement_FollowsTheWorkspace(Workspace workspace, bool gate, bool plainGroup)
+    [InlineData(Workspace.Layout, true)]
+    [InlineData(Workspace.Optics, false)]
+    [InlineData(Workspace.System, false)]
+    public void GroupPlacement_FollowsTheWorkspace(Workspace workspace, bool plainGroup)
     {
         var toolSet = WorkspaceProfile.For(workspace).ToolSet;
 
-        toolSet.CanPlace(G("NAND", Gate())).ShouldBe(gate);
-        toolSet.CanPlace(G("Splitter tree", LogicGateFixtureFactory.CreateCombinerGroup())).ShouldBe(plainGroup);
+        toolSet.CanPlace(G("Splitter tree", LinearGroupFixtureFactory.CreateCombinerGroup())).ShouldBe(plainGroup);
     }
 
     [Theory]
     [InlineData(Workspace.Layout, LibraryScope.AllComponents, true)]
     [InlineData(Workspace.Optics, LibraryScope.Instruments, true)]
-    [InlineData(Workspace.Logic, LibraryScope.Gates, false)]
     [InlineData(Workspace.System, LibraryScope.DieFacets, false)]
     public void EachProfile_CarriesItsToolSet(Workspace workspace, LibraryScope scope, bool componentEditor)
     {

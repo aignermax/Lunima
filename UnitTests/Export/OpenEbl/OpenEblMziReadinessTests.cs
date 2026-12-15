@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.Services;
 using Shouldly;
 using UnitTests.Integration;
@@ -42,7 +43,7 @@ public class OpenEblMziReadinessTests
 
         // ── 1. Load the shipped example through the real load path ──
         var examplePath = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), ExampleFileName);
-        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(examplePath);
+        var canvas = await ExampleCanvasLoader.LoadCanvas(examplePath);
         canvas.Components.Count.ShouldBe(7);
         canvas.Connections.Count.ShouldBe(7);
 

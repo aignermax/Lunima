@@ -14,7 +14,6 @@ dependency injection uses Microsoft.Extensions.DependencyInjection.
 | `Connect-A-Pic-Core/LightCalculation/` | Optical simulation and time-domain calculations |
 | `Connect-A-Pic-Core/Analysis/` | Sweeps, checks and chiplet coupling/alignment |
 | `Connect-A-Pic-Core/Routing/` | Waveguide pathfinding and route geometry |
-| `Connect-A-Pic-Core/Logic/` | Photonic logic and execution models |
 | `Connect-A-Pic-Core/Export/` | Export support and external process launching |
 | `CAP-DataAccess/Persistence/` | Persistence helpers, group DTOs and PIR data |
 | `CAP-DataAccess/Persistence/NativeDesign/` | UI-independent `.lun` document contract, process/die/import data |
@@ -38,8 +37,6 @@ dependency injection uses Microsoft.Extensions.DependencyInjection.
 | Canvas viewmodel | `CAP.Avalonia/ViewModels/Canvas/DesignCanvasViewModel.cs` |
 | Document identity, revision and operations | `Connect-A-Pic-Core/Documents/` |
 | Immutable main/spectral simulation inputs | `Connect-A-Pic-Core/LightCalculation/Snapshots/` |
-| Truth-table and logic network input capture | `Connect-A-Pic-Core/Analysis/LogicAnalysis/TruthTableSnapshot.cs`, `LogicNetworkSnapshot.cs` |
-| Logic capture cut into UI dispatcher frames | `Connect-A-Pic-Core/Analysis/LogicAnalysis/ICaptureYield.cs`, `CAP.Avalonia/ViewModels/Analysis/DispatcherCaptureYield.cs` |
 | Private routing input and results | `Connect-A-Pic-Core/Routing/Snapshots/` |
 | Bounded exact outline raster reuse | `Connect-A-Pic-Core/Routing/AStarPathfinder/OutlineRasterCache.cs`, `OutlineRasterRows.cs` |
 | Application and feature retirement | `CAP.Avalonia/Services/Lifetime/` |
@@ -70,7 +67,6 @@ dependency injection uses Microsoft.Extensions.DependencyInjection.
 | Captured fabrication variations and spectrum | `Connect-A-Pic-Core/Analysis/MonteCarloAnalysis/MonteCarloSpectrumSnapshot.cs`, `Connect-A-Pic-Core/Analysis/MonteCarloAnalysis/FabricationVariance/FabricationSnapshot.cs` |
 | Analysis document lease and accepted routing cleanup | `CAP.Avalonia/ViewModels/Analysis/AnalysisSweepOperation.cs` |
 | Persistent analysis rebinding after accepted New/Load | `CAP.Avalonia/ViewModels/Shell/PersistentAnalysisDocumentBinding.cs` |
-| Truth-table extraction and publication ownership | `CAP.Avalonia/ViewModels/Analysis/LogicAnalysis/TruthTableWorkSession.cs` |
 | Captured Monte Carlo eye metric and fabrication trials | `Connect-A-Pic-Core/Analysis/MonteCarloAnalysis/MonteCarloEyeSnapshot.cs`, `MonteCarloEyeMetric.cs` |
 | Reentrant display notification sequencing | `CAP.Avalonia/ViewModels/ObservablePublicationQueue.cs` |
 | Component groups | `Connect-A-Pic-Core/Components/Core/ComponentGroup.cs` |

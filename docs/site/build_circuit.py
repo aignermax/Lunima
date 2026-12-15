@@ -14,12 +14,7 @@ EXAMPLES = [
     "Length Matching - Fiber Array Fan-In.lun",
     "Mach-Zehnder Interferometer.lun",
     "EBeam Add-Drop Ring.lun",
-    "Logic Gate Counter 2-bit.lun",
-    "Logic Gate Full Adder.lun",
-    "Logic Gate Half Adder.lun",
-    "Logic Gate ALU 1-bit.lun",
-    "Logic Gate RAM 2x2.lun",
-    "Logic Gate Register 2-bit.lun",
+    "EBeam Mach-Zehnder Interferometer.lun",
 ]
 PDKS = [
     os.path.join("CAP-DataAccess", "PDKs", "demo-pdk.json"),

@@ -8,7 +8,7 @@
 
 Connect-A-PIC ist ein **Architecture-Level Design Tool** für Photonic Integrated Circuits.
 
-Es beginnt bei der **frühen Phase des Denkens und Entwerfens** photonischer Systeme und reicht bis zu einem **digitalen Produktionsrun**: einer modellbasierten Prüfung, ob ein Entwurf physikalisch funktionieren würde. Echte Foundry-Sign-off-Flows ersetzt es nicht.
+Es beginnt bei der **frühen Phase des Denkens und Entwerfens** photonischer Systeme und reicht bis zu einem **virtuellen Produktionscheck**: einer modellbasierten Prüfung, ob ein Entwurf physikalisch funktionieren würde. Echte Foundry-Sign-off-Flows ersetzt es nicht.
 
 **Ziel:** Schnell prüfen, ob eine photonic architecture prinzipiell funktionieren kann, bevor Zeit und Geld in detaillierte PDK-basierte Simulationen investiert werden.
 
@@ -48,16 +48,16 @@ Diese Abstraktion ist **Absicht, nicht Limitation**.
 
 ---
 
-## Digitaler Produktionsrun (seit November 2026)
+## Virtueller Produktionscheck (seit November 2026)
 
-Ein echter MPW-Run ist derzeit nicht bezahlbar. Damit Lunima trotzdem glaubwürdig bleibt, prüft es Entwürfe gegen die **Physik** und nicht nur gegen ideale Logik: absolute Lichtleistung, Detektorempfindlichkeit, Verstärkung und Pegelregeneration, Kaskadierbarkeit über viele Gatter, Rauschen und Fertigungsstreuung. Am Ende steht ein reproduzierbarer Prüfbericht für „virtuelle Dies“ (ROADMAP Stufe 8, #1638).
+Ein echter MPW-Run ist derzeit nicht bezahlbar. Damit Lunima trotzdem glaubwürdig bleibt, prüft es lineare Entwürfe gegen die **Physik** und nicht nur gegen normierte Übertragung: absolute Lichtleistung, Detektorempfindlichkeit, deklarierte Kleinsignal-Verstärkung, Leistungsbudget, Rauschen und Fertigungsstreuung. Am Ende steht ein reproduzierbarer Prüfbericht für „virtuelle Dies“ (ROADMAP Stufe 8, #1638).
 
 Ehrlichkeitsregeln:
-- Ein Logikgatter gilt erst als funktionierend, wenn seine Pegel die Kette physikalisch überstehen. Eine Tabelle, die nach jedem Gatter perfekte Pegel wiederherstellt, ist eine Abstraktion, kein Nachweis.
+- Ein Empfänger gilt erst als versorgt, wenn die absolute Leistung nach allen Verlusten über seiner Empfindlichkeit liegt. Normierte Transmission allein ist eine Abstraktion, kein Nachweis.
 - Jedes Modell trägt seine Quelle. Ohne gekennzeichnetes Modell gibt es kein Urteil.
 - Vorhandene Open-Source-Werkzeuge werden genutzt oder zum Gegenprüfen herangezogen, bevor eigene Modelle entstehen.
 
-Die schnelle, abstrahierte Exploration bleibt der Einstieg; der digitale Produktionsrun ist die zusätzliche, strengere Sicht darauf.
+Die schnelle, abstrahierte Exploration bleibt der Einstieg; der virtuelle Produktionscheck ist die zusätzliche, strengere Sicht darauf.
 
 ---
 
@@ -98,7 +98,7 @@ These features don't change Connect-A-PIC's core mission as a thinking tool, but
 
 ## Typische Use Cases
 
-- *"Kann diese photonic processor architecture überhaupt funktionieren?"*
+- *"Kann diese photonische Schaltungsarchitektur überhaupt funktionieren?"*
 - *"Wie verhält sich ein interferometrisches Mesh auf Systemebene?"*
 - *"Welche Topologie skaliert besser?"*
 - *"Lohnt es sich, dieses Konzept überhaupt in einen schweren Tool-Flow zu bringen?"*

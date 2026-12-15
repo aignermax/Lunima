@@ -52,9 +52,6 @@ public partial class MainToolbarView : UserControl
     public event EventHandler<RoutedEventArgs>? RegistryBrowserRequested;
     private void OpenRegistryBrowser_Click(object? sender, RoutedEventArgs e) => RegistryBrowserRequested?.Invoke(sender, e);
 
-    public event EventHandler<RoutedEventArgs>? IsaPlaygroundRequested;
-    private void OpenIsaPlayground_Click(object? sender, RoutedEventArgs e) => IsaPlaygroundRequested?.Invoke(sender, e);
-
     public event EventHandler<RoutedEventArgs>? AiAssistantRequested;
     private void OpenAiAssistant_Click(object? sender, RoutedEventArgs e) => AiAssistantRequested?.Invoke(sender, e);
 }

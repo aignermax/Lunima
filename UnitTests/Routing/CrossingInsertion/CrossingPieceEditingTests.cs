@@ -12,7 +12,7 @@ using Xunit;
 namespace UnitTests.Routing.CrossingInsertion;
 
 /// <summary>
-/// Editing the pieces of routing-placed crossings on the shipped 2-bit counter: a piece can be
+/// Editing the pieces of routing-placed crossings on the crossing mesh fixture: a piece can be
 /// cut like any wire and segment-shifted, and a crossing slides along its wire — none of it
 /// takes out the chain the piece belongs to, and undo restores the design.
 /// </summary>
@@ -109,18 +109,18 @@ public class CrossingPieceEditingTests
     }
 
     /// <summary>
-    /// The counter after one more routing pass: the pin-lead collapse may still shorten a lead
+    /// The mesh after one more routing pass: the pin-lead collapse may still shorten a lead
     /// the load pass left, so "before" is captured on the settled design.
     /// </summary>
-    private static async Task<CounterCrossingScenario> LoadSettledAsync()
+    private static async Task<CrossingMeshScenario> LoadSettledAsync()
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         await scenario.Canvas.RecalculateRoutesAsync();
         return scenario;
     }
 
     private static (WaveguideConnection Piece, InsertManualCrossingCommand Command) FindCuttablePiece(
-        CounterCrossingScenario scenario, IReadOnlyList<CAP.Avalonia.ViewModels.Library.ComponentTemplate> templates)
+        CrossingMeshScenario scenario, IReadOnlyList<CAP.Avalonia.ViewModels.Library.ComponentTemplate> templates)
     {
         foreach (var piece in scenario.Manager.Connections.Where(ChainCrossingMaintenance.DocksOnTemporaryCrossing).ToList())
         {
@@ -132,11 +132,11 @@ public class CrossingPieceEditingTests
                     return (piece, command);
             }
         }
-        throw new InvalidOperationException("The counter has no router-crossing piece with room for a cut.");
+        throw new InvalidOperationException("The mesh has no router-crossing piece with room for a cut.");
     }
 
     private static (CAP.Avalonia.ViewModels.Canvas.WaveguideConnectionViewModel Vm, int Index, double Offset) FindShiftableSegment(
-        CounterCrossingScenario scenario)
+        CrossingMeshScenario scenario)
     {
         foreach (var vm in scenario.Canvas.Connections.Where(c => ChainCrossingMaintenance.DocksOnTemporaryCrossing(c.Connection)))
         {
@@ -153,10 +153,10 @@ public class CrossingPieceEditingTests
                 }
             }
         }
-        throw new InvalidOperationException("The counter has no router-crossing piece with a shiftable segment.");
+        throw new InvalidOperationException("The mesh has no router-crossing piece with a shiftable segment.");
     }
 
-    private static (Component Crossing, CrossingAxis Axis, double Distance) FindMovableCrossing(CounterCrossingScenario scenario)
+    private static (Component Crossing, CrossingAxis Axis, double Distance) FindMovableCrossing(CrossingMeshScenario scenario)
     {
         foreach (var crossing in scenario.Crossings().Where(c => c.IsInsertedCrossing))
         foreach (var axis in new[] { CrossingAxis.Horizontal, CrossingAxis.Vertical })
@@ -167,7 +167,7 @@ public class CrossingPieceEditingTests
             if (plan.Patched.Count == 2)
                 return (crossing, axis, distance);
         }
-        throw new InvalidOperationException("The counter has no router crossing that can slide along its wire.");
+        throw new InvalidOperationException("The mesh has no router crossing that can slide along its wire.");
     }
 
     private static Component RouterCrossingOf(WaveguideConnection piece) =>

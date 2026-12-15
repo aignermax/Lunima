@@ -10,7 +10,7 @@ public sealed record PinPairResolution(IReadOnlyList<Component> Placed, IReadOnl
 
 /// <summary>
 /// Resolves a blocked wire sealed in by its pin neighbours — wires that leave pins a few
-/// micrometres from its own (the two outputs of a copy gate, the two input arms of an MMI).
+/// micrometres from its own (the two outputs of a splitter, the two input arms of an MMI).
 /// Whichever of them was routed first may have bent around the other pin and closed it in,
 /// so the neighbours are lifted, the blocked wire is connected first, and the neighbours are
 /// connected after it. Each wire goes through the crossing-chain inserter (plain route or

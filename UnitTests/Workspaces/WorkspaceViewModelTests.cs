@@ -42,10 +42,9 @@ public class WorkspaceViewModelTests
         AnalysisDockTab.Transient, AnalysisDockTab.Sweep, AnalysisDockTab.EyeBer,
         AnalysisDockTab.Spectrum, AnalysisDockTab.MonteCarlo, AnalysisDockTab.Optimization,
     })]
-    [InlineData(Workspace.Logic, new[] { AnalysisDockTab.Logic, AnalysisDockTab.FabCheck })]
     [InlineData(Workspace.System, new[]
     {
-        AnalysisDockTab.Checks, AnalysisDockTab.Logic, AnalysisDockTab.FabCheck, AnalysisDockTab.Spectrum,
+        AnalysisDockTab.Checks, AnalysisDockTab.Spectrum,
     })]
     public void Select_ShowsOnlyTheWorkspaceTabs(Workspace workspace, AnalysisDockTab[] expected)
     {
@@ -61,7 +60,6 @@ public class WorkspaceViewModelTests
     [Theory]
     [InlineData(Workspace.Layout, "Workspace.RunLayout")]
     [InlineData(Workspace.Optics, "Workspace.RunOptics")]
-    [InlineData(Workspace.Logic, "Workspace.RunLogic")]
     [InlineData(Workspace.System, "Workspace.RunSystem")]
     public void RunLabel_NamesTheWorkspaceAction(Workspace workspace, string labelKey)
     {
@@ -93,7 +91,6 @@ public class WorkspaceViewModelTests
     [InlineData(Workspace.Optics, true)]
     [InlineData(Workspace.System, true)]
     [InlineData(Workspace.Layout, false)]
-    [InlineData(Workspace.Logic, false)]
     public void RunIsAToggle_OnlyWhereItSimulatesLight(Workspace workspace, bool toggles)
     {
         var vm = new WorkspaceViewModel(MakeDock()) { Current = workspace };
@@ -109,7 +106,7 @@ public class WorkspaceViewModelTests
         }
         else
         {
-            vm.RunLabel.ShouldBe(offLabel, "Run checks / Run logic never become a toggle");
+            vm.RunLabel.ShouldBe(offLabel, "Run checks never becomes a toggle");
         }
     }
 
@@ -132,13 +129,13 @@ public class WorkspaceViewModelTests
     public void ShowAllTabs_ShowsEveryTab_AndKeepsSelection()
     {
         var dock = MakeDock();
-        var vm = new WorkspaceViewModel(dock) { Current = Workspace.Logic };
+        var vm = new WorkspaceViewModel(dock) { Current = Workspace.Optics };
 
         dock.ShowAllTabs = true;
         ShownTabs(dock).Count().ShouldBe(Enum.GetValues<AnalysisDockTab>().Length);
 
         vm.Current = Workspace.Layout;
-        dock.SelectedTabIndex.ShouldBe((int)AnalysisDockTab.Logic,
+        dock.SelectedTabIndex.ShouldBe((int)AnalysisDockTab.Transient,
             "with all tabs shown, switching workspace must not yank the user off their tab");
     }
 
@@ -148,10 +145,10 @@ public class WorkspaceViewModelTests
         var dock = MakeDock();
         _ = new WorkspaceViewModel(dock) { Current = Workspace.Layout };
 
-        dock.OpenLogic();
+        dock.Open(AnalysisDockTab.Spectrum);
 
-        dock.Tabs.Logic.ShouldBeTrue("a programmatic jump (tour, menu) must never land on a hidden tab");
-        dock.Tabs.Spectrum.ShouldBeFalse();
+        dock.Tabs.Spectrum.ShouldBeTrue("a programmatic jump (tour, menu) must never land on a hidden tab");
+        dock.Tabs.Transient.ShouldBeFalse();
     }
 
     [Fact]
@@ -173,7 +170,7 @@ public class WorkspaceViewModelTests
     [InlineData("42")]
     public void Restore_WithMissingOrInvalidValue_FallsBackToContentDefault(string? stored)
     {
-        var vm = new WorkspaceViewModel(MakeDock()) { Current = Workspace.Logic };
+        var vm = new WorkspaceViewModel(MakeDock()) { Current = Workspace.System };
         var source = UnitTests.TestComponentFactory.CreateBasicComponent();
         source.IsUserMarkedLightSource = true;
 

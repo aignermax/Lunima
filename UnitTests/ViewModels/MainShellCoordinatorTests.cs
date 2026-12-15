@@ -72,7 +72,7 @@ public sealed class MainShellCoordinatorTests
     {
         var main = MainViewModelTestHelper.CreateMainViewModel();
         main.CanvasInteraction.OnSelectionChanged.ShouldNotBeNull();
-        main.Home.WatchComputeTourRequested.ShouldNotBeNull();
+        main.Home.ConnectChipletsTourRequested.ShouldNotBeNull();
         var chapter = main.LearningPath.CurrentNumber;
 
         main.Dispose();
@@ -83,15 +83,15 @@ public sealed class MainShellCoordinatorTests
         main.LeftPanel.OnGroupTemplateSelected.ShouldBeNull();
         main.RightPanel.DesignValidation.HighlightConnection.ShouldBeNull();
         main.RightPanel.DesignValidation.AlignChipletHandler.ShouldBeNull();
-        main.Home.WatchComputeTourRequested.ShouldBeNull();
-        main.WatchTour.Start();
+        main.Home.ConnectChipletsTourRequested.ShouldBeNull();
+        main.ConnectChipletsTour.Start();
         try
         {
-            main.WatchTour.IsActive.ShouldBeTrue();
+            main.ConnectChipletsTour.IsActive.ShouldBeTrue();
             main.LearningPath.CurrentNumber.ShouldBe(chapter);
             main.LearningPath.IsVisible.ShouldBeFalse();
         }
-        finally { main.WatchTour.Skip(); }
+        finally { main.ConnectChipletsTour.Skip(); }
     }
 
     [Fact]

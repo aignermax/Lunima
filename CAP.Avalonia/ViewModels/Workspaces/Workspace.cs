@@ -12,9 +12,6 @@ public enum Workspace
     /// <summary>Optical simulation; Run simulates (CW or transient).</summary>
     Optics = 1,
 
-    /// <summary>Photonic logic; Run builds the logic network, then steps the clock.</summary>
-    Logic = 2,
-
     /// <summary>Multi-chiplet assembly; Run checks the chiplet links and simulates the whole system.</summary>
     System = 3,
 }

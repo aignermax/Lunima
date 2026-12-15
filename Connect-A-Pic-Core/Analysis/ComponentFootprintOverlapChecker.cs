@@ -36,7 +36,7 @@ public class ComponentFootprintOverlapChecker
     /// children at any depth included) and returns one
     /// <see cref="DesignIssueType.ComponentFootprintOverlap"/> issue per pair whose
     /// rectangles overlap by more than <see cref="OverlapToleranceMicrometers"/> in
-    /// both axes. Nested components are named with their group path ("AND0/mmi_1").
+    /// both axes. Nested components are named with their group path ("CELL0/mmi_1").
     /// </summary>
     /// <param name="placedItems">
     /// Placed items to check — usually the top-level components and groups; a child

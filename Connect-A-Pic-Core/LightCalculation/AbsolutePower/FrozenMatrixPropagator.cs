@@ -5,10 +5,9 @@ namespace CAP_Core.LightCalculation.AbsolutePower;
 
 /// <summary>
 /// Propagates an input through a system S-matrix held fixed in its current state. Absolute
-/// power for sources with different laser powers uses it right after the normalized run: the
-/// field-dependent (non-linear) entries keep the operating point the normalized run converged
-/// to, so the absolute result is a per-source rescaling of the normalized physics, never a
-/// different solution. For a linear circuit it equals a regular solve of the same input.
+/// power for sources with different laser powers uses it right after the normalized run, so the
+/// absolute result is a per-source rescaling of the normalized physics, never a different
+/// solution. It equals a regular solve of the same input.
 /// </summary>
 public static class FrozenMatrixPropagator
 {

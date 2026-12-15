@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using CAP.Avalonia.Commands;
@@ -26,27 +27,7 @@ public class ExampleLoadRoutingTests
     private const string ManifestFileName = "examples.json";
 
     /// <summary>Blocked wires per example the router leaves behind on the shipped layouts.</summary>
-    private static readonly Dictionary<string, int> KnownBlockedWires = new()
-    {
-        ["Logic Gate Zero Detect 4-bit.lun"] = 0,
-        ["Logic Gate ALU 1-bit.lun"] = 0,
-        ["Logic Gate Register 2-bit.lun"] = 0,
-        ["Logic Gate Counter 2-bit.lun"] = 0,
-        ["Logic Gate Full Adder.lun"] = 0,
-        ["Logic Gate PC 2-bit.lun"] = 0,
-        ["Logic Gate RAM 2x2.lun"] = 0,
-        // Top-level inter-cell wires only (see ExampleFrozenBlockedPathTests for the cells).
-        ["Logic Gate RAM 2x4.lun"] = 0,
-        // Top-level inter-cell wires only (see ExampleFrozenBlockedPathTests for the cells).
-        ["Logic Gate RAM 4x4.lun"] = 17,
-        ["Logic Gate 4-Bit Adder.lun"] = 0,
-        // Same blocked top-level wires as the 4-bit adder — the RAM block's wires
-        // are frozen inside the RAM group (#1463), so the top level is the adder's alone.
-        ["Logic Gate ALU + RAM.lun"] = 0,
-        // Same again — the ACC register's intra-bit wires are frozen inside the
-        // ACC group, so the top level is still the adder's alone.
-        ["Logic Gate ALU + RAM + ACC.lun"] = 0,
-    };
+    private static readonly Dictionary<string, int> KnownBlockedWires = new();
 
     /// <summary>File names of every example listed in the manifest.</summary>
     public static TheoryData<string> ExampleFiles { get; } = LoadExampleFiles();
@@ -74,17 +55,20 @@ public class ExampleLoadRoutingTests
     }
 
     /// <summary>
-    /// Every shipped example carries cached routes, so no manifest entry exercises the
-    /// loader's large-design guard (<see cref="FileOperationsViewModel.MaxConnectionsRoutedOnLoad"/>)
-    /// anymore. Stripping the 4-bit adder's cached geometry into a temp copy recreates the
-    /// situation the guard exists for: hundreds of path-less wires must NOT start a
+    /// Every shipped example carries cached routes and stays far below the loader's large-design
+    /// guard (<see cref="FileOperationsViewModel.MaxConnectionsRoutedOnLoad"/>). Tiling the fan-in
+    /// example into a temp design with more wires than the limit and stripping its cached geometry
+    /// recreates the situation the guard exists for: hundreds of path-less wires must NOT start a
     /// minutes-long routing pass on open — the design shows its fallback lines and says why.
     /// </summary>
     [Fact]
     public async Task HugeDesignWithoutCachedRoutes_SkipsRoutingHonestly()
     {
-        var source = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Logic Gate 4-Bit Adder.lun");
+        var source = LargeDesignTiler.WriteTiledCopy(
+            Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Length Matching - Fiber Array Fan-In.lun"),
+            FileOperationsViewModel.MaxConnectionsRoutedOnLoad + 1);
         var tempPath = ExampleRouteBakeTests.StripRouteGeometryToTempFile(source);
+        File.Delete(source);
         try
         {
             var canvas = new DesignCanvasViewModel();
@@ -94,7 +78,7 @@ public class ExampleLoadRoutingTests
             (await fileOps.OpenDesignAsCopyAsync(tempPath)).ShouldBeTrue();
             await fileOps.PostLoadRouting;
 
-            AssertRoutingWasSkippedHonestly(canvas, errorConsole, "Logic Gate 4-Bit Adder.lun (geometry stripped)");
+            AssertRoutingWasSkippedHonestly(canvas, errorConsole, "tiled fan-in (geometry stripped)");
         }
         finally
         {

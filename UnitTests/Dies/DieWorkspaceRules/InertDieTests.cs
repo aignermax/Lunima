@@ -18,7 +18,6 @@ public class InertDieTests
     [Theory]
     [InlineData(Workspace.Layout)]
     [InlineData(Workspace.Optics)]
-    [InlineData(Workspace.Logic)]
     public void EmptyDieArea_IsNotHit_AndAClickDeselects(Workspace workspace)
     {
         var f = new DieWorkspaceFixture();

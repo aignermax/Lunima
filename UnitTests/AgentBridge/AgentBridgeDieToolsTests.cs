@@ -58,14 +58,14 @@ public class AgentBridgeDieToolsTests
     [Fact]
     public async Task SetDieProcess_SetsProcessAndPdkSubset_Undoably()
     {
-        await new CreateDieTool(_session).ExecuteAsync(Args("""{"width":1000,"height":800,"name":"Logic"}"""));
+        await new CreateDieTool(_session).ExecuteAsync(Args("""{"width":1000,"height":800,"name":"Laser"}"""));
 
-        Body(await new SetDieProcessTool(_session).ExecuteAsync(Args("""{"die":"logic","process":"SiN 300","pdks":["sin-b"]}""")));
+        Body(await new SetDieProcessTool(_session).ExecuteAsync(Args("""{"die":"laser","process":"SiN 300","pdks":["sin-b"]}""")));
 
-        var die = _canvas.Dies.RootDies.Single(d => d.GroupName == "Logic");
+        var die = _canvas.Dies.RootDies.Single(d => d.GroupName == "Laser");
         die.ProcessBinding!.DisplayName.ShouldBe("SiN 300");
         die.Die!.EnabledPdkNames.ShouldBe(new[] { "sin-b" });
-        (await new SetDieProcessTool(_session).ExecuteAsync(Args("""{"die":"Logic","pdks":["other"]}"""))).IsError.ShouldBeTrue();
+        (await new SetDieProcessTool(_session).ExecuteAsync(Args("""{"die":"Laser","pdks":["other"]}"""))).IsError.ShouldBeTrue();
         _commands.Undo();
         die.ProcessBinding.ShouldBeNull();
     }

@@ -43,20 +43,12 @@ internal sealed class LearningJourneysCoordinator : ObservableObject, IDisposabl
         chapters.Tutorial.PropertyChanged += TutorialChanged;
         _progress = new LearningChapterProgress(Path);
         _progress.Observe(chapters.Tutorial, 1, () => chapters.Tutorial.IsActive, () => chapters.Tutorial.IsCompleted);
-        _progress.Observe(chapters.FirstGate, 2, () => chapters.FirstGate.IsActive, () => chapters.FirstGate.IsCompleted);
-        _progress.Observe(chapters.Watch, 3, () => chapters.Watch.IsActive, () => chapters.Watch.IsCompleted);
-        _progress.Observe(chapters.Memory, 4, () => chapters.Memory.IsActive, () => chapters.Memory.IsCompleted);
-        _progress.Observe(chapters.Program, 5, () => chapters.Program.IsActive, () => chapters.Program.IsCompleted);
-        _progress.Observe(chapters.Chiplets, 6, () => chapters.Chiplets.IsActive, () => chapters.Chiplets.IsCompleted);
-        _progress.Observe(Manufacturing, 7, () => Manufacturing.IsActive, () => Manufacturing.IsCompleted);
+        _progress.Observe(chapters.Chiplets, 2, () => chapters.Chiplets.IsActive, () => chapters.Chiplets.IsCompleted);
+        _progress.Observe(Manufacturing, 3, () => Manufacturing.IsActive, () => Manufacturing.IsCompleted);
         home.LearningPath = Path;
         Path.CloseRequested = Close;
         Path.StartChapterRequested = StartChapterAsync;
         home.LearnTutorialRequested = StartTutorialAsync;
-        home.FirstGateTourRequested = StartFirstGateAsync;
-        home.WatchComputeTourRequested = StartWatchAsync;
-        home.StoreNumberTourRequested = StartMemoryAsync;
-        home.RunProgramTourRequested = StartProgramAsync;
         home.ConnectChipletsTourRequested = StartChipletsAsync;
         home.ManufacturingTourRequested = StartManufacturingAsync;
     }
@@ -99,19 +91,10 @@ internal sealed class LearningJourneysCoordinator : ObservableObject, IDisposabl
 
     private Task StartChapterAsync(int number) => number switch
     {
-        1 => StartTutorialAsync(), 2 => StartFirstGateAsync(), 3 => StartWatchAsync(),
-        4 => StartMemoryAsync(), 5 => StartProgramAsync(), 6 => StartChipletsAsync(),
-        7 => StartManufacturingAsync(), _ => Task.CompletedTask
+        1 => StartTutorialAsync(), 2 => StartChipletsAsync(), 3 => StartManufacturingAsync(),
+        _ => Task.CompletedTask
     };
 
-    private Task StartFirstGateAsync() => OpenExampleAsync(FirstGateTourViewModel.GateKitExampleFileName,
-        Chapters.FirstGate.Start);
-    private Task StartWatchAsync() => OpenExampleAsync(WatchComputeTourViewModel.CounterExampleFileName,
-        Chapters.Watch.Start, () => Chapters.Watch.IsActive);
-    private Task StartMemoryAsync() => OpenExampleAsync(StoreNumberTourViewModel.RamExampleFileName,
-        Chapters.Memory.Start, () => Chapters.Memory.IsActive);
-    private Task StartProgramAsync() => OpenExampleAsync(RunProgramTourViewModel.AdderExampleFileName,
-        Chapters.Program.Start, () => Chapters.Program.IsActive);
     private Task StartChipletsAsync() => OpenExampleAsync(ConnectChipletsTourViewModel.ExampleFileName,
         Chapters.Chiplets.Start);
 
@@ -159,10 +142,6 @@ internal sealed class LearningJourneysCoordinator : ObservableObject, IDisposabl
         Chapters.Detach();
         if (_home.LearningPath == Path) _home.LearningPath = null;
         if (_home.LearnTutorialRequested == StartTutorialAsync) _home.LearnTutorialRequested = null;
-        if (_home.FirstGateTourRequested == StartFirstGateAsync) _home.FirstGateTourRequested = null;
-        if (_home.WatchComputeTourRequested == StartWatchAsync) _home.WatchComputeTourRequested = null;
-        if (_home.StoreNumberTourRequested == StartMemoryAsync) _home.StoreNumberTourRequested = null;
-        if (_home.RunProgramTourRequested == StartProgramAsync) _home.RunProgramTourRequested = null;
         if (_home.ConnectChipletsTourRequested == StartChipletsAsync) _home.ConnectChipletsTourRequested = null;
         if (_home.ManufacturingTourRequested == StartManufacturingAsync) _home.ManufacturingTourRequested = null;
         Path.CloseRequested = null;

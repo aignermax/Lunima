@@ -8,19 +8,19 @@ using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
 using CAP.Avalonia.ViewModels.Panels;
 using Shouldly;
+using UnitTests.Helpers;
 using UnitTests.Integration;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.AgentBridge;
 
 /// <summary>
-/// A shipped example loaded through the production load path, wired like the app: the crossing
+/// A design fixture loaded through the production load path, wired like the app: the crossing
 /// binder (adaptive insertion off, the default) with its undo journal on the same history the
 /// agent session uses, and the full PDK library (so cuts find the crossing cell).
 /// </summary>
 internal sealed class RepairTestBench
 {
-    public const string CounterExample = "Logic Gate Counter 2-bit.lun";
-
     private RepairTestBench(AgentDesignSession session, FileOperationsViewModel fileOps)
     {
         Session = session;
@@ -33,16 +33,19 @@ internal sealed class RepairTestBench
     public CommandManager Commands => Session.Commands;
 
     /// <summary>
-    /// An earlier bake of the counter with one wire sealed in by its neighbours (the shipped
-    /// counter routes every wire now), for the repair tools to work on. Loaded from TestData.
+    /// The crossing mesh with one wire walled in by its neighbours' routes, for the repair tools
+    /// to work on (<see cref="RoutingFixture.CrossingMeshTailWire"/>).
     /// </summary>
-    public const string SealedCounterFixture = "counter-sealed-pin.lun";
+    public const RoutingFixture SealedWireFixture = RoutingFixture.CrossingMeshTailWire;
 
-    public static async Task<RepairTestBench> LoadAsync(string example = CounterExample)
+    /// <summary>Loads a synthetic routing fixture (see <see cref="RoutingFixtures"/>) into a repair bench.</summary>
+    public static async Task<RepairTestBench> LoadAsync(RoutingFixture fixture = RoutingFixture.CrossingMesh) =>
+        await LoadFromPathAsync(await RoutingFixtures.PathAsync(fixture));
+
+    /// <summary>Loads the design at <paramref name="path"/> into a repair bench.</summary>
+    public static async Task<RepairTestBench> LoadFromPathAsync(string path)
     {
-        var (canvas, fileOps, _) = example == SealedCounterFixture
-            ? await MziFringeAnalysis.LoadDesignFromPath(System.IO.Path.Combine(System.AppContext.BaseDirectory, "TestData", example))
-            : await MziFringeAnalysis.LoadExample(example);
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(path);
         await fileOps.PostLoadRouting;
         var templates = TestPdkLoader.LoadAllTemplates();
         var preferred = CrossingComponentInstance.PreferredPdksOf(canvas.Components.Select(c => c.Component), templates);

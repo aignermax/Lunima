@@ -64,8 +64,8 @@ public partial class WaveguideConnectionManager
     /// connections (issue #1319). When true, the S-matrix transfer of every optical
     /// routed connection carries the propagation phase exp(-i·2π·n_eff(λ)·L/λ) on top
     /// of the loss-only amplitude, so routed-path length differences (e.g. an MZI arm
-    /// meander) produce interference. Default false: every existing design, golden
-    /// file and logic truth table is unaffected. Frozen paths inside ComponentGroups
+    /// meander) produce interference. Default false: every existing design and golden
+    /// file is unaffected. Frozen paths inside ComponentGroups
     /// are deliberately not phase-aware yet. This flag is the future anchor for a UI
     /// toggle and .lun persistence; it lives here because this manager is shared by
     /// the canvas and every simulation grid built from it.

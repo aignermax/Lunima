@@ -95,8 +95,8 @@ public sealed class SweepSnapshotIsolationTests
         var secondExpected = await fixture.LegacyAsync();
         var second = fixture.Capture();
         matrix.ParametricRebuild = (_, _) => throw new InvalidOperationException("live factory escaped capture");
-        foreach (var key in matrix.NonLinearConnections.Keys.ToArray())
-            matrix.NonLinearConnections[key] = matrix.NonLinearConnections[key] with
+        foreach (var key in matrix.FormulaConnections.Keys.ToArray())
+            matrix.FormulaConnections[key] = matrix.FormulaConnections[key] with
                 { CalcConnectionWeightAsync = _ => throw new InvalidOperationException("live formula escaped capture") };
         matrix.SliderReference[slider.ID] = 0.99;
         var results = await Task.WhenAll(first.SolveAsync(), second.SolveAsync()).WaitAsync(TimeSpan.FromSeconds(10));

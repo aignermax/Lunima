@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Canvas.CrossingInsertion;
@@ -6,19 +7,18 @@ using CAP_Core.Routing.CrossingInsertion;
 using Shouldly;
 using UnitTests.Integration;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Routing.CrossingInsertion;
 
 /// <summary>
 /// Crossings placed by crossing-aware routing behave like adaptive crossings, checked on a
-/// shipped example that carries such chains: loading adopts them (flagged, pieces not frozen),
+/// design fixture that carries such chains: loading adopts them (flagged, pieces not frozen),
 /// deleting one keeps the wires through it, and moving a wire's end takes its chain out so
 /// the wire routes again.
 /// </summary>
 public class ChainCrossingMaintenanceTests
 {
-    private const string ExampleFileName = "Logic Gate Full Adder.lun";
-
     /// <summary>Far enough that every route ending at the moved component goes stale.</summary>
     private const double MoveDistanceMicrometers = 200;
 
@@ -28,7 +28,7 @@ public class ChainCrossingMaintenanceTests
         var canvas = await LoadAsync();
         var crossings = Crossings(canvas);
 
-        crossings.ShouldNotBeEmpty("the example ships crossings placed by crossing-aware routing");
+        crossings.ShouldNotBeEmpty("the fixture carries crossings placed by crossing-aware routing");
         crossings.ShouldAllBe(c => c.IsInsertedCrossing);
         Pieces(canvas, crossings).ShouldAllBe(p => !p.IsRouteFrozen,
             "chain pieces are ordinary auto routes, not frozen design parts");
@@ -76,7 +76,7 @@ public class ChainCrossingMaintenanceTests
         var movedVm = canvas.Components.Single(vm => vm.Component == outerComponent
             || (vm.Component is ComponentGroup g && g.GetAllComponentsRecursive().Contains(outerComponent)));
 
-        canvas.MoveComponent(movedVm, 0, MoveDistanceMicrometers);
+        canvas.MoveComponent(movedVm, CrossingMeshScenario.IntoCorridor(canvas, movedVm, MoveDistanceMicrometers), 0);
         await canvas.RecalculateRoutesAsync();
 
         canvas.Components.ShouldNotContain(vm => vm.Component == crossing,
@@ -87,7 +87,7 @@ public class ChainCrossingMaintenanceTests
 
     private static async Task<DesignCanvasViewModel> LoadAsync()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample(ExampleFileName);
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(await RoutingFixtures.PathAsync(RoutingFixture.CrossingMesh));
         await fileOps.PostLoadRouting;
         return canvas;
     }

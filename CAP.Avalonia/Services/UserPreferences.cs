@@ -12,6 +12,12 @@ public class UserPreferences
     public int LastLearningChapter { get; set; } = 1;
 
     /// <summary>
+    /// Chapter numbering the two learning fields above use; 0 marks files written before the
+    /// learning path was cut to three chapters (see <see cref="Services.LearningChapterNumbering"/>).
+    /// </summary>
+    public int LearningChapterNumberingVersion { get; set; }
+
+    /// <summary>
     /// List of PDK names that are currently enabled (visible in library).
     /// </summary>
     public List<string> EnabledPdks { get; set; } = new();

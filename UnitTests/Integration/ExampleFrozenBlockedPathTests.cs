@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using CAP.Avalonia.Commands;
@@ -12,19 +13,17 @@ using CAP_Core.Components.Core;
 using CAP_Core.Export;
 using Shouldly;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Integration;
 
 /// <summary>
 /// Issue #1410: after load + post-load routing, <see cref="DesignValidator"/> must report
 /// blocked fallback wires both at the top level AND frozen inside groups (recursively).
-/// The count is pinned per shipped example: a hierarchical RAM ships blocked top-level
-/// inter-cell wires (pinned in <c>ExampleLoadRoutingTests.KnownBlockedWires</c>) plus any
-/// blocked intra-cell wires frozen inside its word-cell instances — DRC-lite used to see
-/// only the top-level ones. The RAM examples were re-authored in #1419 so the frozen
-/// intra-cell blocked wires carry the flag, and the pinned RAM counts include the frozen
-/// split (see the entries below). Counts may only change when the layout or the router
-/// changes on purpose. Routes are never edited.
+/// The count is pinned per shipped example and for the nested arrays fixture, whose blocked
+/// wires are all frozen inside array groups — DRC-lite used to see only the top-level ones.
+/// Counts may only change when the layout or the router changes on purpose. Routes are never
+/// edited.
 /// </summary>
 public class ExampleFrozenBlockedPathTests
 {
@@ -35,35 +34,30 @@ public class ExampleFrozenBlockedPathTests
     /// plus frozen group paths; defaults to the top-level-only count of
     /// <c>ExampleLoadRoutingTests.KnownBlockedWires</c> when no entry exists).
     /// </summary>
-    private static readonly Dictionary<string, int> KnownBlockedPathCounts = new()
-    {
-        ["Logic Gate ALU 1-bit.lun"] = 0,
-        ["Logic Gate Register 2-bit.lun"] = 0,
-        ["Logic Gate Counter 2-bit.lun"] = 0,
-        ["Logic Gate Full Adder.lun"] = 0,
-        ["Logic Gate PC 2-bit.lun"] = 0,
-        ["Logic Gate RAM 2x2.lun"] = 0,
-        // 0 blocked top-level inter-cell wires + 1 blocked intra-cell wire (CELL1).
-        ["Logic Gate RAM 2x4.lun"] = 1,
-        // 17 blocked top-level wires + 11 blocked intra-cell wires across the four cells.
-        ["Logic Gate RAM 4x4.lun"] = 28,
-        ["Logic Gate 4-Bit Adder.lun"] = 0,
-        // Repaired top-level adder wires are clear; 29 (18 inter-cell + 11 intra-cell) remain frozen inside
-        // the wrapping RAM group (the RAM block as authored, before its own re-bake).
-        ["Logic Gate ALU + RAM.lun"] = 29,
-        // 29 as on ALU + RAM: the four Logic Gate Bit cells of the ACC register
-        // ship zero blocked wires, so their frozen intra-bit routes add none.
-        ["Logic Gate ALU + RAM + ACC.lun"] = 29,
-    };
+    private static readonly Dictionary<string, int> KnownBlockedPathCounts = new();
 
     /// <summary>File names of every example listed in the manifest.</summary>
     public static TheoryData<string> ExampleFiles { get; } = LoadExampleFiles();
 
+    /// <summary>
+    /// Blocked paths of the nested arrays: none at the top level, one frozen in each array (the
+    /// wire the array's buses wall in, see <see cref="NestedArrayLayout"/>).
+    /// </summary>
+    private const int NestedArraysBlockedPaths = RoutingFixtures.NestedArrayCount;
+
     [Theory]
     [MemberData(nameof(ExampleFiles))]
-    public async Task Example_ReportsPinnedBlockedPathCount(string exampleFileName)
+    public Task Example_ReportsPinnedBlockedPathCount(string exampleFileName) =>
+        AssertBlockedPathCount(Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), exampleFileName),
+            KnownBlockedPathCounts.GetValueOrDefault(exampleFileName));
+
+    [Fact]
+    public async Task NestedArrays_ReportTheBlockedPathsFrozenInsideTheArrays() =>
+        await AssertBlockedPathCount(await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays), NestedArraysBlockedPaths);
+
+    private static async Task AssertBlockedPathCount(string path, int expected)
     {
-        var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), exampleFileName);
+        var exampleFileName = Path.GetFileName(path);
         var canvas = new DesignCanvasViewModel();
         var errorConsole = new ErrorConsoleService();
         var fileOps = CreateFileOperations(canvas, errorConsole);
@@ -76,7 +70,7 @@ public class ExampleFrozenBlockedPathTests
         var issues = new DesignValidator().Validate(connections, groups);
         var blocked = issues.Where(i => i.Type == DesignIssueType.BlockedPath).ToList();
 
-        blocked.Count.ShouldBe(KnownBlockedPathCounts.GetValueOrDefault(exampleFileName),
+        blocked.Count.ShouldBe(expected,
             $"'{exampleFileName}': blocked-path count (top-level + frozen in groups) differs from the pinned count — update " +
             $"KnownBlockedPathCounts only when the layout or the router changed on purpose. " +
             $"Blocked: {string.Join(" | ", blocked.Select(b => b.Description))}");

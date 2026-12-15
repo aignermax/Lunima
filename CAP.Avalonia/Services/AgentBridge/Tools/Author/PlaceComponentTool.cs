@@ -29,7 +29,7 @@ public sealed class PlaceComponentTool : IAgentBridgeTool
 
     /// <inheritdoc/>
     public string Description =>
-        "Place a component type or a library group/gate (from list_component_types) with its top-left corner at x,y (µm), rotated " +
+        "Place a component type or a library group (from list_component_types) with its top-left corner at x,y (µm), rotated " +
         "rotation_deg counter-clockwise (0/90/180/270). Refuses an occupied spot unless nudge=true (moves to the " +
         "nearest free spot). Optional name sets the display name. Undoable. Returns the new component with its pins. " +
         "Port-relative placement instead of x/y: attach_to=\"<component>.<pin>\" plus pin=<own pin> puts the new part so " +

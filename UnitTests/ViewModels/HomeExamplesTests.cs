@@ -115,16 +115,16 @@ public class HomeExamplesTests : IDisposable
         var examplesDir = Path.Combine(_examplesRoot, "examples");
         File.WriteAllText(Path.Combine(examplesDir, "curated.lun"), "{}");
         File.WriteAllText(Path.Combine(examplesDir, "examples.json"), """
-            { "examples": [ { "file": "curated.lun", "rank": 1, "level": "Basics", "descriptionKey": "Examples.NotGate.Description" } ] }
+            { "examples": [ { "file": "curated.lun", "rank": 1, "level": "Basics", "descriptionKey": "Examples.MachZehnder.Description" } ] }
             """);
 
         var home = CreateHomeViewModel();
 
         var curated = home.Examples.Single(e => e.Name == "curated");
-        curated.DescriptionKey.ShouldBe("Examples.NotGate.Description");
+        curated.DescriptionKey.ShouldBe("Examples.MachZehnder.Description");
         curated.Level.ShouldBe("Basics");
         curated.Description.ShouldNotBeNullOrEmpty();
-        curated.Description.ShouldNotBe("Examples.NotGate.Description",
+        curated.Description.ShouldNotBe("Examples.MachZehnder.Description",
             "the description must be resolved through the string tables, not leak the raw key");
 
         var uncurated = home.Examples.Single(e => e.Name == "demo-circuit");

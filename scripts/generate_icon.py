@@ -4,8 +4,8 @@ Generate the Lunima application icon (LunimaIcon.ico and LunimaIcon.icns).
 
 The icon is the letter "L" drawn as a single glowing waveguide: a straight run,
 one rounded bend, and a bright light spot where the light leaves the guide. It sits
-on the app's dark surface and uses the Optics (cyan) and Logic (violet) workspace
-accents. Small sizes (<= 32 px) use a simplified, bolder drawing so the L stays
+on the app's dark surface and uses the Optics accent (cyan) and a violet highlight.
+Small sizes (<= 32 px) use a simplified, bolder drawing so the L stays
 legible in a taskbar or a file list.
 
 The same geometry is written as SVG for the website and README with --brand-dir.
@@ -46,7 +46,7 @@ SMALL_SIZE_LIMIT = 32
 # ---------------------------------------------------------------------------
 TILE_TOP, TILE_BOTTOM = (27, 34, 51), (13, 17, 26)
 TILE_EDGE = (255, 255, 255, 20)
-LOGIC_VIOLET = (176, 146, 247)
+ACCENT_VIOLET = (176, 146, 247)
 OPTICS_CYAN = (56, 198, 212)
 SPOT = (232, 251, 255)
 HIGHLIGHT = (255, 255, 255, 140)
@@ -116,7 +116,7 @@ def _tile(size: int, small: bool) -> Image.Image:
 def _light(size: int) -> Image.Image:
     """Violet-to-cyan light along the guide: violet at the top, cyan at the exit."""
     s = size / GRID
-    return _vertical_gradient(size, LOGIC_VIOLET, OPTICS_CYAN, L_TOP[1] * s, L_END[1] * s)
+    return _vertical_gradient(size, ACCENT_VIOLET, OPTICS_CYAN, L_TOP[1] * s, L_END[1] * s)
 
 
 def _spot(img: Image.Image, radius: float) -> None:

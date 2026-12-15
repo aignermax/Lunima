@@ -19,15 +19,7 @@
         <!-- Contextual rail: each workspace shows the sections of its tool set, in its
              order (Grid.Row), opening on the first (WorkspaceRailLayout). Layout shows all. -->
         <Border DockPanel.Dock="Left" Classes="rail">
-            <Grid x:Name="LeftRailIcons" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                <Button Classes="rail" Command="{Binding LeftRail.ShowGatesCommand}"
-                        Grid.Row="{Binding LeftRail.GatesOrder}" Margin="0,0,0,4"
-                        IsVisible="{Binding LeftRail.IsGatesAvailable}"
-                        Classes.active="{Binding LeftRail.IsGatesActive}"
-                        ToolTip.Tip="{loc:Localize LeftRail.Gates}"
-                        ToolTip.Placement="Right">
-                    <controls:Icon Data="{StaticResource Icon.Binary}" Size="18"/>
-                </Button>
+            <Grid x:Name="LeftRailIcons" RowDefinitions="Auto,Auto,Auto,Auto">
                 <Button x:Name="ChipletsRailButton" Classes="rail" Command="{Binding LeftRail.ShowChipletsCommand}"
                         Grid.Row="{Binding LeftRail.ChipletsOrder}" Margin="0,0,0,4"
                         IsVisible="{Binding LeftRail.IsChipletsAvailable}"
@@ -366,12 +358,6 @@
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
-
-            <!-- ── Gates (Logic default) ── -->
-            <Border Classes="railPane" IsVisible="{Binding LeftRail.IsGatesActive}"
-                    behaviors:RevealOnShowBehavior.IsEnabled="True" behaviors:RevealOnShowBehavior.FromX="-8">
-                <wsPanels:GatesPane/>
-            </Border>
 
             <!-- ── Chiplets (System default) ── -->
             <Border Classes="railPane" IsVisible="{Binding LeftRail.IsChipletsActive}"

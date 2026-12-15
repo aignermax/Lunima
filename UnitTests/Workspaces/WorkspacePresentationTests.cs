@@ -137,11 +137,8 @@ public class WorkspacePresentationTests
         ws.ProbePriority.ShouldBe(ws.CutPriority);
         ws.Current = Workspace.Optics;
         ws.ProbePriority.ShouldBeGreaterThan(ws.CutPriority);
-        foreach (var workspace in new[] { Workspace.Logic, Workspace.System })
-        {
-            ws.Current = workspace;
-            ws.CutPriority.ShouldBeGreaterThan(ws.ProbePriority);
-        }
+        ws.Current = Workspace.System;
+        ws.CutPriority.ShouldBeGreaterThan(ws.ProbePriority);
     }
 
     [Fact]

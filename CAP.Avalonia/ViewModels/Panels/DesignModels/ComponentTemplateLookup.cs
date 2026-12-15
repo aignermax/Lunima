@@ -8,7 +8,7 @@ namespace CAP.Avalonia.ViewModels.Panels.DesignModels;
 /// Template names and PDK sources of many components at once, answering exactly as
 /// <see cref="ComponentTemplateResolver"/> does, with its linear searches replaced by tables built
 /// once. Valid while the placed instances and the library stay unchanged, i.e. within one
-/// synchronous capture of a design: hundreds of gates otherwise rescan the library per child.
+/// synchronous capture of a design: hundreds of groups otherwise rescan the library per child.
 /// </summary>
 public sealed class ComponentTemplateLookup
 {

@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using CAP.Avalonia.Services;
 using Shouldly;
 using Xunit;
@@ -19,7 +20,7 @@ public class MachZehnderExampleTests
     public async Task Example_HasAnEnabledGratingCouplerTheSimulationTreatsAsLightSource()
     {
         var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), ExampleFileName);
-        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(path);
+        var canvas = await ExampleCanvasLoader.LoadCanvas(path);
 
         canvas.Components.Count.ShouldBe(ExpectedComponentCount, "splitter, two arms, combiner, two detectors and the input coupler");
         var coupler = canvas.Components.Single(c => c.Component.Identifier == InputCouplerIdentifier);

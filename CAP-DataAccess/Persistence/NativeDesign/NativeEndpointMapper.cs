@@ -16,7 +16,7 @@ public static class NativeEndpointMapper
     /// ancestor group, so the load path can resolve the endpoint inside that reconstructed
     /// group instead of silently dropping the wire. The ancestor id is required because
     /// child identifiers are only unique within one group, not across groups (two
-    /// instances of the same gate template share child identifiers), and because the
+    /// instances of the same group template share child identifiers), and because the
     /// component index is not stable across save/load when a design mixes standalone
     /// components and groups. A null component identifier means the endpoint could not
     /// be resolved at all.

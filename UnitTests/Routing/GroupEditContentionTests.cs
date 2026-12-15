@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using Avalonia.Headless.XUnit;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.ViewModels.Canvas;
@@ -9,6 +10,7 @@ using CAP_Core.Routing.CrossingInsertion;
 using Shouldly;
 using UnitTests.Integration;
 using Xunit;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.Routing;
 
@@ -55,11 +57,19 @@ public class GroupEditContentionTests
         canvas.ConnectionManager.Connections.ShouldAllBe(c => !c.IsBlockedFallback);
     }
 
+    /// <summary>
+    /// ARRAY0 of the nested arrays fixture sits at x = 6000 µm, beyond the fixed 5 mm grid group
+    /// editing once routed on: moving its first source sub-group 20 µm right must keep every
+    /// other wire, crossing and freeze state, re-route only the moved wire (a straight
+    /// corridor, now 20 µm shorter), and undo must restore everything.
+    /// </summary>
     [AvaloniaFact]
     [Trait("Category", "Slow")]
-    public async Task RamCell_SmallGroupMove_PreservesGeometryAndCrossings_AndUndoRestoresEverything()
+    public async Task NestedArray_SmallGroupMove_PreservesGeometryAndCrossings_AndUndoRestoresEverything()
     {
-        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadExample("Logic Gate RAM 2x4.lun");
+        const double MoveMicrometers = 20;
+        var (canvas, fileOps, _) = await MziFringeAnalysis.LoadDesignFromPath(
+            await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays));
         await fileOps.PostLoadRouting;
         var templates = TestPdkLoader.LoadAllTemplates();
         var preferred = CrossingComponentInstance.PreferredPdksOf(canvas.Components.Select(c => c.Component), templates);
@@ -69,18 +79,22 @@ public class GroupEditContentionTests
         binder.UndoJournal.Attach(commands);
         canvas.CommandManager = commands;
         var cell = canvas.Components.Select(c => c.Component).OfType<ComponentGroup>()
-            .Single(g => g.GroupName == "CELL0");
+            .Single(g => g.GroupName == "ARRAY0");
+        cell.PhysicalX.ShouldBeGreaterThan(5100, "the array must lie beyond the old fixed group grid (fixture sanity)");
         canvas.EnterGroupEditMode(cell);
         await canvas.Dies.PendingGridRebuild;
         await canvas.Routing.DrainPendingWorkAsync().WaitAsync(TimeSpan.FromSeconds(60));
-        var moved = canvas.Components.First(vm => vm.Component is ComponentGroup g && g.GroupName.StartsWith("H0", StringComparison.Ordinal));
+        var moved = canvas.Components.Single(vm => vm.Component is ComponentGroup { GroupName: "SRC0" });
         var before = BlockedIds(canvas);
-        var holdScopes = cell.ChildComponents.OfType<ComponentGroup>()
-            .Where(g => g.GroupName.StartsWith("H0", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
-        var registerScopes = cell.ChildComponents.OfType<ComponentGroup>()
-            .Where(g => g.GroupName.StartsWith("REG0", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
+        before.Count.ShouldBe(1, "the walled-in wire is the array's one blocked path (fixture sanity)");
+        var sourceScopes = cell.ChildComponents.OfType<ComponentGroup>()
+            .Where(g => g.GroupName.StartsWith("SRC", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
+        var destinationScopes = cell.ChildComponents.OfType<ComponentGroup>()
+            .Where(g => g.GroupName.StartsWith("DST", StringComparison.Ordinal)).Select(g => new ComponentWireScope(g)).ToArray();
+        // The walled-in wire also runs from a source to a destination; it is blocked from the start.
         var straightIds = canvas.ConnectionManager.Connections
-            .Where(c => holdScopes.Any(s => s.Touches(c)) && registerScopes.Any(s => s.Touches(c)))
+            .Where(c => !c.IsBlockedFallback)
+            .Where(c => sourceScopes.Any(s => s.Touches(c)) && destinationScopes.Any(s => s.Touches(c)))
             .Select(c => c.Id).ToHashSet();
         straightIds.ShouldNotBeEmpty();
         var scope = new ComponentWireScope(moved.Component);
@@ -88,18 +102,18 @@ public class GroupEditContentionTests
         affected.ShouldBeGreaterThan(0);
         var affectedIds = canvas.ConnectionManager.Connections.Where(scope.Touches).Select(c => c.Id).ToHashSet();
         var geometry = GroupEditGeometrySnapshot.Capture(canvas);
-        geometry.Crossings.Count.ShouldBe(33);
-        geometry.Wires.Count.ShouldBe(110);
+        geometry.Crossings.Count.ShouldBe(NestedArrayLayout.CrossingsPerArray);
+        geometry.Wires.Count.ShouldBe(NestedArrayLayout.WiresPerArray);
         var originalPosition = (moved.X, moved.Y);
         var evidence = new GroupEditJourneyEvidence(canvas);
         evidence.Capture("before");
 
-        commands.ExecuteCommand(new MoveComponentCommand(canvas, moved, moved.X, moved.Y, moved.X + 20, moved.Y));
+        commands.ExecuteCommand(new MoveComponentCommand(canvas, moved, moved.X, moved.Y, moved.X + MoveMicrometers, moved.Y));
         geometry.AssertPreserved(canvas, affectedIds);
         await canvas.Dies.PendingGridRebuild;
         await canvas.Routing.DrainPendingWorkAsync().WaitAsync(TimeSpan.FromSeconds(60));
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        moved.X.ShouldBe(originalPosition.X + 20);
+        moved.X.ShouldBe(originalPosition.X + MoveMicrometers);
         canvas.ConnectionManager.Connections.Where(c => affectedIds.Contains(c.Id))
             .ShouldAllBe(c => c.FrozenPathStillMatchesPins());
         evidence.Capture("move");
@@ -108,7 +122,7 @@ public class GroupEditContentionTests
         var corridor = canvas.ConnectionManager.Connections.Single(c => c.Id == corridorId);
         var segment = corridor.RoutedPath!.Segments.ShouldHaveSingleItem().ShouldBeOfType<StraightSegment>();
         segment.StartPoint.Y.ShouldBe(segment.EndPoint.Y);
-        segment.LengthMicrometers.ShouldBe(260, 1e-9);
+        segment.LengthMicrometers.ShouldBe(NestedArrayLayout.CorridorLength - MoveMicrometers, 1e-9);
         evidence.CaptureCorridor(corridorId);
 
         BlockedIds(canvas).Count.ShouldBeLessThanOrEqualTo(before.Count + affected);

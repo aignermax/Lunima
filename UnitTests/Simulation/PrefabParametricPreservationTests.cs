@@ -66,7 +66,7 @@ public class PrefabParametricPreservationTests
         var matrix = coupler.WaveLengthToSMatrixMap[StandardWaveLengths.RedNM];
         matrix.GetNonNullValues().ShouldBeEmpty(
             "parametric components keep their transfers in formula connections, not the numeric matrix");
-        matrix.NonLinearConnections.ShouldNotBeEmpty();
+        matrix.FormulaConnections.ShouldNotBeEmpty();
         coupler.GetAllSliders().Count.ShouldBe(1);
     }
 
@@ -132,7 +132,7 @@ public class PrefabParametricPreservationTests
 
         var child = restored!.ChildComponents[0];
         var matrix = child.WaveLengthToSMatrixMap[StandardWaveLengths.RedNM];
-        matrix.NonLinearConnections.ShouldNotBeEmpty(
+        matrix.FormulaConnections.ShouldNotBeEmpty(
             "formula connections must be rebuilt, not flattened into constants");
         matrix.ParametricSnapshot.ShouldNotBeNull();
         matrix.ParametricRebuild.ShouldNotBeNull();

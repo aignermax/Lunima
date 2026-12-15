@@ -11,8 +11,7 @@ using Xunit;
 namespace UnitTests.Routing.CrossingInsertion;
 
 /// <summary>
-/// The Demo PDK carries its own 4-port crossing, so a demofab design (all bundled logic
-/// examples) can cross wires without leaving its process; the crossing factory prefers the
+/// The Demo PDK carries its own 4-port crossing, so a demofab design can cross wires without leaving its process; the crossing factory prefers the
 /// crossing of the PDK the design is built from.
 /// </summary>
 public class DemoCrossingTemplateTests

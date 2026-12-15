@@ -71,11 +71,10 @@ case "${LAYOUT}" in
     ;;
 esac
 
-# Ship the example designs beside the binary: the Home screen's Examples section and
-# the ISA playground find examples/ and examples/isa/ by walking up from the app base
-# directory. The publish already holds examples/*.lun (csproj Content), so merge the
-# folder's contents: `cp -R examples OUTPUT_DIR/examples` would nest a second copy at
-# examples/examples/ and leave examples/isa/ out of reach.
+# Ship the example designs beside the binary: the Home screen's Examples section finds
+# examples/ by walking up from the app base directory. The publish already holds
+# examples/*.lun (csproj Content), so merge the folder's contents:
+# `cp -R examples OUTPUT_DIR/examples` would nest a second copy at examples/examples/.
 mkdir -p "${OUTPUT_DIR}/examples"
 cp -R "${REPO_ROOT}/examples/." "${OUTPUT_DIR}/examples/"
 echo "Published ${LAYOUT} ${RID} build to ${OUTPUT_DIR} (examples/ merged in)."

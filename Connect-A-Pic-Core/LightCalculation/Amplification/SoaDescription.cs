@@ -5,13 +5,14 @@ namespace CAP_Core.LightCalculation.Amplification;
 /// <summary>
 /// Immutable, labelled description of a semiconductor optical amplifier (SOA) at a stated
 /// wavelength. A component carrying one is a declared gain element: the passivity check
-/// accepts its gain up to <see cref="MaxFieldGain"/> and rejects anything above it.
+/// accepts its gain up to <see cref="MaxFieldGain"/> and rejects anything above it. Only the
+/// linear small-signal gain is simulated; gain saturation and amplifier noise are not modelled.
 /// </summary>
 public sealed class SoaDescription
 {
     /// <summary>
-    /// Smallest accepted small-signal gain. The 3-dB output saturation power is only
-    /// defined for G0 &gt; 2 (linear), see <see cref="SoaModel.SaturationPowerMw"/>.
+    /// Smallest accepted small-signal gain (G0 &gt; 2 linear, the range in which a datasheet
+    /// 3-dB output saturation power is defined). Kept so stored descriptions validate as before.
     /// </summary>
     public const double MinimumSmallSignalGainDb = 3.02;
 
@@ -50,17 +51,19 @@ public sealed class SoaDescription
     [JsonPropertyName("smallSignalGainDb")]
     public double SmallSignalGainDb { get; }
 
-    /// <summary>Output power in dBm at which the gain has dropped 3 dB below G0 (datasheet quantity).</summary>
+    /// <summary>
+    /// Output power in dBm at which the gain has dropped 3 dB below G0 (datasheet quantity).
+    /// Informational only: gain saturation is a nonlinear effect and is not simulated.
+    /// </summary>
     [JsonPropertyName("saturationOutputPowerDbm")]
     public double SaturationOutputPowerDbm { get; }
 
-    /// <summary>Noise figure in dB; at least the 10·log10(2) ≈ 3.01 dB quantum limit.</summary>
+    /// <summary>Noise figure in dB; at least the 10·log10(2) ≈ 3.01 dB quantum limit. Informational only.</summary>
     [JsonPropertyName("noiseFigureDb")]
     public double NoiseFigureDb { get; }
 
     /// <summary>
-    /// Wavelength in nm at which the values were stated, and the photon energy used for ASE.
-    /// Documentation only: the gain is not checked against the simulation wavelength and
+    /// Wavelength in nm at which the values were stated. Documentation only: the gain is not checked against the simulation wavelength and
     /// has no wavelength dependence in this model.
     /// </summary>
     [JsonPropertyName("wavelengthNm")]

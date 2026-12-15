@@ -208,7 +208,7 @@ flowchart TD
 | Circuit-level simulation in the same tool as layout | **Demonstrated [F]** (S-matrix, transient, sweeps). gdsfactory+SAX covers this in Python. |
 | Multi-chiplet modelling | **Demonstrated at basic level [F]**: dies, processes, edge-coupler loss, per-die DRC and export. Possibly rarer among open tools, **unverified [H]**. |
 | Cross-tool interoperability | **Outbound demonstrated [F]** (Nazca, gdsfactory YAML, SAX, PhotonTorch, Verilog-A). Inbound is GDS only. |
-| Education ladder (NAND2TETRIS for photonics) | **Demonstrated [F]** (`docs/ROADMAP.md`, about 30 examples). Probably the most distinctive asset **[H]**. |
+| Education path for photonic circuits | **Demonstrated at basic level [F]** (`docs/ROADMAP.md`, shipped examples and guided tours). Whether it is a distinctive asset is **unvalidated [H]**. |
 
 ---
 
@@ -270,7 +270,7 @@ The scores below are assessments **[A]**.
 
 1. Open the Mach-Zehnder example; report the output power at both ports versus phase-shifter setting; identify the setting for full switching.
 2. Build an MZI from an empty design using the demo PDK; it must match example 1's simulated response.
-3. Open `Logic Gate Full Adder.lun`; verify the truth table by simulation.
+3. Open `EBeam Add-Drop Ring.lun`; report the drop-port resonance and its free spectral range by simulation.
 4. Take an example with blocked routes (break one deliberately); repair until zero blocked; keep total loss within X dB of the original.
 5. Two-chiplet example: change one die's process, re-validate, report any interface or DRC issue.
 
@@ -335,7 +335,6 @@ container, view-models included, now runs on Avalonia's headless platform
   - `compare_netlist` (LVS-style)
   - `export_gds`, `export_netlist`, `analyze_gds` / `import_gds`
   - floorplanning
-  - logic gates, networks, registers and `isa_run` on the photonic units
 - **Experiment task 2 [F]** (build an MZI from nothing, route, simulate, sweep, validate, save): a real Claude Sonnet agent with only the stdio server completed it in 23 tool turns, 31 s and $0.23. All routes were clean; it reported 55.8 dB extinction and switching at 90° and 270°.
 - **Bugs found on the way [F]:**
   - SAX and Verilog-A export failed for every parametric component.

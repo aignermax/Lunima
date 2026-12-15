@@ -47,7 +47,7 @@ public class ChipSizeSettingsScopeTests
             apply.IsEffectivelyEnabled.ShouldBeTrue();
             explanation.IsEffectivelyVisible.ShouldBeFalse();
 
-            var die = new ComponentViewModel(DieTestFixtures.Die("Logic die", 0, 0, 2000, 2000));
+            var die = new ComponentViewModel(DieTestFixtures.Die("Laser die", 0, 0, 2000, 2000));
             canvas.Components.Add(die);
             Dispatcher.UIThread.RunJobs();
 

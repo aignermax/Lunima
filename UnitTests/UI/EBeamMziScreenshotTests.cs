@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Avalonia;
@@ -43,7 +44,7 @@ public class EBeamMziScreenshotTests
 
         var path = Path.Combine(
             ExampleDesignFilesTests.ExamplesDirectory(), "EBeam Mach-Zehnder Interferometer.lun");
-        var canvas = await LogicGateHalfAdderExampleTests.LoadCanvas(path);
+        var canvas = await ExampleCanvasLoader.LoadCanvas(path);
         var bounds = ComputeSceneBounds(canvas);
 
         var overview = bounds.Inflate(30);

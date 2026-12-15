@@ -81,7 +81,7 @@ public class ExampleDesignsServiceTests : IDisposable
         WriteManifest("""
             {
               "examples": [
-                { "file": "beta.lun", "rank": 2, "level": "Adders", "descriptionKey": "Examples.Beta.Description" },
+                { "file": "beta.lun", "rank": 2, "level": "Filters", "descriptionKey": "Examples.Beta.Description" },
                 { "file": "zebra.lun", "rank": 1, "level": "Basics", "descriptionKey": "Examples.Zebra.Description" }
               ]
             }

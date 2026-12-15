@@ -81,11 +81,11 @@ public class WorkspaceAccentTokenTests
         WorkspaceAccentBehavior.SetWorkspace(root, Workspace.Optics);
         CurrentAccent(root).ShouldBe(ThemeTokens("Dark")["Brush.Workspace.Optics.Accent"]);
 
-        WorkspaceAccentBehavior.SetWorkspace(root, Workspace.Logic);
-        CurrentAccent(root).ShouldBe(ThemeTokens("Dark")["Brush.Workspace.Logic.Accent"]);
+        WorkspaceAccentBehavior.SetWorkspace(root, Workspace.System);
+        CurrentAccent(root).ShouldBe(ThemeTokens("Dark")["Brush.Workspace.System.Accent"]);
 
         host.RequestedThemeVariant = ThemeVariant.Light;
-        CurrentAccent(root).ShouldBe(ThemeTokens("Light")["Brush.Workspace.Logic.Accent"]);
+        CurrentAccent(root).ShouldBe(ThemeTokens("Light")["Brush.Workspace.System.Accent"]);
         window.Close();
     }
 

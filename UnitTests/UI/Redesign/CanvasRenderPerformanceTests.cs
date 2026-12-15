@@ -1,3 +1,4 @@
+using UnitTests.Helpers;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Headless.XUnit;
@@ -5,12 +6,13 @@ using Avalonia.Media.Imaging;
 using Shouldly;
 using Xunit;
 using Xunit.Abstractions;
+using UnitTests.Helpers.SyntheticRouting;
 
 namespace UnitTests.UI.Redesign;
 
 /// <summary>
-/// Times full canvas frames of the largest shipped example (ALU + RAM: 345 gate groups,
-/// thousands of frozen waveguide paths) at the zoom-to-fit overview and at 100 % zoom. The
+/// Times full canvas frames of the nested arrays fixture (six arrays of nested groups,
+/// hundreds of frozen waveguide paths and crossings) at the zoom-to-fit overview and at 100 % zoom. The
 /// budget is generous — headless Skia on a shared CI runner — and only catches an
 /// order-of-magnitude regression; the measured medians are written to the test output.
 /// </summary>
@@ -18,7 +20,6 @@ namespace UnitTests.UI.Redesign;
 [Collection("LocalizationSingleton")]
 public class CanvasRenderPerformanceTests
 {
-    private const string LargeExample = "Logic Gate ALU + RAM.lun";
     private const int Width = 1600;
     private const int Height = 1000;
     private const int WarmupFrames = 2;
@@ -35,7 +36,8 @@ public class CanvasRenderPerformanceTests
     [AvaloniaFact]
     public async Task LargeExample_FullFrame_StaysWithinBudget()
     {
-        var canvas = await CanvasRenderHarness.LoadExampleAsync(LargeExample);
+        var largeExample = await RoutingFixtures.PathAsync(RoutingFixture.NestedArrays);
+        var canvas = await CanvasRenderHarness.LoadExampleAsync(largeExample);
 
         double fitZoom = CanvasRenderHarness.FitToView(canvas, Width, Height);
         var overview = MeasureMedian(CanvasRenderHarness.CreateCanvas(canvas, fitZoom, Width, Height));
@@ -44,7 +46,7 @@ public class CanvasRenderPerformanceTests
         CanvasRenderHarness.CenterOn(canvas, (bounds.MinX + bounds.MaxX) / 2, (bounds.MinY + bounds.MaxY) / 2, 1.0, Width, Height);
         var closeUp = MeasureMedian(CanvasRenderHarness.CreateCanvas(canvas, 1.0, Width, Height));
 
-        _output.WriteLine($"{LargeExample}: {canvas.Components.Count} components, {canvas.Connections.Count} connections");
+        _output.WriteLine($"{largeExample}: {canvas.Components.Count} components, {canvas.Connections.Count} connections");
         _output.WriteLine($"overview (zoom {fitZoom:F3}): median {overview.TotalMilliseconds:F1} ms");
         _output.WriteLine($"close-up (zoom 1.000): median {closeUp.TotalMilliseconds:F1} ms");
 

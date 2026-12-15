@@ -1,5 +1,4 @@
 using System.Linq;
-using CAP_Core.Analysis.LogicAnalysis;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Components;
@@ -149,8 +148,6 @@ public class ComponentClipboard
             .OfType<ComponentGroup>()
             .Select(g => g.GroupName)
             .ToList();
-        var takenSignalNames = PastedGateSignalRenamer.SignalNamesOf(canvas.Components.Select(c => c.Component));
-        var signalRenames = new Dictionary<string, string>(StringComparer.Ordinal);
 
         // Calculate offset: either from cursor position or fixed offset
         double offsetX, offsetY;
@@ -184,11 +181,9 @@ public class ComponentClipboard
                 // Also set HumanReadableName for UI display
                 group.HumanReadableName = newGroupIdentifier;
 
-                // A copy must read differently from its original ("NAND Gate 2") and be a circuit
-                // of its own: its gates get free signal names, so Logic runs with both.
+                // A copy must read differently from its original ("Ring 2").
                 group.GroupName = ComponentNameGenerator.GenerateDisplayName(group.GroupName, takenGroupNames);
                 takenGroupNames.Add(group.GroupName);
-                PastedGateSignalRenamer.Rename(group, takenSignalNames, signalRenames);
 
                 // Recursively rename child components to have readable names
                 // This creates a mapping of old -> new identifiers

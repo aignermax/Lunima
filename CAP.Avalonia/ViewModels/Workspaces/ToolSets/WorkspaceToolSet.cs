@@ -1,6 +1,5 @@
 using CAP.Avalonia.ViewModels.Library;
 using CAP.Avalonia.ViewModels.Shell;
-using CAP.Avalonia.ViewModels.Workspaces.ContextPanels;
 using CAP_Core.Components.Creation;
 using CAP_Core.Components.Dies;
 
@@ -24,7 +23,7 @@ public sealed record WorkspaceToolSet(
     /// <summary>Layout: the full library, every rail section, every editor.</summary>
     public static readonly WorkspaceToolSet Layout = new(
         LibraryScope.AllComponents,
-        [LeftRailSection.Library, LeftRailSection.Pdks, LeftRailSection.Hierarchy, LeftRailSection.Gates, LeftRailSection.Chiplets],
+        [LeftRailSection.Library, LeftRailSection.Pdks, LeftRailSection.Hierarchy, LeftRailSection.Chiplets],
         AllowsComponentEditor: true);
 
     /// <summary>Optics: instruments only; parameters stay editable in the component editor.</summary>
@@ -32,12 +31,6 @@ public sealed record WorkspaceToolSet(
         LibraryScope.Instruments,
         [LeftRailSection.Library, LeftRailSection.Hierarchy, LeftRailSection.Pdks],
         AllowsComponentEditor: true);
-
-    /// <summary>Logic: the gate library instead of the component library.</summary>
-    public static readonly WorkspaceToolSet Logic = new(
-        LibraryScope.Gates,
-        [LeftRailSection.Gates, LeftRailSection.Hierarchy],
-        AllowsComponentEditor: false);
 
     /// <summary>System: the Chiplets panel first, plus the edge couplers that link dies.</summary>
     public static readonly WorkspaceToolSet System = new(
@@ -57,11 +50,6 @@ public sealed record WorkspaceToolSet(
         _ => false,
     };
 
-    /// <summary>True when a saved group / PDK macro / gate may be placed.</summary>
-    public bool CanPlace(GroupTemplate template) => Library switch
-    {
-        LibraryScope.AllComponents => true,
-        LibraryScope.Gates => GatesPanelViewModel.IsGate(template),
-        _ => false,
-    };
+    /// <summary>True when a saved group / PDK macro may be placed.</summary>
+    public bool CanPlace(GroupTemplate template) => Library == LibraryScope.AllComponents;
 }

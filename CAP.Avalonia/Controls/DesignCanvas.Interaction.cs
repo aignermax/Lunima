@@ -9,10 +9,6 @@ public partial class DesignCanvas
     /// </summary>
     private void OnInteractionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ViewModels.Panels.CanvasInteractionViewModel.CurrentMode))
-        {
-            _gateConnectionGesture?.Cancel();
-        }
         if (e.PropertyName is nameof(ViewModels.Panels.CanvasInteractionViewModel.CurrentMode)
             or nameof(ViewModels.Panels.CanvasInteractionViewModel.SelectedTemplate)
             or nameof(ViewModels.Panels.CanvasInteractionViewModel.SelectedGroupTemplate))

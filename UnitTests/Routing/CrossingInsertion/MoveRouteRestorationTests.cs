@@ -34,9 +34,9 @@ public class MoveRouteRestorationTests
     [InlineData(false)]
     [InlineData(true)]
     [Trait("Category", "Slow")]
-    public async Task ShippedCounter_MoveUndo_RestoresGeometryWithoutStartingAnotherSearch(bool throughBridge)
+    public async Task CrossingMesh_MoveUndo_RestoresGeometryWithoutStartingAnotherSearch(bool throughBridge)
     {
-        var scenario = await CounterCrossingScenario.LoadAsync(adaptive: false);
+        var scenario = await CrossingMeshScenario.LoadAsync(adaptive: false);
         var group = scenario.GroupToMove();
         var position = (group.X, group.Y);
         var connections = scenario.Manager.Connections.ToArray();

@@ -16,9 +16,9 @@ namespace UnitTests.UI;
 
 /// <summary>
 /// Visual documentation of the workspace identity: the full window in each of Layout /
-/// Optics / Logic / System, showing the workspace hue (switch segment, accent line, canvas
+/// Optics / System, showing the workspace hue (switch segment, accent line, canvas
 /// tint, status chip, Run) and the contextual left rail (library, sources quick section,
-/// Gates, Chiplets). Logic selects its gate so the Truth Table section is visible.
+/// Chiplets).
 /// Opt-in (UI_SHOT_DIR); PNGs land in <c>docs/pr-media/workspace-polish/</c> with
 /// <c>CAP_UPDATE_PR_MEDIA=1</c>, otherwise in a temp directory.
 /// </summary>
@@ -43,14 +43,12 @@ public class WorkspacePolishScreenshotTests
 
         await Capture(outputDir, "EBeam Mach-Zehnder Interferometer.lun", Workspace.Layout, "01-layout.png");
         await Capture(outputDir, "EBeam Mach-Zehnder Interferometer.lun", Workspace.Optics, "02-optics.png");
-        await Capture(outputDir, "Logic Gate NOT-NAND.lun", Workspace.Logic, "03-logic.png", selectGate: true);
-        await Capture(outputDir, "Two Chiplets - Edge-Coupler Link.lun", Workspace.System, "04-system.png");
+        await Capture(outputDir, "Two Chiplets - Edge-Coupler Link.lun", Workspace.System, "03-system.png");
 
-        Directory.GetFiles(outputDir, "*.png").Length.ShouldBe(4);
+        Directory.GetFiles(outputDir, "*.png").Length.ShouldBe(3);
     }
 
-    private static async Task Capture(string outputDir, string fileName, Workspace workspace, string pngName,
-        bool selectGate = false)
+    private static async Task Capture(string outputDir, string fileName, Workspace workspace, string pngName)
     {
         var vm = ShowcaseCircuit.CreateStagedViewModel();
         var path = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), fileName);
@@ -66,8 +64,6 @@ public class WorkspacePolishScreenshotTests
             Dispatcher.UIThread.RunJobs();
             await vm.RunWorkspaceCommand.ExecuteAsync(null);
             await ShowcaseCircuit.WaitForRoutingIdleAsync(vm.Canvas);
-            if (selectGate)
-                SelectFirstGate(vm);
             Dispatcher.UIThread.RunJobs();
             ShowcaseCircuit.FitView(window, vm);
             Save(window, Path.Combine(outputDir, pngName));
@@ -77,15 +73,6 @@ public class WorkspacePolishScreenshotTests
             window.Close();
             Dispatcher.UIThread.RunJobs();
         }
-    }
-
-    private static void SelectFirstGate(MainViewModel vm)
-    {
-        var gate = vm.Canvas.Components.First(c => c.Component is ComponentGroup { TruthTablePinAssignment: not null });
-        vm.Canvas.Selection.SelectSingle(gate);
-        vm.Canvas.SelectedComponent = gate;
-        vm.RightPanel.TruthTable.ConfigureForSelection(gate, vm.Canvas);
-        vm.IsGateSectionVisible.ShouldBeTrue();
     }
 
     /// <summary>Pumps layout + render, then captures the window, keeping the last good frame.</summary>

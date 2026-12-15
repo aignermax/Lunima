@@ -37,8 +37,8 @@ public sealed class RoutingSnapshotPrototypeTests
         prototype.ShouldNotBeNull();
         var sourceMatrix = prototype.WaveLengthToSMatrixMap[1550];
         sourceMatrix.ParametricRebuild = (_, _) => throw new InvalidOperationException("Live parametric factory.");
-        foreach (var key in sourceMatrix.NonLinearConnections.Keys.ToArray())
-            sourceMatrix.NonLinearConnections[key] = sourceMatrix.NonLinearConnections[key] with
+        foreach (var key in sourceMatrix.FormulaConnections.Keys.ToArray())
+            sourceMatrix.FormulaConnections[key] = sourceMatrix.FormulaConnections[key] with
                 { CalcConnectionWeightAsync = _ => throw new InvalidOperationException("Live formula.") };
 
         var factory = snapshot.CreatePrivateGraph().Manager.CrossingInsertion!.CrossingComponentFactory;

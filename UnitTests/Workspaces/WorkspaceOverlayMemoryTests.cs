@@ -39,9 +39,8 @@ public class WorkspaceOverlayMemoryTests
     }
 
     [Theory]
-    [InlineData(Workspace.Logic)]
     [InlineData(Workspace.System)]
-    public void LogicAndSystem_KeepTheOverlays(Workspace workspace)
+    public void System_KeepsTheOverlays(Workspace workspace)
     {
         var presentation = WorkspaceProfile.For(workspace).Presentation;
         var memory = new WorkspaceOverlayMemory();

@@ -27,7 +27,7 @@ public sealed class GetComponentTool : IAgentBridgeTool
         properties = new
         {
             id = new { type = "string", description = "Component id or unique display name." },
-            pins = new { type = "string", @enum = new[] { "all", "signals", "connected", "free" }, description = "Which pins to list (large cells): default all." },
+            pins = new { type = "string", @enum = new[] { "all", "connected", "free" }, description = "Which pins to list (large cells): default all." },
         },
         required = new[] { "id" },
     };

@@ -72,11 +72,6 @@ all runtime component GUIDs regenerate.
 
 ## Retained controls
 
-`ChipletPowerBudgetJourneyTests` retains the uninstrumented
-`Logic Gate Across Two Chiplets.lun` control: empty paths, null weakest path,
-and the explicit no-source-to-receiver-path warning. Its loaded leaf matrices
-have no inner-loop nonlinear function; no unsupported-nonlinear result is claimed.
-
 The original edge-coupler example retains its 230 × 69 µm receiver outline. The
 same detector attachment cannot fit and must return the current explicit error:
 `The exact attachment position is occupied or off the target die.` Components,
