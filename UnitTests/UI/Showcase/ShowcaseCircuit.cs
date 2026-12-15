@@ -148,7 +148,14 @@ internal static class ShowcaseCircuit
     {
         var groupLibrary = new CAP_Core.Components.Creation.GroupLibraryManager(
             Path.Combine(Path.GetTempPath(), $"lunima-showcase-groups-{Guid.NewGuid():N}"));
-        var vm = UnitTests.Helpers.MainViewModelTestHelper.CreateMainViewModel(libraryManager: groupLibrary);
+        var python = ShowcaseExportedGds.FindGdsFactoryPython() ?? "python";
+        var previews = new CAP.Avalonia.Controls.Canvas.ComponentPreview.GdsPreviewRenderService(
+            new CAP_Core.Export.NazcaComponentPreviewService(python,
+                CAP.Avalonia.Services.PythonResolution.FindScript("render_component_preview.py")),
+            new CAP.Avalonia.Controls.Canvas.ComponentPreview.GdsPreviewDiskCache(),
+            new CAP_Core.Export.GdsFactoryComponentPreviewService(python,
+                CAP.Avalonia.Services.PythonResolution.FindScript("render_gdsfactory_preview.py")));
+        var vm = UnitTests.Helpers.MainViewModelTestHelper.CreateMainViewModel(libraryManager: groupLibrary, previewService: previews);
         vm.FileOperations.SetActiveProcess(ActiveProcessSelection.Playground(), markDirty: false);
         return vm;
     }
