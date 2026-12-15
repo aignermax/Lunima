@@ -577,6 +577,6 @@ references and receiver resolution precedence are documented in
 ## Amplifier extension
 
 The optional per-component `amplifier` section declares a gain element (a
-semiconductor optical amplifier). Its schema, the saturation and noise model and
+semiconductor optical amplifier). Its schema, the linear small-signal gain model and
 how the passivity check treats declared gain are documented in
 [PDK_AMPLIFIER.md](PDK_AMPLIFIER.md).

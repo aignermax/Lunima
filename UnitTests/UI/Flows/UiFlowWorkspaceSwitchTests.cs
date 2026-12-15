@@ -28,9 +28,10 @@ public class UiFlowWorkspaceSwitchTests
         UiInput.PressKey(host.Window, Key.D2, RawInputModifiers.Control);
         vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Optics);
         UiInput.PressKey(host.Window, Key.D3, RawInputModifiers.Control);
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Optics, "Ctrl+3 is unassigned since the third workspace was retired");
+        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.System, "Ctrl+3 selects the third segment");
+        UiInput.PressKey(host.Window, Key.D2, RawInputModifiers.Control);
         UiInput.PressKey(host.Window, Key.D4, RawInputModifiers.Control);
-        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.System);
+        vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Optics, "Ctrl+4 is unassigned with three workspaces");
         UiInput.PressKey(host.Window, Key.D1, RawInputModifiers.Control);
         vm.WorkspaceSwitch.Current.ShouldBe(Workspace.Layout);
     }

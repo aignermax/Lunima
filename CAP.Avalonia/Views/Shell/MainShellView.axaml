@@ -24,7 +24,7 @@
         <KeyBinding Gesture="F12" Command="{Binding BottomPanel.ErrorConsole.ToggleCommand}" />
         <KeyBinding Gesture="Ctrl+D1" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Layout}" />
         <KeyBinding Gesture="Ctrl+D2" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Optics}" />
-        <KeyBinding Gesture="Ctrl+D4" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.System}" />
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.System}" />
     </UserControl.KeyBindings>
 
     <!-- Root: publishes the active workspace's hue (Brush.Workspace.Current.*) to the window. -->

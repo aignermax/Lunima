@@ -15,6 +15,7 @@ public static class ForbiddenTermScanner
     {
         "Make gate", "truth table", "optical RAM", "saturable absorber",
         "optical transistor", "IsaPlayground", "LogicNetwork",
+        "logic gate", "half adder", "full adder", "optical logic", "photonic logic", "photonic CPU",
     };
 
     private static readonly IReadOnlyList<(string Term, Regex Pattern)> Patterns =

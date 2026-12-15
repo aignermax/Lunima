@@ -7,9 +7,9 @@ declared small-signal gain, and the passivity check still rejects it above that
 bound. Existing PDKs need no changes.
 
 This is part of the virtual production check (#1638). It is a model and
-a declaration, not a new simulator: the linear (S-matrix) simulation uses the
-small-signal regime, and gain saturation and ASE noise are available as headless
-core functions for absolute-power analyses.
+a declaration, not a new simulator: Lunima models the amplifier only as a linear
+small-signal gain inside the S-matrix simulation. Gain saturation, noise and other
+power-dependent behaviour are not simulated.
 
 ```json
 {
@@ -45,9 +45,9 @@ All fields inside a present section are required. All numbers must be finite.
 | Field | Units and constraint |
 |---|---|
 | `smallSignalGainDb` | Unsaturated power gain G0 in dB, at least 3.02 dB (G0 > 2) |
-| `saturationOutputPowerDbm` | Output power at which gain is 3 dB below G0, dBm |
+| `saturationOutputPowerDbm` | Informational only (not simulated): datasheet 3-dB output saturation power, dBm |
 | `noiseFigureDb` | dB, at least the 10·log10(2) ≈ 3.01 dB quantum limit |
-| `wavelengthNm` | nm, strictly positive; documents where the values hold and sets the ASE photon energy. Not checked against the simulation wavelength. |
+| `wavelengthNm` | nm, strictly positive; documents where the values hold. Not checked against the simulation wavelength. |
 | `provenance` | `generic`, `literature`, `custom` or `foundry` |
 | `source` | Nonempty citation or assumption statement; for `foundry`, the qualification document and conditions |
 
@@ -55,34 +55,11 @@ All fields inside a present section are required. All numbers must be finite.
 Invalid or incomplete sections fail PDK loading. Placement, save/load, groups and
 prefabs keep the description with the component.
 
-## Model (source label: literature)
+## Model
 
-Gain saturation of a homogeneously broadened amplifier, CW, one wavelength
-(G. P. Agrawal, *Fiber-Optic Communication Systems*, chapter on semiconductor optical
-amplifiers; M. J. Connelly, *Semiconductor Optical Amplifiers*, 2002):
-
-    G = G0 · exp(−(G − 1) · Pin / Ps)
-    P_out,3dB = G0 · ln 2 / (G0 − 2) · Ps
-
-`SoaModel.SaturatedGain` solves the first equation for G on [1, G0] by bisection;
-`SoaModel.OutputPowerMw` returns G · Pin. The 3-dB point is exact: at an output of
-P_out,3dB the gain is G0 / 2.
-
-Amplified spontaneous emission within an optical bandwidth B_o:
-
-    P_ASE = n_sp · h·ν · (G − 1) · B_o · m,    n_sp = (NF·G − 1) / (2·(G − 1))
-
-with the linear noise figure NF (from NF = (1 + 2·n_sp·(G − 1)) / G; n_sp → NF/2 at
-high gain) and m = 2 polarization modes for an unpolarized receiver. The stated NF is
-taken as independent of the operating gain.
-
-Not modelled: gain dynamics and patterning, wavelength dependence of G0,
-polarization dependence, back-reflections into the amplifier.
-
-## Generic default (source label: generic)
-
-`SoaModel.Generic`: G0 = 20 dB, P_out,3dB = 10 dBm, NF = 7 dB at 1550 nm. These are
-values typical of published SOAs, not one measured device and not foundry data.
+Lunima treats the declared gain as a constant, linear small-signal gain. The
+saturation-related fields in the `amplifier` section are kept for file compatibility
+and documentation only; they do not change any simulation result.
 
 ## What the passivity checks do with declared gain
 

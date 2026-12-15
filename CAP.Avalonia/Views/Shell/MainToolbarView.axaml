@@ -179,7 +179,7 @@
                     </responsive:ToolbarGroup>
                     <responsive:ToolbarGroup x:Name="WorkspaceToolbarGroup" Priority="100">
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                            <!-- Workspace switch: decides what Run does and which dock tabs show (Ctrl+1..4). -->
+                            <!-- Workspace switch: decides what Run does and which dock tabs show (Ctrl+1..3). -->
                             <Border x:Name="WorkspaceSwitchBar" Classes="segmented">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <Button x:Name="LayoutWorkspaceButton" Classes="toolbar segment" Content="{loc:Localize Workspace.Layout}"

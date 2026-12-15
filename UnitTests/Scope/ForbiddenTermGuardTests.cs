@@ -19,11 +19,19 @@ public class ForbiddenTermGuardTests
 
     private static readonly string[] ProductionExtensions = { ".cs", ".axaml", ".json" };
 
-    /// <summary>Hits allowed on purpose: the legacy JSON property the loader detects and drops.</summary>
-    private static readonly HashSet<string> AllowedHits = new(StringComparer.Ordinal)
+    /// <summary>
+    /// Files allowed to name the retired feature: the compatibility layer that detects legacy gate
+    /// metadata in old files, drops it and tells the user so.
+    /// </summary>
+    private static readonly HashSet<string> CompatibilityFiles = new(StringComparer.Ordinal)
     {
-        "CAP-DataAccess/Persistence/NativeDesign/DesignGroupData.cs:'truth table'",
+        "CAP-DataAccess/Persistence/NativeDesign/DesignGroupData.cs",
+        "CAP.Avalonia/ViewModels/Panels/NativeDesign/NativeLoadDiagnostics.cs",
+        "CAP.Avalonia/ViewModels/Workspaces/WorkspaceViewModel.cs",
     };
+
+    /// <summary>The one translation key that tells the user dropped metadata is unsupported.</summary>
+    private const string DroppedMetadataKey = "\"Load.OpticalLogicMetadataDropped\"";
 
     [Fact]
     public void ProductionSourceTranslationsAndExamples_ContainNoForbiddenTerm()
@@ -31,10 +39,17 @@ public class ForbiddenTermGuardTests
         var root = GoldenManifest.LocateRepositoryRoot();
         var hits = ScannedFiles(root)
             .SelectMany(path => ForbiddenTermScanner.Scan(File.ReadAllText(path), Relative(root, path)))
-            .Where(hit => !AllowedHits.Contains($"{hit.Source}:'{hit.Term}'"))
+            .Where(hit => !IsCompatibilityNotice(root, hit))
             .ToList();
 
         hits.ShouldBeEmpty("retired optical-logic terms found:\n" + string.Join("\n", hits));
+    }
+
+    private static bool IsCompatibilityNotice(string root, ForbiddenTermScanner.Hit hit)
+    {
+        if (CompatibilityFiles.Contains(hit.Source)) return true;
+        var line = File.ReadLines(Path.Combine(root, hit.Source)).ElementAt(hit.Line - 1);
+        return line.TrimStart().StartsWith(DroppedMetadataKey, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,6 +86,28 @@ public class ForbiddenTermGuardTests
         scanned.ShouldContain("examples/Mach-Zehnder Interferometer.lun");
         scanned.ShouldContain("CAP.Avalonia/Assets/i18n/strings-de.json");
         scanned.ShouldContain(path => path.EndsWith(".axaml", StringComparison.Ordinal));
+        scanned.ShouldContain("README.md");
+        scanned.ShouldContain("docs/index.html");
+        scanned.ShouldContain("docs/ROADMAP.md");
+    }
+
+    /// <summary>
+    /// User-facing documentation: README, landing page, top-level docs and the agent plugin.
+    /// Dated plans under docs/superpowers and past CHANGELOG entries are history, not claims.
+    /// </summary>
+    private static IEnumerable<string> PublicDocumentation(string root)
+    {
+        yield return Path.Combine(root, "README.md");
+        yield return Path.Combine(root, "docs", "index.html");
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.TopDirectoryOnly))
+            yield return file;
+        foreach (var directory in new[] { "claude-plugin", ".claude-plugin" })
+        {
+            var path = Path.Combine(root, directory);
+            if (!Directory.Exists(path)) continue;
+            foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+                if (Path.GetExtension(file) is ".md" or ".json") yield return file;
+        }
     }
 
     private static IEnumerable<string> ScannedFiles(string root)
@@ -87,6 +124,8 @@ public class ForbiddenTermGuardTests
             }
         }
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "examples"), "*", SearchOption.AllDirectories))
+            yield return file;
+        foreach (var file in PublicDocumentation(root))
             yield return file;
     }
 
