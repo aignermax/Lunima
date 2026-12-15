@@ -136,7 +136,6 @@ All fields are optional; the block is omitted when absent (old PDKs round-trip u
   simulation both use its `TransmissionCoefficient`;
 * frozen paths inside groups (`FrozenWaveguidePath.TransmissionCoefficient`), with the same
   model resolution after a `.lun` reload;
-* the logic-network assembler's group-internal wires;
 * the crossing-vs-detour decision (`CrossingInserter.ComputePathLossDb`);
 * the post-routing bend upsizer: each candidate radius is scored by its corner loss and a
   corner is only reshaped when it gains ≥ 1·10⁻⁴ dB;

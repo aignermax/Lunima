@@ -4,6 +4,13 @@ All completed features and milestones in Lunima's development.
 
 ---
 
+## Unreleased
+
+- Product scope narrowed to linear, passive photonic integrated circuits: layout, linear S-matrix simulation, interference (MZIs, couplers, rings, phase shifters), chiplets and tape-out. Lunima now has three workspaces: Layout, Optics and System.
+- Removed the Logic workspace with everything built on it: Make gate, truth tables, the Logic panel and tab, the gate library and gate view, the ISA playground, the cascade check, the logic guided tours and the logic gate examples. Their agent tools and the `logic-and-cpu` plugin skill are gone too.
+- Removed field-dependent (nonlinear) S-matrix formulas that referenced pin fields; slider-driven linear formulas are unchanged.
+- README, landing page, roadmap, personas, release checklist and media updated to match.
+
 ## 0.20.0
 
 - Guided GDS import with visual layer review, reusable layer profiles, component grouping, explicit port interpretation and simulation-model assignment.

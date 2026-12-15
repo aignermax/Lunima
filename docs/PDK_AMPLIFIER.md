@@ -6,7 +6,7 @@ whose S-matrix outputs more light than it receives. A component with an
 declared small-signal gain, and the passivity check still rejects it above that
 bound. Existing PDKs need no changes.
 
-This is stage 3, slice 1 of the digital production run (#1638). It is a model and
+This is part of the virtual production check (#1638). It is a model and
 a declaration, not a new simulator: the linear (S-matrix) simulation uses the
 small-signal regime, and gain saturation and ASE noise are available as headless
 core functions for absolute-power analyses.
@@ -110,6 +110,3 @@ Known limitations:
   iterate of a non-converging field (#1695).
 - A group containing an amplifier inside a sub-threshold feedback loop can exceed its
   declared product gain; a parent group then rejects it (#1696).
-
-Gain alone does not make optical logic cascadable: it amplifies a "0" as much as a
-"1". Level restoration needs a nonlinear element (#1689).

@@ -13,7 +13,7 @@ right-panel section. One coherent change that supersedes both current placements
 
 ## Personas served
 
-- **Mirko** (full-stack system simulation toward a photonic CPU): time-domain → eye/BER is a real
+- **Mirko** (full-stack system simulation): time-domain → eye/BER is a real
   pipeline stage; a dedicated, growable analysis area with a clear mode concept fits his
   "simulate on all levels" goal.
 - **Peter** (precision, Figma-like flow): non-modal, inline results (canvas stays visible), exact

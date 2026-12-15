@@ -51,10 +51,10 @@
 
 ### Task 3: First-use entry and coherent journeys
 
-**Files:** new main-view-model onboarding partial, existing Home/onboarding wiring, user preferences, logic/system tour presentation, UI flow tests.
+**Files:** new main-view-model onboarding partial, existing Home/onboarding wiring, user preferences, system tour presentation, UI flow tests.
 
 - [ ] Add failing tests for first-use entry, remembered dismissal, resume, existing-project/unsaved-work preservation and background-Python coexistence.
-- [ ] Implement default-on contextual entry and explicit resume; reuse visual demonstrations in logic/system action steps.
+- [ ] Implement default-on contextual entry and explicit resume; reuse visual demonstrations in system action steps.
 - [ ] Verify novice journeys by actual actions, inspect screenshots, obtain independent review and fix findings.
 - [ ] Integrate with reviewed bootstrap/updater/routing branches, run complete CI and desktop validation before release.
 
@@ -67,12 +67,12 @@
 - Engine review fixed external fiber-pin targeting, tight placement space, missing compatible receiver, unnecessary reevaluation on pan/selection, and retained references after dismissal.
 - Combined onboarding, legacy screenshot, first-use and actual UI-action tests: 43/43 passed. Follow-up animated drag, target clipping, visibility, retained-work and real nonzero receiver-power checks: 14/14 passed.
 - Actual screenshots inspected: German select, place, connect and simulation. A screenshot initially captured before virtualized-item layout; the UI test now waits for and asserts a visible pointer before capture.
-- First-use guidance starts on an empty project from Home. Explicit resume preserves the design; dismissal persists. Completion shows a brief smile beside Run. Logic/System tour refinements remain a follow-up under task 3.
+- First-use guidance starts on an empty project from Home. Explicit resume preserves the design; dismissal persists. Completion shows a brief smile beside Run. System tour refinements remain a follow-up under task 3.
 
 - Independent review found offscreen canvas targets could strand the learner. Explicit localized Show target now pans the viewport, fitting both connection pins when necessary, without editing the design. Placement and pin recovery RED→GREEN; focused onboarding/real en-de UI/legacy anchor suite 120/120 passed. Accessibility names added to resume/help/dismiss controls. Independent follow-up review clear.
 
 - Extended the same demonstration API to canvas drag destinations for the System chapter. Replaced-project and explicit-resume transitions stop all old chapters; their dismissal does not alter the user preference. Independent review clear; 122/122 focused checks passed.
-- Integrated reviewed dev changes (Python first-start bootstrap, MSI updater, repaired adder examples) and chiplet tracker lifecycle fix. Real en/de optical journeys run while Python provisioning deliberately remains pending; integrated focus 142/142 passed. No real installation is performed in these UI tests.
+- Integrated reviewed dev changes (Python first-start bootstrap, MSI updater, repaired examples) and chiplet tracker lifecycle fix. Real en/de optical journeys run while Python provisioning deliberately remains pending; integrated focus 142/142 passed. No real installation is performed in these UI tests.
 - Full CI detected first-use guidance overriding the restored System workspace of an empty saved file. Added a file-load guard and normal/open-as-copy regression. Direct Home Continue without project also needs contextual entry; expected RED confirmed, callback implemented. Expanded final focus 156/156 passed (onboarding, integrated Python/UI, saved workspace normal/copy and GDS-dialog render smoke).
 
 - Linux fast-ui CI at 8b31a342 failed after 227 passed: FontManager.SystemFonts accessed a disposed font collection before GdsImportDialog.Show, then the subsequent gate screenshot hung. Avalonia 11.3.13 defaults to PerTest and disposes FontManager/reset dispatcher on each test; the suite is serialized and shares production singletons. Explicit PerAssembly lifetime is under validation, with independent source review. The earlier GDS analysis fixture race was separate and did not explain this failure.

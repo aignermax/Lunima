@@ -10,7 +10,7 @@
     {
       "name": "lunima",
       "source": "./claude-plugin/lunima",
-      "description": "Photonic chip design with Lunima, headless: build, route, simulate, sweep, check and export circuits, analyse and import GDS, design chiplets and build a photonic CPU."
+      "description": "Photonic chip design with Lunima, headless: build, route, simulate, sweep, check and export circuits, analyse and import GDS and design multi-chiplet systems."
     }
   ]
 }

@@ -14,13 +14,5 @@
   {
     "file": "04-dc-label-after.png",
     "caption": "After: a component shorter than its own label anchors the name just below the footprint \u2014 the coupler geometry stays fully visible."
-  },
-  {
-    "file": "05-full-adder-dense.png",
-    "caption": "Dense check on the shipped Full Adder example (full design): components tall enough to host their own label keep the classic inside-the-footprint anchor, so no label falls onto neighbouring components or waveguides."
-  },
-  {
-    "file": "06-full-adder-closeup.png",
-    "caption": "Full Adder close-up at working zoom: group-child labels now go through the same declutter pass as top-level names, so of the two stacked flat \u0027Straight Waveguide 100\u00B5m\u0027 children exactly one label is drawn \u2014 no label covers another label."
   }
 ]
