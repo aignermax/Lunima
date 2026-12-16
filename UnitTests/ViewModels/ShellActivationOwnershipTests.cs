@@ -67,7 +67,9 @@ public sealed class ShellActivationOwnershipTests
         gds.Initialize("controlled-python");
 
         var provisioned = Signal();
+        var provisionCancelled = Signal();
         var provisionRelease = Signal();
+        var retirementFailure = new InvalidOperationException("controlled startup retirement failure");
         var registry = new Mock<IPythonEnvironmentRegistry>();
         registry.Setup(value => value.GetAll()).Returns(Array.Empty<PythonEnvironment>());
         var provisioner = new Mock<IManagedPythonProvisioner>();
@@ -78,7 +80,11 @@ public sealed class ShellActivationOwnershipTests
                 It.IsAny<IProgress<string>>(), It.IsAny<CancellationToken>()))
             .Returns((PythonEnvironment _, string _, IProgress<string> _, CancellationToken token) =>
             {
-                throwingCallback = token.Register(() => throw new InvalidOperationException("controlled startup retirement failure"));
+                throwingCallback = token.Register(() =>
+                {
+                    provisionCancelled.TrySetResult();
+                    throw retirementFailure;
+                });
                 provisioned.TrySetResult();
                 return provisionRelease.Task;
             });
@@ -103,16 +109,32 @@ public sealed class ShellActivationOwnershipTests
         {
             await provisioned.Task.WaitAsync(TimeSpan.FromSeconds(5));
             stopping = activation.StopAsync();
+            // Completing provisioning can dispose its linked CTS before queued cancellation reaches it.
+            await provisionCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await promptCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var pythonStopping = python.StopAsync();
+            pythonStopping.IsCompleted.ShouldBeFalse("the failed cancellation must still drain provisioning");
+            stopping.IsCompleted.ShouldBeFalse();
+            provisionRelease.Task.IsCompleted.ShouldBeFalse();
+            environment.Task.IsCompleted.ShouldBeFalse();
+            promptRelease.Task.IsCompleted.ShouldBeFalse();
+
             provisionRelease.TrySetResult();
-            await Should.ThrowAsync<AggregateException>(() => python.StopAsync().WaitAsync(TimeSpan.FromSeconds(5)));
-            await Task.WhenAny(promptCancelled.Task, stopping).WaitAsync(TimeSpan.FromSeconds(5));
+            var pythonError = await Should.ThrowAsync<AggregateException>(() => pythonStopping.WaitAsync(TimeSpan.FromSeconds(5)));
+            pythonError.Flatten().InnerExceptions.ShouldContain(retirementFailure);
+            python.StopAsync().ShouldBeSameAs(pythonStopping);
 
             promptCancelled.Task.IsCompleted.ShouldBeTrue("one failed child retirement must not skip the next child");
             stopping.IsCompleted.ShouldBeFalse("environment and prompt work still own cleanup despite the Python cancellation error");
             promptRelease.TrySetResult(new(true, true, "connected"));
+            await connecting.WaitAsync(TimeSpan.FromSeconds(5));
+            await prompt.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            stopping.IsCompleted.ShouldBeFalse("the held environment must drain even after both children retire");
+            environment.Task.IsCompleted.ShouldBeFalse();
             environment.TrySetResult(new PythonEnvironmentInfo());
             var error = await Should.ThrowAsync<AggregateException>(() => stopping.WaitAsync(TimeSpan.FromSeconds(10)));
-            error.ToString().ShouldContain("controlled startup retirement failure");
+            error.Flatten().InnerExceptions.ShouldContain(retirementFailure);
+            activation.StopAsync().ShouldBeSameAs(stopping);
             running.IsCompleted.ShouldBeTrue();
             connecting.IsCompleted.ShouldBeTrue();
         }
