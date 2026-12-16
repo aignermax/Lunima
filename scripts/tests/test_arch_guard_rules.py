@@ -17,10 +17,25 @@ class VerticalSliceTests(GuardCase):
 
     def test_conventions_are_read_from_the_authoritative_test(self):
         folders, namespaces, allowed = guard_vertical_slice.conventions(self.repo)
-        self.assertEqual({"Analysis", "Export", "ComponentRegistry", "AgentBridge"}, set(folders))
+        self.assertEqual({"Analysis", "Export", "ComponentRegistry", "NativeGds", "AgentBridge"}, set(folders))
         self.assertIn("Connect-A-Pic-Core/Analysis/", folders["Analysis"])
         self.assertIn("CAP_Core.Export", namespaces["Export"])
-        self.assertEqual(["Analysis", "Export"], allowed["AgentBridge"])
+        self.assertIn("Connect-A-Pic-Core/Export/NativeGds/", folders["NativeGds"])
+        self.assertEqual(["Analysis", "Export", "NativeGds"], allowed["AgentBridge"])
+        self.assertEqual(["Export"], allowed["NativeGds"])
+
+    def test_a_nested_feature_folder_is_checked_under_the_nested_feature_only(self):
+        folders, _, _ = guard_vertical_slice.conventions(self.repo)
+        owners = guard_vertical_slice.owning_features
+        self.assertEqual(["NativeGds"], owners("Connect-A-Pic-Core/Export/NativeGds/Builder.cs", folders))
+        self.assertEqual(["Export"], owners("Connect-A-Pic-Core/Export/NazcaCoordinateMapper.cs", folders))
+        self.assertClean("Connect-A-Pic-Core/Export/NativeGds/Builder.cs",
+                         "using CAP_Core.Export;\nusing CAP_Core.Export.NativeGds.Gdsii;\nclass Builder { }\n")
+
+    def test_blocks_a_reach_into_the_nested_feature_from_its_parent(self):
+        found = self.assertBlocked("Connect-A-Pic-Core/Export/NazcaExporter.cs",
+                                   "using CAP_Core.Export.NativeGds;\nclass NazcaExporter { }\n")
+        self.assertIn("'Export'", found[0].message)
 
     def test_blocks_a_sibling_feature_reach_in(self):
         found = self.assertBlocked("Connect-A-Pic-Core/Analysis/Sweep.cs",
