@@ -33,6 +33,7 @@ public class DesignValidationFindingsBaselineTests
     public static TheoryData<string, bool> PinnedCases => new()
     {
         { "Two Chiplets - Edge-Coupler Link.lun", false },
+        { "Optical Interconnect - Chiplet Link.lun", false },
         { "Length Matching - Fiber Array Fan-In.lun", false },
         { "Length Matching - Fiber Array Fan-In.lun", true },
         { "Mach-Zehnder Interferometer.lun", true },

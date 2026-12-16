@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             xmlns:ha="using:CAP.Avalonia.Controls.HelpAnimations"
+             x:Class="CAP.Avalonia.Views.Panels.LinkHelpFlyout"
+             MaxWidth="420">
+
+    <!-- Link tab explainer: the power staircase from laser to detector (animated), then
+         short sections on margin, BER and energy per bit. -->
+
+    <ScrollViewer MaxHeight="460">
+        <StackPanel Margin="12" Spacing="8">
+
+            <TextBlock Text="{loc:Localize LinkHelp.Title}"
+                       FontWeight="Bold" FontSize="{DynamicResource FontSize.BodyLarge}"
+                       Foreground="{DynamicResource Brush.Text.Primary}"/>
+
+            <Border Background="{DynamicResource Brush.Surface.Panel}" BorderBrush="{DynamicResource Brush.Border.Default}"
+                    BorderThickness="1" CornerRadius="{DynamicResource Radius.S}" Padding="4">
+                <Canvas Width="380" Height="120">
+                    <ha:LinkBudgetStaircaseAnimation x:Name="StaircaseAnimation" Width="380" Height="120"
+                                                     IsHitTestVisible="False" LoopDuration="0:0:5"/>
+                    <TextBlock Classes="caption" Canvas.Left="4" Canvas.Top="0" Text="{loc:Localize LinkHelp.DiagramLaser}"/>
+                    <TextBlock Classes="caption" Canvas.Left="294" Canvas.Top="50" Text="{loc:Localize LinkHelp.DiagramDetector}"/>
+                    <TextBlock Classes="caption" Canvas.Left="28" Canvas.Top="98" Text="{loc:Localize LinkHelp.DiagramRequired}"/>
+                    <TextBlock Classes="caption" Canvas.Left="300" Canvas.Top="72" Text="{loc:Localize LinkHelp.DiagramMargin}"/>
+                </Canvas>
+            </Border>
+
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize LinkHelp.Intro}"/>
+
+            <TextBlock Classes="strong" Text="{loc:Localize LinkHelp.MarginTitle}" Margin="0,4,0,0"/>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize LinkHelp.MarginBody}"/>
+
+            <TextBlock Classes="strong" Text="{loc:Localize LinkHelp.BerTitle}" Margin="0,4,0,0"/>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize LinkHelp.BerBody}"/>
+
+            <TextBlock Classes="strong" Text="{loc:Localize LinkHelp.EnergyTitle}" Margin="0,4,0,0"/>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{loc:Localize LinkHelp.EnergyBody}"/>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

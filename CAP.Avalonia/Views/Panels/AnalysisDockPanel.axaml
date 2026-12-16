@@ -319,6 +319,22 @@
                                 <panels:DesignChecksPanel/>
                             </ScrollViewer>
                         </TabItem>
+                        <!-- Whole-link verdict (budget, BER, required launch, pJ/bit): a whole-design
+                             analysis, so it lives in the dock, not the selection sidebar. -->
+                        <TabItem x:Name="LinkTab" Header="{loc:Localize AnalysisDock.TabLink}"
+                                 IsVisible="{Binding BottomPanel.Analysis.Tabs.Link}">
+                            <ScrollViewer Classes="tabPage">
+                                <StackPanel>
+                                    <controls:EmptyStateHint IsVisible="{Binding BottomPanel.Analysis.Readiness.NeedsLightSource}"
+                                                             IconData="{StaticResource Icon.Lightbulb}"
+                                                             Message="{loc:Localize Readiness.NoLightSource}"
+                                                             ActionText="{loc:Localize Readiness.PlaceLightSource}"
+                                                             ActionIconData="{StaticResource Icon.Plus}"
+                                                             ActionCommand="{Binding BottomPanel.Analysis.Readiness.PlaceLightSourceCommand}"/>
+                                    <panels:LinkAnalysisPanel/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
                     </TabControl>
                 </StackPanel>
             </Border>

@@ -175,6 +175,51 @@ public class ComprehensiveGroupRoundtripTests
     }
 
     /// <summary>
+    /// A coupler inside a group with its laser switched off (it only passes light on, like the
+    /// edge coupler of a chiplet link) stays off through save/load; a file written before the
+    /// field existed loads every child laser as on, as before.
+    /// </summary>
+    [Fact]
+    public async Task GroupedCoupler_LaserOff_PreservedAfterRoundtrip_AndLegacyFileLoadsLaserOn()
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"roundtrip_group_laser_off_{Guid.NewGuid():N}.cappro");
+        try
+        {
+            var (saveVm, saveCanvas) = CreateSetup();
+            var passThrough = ComponentTemplates.CreateFromTemplate(_library.First(t => t.Name == "Grating Coupler"), 100, 100);
+            passThrough.Identifier = "group_child_off";
+            passThrough.LaserEnabled = false;
+            var source = ComponentTemplates.CreateFromTemplate(_library.First(t => t.Name == "Grating Coupler"), 300, 100);
+            source.Identifier = "group_child_on";
+            var group = new ComponentGroup("PassThroughGroup") { PhysicalX = 100, PhysicalY = 100 };
+            group.AddChild(passThrough);
+            group.AddChild(source);
+            saveCanvas.AddComponent(group);
+            await SaveToFile(saveVm, tempFile);
+            var json = await File.ReadAllTextAsync(tempFile);
+            json.ShouldContain("\"LaserEnabled\": false");
+
+            var children = await LoadGroupChildren(tempFile);
+            children.Single(c => c.Identifier == "group_child_off").LaserEnabled.ShouldBeFalse();
+            children.Single(c => c.Identifier == "group_child_on").LaserEnabled.ShouldBeTrue();
+
+            await File.WriteAllTextAsync(tempFile, json.Replace("\"LaserEnabled\": false", "\"LaserEnabled\": null"));
+            (await LoadGroupChildren(tempFile)).ShouldAllBe(c => c.LaserEnabled);
+        }
+        finally
+        {
+            if (File.Exists(tempFile)) File.Delete(tempFile);
+        }
+    }
+
+    private async Task<IReadOnlyList<Component>> LoadGroupChildren(string file)
+    {
+        var (loadVm, loadCanvas) = CreateSetup();
+        await LoadFromFile(loadVm, file);
+        return ((ComponentGroup)loadCanvas.Components.Single(c => c.Component is ComponentGroup).Component).ChildComponents;
+    }
+
+    /// <summary>
     /// Verifies prefab instance properties: unique naming (Name_1, Name_2),
     /// child component HumanReadableNames from template (not NazcaFunctionName).
     /// </summary>

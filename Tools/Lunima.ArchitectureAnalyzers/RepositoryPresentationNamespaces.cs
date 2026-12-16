@@ -99,6 +99,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Analysis.AnalysisReadiness", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.CircuitOptimization", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.EyeDiagram", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Analysis.LinkAnalysis", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.MonteCarloAnalysis", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.OnaAnalysis", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Analysis.TimeTrace", RepositoryModules.Presentation);

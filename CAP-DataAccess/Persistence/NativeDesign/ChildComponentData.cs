@@ -64,6 +64,12 @@ public class ChildComponentData
     /// </summary>
     public double? LaserOutputPowerMw { get; set; }
 
+    /// <summary>
+    /// False for a coupler inside a group whose laser is switched off (it only passes light on);
+    /// null in old files and for the default (laser on).
+    /// </summary>
+    public bool? LaserEnabled { get; set; }
+
     /// <summary>Saved receiver assumptions; absent in legacy files, which use the library template.</summary>
     public PhotodetectorDescription? Photodetector { get; set; }
 

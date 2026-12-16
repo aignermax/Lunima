@@ -39,6 +39,14 @@ internal sealed class TransientPanelLifetime
             () => version == _version && ReferenceEquals(Canvas, canvas), stop, stop, _identity);
     }
 
+    /// <summary>Requests cancellation of the running operation; false when none is running.</summary>
+    internal bool Cancel()
+    {
+        if (_active == null) return false;
+        _active.Cancel();
+        return true;
+    }
+
     internal async ValueTask EndAsync(AnalysisSweepOperation? operation)
     {
         if (ReferenceEquals(_active, operation)) _active = null;

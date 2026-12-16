@@ -24,6 +24,7 @@ public class ExampleNestedDesignCheckTests
         ["EBeam Mach-Zehnder Interferometer.lun"] = "UnconnectedPin=2",
         ["Mach-Zehnder Interferometer.lun"] = "UnconnectedPin=1",
         ["Two Chiplets - Edge-Coupler Link.lun"] = "",
+        ["Optical Interconnect - Chiplet Link.lun"] = "",
     };
 
     /// <summary>File names of every example listed in the manifest.</summary>

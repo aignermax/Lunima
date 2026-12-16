@@ -111,6 +111,7 @@ internal static class AgentBridgeFeatureExtensions
         services.AddTransient<IAgentBridgeTool, SimulateTool>();
         services.AddTransient<IAgentBridgeTool, NoiseBudgetTool>();
         services.AddTransient<IAgentBridgeTool, PowerBudgetTool>();
+        services.AddTransient<IAgentBridgeTool, LinkAnalysisTool>();
         services.AddTransient<IAgentBridgeTool>(sp => new SweepSpectrumTool(sp.GetRequiredService<AgentDesignSession>()));
         services.AddTransient<IAgentBridgeTool, SweepParameterTool>();
         services.AddTransient<IAgentBridgeTool, OptimizeTool>();
