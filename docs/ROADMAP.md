@@ -34,7 +34,7 @@ This is a fixed product decision, not a backlog priority:
   S-matrix elements), layout, routing, DRC-lite, linear frequency- and time-domain
   simulation, GDS/netlist export.
 - **Out of scope:** optical digital logic (gates, adders, latches, memories, processors,
-  truth tables, logic levels) and nonlinear optics (saturable absorbers, Kerr or
+  logic levels) and nonlinear optics (saturating absorbers, Kerr or
   intensity-dependent elements, nonlinear thresholds). Do not add these under another
   name, as examples, as simulation modes or through migrations of old designs.
 
