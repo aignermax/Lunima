@@ -38,7 +38,8 @@ This is a fixed product decision, not a backlog priority:
   intensity-dependent elements, nonlinear thresholds). Do not add these under another
   name, as examples, as simulation modes or through migrations of old designs.
 
-Issues and PRs that need an out-of-scope capability are closed as not planned.
+Receiver-side decision thresholds in eye/BER analysis evaluate linear signals and stay in
+scope. Issues and PRs that need an out-of-scope capability are closed as not planned.
 
 ## Guiding principles
 
