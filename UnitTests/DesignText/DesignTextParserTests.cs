@@ -102,6 +102,17 @@ public class DesignTextParserTests
     }
 
     [Fact]
+    public void Parse_DuplicateInstanceName_IsAFriendlyErrorOnItsLine()
+    {
+        var result = DesignTextParser.Parse("instances:\n  a: {component: X}\n  a: {component: Y}\nplacements:\n  a: {x: 0, y: 0}");
+
+        var error = result.Errors.ShouldHaveSingleItem();
+        error.MessageKey.ShouldBe(DesignTextMessages.DuplicateInstance);
+        error.Line.ShouldBe(3);
+        error.Args.ShouldBe(new object[] { "a" });
+    }
+
+    [Fact]
     public void Parse_BadNumber_IsOneError_NotACascade()
     {
         var result = DesignTextParser.Parse("instances:\n  a: {component: X}\nplacements:\n  a: {x: oops, y: 2}");

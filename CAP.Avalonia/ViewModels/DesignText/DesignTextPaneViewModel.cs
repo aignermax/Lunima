@@ -27,6 +27,7 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     private readonly IDesignTextPanePreferences? _preferences;
     private readonly Debouncer _checkDebounce = new();
     private string _lastGeneratedYaml = "";
+    private string? _appliedText;
     private bool _settingFromDesign;
 
     /// <summary>Pause after the last keystroke before the text is checked (and auto-applied).</summary>
@@ -62,6 +63,7 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     /// <summary>Called after the design changed; refreshes the open pane once changes pause.</summary>
     public void NotifyDesignChanged()
     {
+        _designVersion++;
         if (IsOpen)
             _ = ScheduleDesignRefresh();
     }
@@ -76,10 +78,17 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
 
     /// <summary>Applies the edited design text to the canvas as one undo step (Ctrl+Enter).</summary>
     [RelayCommand]
-    public void Apply()
+    public void Apply() => Apply(keepText: false);
+
+    /// <summary>
+    /// Applies the text. A manual apply shows the design's own text afterwards; an auto-apply
+    /// keeps what the user typed (comments, layout) and only marks it as in sync.
+    /// </summary>
+    private void Apply(bool keepText)
     {
         _checkDebounce.Cancel();
-        var result = _applier.Apply(YamlText);
+        var typed = YamlText;
+        var result = _applier.Apply(typed);
         if (result.HasErrors)
         {
             ShowDiagnostics(result.Diagnostics);
@@ -91,7 +100,10 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
             StatusText = Translate("DesignText.Status.NothingToApply");
             return;
         }
-        ReloadFromDesign();
+        if (keepText)
+            MarkInSync(typed);
+        else
+            ReloadFromDesign();
         ShowDiagnostics(result.Diagnostics);
         StatusText = Format("DesignText.Status.Applied", result.EditCount);
         _ = CheckDesignAfterApplyAsync();
@@ -117,7 +129,11 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
         {
             RefreshYamlFromDesign();
             _ = RegenerateCodeAsync(CancellationToken.None);
+            return;
         }
+        _checkDebounce.Cancel();
+        _designDebounce.Cancel();
+        CancelGeneration();
     }
 
     partial void OnPaneWidthChanged(double value) => _preferences?.SetDesignTextPaneWidth(value);
@@ -128,7 +144,7 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     {
         if (_settingFromDesign)
             return;
-        HasUnappliedEdits = value != _lastGeneratedYaml;
+        HasUnappliedEdits = value != _lastGeneratedYaml && value != _appliedText;
         _ = _checkDebounce.Schedule(TypingDelay, _ => { CheckTyped(); return Task.CompletedTask; });
     }
 
@@ -142,7 +158,7 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
         else if (result.EditCount == 0)
             StatusText = Translate("DesignText.Status.InSync");
         else if (AutoApply)
-            Apply();
+            Apply(keepText: true);
         else
             StatusText = Format("DesignText.Status.Pending", result.EditCount);
     }
@@ -153,6 +169,7 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
         var text = _applier.Generate();
         if (text == _lastGeneratedYaml)
             return;
+        _appliedText = null;
         if (HasUnappliedEdits)
         {
             IsDesignChangedBannerVisible = true;
@@ -163,12 +180,22 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
 
     private void ReloadFromDesign() => SetYamlFromDesign(_applier.Generate());
 
+    /// <summary>The typed text now describes the design: remember both without replacing the text.</summary>
+    private void MarkInSync(string typed)
+    {
+        _lastGeneratedYaml = _applier.Generate();
+        _appliedText = typed;
+        HasUnappliedEdits = YamlText != typed && YamlText != _lastGeneratedYaml;
+        IsDesignChangedBannerVisible = false;
+    }
+
     private void SetYamlFromDesign(string text)
     {
         _settingFromDesign = true;
         try
         {
             _lastGeneratedYaml = text;
+            _appliedText = null;
             YamlText = text;
             HasUnappliedEdits = false;
             IsDesignChangedBannerVisible = false;
@@ -200,6 +227,6 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     {
         _checkDebounce.Dispose();
         _designDebounce.Dispose();
-        _generation?.Cancel();
+        CancelGeneration();
     }
 }

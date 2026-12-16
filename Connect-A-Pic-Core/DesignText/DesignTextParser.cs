@@ -54,6 +54,23 @@ public static class DesignTextParser
         return reader.Errors.Count > 0 ? Fail(reader) : new DesignTextParseResult(document, Array.Empty<DesignTextDiagnostic>());
     }
 
+    /// <summary>
+    /// YamlDotNet rejects a repeated key (a name written twice) while loading; that case gets the
+    /// friendly "defined twice" message with the repeated name instead of the raw parser text.
+    /// </summary>
+    private static DesignTextDiagnostic SyntaxError(YamlException ex, string text)
+    {
+        var line = (int)ex.Start.Line;
+        var message = ex.InnerException?.Message ?? ex.Message;
+        var lines = text.Split('\n');
+        if (!message.Contains(DuplicateKeyMessage, StringComparison.Ordinal) || line < 1 || line > lines.Length)
+            return DesignTextDiagnostic.Error(line, DesignTextMessages.Syntax, message);
+        var name = lines[line - 1].Split(':')[0].Trim().TrimStart('-', ' ').Trim('"', '\'');
+        return DesignTextDiagnostic.Error(line, DesignTextMessages.DuplicateInstance, name);
+    }
+
+    private const string DuplicateKeyMessage = "Duplicate key";
+
     private static YamlMappingNode? LoadRoot(string text, DesignTextYamlReader reader)
     {
         var stream = new YamlStream();
@@ -63,8 +80,7 @@ public static class DesignTextParser
         }
         catch (YamlException ex)
         {
-            var message = ex.InnerException?.Message ?? ex.Message;
-            reader.Errors.Add(DesignTextDiagnostic.Error((int)ex.Start.Line, DesignTextMessages.Syntax, message));
+            reader.Errors.Add(SyntaxError(ex, text));
             return null;
         }
         if (stream.Documents.Count == 0)
@@ -79,11 +95,6 @@ public static class DesignTextParser
             return;
         foreach (var (name, keyNode, value) in reader.Entries(mapping))
         {
-            if (instances.ContainsKey(name))
-            {
-                reader.Error(keyNode, DesignTextMessages.DuplicateInstance, name);
-                continue;
-            }
             if (ReadInstance(reader, name, keyNode, value) is { } instance)
             {
                 instances[name] = instance;

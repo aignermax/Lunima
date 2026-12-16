@@ -2481,7 +2481,7 @@
   "DesignText.Error.Expected": "此处应为 {0}。",
   "DesignText.Error.NotANumber": "“{0}”必须是数字（实际为“{1}”）。",
   "DesignText.Error.Missing": "“{1}”缺少“{0}”。",
-  "DesignText.Error.DuplicateInstance": "实例“{0}”被定义了两次。",
+  "DesignText.Error.DuplicateInstance": "“{0}”被定义了两次。",
   "DesignText.Error.PlacementWithoutInstance": "存在“{0}”的位置，但没有该实例。",
   "DesignText.Error.BadPort": "“{0}”不是“实例,端口”格式。",
   "DesignText.Error.UnknownInstance": "不存在实例“{0}”。",
@@ -2497,6 +2497,7 @@
   "DesignText.Error.SliderRange": "“{0}”：{1} 超出 {2} … {3}。",
   "DesignText.Error.Locked": "“{0}”已锁定。请先在画布上解锁。",
   "DesignText.Error.PlacementRefused": "“{0}”不能放在这里：{1}",
-  "DesignText.Error.NoRoom": "“{0}”：此位置没有空闲空间。",
+  "DesignText.Error.NoRoom": "“{0}”放不下：超出芯片范围或离其他零件太近。",
+  "DesignText.Error.ApplyFailed": "应用失败，已完全撤销：{0}",
   "DesignText.Error.AssemblyRoot": "零件需放在裸片内：请双击一个裸片，然后在其中添加。"
 }

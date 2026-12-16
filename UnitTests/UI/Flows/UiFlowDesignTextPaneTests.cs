@@ -38,8 +38,11 @@ public class UiFlowDesignTextPaneTests
         var example = Path.Combine(ExampleDesignFilesTests.ExamplesDirectory(), "Mach-Zehnder Interferometer.lun");
         (await vm.FileOperations.LoadDesignFromPathAsync(example)).ShouldBeTrue();
         vm.DesignText.TypingDelay = TimeSpan.Zero;
+        vm.DesignText.DesignChangeDelay = TimeSpan.Zero;
         UiInput.RunJobs();
 
+        UiInput.Descendants<TextEditor>(win).ShouldNotContain(e => e.Name == "DesignTextEditor",
+            "the editors are only built when the pane is first opened");
         var toggle = UiInput.Descendants<ToggleButton>(win).Single(b => b.Name == "DesignTextToggle");
         UiInput.Click(win, toggle);
         vm.DesignText.IsOpen.ShouldBeTrue("the toolbar button opens the code pane");
@@ -62,6 +65,15 @@ public class UiFlowDesignTextPaneTests
         ShowCanvasBesidePane(win, vm);
         Capture(win, shots, "02-applied-move.png");
 
+        // Focus is still in the editor: Ctrl+Z / Ctrl+Y must reach the design history.
+        editor.TextArea.IsKeyboardFocusWithin.ShouldBeTrue();
+        // Undo/redo wait for the reroute the apply started, so they complete asynchronously.
+        UiInput.PressKey(win, Key.Z, RawInputModifiers.Control);
+        await WaitUntil(() => splitter.X == 260, () => "Ctrl+Z in the editor undoes the applied text edit");
+        editor.Text.ShouldContain("mzi_splitter: {x: 260,", customMessage: "the text follows the undo");
+        UiInput.PressKey(win, Key.Y, RawInputModifiers.Control);
+        await WaitUntil(() => splitter.X == 300, () => "Ctrl+Y in the editor redoes it");
+
         SelectValue(editor, "mzi_splitter: {x: ", "300");
         UiInput.TypeText(win, "oops");
         vm.DesignText.Diagnostics.ShouldContain(d => d.IsError);
@@ -73,6 +85,14 @@ public class UiFlowDesignTextPaneTests
         Capture(win, shots, "04-gdsfactory-tab.png");
         await ShowGeneratedTab(vm, win, DesignTextPaneViewModel.NazcaTab, "nazca");
         Capture(win, shots, "05-nazca-tab.png");
+
+        // Back on the YAML tab (the TabControl re-attaches the editor): typing still reaches the text.
+        vm.DesignText.SelectedTabIndex = DesignTextPaneViewModel.YamlTab;
+        UiInput.RunJobs();
+        editor = UiInput.Descendants<TextEditor>(win).Single(e => e.Name == "DesignTextEditor");
+        SelectValue(editor, "mzi_splitter: {x: ", "oops");
+        UiInput.TypeText(win, "310");
+        vm.DesignText.YamlText.ShouldContain("mzi_splitter: {x: 310,", customMessage: "the editor still syncs after a tab switch");
 
         UiInput.PressKey(win, Key.Escape);
         win.Focus();
@@ -108,6 +128,19 @@ public class UiFlowDesignTextPaneTests
         ShowcaseCircuit.SetView(win, vm, (-50, 250, 1500, 650));
         UiInput.RunJobs();
     }
+
+    private static async Task WaitUntil(Func<bool> condition, Func<string> context)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!condition())
+        {
+            clock.Elapsed.ShouldBeLessThan(HistoryTimeout, context());
+            await Task.Delay(20);
+            UiInput.RunJobs();
+        }
+    }
+
+    private static readonly TimeSpan HistoryTimeout = TimeSpan.FromSeconds(10);
 
     private static string? ShotDirectory()
     {

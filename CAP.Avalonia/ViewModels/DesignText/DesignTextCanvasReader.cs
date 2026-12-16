@@ -102,6 +102,11 @@ public static class DesignTextCanvasReader
             points.Add(point);
     }
 
+    /// <summary>
+    /// Comment lines for the text header. They stay English on purpose: the design text is a
+    /// machine-facing source format (like the generated scripts), so its content must not depend
+    /// on the UI language; the pane's own labels and messages are localized.
+    /// </summary>
     private static IReadOnlyList<string> BuildNotes(int groups, int skippedConnections)
     {
         var notes = new List<string>();

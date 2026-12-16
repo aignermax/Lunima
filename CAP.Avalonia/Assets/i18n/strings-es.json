@@ -2481,7 +2481,7 @@
   "DesignText.Error.Expected": "Se esperaba {0}.",
   "DesignText.Error.NotANumber": "'{0}' debe ser un número (se encontró '{1}').",
   "DesignText.Error.Missing": "Falta '{0}' para '{1}'.",
-  "DesignText.Error.DuplicateInstance": "La instancia '{0}' está definida dos veces.",
+  "DesignText.Error.DuplicateInstance": "'{0}' está definido dos veces.",
   "DesignText.Error.PlacementWithoutInstance": "Posición para '{0}', pero esa instancia no existe.",
   "DesignText.Error.BadPort": "'{0}' no tiene la forma 'instancia,puerto'.",
   "DesignText.Error.UnknownInstance": "No existe la instancia '{0}'.",
@@ -2497,6 +2497,7 @@
   "DesignText.Error.SliderRange": "'{0}': {1} está fuera de {2} … {3}.",
   "DesignText.Error.Locked": "'{0}' está bloqueado. Desbloquéelo primero en el lienzo.",
   "DesignText.Error.PlacementRefused": "'{0}' no se puede colocar aquí: {1}",
-  "DesignText.Error.NoRoom": "'{0}': no hay espacio libre en esta posición.",
+  "DesignText.Error.NoRoom": "'{0}' no cabe ahí: fuera del chip o demasiado cerca de otra pieza.",
+  "DesignText.Error.ApplyFailed": "La aplicación falló y se deshizo por completo: {0}",
   "DesignText.Error.AssemblyRoot": "Las piezas se colocan dentro de un die: haga doble clic en un die y añádalas allí."
 }

@@ -2481,7 +2481,7 @@
   "DesignText.Error.Expected": "{0} が必要です。",
   "DesignText.Error.NotANumber": "「{0}」は数値である必要があります (値: 「{1}」)。",
   "DesignText.Error.Missing": "「{1}」に「{0}」がありません。",
-  "DesignText.Error.DuplicateInstance": "インスタンス「{0}」が 2 回定義されています。",
+  "DesignText.Error.DuplicateInstance": "「{0}」が 2 回定義されています。",
   "DesignText.Error.PlacementWithoutInstance": "「{0}」の配置がありますが、そのインスタンスはありません。",
   "DesignText.Error.BadPort": "「{0}」は「インスタンス,ポート」の形式ではありません。",
   "DesignText.Error.UnknownInstance": "インスタンス「{0}」はありません。",
@@ -2497,6 +2497,7 @@
   "DesignText.Error.SliderRange": "「{0}」: {1} は {2} … {3} の範囲外です。",
   "DesignText.Error.Locked": "「{0}」はロックされています。先にキャンバスでロックを解除してください。",
   "DesignText.Error.PlacementRefused": "「{0}」はここに配置できません: {1}",
-  "DesignText.Error.NoRoom": "「{0}」: この位置に空きがありません。",
+  "DesignText.Error.NoRoom": "「{0}」はそこに配置できません: チップの外か、他の部品に近すぎます。",
+  "DesignText.Error.ApplyFailed": "適用に失敗したため、すべて元に戻しました: {0}",
   "DesignText.Error.AssemblyRoot": "部品はダイの中に配置します。ダイをダブルクリックしてから追加してください。"
 }

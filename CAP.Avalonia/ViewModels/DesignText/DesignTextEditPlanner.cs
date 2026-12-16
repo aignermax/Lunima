@@ -16,7 +16,8 @@ public sealed record DesignTextPlan(IReadOnlyList<IUndoableCommand> Steps, IRead
 /// Turns a <see cref="DesignTextChangeSet"/> into the same commands the canvas uses (place,
 /// delete, move, rotate, parameter, connect, disconnect, bend radius) after checking it against
 /// the live design: templates, pins, slider ranges, locks, the process placement rules and free
-/// space. Order: disconnect, delete, place, move/rotate/parameters, bend radii, connect.
+/// space for new parts. Order: disconnect, delete, place, move/rotate/parameters, bend radii,
+/// connect. Final footprints of moved parts are checked after execution (<see cref="DesignTextLayoutCheck"/>).
 /// A dry run checks everything without building commands (used while the user types).
 /// </summary>
 internal sealed partial class DesignTextEditPlanner
@@ -29,6 +30,7 @@ internal sealed partial class DesignTextEditPlanner
     private readonly List<DesignTextDiagnostic> _errors = new();
     private readonly Dictionary<string, IReadOnlyCollection<string>> _pinNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Component> _components = new(StringComparer.Ordinal);
+    private bool _precheckSingleMove;
 
     /// <summary>Creates a planner for one apply.</summary>
     public DesignTextEditPlanner(DesignCanvasViewModel canvas, IReadOnlyList<ComponentTemplate> templates,
@@ -44,6 +46,8 @@ internal sealed partial class DesignTextEditPlanner
     public DesignTextPlan Plan(DesignTextCanvasState state, DesignTextChangeSet changes)
     {
         _errors.AddRange(changes.Errors);
+        _precheckSingleMove = _dryRun && changes.AddedInstances.Count == 0 && changes.RemovedInstances.Count == 0
+            && changes.ChangedInstances.Count(c => c.Moved || c.Rotated) == 1;
         foreach (var (name, vm) in state.Components)
         {
             _components[name] = vm.Component;
@@ -84,11 +88,11 @@ internal sealed partial class DesignTextEditPlanner
             Error(want.PlacementLine, DesignTextMessages.Locked, want.Name);
             return;
         }
-        if (change.Rotated && QuarterTurnsBetween(change.Current.Rotation, want.Rotation, want.PlacementLine) is int turns)
-        {
-            for (var i = 0; i < turns; i++)
-                Add(() => new RotateComponentCommand(_canvas, vm));
-        }
+        var turns = change.Rotated ? QuarterTurnsBetween(change.Current.Rotation, want.Rotation, want.PlacementLine) : 0;
+        for (var i = 0; i < (turns ?? 0); i++)
+            Add(() => new RotateComponentCommand(_canvas, vm));
+        if (_precheckSingleMove && turns is int quarter && (change.Moved || change.Rotated))
+            PrecheckFootprint(vm, want, quarter);
         // Rotation keeps the top-left corner, so the move after it lands exactly on (x, y).
         if (change.Moved || change.Rotated)
             Add(() => new MoveComponentCommand(_canvas, vm, vm.X, vm.Y, want.X, want.Y));
@@ -97,6 +101,17 @@ internal sealed partial class DesignTextEditPlanner
             if (CheckSlider(vm.Component, want, number, value) is { } slider)
                 Add(() => new SetSliderValueCommand(vm, slider, value));
         }
+    }
+
+    /// <summary>
+    /// While typing, a lone move is checked against the current layout right away; anything more
+    /// (parts trading places) is judged on the final layout when applying.
+    /// </summary>
+    private void PrecheckFootprint(ComponentViewModel vm, DesignTextInstance want, int turns)
+    {
+        var (width, height) = turns % 2 == 1 ? (vm.Height, vm.Width) : (vm.Width, vm.Height);
+        if (!_canvas.CanPlaceComponent(want.X, want.Y, width, height, vm))
+            Error(want.PlacementLine, DesignTextMessages.NoRoom, want.Name);
     }
 
     private void PlanBendRadius(DesignTextConnection connection)

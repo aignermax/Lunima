@@ -18,9 +18,9 @@ public sealed record DesignTextApplyResult(bool Applied, int EditCount, IReadOnl
 
 /// <summary>
 /// Applies edited design text to the canvas: parse, compare with the visible design, check
-/// against the live design and execute every edit as ONE <see cref="CompositeCommand"/> through
-/// the command manager, so a single undo restores the previous design. On any error the canvas
-/// is untouched. Runs on the UI thread (it reads and mutates view models).
+/// against the live design and execute every edit as ONE history entry through the command
+/// manager, so a single undo restores the previous design. On any error, a refused final layout
+/// or a step that throws, the canvas ends up untouched and the history unchanged. Runs on the UI thread (it reads and mutates view models).
 /// </summary>
 public sealed class DesignTextApplier
 {
@@ -70,9 +70,17 @@ public sealed class DesignTextApplier
         if (plan.Errors.Count > 0 || !execute || changes.IsEmpty)
             return new DesignTextApplyResult(false, changes.Count, plan.Errors);
 
-        _commands.ExecuteCommand(new CompositeCommand(UndoDescription, plan.Steps));
+        var outcome = DesignTextTransaction.Run(_commands, UndoDescription, plan.Steps,
+            () => DesignTextLayoutCheck.Find(_canvas, changes));
+        if (outcome.Error is { } error)
+            return Failed(changes.Count, DesignTextDiagnostic.Error(0, DesignTextMessages.ApplyFailed, error.Message));
+        if (!outcome.Applied)
+            return new DesignTextApplyResult(false, changes.Count, outcome.Problems);
         return new DesignTextApplyResult(true, changes.Count, Verify(parsed.Document!));
     }
+
+    private static DesignTextApplyResult Failed(int editCount, DesignTextDiagnostic error) =>
+        new(false, editCount, new[] { error });
 
     /// <summary>
     /// Edits a command declined on its own (a rotation without room, a refused connection):

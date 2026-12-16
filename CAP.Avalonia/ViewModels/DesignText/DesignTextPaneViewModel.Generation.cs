@@ -23,6 +23,7 @@ public partial class DesignTextPaneViewModel
     private readonly DesignTextGenerators _generators;
     private readonly Debouncer _designDebounce = new();
     private CancellationTokenSource? _generation;
+    private long _designVersion;
 
     /// <summary>Pause after the last design change before the pane regenerates.</summary>
     public TimeSpan DesignChangeDelay { get; set; } = TimeSpan.FromMilliseconds(300);
@@ -41,23 +42,27 @@ public partial class DesignTextPaneViewModel
     });
 
     /// <summary>
-    /// Exports the selected read-only tab off the UI thread. A newer request cancels this one;
-    /// a cancelled run never overwrites the text a newer run produced.
+    /// Exports the selected read-only tab off the UI thread. A newer request or closing the pane
+    /// cancels this one; a cancelled run never overwrites the text a newer run produced. The
+    /// exporters read the live design, so a result whose read overlapped a design change may be
+    /// torn and is dropped: the change already scheduled a fresh run.
     /// </summary>
     private async Task RegenerateCodeAsync(CancellationToken outer)
     {
         if (!IsOpen || SelectedTabIndex == YamlTab)
             return;
-        _generation?.Cancel();
+        CancelGeneration();
         var source = CancellationTokenSource.CreateLinkedTokenSource(outer);
+        var token = source.Token;
         _generation = source;
         var tab = SelectedTabIndex;
+        var version = _designVersion;
         var job = tab == GdsFactoryTab ? _generators.PrepareGdsFactory() : _generators.PrepareNazca();
         IsGenerating = true;
         try
         {
-            var text = await Task.Run(() => RunExport(job, source.Token), source.Token);
-            if (source.IsCancellationRequested)
+            var text = await Task.Run(() => RunExport(job, token), token);
+            if (source.IsCancellationRequested || version != _designVersion)
                 return;
             if (tab == GdsFactoryTab)
                 GdsFactoryText = text;
@@ -71,8 +76,20 @@ public partial class DesignTextPaneViewModel
         finally
         {
             if (ReferenceEquals(_generation, source))
+            {
+                _generation = null;
                 IsGenerating = false;
+            }
+            source.Dispose();
         }
+    }
+
+    /// <summary>Cancels the running export; its own run disposes the token source when it ends.</summary>
+    private void CancelGeneration()
+    {
+        _generation?.Cancel();
+        _generation = null;
+        IsGenerating = false;
     }
 
     private static string RunExport(Func<string> job, CancellationToken token)
@@ -84,9 +101,9 @@ public partial class DesignTextPaneViewModel
             {
                 return job();
             }
-            catch (InvalidOperationException) when (attempt < GenerationAttempts)
+            catch (Exception ex) when (ex is not OperationCanceledException && attempt < GenerationAttempts)
             {
-                // The design changed while the exporter enumerated it; read it again.
+                // The design changed while the exporter read it (any exception type); read it again.
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

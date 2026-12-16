@@ -2481,7 +2481,7 @@
   "DesignText.Error.Expected": "Expected {0}.",
   "DesignText.Error.NotANumber": "'{0}' must be a number (got '{1}').",
   "DesignText.Error.Missing": "'{0}' is missing for '{1}'.",
-  "DesignText.Error.DuplicateInstance": "Instance '{0}' is defined twice.",
+  "DesignText.Error.DuplicateInstance": "'{0}' is defined twice.",
   "DesignText.Error.PlacementWithoutInstance": "Placement for '{0}', but there is no such instance.",
   "DesignText.Error.BadPort": "'{0}' is not 'instance,port'.",
   "DesignText.Error.UnknownInstance": "There is no instance '{0}'.",
@@ -2497,6 +2497,7 @@
   "DesignText.Error.SliderRange": "'{0}': {1} is outside {2} … {3}.",
   "DesignText.Error.Locked": "'{0}' is locked. Unlock it on the canvas first.",
   "DesignText.Error.PlacementRefused": "'{0}' cannot be placed here: {1}",
-  "DesignText.Error.NoRoom": "'{0}': no free space at this position.",
+  "DesignText.Error.NoRoom": "'{0}' does not fit there: outside the chip or too close to another part.",
+  "DesignText.Error.ApplyFailed": "Applying failed and was undone completely: {0}",
   "DesignText.Error.AssemblyRoot": "Parts are placed inside a die: double-click a die, then add parts there."
 }

@@ -291,7 +291,8 @@
         </Grid>
 
         <!-- ══ Code pane: a view of the whole visible design, so beside the canvas, not in the
-             selection sidebar. Resizable; width and open state persist. ════════════════ -->
+             selection sidebar. Resizable; width and open state persist. The panel itself is
+             created on first open (ShellCodePane). ════════════════════════════════════ -->
         <Grid DockPanel.Dock="Right" ColumnDefinitions="Auto,*" Name="DesignTextPaneGrid"
               IsVisible="{Binding DesignText.IsOpen}">
             <GridSplitter Grid.Column="0" Classes="shellSplitter"
@@ -299,9 +300,7 @@
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch"/>
             <Border Grid.Column="1" Name="DesignTextPaneBorder" Classes="sidePanel right"
-                    MinWidth="300" MaxWidth="1200">
-                <panels:DesignTextPanel DataContext="{Binding DesignText}"/>
-            </Border>
+                    MinWidth="300" MaxWidth="1200"/>
         </Grid>
 
         <!-- ══ Canvas with banners ════════════════════════════════════════════════ -->

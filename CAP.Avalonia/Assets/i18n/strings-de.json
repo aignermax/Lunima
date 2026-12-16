@@ -2481,7 +2481,7 @@
   "DesignText.Error.Expected": "Erwartet: {0}.",
   "DesignText.Error.NotANumber": "„{0}“ muss eine Zahl sein (gefunden: „{1}“).",
   "DesignText.Error.Missing": "„{0}“ fehlt für „{1}“.",
-  "DesignText.Error.DuplicateInstance": "Instanz „{0}“ ist doppelt definiert.",
+  "DesignText.Error.DuplicateInstance": "„{0}“ ist doppelt definiert.",
   "DesignText.Error.PlacementWithoutInstance": "Platzierung für „{0}“, aber diese Instanz gibt es nicht.",
   "DesignText.Error.BadPort": "„{0}“ hat nicht die Form „Instanz,Port“.",
   "DesignText.Error.UnknownInstance": "Es gibt keine Instanz „{0}“.",
@@ -2497,6 +2497,7 @@
   "DesignText.Error.SliderRange": "„{0}“: {1} liegt außerhalb von {2} … {3}.",
   "DesignText.Error.Locked": "„{0}“ ist gesperrt. Entsperren Sie es zuerst auf der Zeichenfläche.",
   "DesignText.Error.PlacementRefused": "„{0}“ kann hier nicht platziert werden: {1}",
-  "DesignText.Error.NoRoom": "„{0}“: An dieser Position ist kein Platz frei.",
+  "DesignText.Error.NoRoom": "„{0}“ passt dort nicht hin: außerhalb des Chips oder zu nah an einem anderen Bauteil.",
+  "DesignText.Error.ApplyFailed": "Das Anwenden ist fehlgeschlagen und wurde vollständig rückgängig gemacht: {0}",
   "DesignText.Error.AssemblyRoot": "Bauteile werden in einem Die platziert: Doppelklicken Sie auf ein Die und fügen Sie sie dort hinzu."
 }

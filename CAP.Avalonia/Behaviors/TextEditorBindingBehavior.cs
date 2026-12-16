@@ -43,7 +43,9 @@ public static class TextEditorBindingBehavior
         public RegistryOptions? Registry;
     }
 
-    private static readonly Dictionary<TextEditor, EditorState> States = new();
+    // Weak keys: an editor that is never attached, or that a TabControl detaches and re-attaches
+    // when the user switches tabs, keeps its state without the table keeping its window alive.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextEditor, EditorState> States = new();
 
     /// <summary>
     /// Two-way bindable text content for a <see cref="TextEditor"/>.
@@ -90,9 +92,8 @@ public static class TextEditorBindingBehavior
         if (!States.TryGetValue(editor, out var state))
         {
             state = new EditorState();
-            States[editor] = state;
+            States.AddOrUpdate(editor, state);
             editor.TextChanged += (_, _) => OnEditorTextChanged(editor, state);
-            editor.DetachedFromVisualTree += (_, _) => States.Remove(editor);
             InstallPythonHighlighting(editor, state);
         }
 

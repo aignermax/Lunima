@@ -69,15 +69,33 @@ internal sealed class MainShellKeyboard
     {
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || ViewModel is not { } mainVm)
             return;
-        if (FocusedElement is not TextBox textBox || textBox.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+        if (TextHistoryOf(FocusedElement, mainVm) is not var (canUndo, canRedo))
             return;
-        if (e.Key == Key.Z && !textBox.CanUndo)
+        if (e.Key == Key.Z && !canUndo)
             mainVm.UndoCommand.Execute(null);
-        else if (e.Key == Key.Y && !textBox.CanRedo)
+        else if (e.Key == Key.Y && !canRedo)
             mainVm.RedoCommand.Execute(null);
         else
             return;
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Whether the focused text field has its own undo/redo, or null when it is no text field of
+    /// the shell. The design-text editor defers to the design history while its text equals the
+    /// design (right after Ctrl+Enter): undoing the text there would only diverge from the canvas.
+    /// </summary>
+    private static (bool CanUndo, bool CanRedo)? TextHistoryOf(IInputElement? focused, MainViewModel mainVm)
+    {
+        if (focused is not Control control || control.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+            return null;
+        if (control is TextBox textBox)
+            return (textBox.CanUndo, textBox.CanRedo);
+        if (control is not AvaloniaEdit.Editing.TextArea { Document: { } document } textArea)
+            return null;
+        if (textArea.FindAncestorOfType<Panels.DesignTextPanel>() != null && !mainVm.DesignText.HasUnappliedEdits)
+            return (false, false);
+        return (document.UndoStack.CanUndo, document.UndoStack.CanRedo);
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

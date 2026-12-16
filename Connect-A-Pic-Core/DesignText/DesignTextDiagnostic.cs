@@ -36,7 +36,7 @@ public static class DesignTextMessages
     public const string NotANumber = "DesignText.Error.NotANumber";
     /// <summary>Missing required field; arg 0 = field, arg 1 = owner.</summary>
     public const string Missing = "DesignText.Error.Missing";
-    /// <summary>Duplicate instance name; arg 0 = name.</summary>
+    /// <summary>A name or key written twice in the same section; arg 0 = name.</summary>
     public const string DuplicateInstance = "DesignText.Error.DuplicateInstance";
     /// <summary>Placement without instance; arg 0 = name.</summary>
     public const string PlacementWithoutInstance = "DesignText.Error.PlacementWithoutInstance";
@@ -70,6 +70,8 @@ public static class DesignTextMessages
     public const string PlacementRefused = "DesignText.Error.PlacementRefused";
     /// <summary>No room at the given position; arg 0 = name.</summary>
     public const string NoRoom = "DesignText.Error.NoRoom";
+    /// <summary>A step failed while applying and everything was rolled back; arg 0 = reason.</summary>
+    public const string ApplyFailed = "DesignText.Error.ApplyFailed";
     /// <summary>Adding parts at a multi-die root is not possible.</summary>
     public const string AssemblyRoot = "DesignText.Error.AssemblyRoot";
     /// <summary>Warning: an edit did not take effect; arg 0 = instance or connection.</summary>
