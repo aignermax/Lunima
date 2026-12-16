@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.DesignText"
+             xmlns:edit="using:AvaloniaEdit"
+             xmlns:behaviors="using:CAP.Avalonia.Behaviors"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:diagnostics="using:CAP.Avalonia.Services.PinGeometry"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Panels.DesignTextPanel"
+             x:DataType="vm:DesignTextPaneViewModel">
+
+    <!-- Live code view of the visible design: editable design text plus generated scripts. -->
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Classes="paneHeader">
+            <Button x:Name="CloseDesignTextButton" DockPanel.Dock="Right" Classes="ghost icon"
+                    Command="{Binding CloseCommand}"
+                    ToolTip.Tip="{loc:Localize DesignText.CloseTip}">
+                <controls:Icon Data="{StaticResource Icon.X}"/>
+            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <controls:Icon Data="{StaticResource Icon.Code}"/>
+                <TextBlock Classes="paneTitle" Text="{loc:Localize DesignText.Title}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <TabControl x:Name="DesignTextTabs" Classes="dockTabs" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabItem Header="{loc:Localize DesignText.TabYaml}" ToolTip.Tip="{loc:Localize DesignText.TabYamlTip}">
+                <DockPanel>
+                    <!-- Canvas changed while the text has unapplied edits: never overwrite them silently. -->
+                    <Border DockPanel.Dock="Top" Classes="banner warning" Padding="10,6"
+                            IsVisible="{Binding IsDesignChangedBannerVisible}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                                <Button Content="{loc:Localize DesignText.Reload}" Command="{Binding ReloadTextCommand}"
+                                        ToolTip.Tip="{loc:Localize DesignText.ReloadTip}"/>
+                                <Button Classes="ghost" Content="{loc:Localize DesignText.KeepEditing}"
+                                        Command="{Binding KeepEditingCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="{loc:Localize DesignText.DesignChanged}" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        </DockPanel>
+                    </Border>
+
+                    <DockPanel DockPanel.Dock="Top" Margin="10,6">
+                        <CheckBox DockPanel.Dock="Right" Content="{loc:Localize DesignText.AutoApply}"
+                                  IsChecked="{Binding AutoApply}"
+                                  ToolTip.Tip="{loc:Localize DesignText.AutoApplyTip}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button x:Name="ApplyDesignTextButton" Classes="primary"
+                                    Content="{loc:Localize DesignText.Apply}"
+                                    Command="{Binding ApplyCommand}"
+                                    ToolTip.Tip="{loc:Localize DesignText.ApplyTip}"/>
+                            <Button Content="{loc:Localize DesignText.Reload}" Command="{Binding ReloadTextCommand}"
+                                    IsEnabled="{Binding HasUnappliedEdits}"
+                                    ToolTip.Tip="{loc:Localize DesignText.ReloadTip}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom" Margin="10,4,10,8" Spacing="4">
+                        <TextBlock x:Name="DesignTextStatus" Classes="caption" Text="{Binding StatusText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <ScrollViewer MaxHeight="140" IsVisible="{Binding Diagnostics.Count}">
+                            <ItemsControl ItemsSource="{Binding Diagnostics}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="diagnostics:EditorDiagnostic">
+                                        <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap"
+                                                   Classes.danger="{Binding IsError}" Classes.warning="{Binding !IsError}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <Border Classes="card" Padding="0" Margin="10,0" ClipToBounds="True">
+                        <edit:TextEditor x:Name="DesignTextEditor"
+                                         behaviors:TextEditorBindingBehavior.GrammarExtension=".yaml"
+                                         behaviors:TextEditorBindingBehavior.BoundText="{Binding YamlText, Mode=TwoWay}"
+                                         behaviors:EditorDiagnosticsBehavior.Diagnostics="{Binding Diagnostics}"
+                                         ShowLineNumbers="True" WordWrap="False"
+                                         FontFamily="{DynamicResource Font.Mono}"
+                                         FontSize="{DynamicResource FontSize.Caption}"
+                                         Background="{DynamicResource Brush.Surface.Input}"
+                                         Foreground="{DynamicResource Brush.Text.Primary}"
+                                         HorizontalScrollBarVisibility="Auto"
+                                         VerticalScrollBarVisibility="Auto"/>
+                    </Border>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{loc:Localize DesignText.TabGdsFactory}" ToolTip.Tip="{loc:Localize DesignText.GeneratedTip}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="10,6" TextWrapping="Wrap"
+                               Text="{loc:Localize DesignText.GeneratedHint}"/>
+                    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="2" Margin="10,0"
+                                 IsVisible="{Binding IsGenerating}"/>
+                    <Border Classes="card" Padding="0" Margin="10,0,10,8" ClipToBounds="True">
+                        <edit:TextEditor x:Name="GdsFactoryCodeEditor" IsReadOnly="True"
+                                         behaviors:TextEditorBindingBehavior.BoundText="{Binding GdsFactoryText}"
+                                         ShowLineNumbers="True" WordWrap="False"
+                                         FontFamily="{DynamicResource Font.Mono}"
+                                         FontSize="{DynamicResource FontSize.Caption}"
+                                         Background="{DynamicResource Brush.Surface.Input}"
+                                         Foreground="{DynamicResource Brush.Text.Primary}"
+                                         HorizontalScrollBarVisibility="Auto"
+                                         VerticalScrollBarVisibility="Auto"/>
+                    </Border>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{loc:Localize DesignText.TabNazca}" ToolTip.Tip="{loc:Localize DesignText.GeneratedTip}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="10,6" TextWrapping="Wrap"
+                               Text="{loc:Localize DesignText.GeneratedHint}"/>
+                    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="2" Margin="10,0"
+                                 IsVisible="{Binding IsGenerating}"/>
+                    <Border Classes="card" Padding="0" Margin="10,0,10,8" ClipToBounds="True">
+                        <edit:TextEditor x:Name="NazcaCodeEditor" IsReadOnly="True"
+                                         behaviors:TextEditorBindingBehavior.BoundText="{Binding NazcaText}"
+                                         ShowLineNumbers="True" WordWrap="False"
+                                         FontFamily="{DynamicResource Font.Mono}"
+                                         FontSize="{DynamicResource FontSize.Caption}"
+                                         Background="{DynamicResource Brush.Surface.Input}"
+                                         Foreground="{DynamicResource Brush.Text.Primary}"
+                                         HorizontalScrollBarVisibility="Auto"
+                                         VerticalScrollBarVisibility="Auto"/>
+                    </Border>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

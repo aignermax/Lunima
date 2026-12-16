@@ -103,6 +103,7 @@ public partial class MainShellView : UserControl
         WireViewBindings(vm);
         var maybePromptForProcess = WireInitialProcessPrompt(vm);
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
+        ShellPanelResizing.AttachCodePane(DesignTextPaneGrid, DesignTextPaneBorder, vm.DesignText);
         ShellTouchLayout.Attach(this, WorkspaceRoot, vm);
 
         // Startup project — LAST, after every service/callback above is wired (dialogs, hierarchy

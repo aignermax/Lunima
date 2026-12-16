@@ -97,7 +97,8 @@ internal sealed class MainShellKeyboard
             return;
         }
 
-        if (FocusedElement is TextBox)
+        // Typing in a code editor (AvaloniaEdit's TextArea is no TextBox) must not trigger canvas tools.
+        if (FocusedElement is TextBox or AvaloniaEdit.Editing.TextArea)
             return;
         if (!TryHandleShortcut(mainVm, e))
             return;

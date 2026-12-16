@@ -1,0 +1,205 @@
+using System.Globalization;
+using CAP.Avalonia.Services.Localization;
+using CAP.Avalonia.Services.PinGeometry;
+using CAP_Core.DesignText;
+using CAP_Core.Preferences;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace CAP.Avalonia.ViewModels.DesignText;
+
+/// <summary>
+/// The code pane beside the canvas: an editable design-text (YAML) tab that applies to the
+/// canvas as one undo step, and read-only gdsfactory and Nazca tabs regenerated off the UI
+/// thread from the existing exporters. Canvas edits rewrite the text unless the user has
+/// unapplied edits; then a "design changed" bar offers to reload.
+/// </summary>
+public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
+{
+    /// <summary>Tab index of the editable design text.</summary>
+    public const int YamlTab = 0;
+    /// <summary>Tab index of the read-only gdsfactory script.</summary>
+    public const int GdsFactoryTab = 1;
+    /// <summary>Tab index of the read-only Nazca script.</summary>
+    public const int NazcaTab = 2;
+
+    private readonly DesignTextApplier _applier;
+    private readonly IDesignTextPanePreferences? _preferences;
+    private readonly Debouncer _checkDebounce = new();
+    private string _lastGeneratedYaml = "";
+    private bool _settingFromDesign;
+
+    /// <summary>Pause after the last keystroke before the text is checked (and auto-applied).</summary>
+    public TimeSpan TypingDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    [ObservableProperty] private bool _isOpen;
+    [ObservableProperty] private double _paneWidth = 420;
+    [ObservableProperty] private int _selectedTabIndex;
+    [ObservableProperty] private string _yamlText = "";
+    [ObservableProperty] private bool _hasUnappliedEdits;
+    [ObservableProperty] private bool _isDesignChangedBannerVisible;
+    [ObservableProperty] private bool _autoApply;
+    [ObservableProperty] private string _statusText = "";
+    [ObservableProperty] private IReadOnlyList<EditorDiagnostic> _diagnostics = Array.Empty<EditorDiagnostic>();
+
+    /// <summary>Creates the pane.</summary>
+    /// <param name="applier">Generates and applies the design text.</param>
+    /// <param name="generators">Read-only code generators (gdsfactory, Nazca).</param>
+    /// <param name="preferences">Persists open state and width; null keeps them in memory.</param>
+    public DesignTextPaneViewModel(DesignTextApplier applier, DesignTextGenerators generators,
+        IDesignTextPanePreferences? preferences = null)
+    {
+        _applier = applier;
+        _generators = generators;
+        _preferences = preferences;
+        if (preferences != null)
+        {
+            _paneWidth = preferences.GetDesignTextPaneWidth();
+            _isOpen = preferences.GetDesignTextPaneOpen();
+        }
+    }
+
+    /// <summary>Called after the design changed; refreshes the open pane once changes pause.</summary>
+    public void NotifyDesignChanged()
+    {
+        if (IsOpen)
+            _ = ScheduleDesignRefresh();
+    }
+
+    /// <summary>Opens or closes the pane (toolbar button, Ctrl+Shift+Y).</summary>
+    [RelayCommand]
+    private void Toggle() => IsOpen = !IsOpen;
+
+    /// <summary>Closes the pane.</summary>
+    [RelayCommand]
+    private void Close() => IsOpen = false;
+
+    /// <summary>Applies the edited design text to the canvas as one undo step (Ctrl+Enter).</summary>
+    [RelayCommand]
+    public void Apply()
+    {
+        _checkDebounce.Cancel();
+        var result = _applier.Apply(YamlText);
+        if (result.HasErrors)
+        {
+            ShowDiagnostics(result.Diagnostics);
+            StatusText = Format("DesignText.Status.NotApplied", result.Diagnostics.Count(d => d.IsError));
+            return;
+        }
+        if (!result.Applied)
+        {
+            StatusText = Translate("DesignText.Status.NothingToApply");
+            return;
+        }
+        ReloadFromDesign();
+        ShowDiagnostics(result.Diagnostics);
+        StatusText = Format("DesignText.Status.Applied", result.EditCount);
+        _ = CheckDesignAfterApplyAsync();
+    }
+
+    /// <summary>Discards unapplied edits and shows the design as it is now.</summary>
+    [RelayCommand]
+    private void ReloadText()
+    {
+        ReloadFromDesign();
+        ShowDiagnostics(Array.Empty<DesignTextDiagnostic>());
+        StatusText = "";
+    }
+
+    /// <summary>Hides the "design changed" bar and keeps the user's edits.</summary>
+    [RelayCommand]
+    private void KeepEditing() => IsDesignChangedBannerVisible = false;
+
+    partial void OnIsOpenChanged(bool value)
+    {
+        _preferences?.SetDesignTextPaneOpen(value);
+        if (value)
+        {
+            RefreshYamlFromDesign();
+            _ = RegenerateCodeAsync(CancellationToken.None);
+        }
+    }
+
+    partial void OnPaneWidthChanged(double value) => _preferences?.SetDesignTextPaneWidth(value);
+
+    partial void OnSelectedTabIndexChanged(int value) => _ = RegenerateCodeAsync(CancellationToken.None);
+
+    partial void OnYamlTextChanged(string value)
+    {
+        if (_settingFromDesign)
+            return;
+        HasUnappliedEdits = value != _lastGeneratedYaml;
+        _ = _checkDebounce.Schedule(TypingDelay, _ => { CheckTyped(); return Task.CompletedTask; });
+    }
+
+    /// <summary>Checks the typed text without applying; with auto-apply on, applies a valid edit.</summary>
+    private void CheckTyped()
+    {
+        var result = _applier.Check(YamlText);
+        ShowDiagnostics(result.Diagnostics);
+        if (result.HasErrors)
+            StatusText = Format("DesignText.Status.Problems", result.Diagnostics.Count);
+        else if (result.EditCount == 0)
+            StatusText = Translate("DesignText.Status.InSync");
+        else if (AutoApply)
+            Apply();
+        else
+            StatusText = Format("DesignText.Status.Pending", result.EditCount);
+    }
+
+    /// <summary>Regenerates the design text; keeps the user's unapplied edits and raises the bar instead.</summary>
+    private void RefreshYamlFromDesign()
+    {
+        var text = _applier.Generate();
+        if (text == _lastGeneratedYaml)
+            return;
+        if (HasUnappliedEdits)
+        {
+            IsDesignChangedBannerVisible = true;
+            return;
+        }
+        SetYamlFromDesign(text);
+    }
+
+    private void ReloadFromDesign() => SetYamlFromDesign(_applier.Generate());
+
+    private void SetYamlFromDesign(string text)
+    {
+        _settingFromDesign = true;
+        try
+        {
+            _lastGeneratedYaml = text;
+            YamlText = text;
+            HasUnappliedEdits = false;
+            IsDesignChangedBannerVisible = false;
+        }
+        finally
+        {
+            _settingFromDesign = false;
+        }
+    }
+
+    private void ShowDiagnostics(IEnumerable<DesignTextDiagnostic> diagnostics) =>
+        Diagnostics = diagnostics
+            .Select(d => new EditorDiagnostic(Describe(d), d.IsError && d.Line > 0 ? d.Line : null, d.IsError))
+            .ToList();
+
+    private static string Describe(DesignTextDiagnostic diagnostic)
+    {
+        var message = diagnostic.Format(Translate(diagnostic.MessageKey));
+        return diagnostic.Line > 0 && diagnostic.IsError ? Format("DesignText.LinePrefix", diagnostic.Line, message) : message;
+    }
+
+    private static string Translate(string key) => LocalizationService.Instance.Translate(key);
+
+    private static string Format(string key, params object[] args) =>
+        string.Format(CultureInfo.CurrentCulture, Translate(key), args);
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _checkDebounce.Dispose();
+        _designDebounce.Dispose();
+        _generation?.Cancel();
+    }
+}

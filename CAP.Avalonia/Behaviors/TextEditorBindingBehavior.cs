@@ -10,7 +10,8 @@ namespace CAP.Avalonia.Behaviors;
 
 /// <summary>
 /// Attached behavior that gives AvaloniaEdit's <see cref="TextEditor"/> a two-way
-/// bindable text property and installs Python syntax highlighting with a dark theme.
+/// bindable text property and installs TextMate syntax highlighting (Python unless
+/// <see cref="GrammarExtensionProperty"/> says otherwise) with a dark theme.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,6 +39,8 @@ public static class TextEditorBindingBehavior
         public bool UpdatingFromProperty;
         public bool UpdatingFromEditor;
         public bool Highlighted;
+        public AvaloniaEdit.TextMate.TextMate.Installation? Installation;
+        public RegistryOptions? Registry;
     }
 
     private static readonly Dictionary<TextEditor, EditorState> States = new();
@@ -52,6 +55,20 @@ public static class TextEditorBindingBehavior
             defaultValue: null,
             defaultBindingMode: BindingMode.TwoWay);
 
+    /// <summary>
+    /// File extension whose TextMate grammar colours the editor (".py" by default, ".yaml" for
+    /// the design text).
+    /// </summary>
+    public static readonly AttachedProperty<string> GrammarExtensionProperty =
+        AvaloniaProperty.RegisterAttached<TextEditor, string>(
+            "GrammarExtension", typeof(TextEditorBindingBehavior), defaultValue: ".py");
+
+    /// <summary>Gets the grammar file extension.</summary>
+    public static string GetGrammarExtension(AvaloniaObject element) => element.GetValue(GrammarExtensionProperty);
+
+    /// <summary>Sets the grammar file extension.</summary>
+    public static void SetGrammarExtension(AvaloniaObject element, string value) => element.SetValue(GrammarExtensionProperty, value);
+
     /// <summary>Gets the bound text of a <see cref="TextEditor"/>.</summary>
     public static string? GetBoundText(AvaloniaObject element) => element.GetValue(BoundTextProperty);
 
@@ -61,6 +78,11 @@ public static class TextEditorBindingBehavior
     static TextEditorBindingBehavior()
     {
         BoundTextProperty.Changed.AddClassHandler<TextEditor>(OnBoundTextChanged);
+        GrammarExtensionProperty.Changed.AddClassHandler<TextEditor>((editor, _) =>
+        {
+            if (States.TryGetValue(editor, out var state))
+                ApplyGrammar(editor, state);
+        });
     }
 
     private static void OnBoundTextChanged(TextEditor editor, AvaloniaPropertyChangedEventArgs e)
@@ -85,7 +107,10 @@ public static class TextEditorBindingBehavior
         state.UpdatingFromProperty = true;
         try
         {
+            // Keep the caret near where it was: a regenerated document is mostly the same text.
+            var caret = editor.CaretOffset;
             editor.Document!.Text = newText;
+            editor.CaretOffset = Math.Min(caret, editor.Document.TextLength);
         }
         finally
         {
@@ -121,17 +146,31 @@ public static class TextEditorBindingBehavior
 
         try
         {
-            var registryOptions = new RegistryOptions(ThemeName.DarkPlus);
-            var textMate = editor.InstallTextMate(registryOptions);
-            var pythonScope = registryOptions.GetScopeByExtension(".py");
-            if (!string.IsNullOrEmpty(pythonScope))
-                textMate.SetGrammar(pythonScope);
+            state.Registry = new RegistryOptions(ThemeName.DarkPlus);
+            state.Installation = editor.InstallTextMate(state.Registry);
             state.Highlighted = true;
+            ApplyGrammar(editor, state);
         }
         catch (Exception)
         {
             // Grammar/theme init failed — fall back to plain editing.
             state.Highlighted = false;
+        }
+    }
+
+    private static void ApplyGrammar(TextEditor editor, EditorState state)
+    {
+        if (state.Installation is not { } textMate || state.Registry is not { } registry)
+            return;
+        try
+        {
+            var scope = registry.GetScopeByExtension(GetGrammarExtension(editor));
+            if (!string.IsNullOrEmpty(scope))
+                textMate.SetGrammar(scope);
+        }
+        catch (Exception)
+        {
+            // Unknown grammar: keep the current colouring.
         }
     }
 }

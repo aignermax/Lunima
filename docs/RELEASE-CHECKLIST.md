@@ -311,6 +311,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] PDK resolution check validates all Nazca functions resolve for export. `(auto: Export/PdkResolution/PdkFunctionResolutionServiceTests)`
 - [ ] Export → "Check for openEBL…" exports the design to GDS and reports pass/fail per check (submission + verification) with typed errors; a missing Python toolchain shows the pip hint with a copy button. `(auto: Export/OpenEbl/OpenEblCheckViewModelTests, Export/OpenEbl/OpenEblSubmissionCheckerTests)`
 - [ ] openEBL check against a real toolchain passes on a valid EBeam design and fails on an oversized die. `(manual)`
+- [ ] Code view (toolbar `</>` button or Ctrl+Shift+Y) opens a resizable pane beside the canvas; width and open state survive a restart. The Lunima YAML tab lists the visible design; retyping a coordinate, rotation, slider, bend radius, part or route and pressing Ctrl+Enter applies it as one undo step. Invalid text shows line-numbered errors and leaves the canvas unchanged; a canvas edit refreshes the text, or shows the reload bar while edits are unapplied. The gdsfactory and Nazca tabs refresh read-only after each change without freezing the UI. `(auto: DesignText/*, UiFlowDesignTextPaneTests)`
 
 ## 14. Layers & geometry
 

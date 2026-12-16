@@ -119,6 +119,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.ComponentSettings.InstanceOverride", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Components.AddCustomComponent", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Converters", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.DesignText", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Diagnostics", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Dies", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export", RepositoryModules.Presentation);

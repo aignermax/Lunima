@@ -175,4 +175,10 @@ public class UserPreferences
     /// prompt; the prompt stays hidden until the next version. Null when never dismissed.
     /// </summary>
     public string? ClaudeCodePromptDismissedVersion { get; set; }
+
+    /// <summary>True when the code pane beside the canvas is open.</summary>
+    public bool DesignTextPaneOpen { get; set; }
+
+    /// <summary>Width of the code pane beside the canvas in pixels.</summary>
+    public double DesignTextPaneWidth { get; set; } = 420;
 }

@@ -23,6 +23,14 @@ internal static class ShellPanelResizing
         WireSplitter(rightGrid, columnIndex: 1, direction: -1, rightPanel, width => vm.RightPanel.RightPanelWidth = width);
     }
 
+    /// <summary>Applies the saved width of the code pane and wires its splitter.</summary>
+    public static void AttachCodePane(Grid grid, Layoutable pane, ViewModels.DesignText.DesignTextPaneViewModel vm)
+    {
+        if (grid.ColumnDefinitions.Count > 1)
+            grid.ColumnDefinitions[1].Width = new GridLength(vm.PaneWidth, GridUnitType.Pixel);
+        WireSplitter(grid, columnIndex: 1, direction: -1, pane, width => vm.PaneWidth = width.Value);
+    }
+
     private static void WireSplitter(Grid grid, int columnIndex, int direction, Layoutable panel, Action<GridLength> saveWidth)
     {
         if (grid.ColumnDefinitions.Count <= columnIndex)

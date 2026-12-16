@@ -79,6 +79,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         UnwireWorkspaceContext();
         UnwireWorkspacePresentation();
         UnwireWorkspaceToolSets();
+        UnwireDesignText();
         StatusBar.Dispose();
         BlockedConnections.Dispose();
         _bindings.Dispose();
@@ -324,7 +325,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ViewModels.GdsImport.LayerVisibility.GdsLayerVisibilityViewModel? layerVisibility = null,
         ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? claudeConnectPrompt = null,
         ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
-        Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null)
+        Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null, IDesignTextPanePreferences? designTextPreferences = null)
     {
         _urlLauncher = urlLauncher;
         // Injected for activation: constructing the binder wires the adaptive
@@ -413,6 +414,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         CanvasInteraction.GetMetalMinBendRadiusMicrometers = () => _processContext.MetalSpec().MinBendRadiusMicrometers;
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
         Canvas.Dies.WarningReported = ErrorConsole.LogWarning;
+        InitializeDesignText(nazcaExporter, designTextPreferences);
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
