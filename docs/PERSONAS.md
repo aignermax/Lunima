@@ -2,6 +2,8 @@
 
 This file is the reference for **who Lunima is built for**. Agents redesigning UX, prioritizing features, writing copy, or making workflow trade-offs must read this first and justify design decisions against these personas.
 
+**Scope:** every persona below works on **linear** photonic circuits. Optical digital logic and nonlinear optics are out of scope for Lunima (see `docs/ROADMAP.md` → "Product scope"); a persona need is never a reason to add them.
+
 When personas conflict, the priority order for product decisions is: **Peter ≥ Mirko > Priya ≥ Jonas > Ingrid** — but no change may make the tool *incomprehensible* to Ingrid (the investor demo path must stay obvious).
 
 ---
