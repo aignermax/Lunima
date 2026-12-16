@@ -2,6 +2,8 @@
 
 C# / Avalonia / MVVM photonic simulation tool. Stability, clarity, and architectural discipline are more important than speed.
 
+**Product scope: linear photonics only.** Optical digital logic (gates, adders, latches, memories, processors, truth tables) and nonlinear optics are out of scope. Do not add them under another name, as examples, simulation modes or migrations, and close issues that ask for them as not planned. Details: `docs/ROADMAP.md` → "Product scope".
+
 ---
 
 ## User Personas (UX North Star)
