@@ -16,7 +16,7 @@ Closes #
 
 ## Architecture checklist
 
-- [ ] Follows vertical-slice convention: new feature code lives in mirrored subfolders across layers (see CLAUDE.md §1.1)
+- [ ] Follows vertical-slice convention: new feature code lives in mirrored subfolders across layers (see AGENTS.md §1.1)
 - [ ] No cross-feature reach-in: feature code only references its own namespace or the shared kernel
 - [ ] New DI registrations added to the feature's extension method in `CAP.Avalonia/DI/` (not directly in `App.axaml.cs`)
 - [ ] No new file exceeds 250 lines (or grandfathered in `FileSizeLimitTests.cs` with an issue reference)
