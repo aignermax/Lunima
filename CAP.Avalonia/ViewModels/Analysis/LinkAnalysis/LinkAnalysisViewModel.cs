@@ -29,6 +29,8 @@ public partial class LinkAnalysisViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private double _wallPlugEfficiencyPercent = LinkAssumptions.DefaultLaserWallPlugEfficiency * PercentPerUnit;
     [ObservableProperty] private double _modulatorEnergyPj = LinkAssumptions.DefaultModulatorDriveEnergyPerBitJoules / JoulesPerPicojoule;
     [ObservableProperty] private double _receiverPowerMw = LinkAssumptions.DefaultReceiverPowerWatts / WattsPerMilliwatt;
+    [ObservableProperty] private double _extinctionRatioDb = LinkAssumptions.DefaultExtinctionRatioDb;
+    [ObservableProperty] private string _extinctionText = "";
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private string _summaryText = "";
@@ -93,19 +95,21 @@ public partial class LinkAnalysisViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
-    /// Builds the assumptions from the tab's inputs; edited energy values are labelled
-    /// <c>custom</c>, untouched defaults stay <c>generic</c>.
+    /// Builds the assumptions from the tab's inputs; edited energy values and an edited
+    /// extinction ratio are labelled <c>custom</c>, untouched defaults stay <c>generic</c>.
     /// </summary>
     public LinkAssumptions BuildAssumptions()
     {
         var defaults = new LinkAssumptions();
         var assumptions = new LinkAssumptions(BitRateGbps * BitsPerGigabit, Math.Pow(10, TargetBerExponent),
             RequiredMarginDb, WallPlugEfficiencyPercent / PercentPerUnit, ModulatorEnergyPj * JoulesPerPicojoule,
-            ReceiverPowerMw * WattsPerMilliwatt);
+            ReceiverPowerMw * WattsPerMilliwatt, LinkAssumptions.GenericSource, ExtinctionRatioDb);
         bool edited = !IsClose(assumptions.LaserWallPlugEfficiency, defaults.LaserWallPlugEfficiency)
             || !IsClose(assumptions.ModulatorDriveEnergyPerBitJoules, defaults.ModulatorDriveEnergyPerBitJoules)
             || !IsClose(assumptions.ReceiverPowerWatts, defaults.ReceiverPowerWatts);
-        return edited ? assumptions with { EnergySource = CustomSource } : assumptions;
+        if (edited) assumptions = assumptions with { EnergySource = CustomSource };
+        return IsClose(ExtinctionRatioDb, defaults.ExtinctionRatioDb) ? assumptions
+            : assumptions with { ExtinctionRatioSource = CustomSource };
     }
 
     private static bool IsClose(double a, double b) => Math.Abs(a - b) <= RelativeTolerance * Math.Abs(b);
@@ -184,6 +188,7 @@ public partial class LinkAnalysisViewModel : ObservableObject, IAsyncDisposable
         VerdictText = report == null ? "" : LinkReportFormatter.Verdict(report);
         IsPassing = report?.Passes == true;
         RequiredLaunchText = report == null ? "" : LinkReportFormatter.RequiredLaunch(report);
+        ExtinctionText = report == null ? "" : LinkReportFormatter.Extinction(report);
         LaserText = report == null ? "" : LinkReportFormatter.Lasers(report);
         EyeText = report == null ? "" : LinkReportFormatter.Eye(report);
         NotesText = report == null ? "" : LinkReportFormatter.Notes(report);

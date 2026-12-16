@@ -12,6 +12,8 @@ namespace CAP_Core.Analysis.LinkAnalysis;
 /// <param name="ModulatorDriveEnergyPerBitJoules">Electrical drive energy of the modulator per bit, in J.</param>
 /// <param name="ReceiverPowerWatts">Electrical power of the receiver chain (TIA, limiting amplifier), in W.</param>
 /// <param name="EnergySource">Source label of the three energy inputs (<c>generic</c>, <c>literature</c>, <c>foundry</c> or <c>custom</c>).</param>
+/// <param name="ExtinctionRatioDb">Modulator extinction ratio mark/space in dB, positive; +∞ for an ideal space level of zero.</param>
+/// <param name="ExtinctionRatioSource">Source label of the extinction ratio.</param>
 public sealed record LinkAssumptions(
     double BitRateHz = LinkAssumptions.DefaultBitRateHz,
     double TargetBer = LinkAssumptions.DefaultTargetBer,
@@ -19,8 +21,16 @@ public sealed record LinkAssumptions(
     double LaserWallPlugEfficiency = LinkAssumptions.DefaultLaserWallPlugEfficiency,
     double ModulatorDriveEnergyPerBitJoules = LinkAssumptions.DefaultModulatorDriveEnergyPerBitJoules,
     double ReceiverPowerWatts = LinkAssumptions.DefaultReceiverPowerWatts,
-    string EnergySource = LinkAssumptions.GenericSource)
+    string EnergySource = LinkAssumptions.GenericSource,
+    double ExtinctionRatioDb = LinkAssumptions.DefaultExtinctionRatioDb,
+    string ExtinctionRatioSource = LinkAssumptions.GenericSource)
 {
+    /// <summary>
+    /// Generic modulator extinction ratio: 6 dB, a typical silicon Mach-Zehnder modulator at
+    /// datacom swing. The space level P₁/ER carries signal, so it costs sensitivity.
+    /// </summary>
+    public const double DefaultExtinctionRatioDb = 6;
+
     /// <summary>Default line rate: 25 Gb/s, the Eye/BER tab default.</summary>
     public const double DefaultBitRateHz = 25e9;
 
@@ -68,6 +78,10 @@ public sealed record LinkAssumptions(
         Nonnegative(ReceiverPowerWatts, nameof(ReceiverPowerWatts));
         if (!SourceLabels.Contains(EnergySource))
             throw new ArgumentException("Source must be generic, literature, foundry or custom.", nameof(EnergySource));
+        if (double.IsNaN(ExtinctionRatioDb) || ExtinctionRatioDb <= 0)
+            throw new ArgumentOutOfRangeException(nameof(ExtinctionRatioDb), "Extinction ratio must be positive.");
+        if (!SourceLabels.Contains(ExtinctionRatioSource))
+            throw new ArgumentException("Source must be generic, literature, foundry or custom.", nameof(ExtinctionRatioSource));
     }
 
     private static void Positive(double value, string name)

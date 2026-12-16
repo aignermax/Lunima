@@ -54,6 +54,11 @@
                 <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.ReceiverPowerMw}"
                                Minimum="0" Maximum="1000" Increment="1" Width="130" FormatString="F1"/>
             </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.ExtinctionRatio}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.ExtinctionRatioDb}"
+                               Minimum="0.5" Maximum="40" Increment="0.5" Width="130" FormatString="F1"/>
+            </StackPanel>
             <StackPanel Margin="0,0,12,4" VerticalAlignment="Bottom">
                 <TextBlock Text=" " FontSize="{DynamicResource FontSize.Caption}" Margin="0,0,0,1"/>
                 <Button x:Name="RunLinkButton" Content="{loc:Localize LinkAnalysis.RunButton}" Classes="primary"
@@ -167,9 +172,9 @@
                         <ItemsControl ItemsSource="{Binding BottomPanel.Analysis.Link.EnergyLines}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="link:LinkEnergyLine">
-                                    <Grid ColumnDefinitions="170,*">
+                                    <Grid ColumnDefinitions="200,*">
                                         <TextBlock Grid.Column="0" Classes="caption" Text="{Binding Label}"/>
-                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding PicojoulesPerBit}"/>
+                                        <TextBlock Grid.Column="1" Classes="mono" Margin="8,0,0,0" Text="{Binding PicojoulesPerBit}"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -181,6 +186,8 @@
                         <TextBlock Classes="strong" Text="{loc:Localize LinkAnalysis.RequiredTitle}"/>
                         <TextBlock x:Name="RequiredLaunchText" Classes="secondary" TextWrapping="Wrap"
                                    Text="{Binding BottomPanel.Analysis.Link.RequiredLaunchText}"/>
+                        <TextBlock Classes="secondary" TextWrapping="Wrap"
+                                   Text="{Binding BottomPanel.Analysis.Link.ExtinctionText}"/>
                         <TextBlock Classes="strong" Text="{loc:Localize LinkAnalysis.LaserTitle}" Margin="0,4,0,0"/>
                         <TextBlock Classes="caption mono" TextWrapping="Wrap"
                                    Text="{Binding BottomPanel.Analysis.Link.LaserText}"/>

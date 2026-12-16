@@ -29,7 +29,8 @@ public sealed record LinkAnalysisInput(IReadOnlyList<LaserDatasheet> Lasers,
 
 /// <summary>
 /// Link result at one receiver. Values that do not exist (no light, RIN-limited receiver,
-/// no laser RIN) are null rather than infinite.
+/// no laser RIN) are null rather than infinite. <see cref="ExtinctionPenaltyDb"/> is the extra
+/// received power the finite extinction ratio costs against an ideal space level of zero.
 /// </summary>
 public sealed record LinkReceiverResult(
     string Receiver,
@@ -47,7 +48,8 @@ public sealed record LinkReceiverResult(
     PhotodetectorDescription Detector,
     LinkEnergyBudget Energy,
     string Status,
-    IReadOnlyList<PowerBudgetPath> Paths);
+    IReadOnlyList<PowerBudgetPath> Paths,
+    double? ExtinctionPenaltyDb);
 
 /// <summary>Whole-link verdict: one row per receiver, the weakest one drives the summary.</summary>
 public sealed record LinkAnalysisReport(
@@ -62,8 +64,9 @@ public sealed record LinkAnalysisReport(
     IReadOnlyList<string> Warnings)
 {
     /// <summary>Calculation scope, independent of the warnings.</summary>
-    public string Method { get; init; } = "coherent linear CW simulation as mark level; ideal on-off keying " +
-        "(space level zero, no ISI); Gaussian shot, thermal, dark-current and RIN noise";
+    public string Method { get; init; } = "coherent linear CW simulation as mark level; on-off keying with the " +
+        "space level at mark / extinction ratio, no ISI; Gaussian shot, thermal (50 ohm Johnson), dark-current " +
+        "and RIN noise on both levels";
 
     /// <summary>True when every receiver closes with margin and no eye result contradicts it.</summary>
     public bool Passes => Status == LinkAnalyzer.PassStatus;

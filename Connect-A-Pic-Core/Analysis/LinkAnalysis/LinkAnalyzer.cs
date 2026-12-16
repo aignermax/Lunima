@@ -29,12 +29,8 @@ public static class LinkAnalyzer
         ArgumentNullException.ThrowIfNull(input);
         input.Assumptions.Validate();
         var targetQ = QFactorFromBer.Solve(input.Assumptions.TargetBer);
-        var warnings = new List<string>(input.Budget.Warnings)
-        {
-            "Received power is the coherent CW simulation at the current modulator setting, taken as the mark level; " +
-            "the space level is zero (ideal on-off keying, infinite extinction, no ISI).",
-            $"Energy assumptions (wall-plug efficiency, modulator drive energy, receiver power) are labelled '{input.Assumptions.EnergySource}'.",
-        };
+        var warnings = new List<string>(input.Budget.Warnings);
+        warnings.AddRange(AssumptionNotes(input.Assumptions));
         var results = new List<LinkReceiverResult>();
         foreach (var receiver in input.Receivers)
         {
@@ -58,18 +54,35 @@ public static class LinkAnalyzer
         double launchMw = LaunchMilliwatts(paths, input.Lasers);
         var noise = new NoiseModel { Detector = receiver.Detector, BandwidthHz = assumptions.ReceiverBandwidthHz,
             RinDbPerHz = receiver.RinDbPerHz };
-        var budget = ReceiverNoiseBudget.Calculate(receiver.ReceivedPowerWatts, noise);
+        double extinction = assumptions.ExtinctionRatioDb;
+        double q = FiniteExtinctionReceiver.QFactor(receiver.ReceivedPowerWatts, noise, extinction);
         double? received = Dbm(receiver.ReceivedPowerWatts);
         double launchDbm = OpticalPower.FromMilliwatts(launchMw).Dbm;
         double? loss = received.HasValue && launchMw > 0 ? launchDbm - received.Value : null;
-        double? required = Dbm(RequiredReceivedPower.MarkPowerWatts(targetQ, noise));
+        double? required = Dbm(FiniteExtinctionReceiver.MarkPowerWatts(targetQ, noise, extinction));
+        double? penalty = required - Dbm(RequiredReceivedPower.MarkPowerWatts(targetQ, noise));
         double? berMargin = received - required;
         double? sensitivityMargin = received - receiver.Detector.SensitivityDbm;
         bool passes = berMargin >= assumptions.RequiredMarginDb && sensitivityMargin >= assumptions.RequiredMarginDb;
         return new LinkReceiverResult(receiver.Name, launchDbm, loss, received, receiver.Detector.SensitivityDbm,
-            sensitivityMargin, budget.QFactor, budget.Ber, required, berMargin, required + loss,
-            double.IsFinite(receiver.RinDbPerHz) ? receiver.RinDbPerHz : null, receiver.Detector, LinkEnergyBudget.Calculate(launchMw / MilliwattsPerWatt, assumptions),
-            passes ? PassStatus : FailStatus, paths);
+            sensitivityMargin, q, FiniteExtinctionReceiver.Ber(q), required, berMargin, required + loss,
+            double.IsFinite(receiver.RinDbPerHz) ? receiver.RinDbPerHz : null, receiver.Detector,
+            LinkEnergyBudget.Calculate(launchMw / MilliwattsPerWatt, assumptions),
+            passes ? PassStatus : FailStatus, paths, penalty);
+    }
+
+    private static IEnumerable<string> AssumptionNotes(LinkAssumptions assumptions)
+    {
+        yield return "Received power is the coherent CW simulation at the current modulator setting, taken as the mark level; " +
+            $"the space level is the mark divided by the extinction ratio ({assumptions.ExtinctionRatioDb:0.#} dB, " +
+            $"'{assumptions.ExtinctionRatioSource}'), with its own shot and RIN noise; no ISI.";
+        yield return "Thermal noise is the Johnson noise of a 50 ohm load at 300 K ('generic'); a real TIA adds input-referred " +
+            "noise, so the required received power is optimistic.";
+        yield return $"Energy assumptions (wall-plug efficiency, modulator drive energy, receiver power) are labelled " +
+            $"'{assumptions.EnergySource}'. The modulator term is an assumed driver per link, charged whether or not the " +
+            "path holds a modulator.";
+        yield return "Energy per bit is per receiver: each row charges the full launch of the sources reaching it, one " +
+            "modulator driver and one receiver; in fan-out designs a shared laser is counted once per receiver.";
     }
 
     /// <summary>Launch of the sources that reach this receiver; all sources when no simple path is known.</summary>

@@ -32,7 +32,8 @@ public class LinkAnalysisViewModelTests
         vm.HasResult.ShouldBeTrue($"link run failed: {vm.StatusText}");
         vm.Rows.Count.ShouldBe(1, "the laser-off output coupler is the only receiver");
         vm.EnergyLines.Count.ShouldBeGreaterThan(0);
-        vm.SummaryText.ShouldContain("25 Gb/s");
+        vm.SummaryText.ShouldNotBeNullOrWhiteSpace();
+        vm.LastReport!.Assumptions.BitRateHz.ShouldBe(25e9);
         vm.LastReport!.Assumptions.EnergySource.ShouldBe(LinkAssumptions.GenericSource);
     }
 
@@ -85,7 +86,13 @@ public class LinkAnalysisViewModelTests
         var edited = vm.BuildAssumptions();
 
         edited.EnergySource.ShouldBe("custom");
+        edited.ExtinctionRatioSource.ShouldBe("generic");
         edited.ReceiverPowerWatts.ShouldBe(5e-3, 1e-15);
+
+        vm.ExtinctionRatioDb = 9;
+        var extinction = vm.BuildAssumptions();
+        extinction.ExtinctionRatioDb.ShouldBe(9);
+        extinction.ExtinctionRatioSource.ShouldBe("custom");
     }
 
     /// <summary>Grating coupler (laser on) → 100 µm waveguide → grating coupler (laser off).</summary>
@@ -104,7 +111,7 @@ public class LinkAnalysisViewModelTests
         var input = Place("Grating Coupler", 0);
         var waveguide = Place("Straight Waveguide 100µm", 300);
         var output = Place("Grating Coupler", 700);
-        canvas.Components.First(c => c.Component == output).LaserConfig.IsEnabled = false;
+        canvas.Components.First(c => c.Component == output).LaserConfig!.IsEnabled = false;
         canvas.ConnectPins(input.PhysicalPins.First(p => p.Name == "waveguide"), waveguide.PhysicalPins.First(p => p.Name == "a0"));
         canvas.ConnectPins(waveguide.PhysicalPins.First(p => p.Name == "b0"), output.PhysicalPins.First(p => p.Name == "waveguide"));
         await canvas.RecalculateRoutesAsync();

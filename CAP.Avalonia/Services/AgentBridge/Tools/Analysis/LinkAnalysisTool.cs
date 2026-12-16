@@ -10,7 +10,7 @@ public sealed class LinkAnalysisTool(AgentDesignSession session, SimulationServi
     private static readonly string[] NumberArguments =
     {
         "bit_rate_hz", "target_ber", "required_margin_db", "laser_wall_plug_efficiency",
-        "modulator_energy_per_bit_j", "receiver_power_w",
+        "modulator_energy_per_bit_j", "receiver_power_w", "extinction_ratio_db",
     };
 
     private static readonly string[] EnergyArguments =
@@ -28,8 +28,10 @@ public sealed class LinkAnalysisTool(AgentDesignSession session, SimulationServi
         "detector sensitivity and margin, Q and BER on the shot/thermal/dark/RIN noise budget, the received and launch " +
         "power required for target_ber, energy per bit (laser launch / wall-plug efficiency + modulator drive + receiver " +
         "power, per bit) with each contribution, laser datasheets (power, RIN, linewidth) and itemized simple-path losses. " +
-        "Received power is the coherent CW simulation taken as the mark level; ideal on-off keying, no ISI. " +
-        "Energy defaults are labelled generic.";
+        "Received power is the coherent CW simulation taken as the mark level; the space level is mark / extinction ratio " +
+        "(default 6 dB), no ISI; extinction_penalty_db is its cost against an ideal zero space level. Thermal noise is the " +
+        "50 ohm Johnson floor (optimistic against a real TIA). Energy is per receiver and charges one assumed modulator " +
+        "driver. Defaults are labelled generic; BER is floored at 1e-300.";
 
     /// <inheritdoc/>
     public object InputSchema => new
@@ -46,6 +48,8 @@ public sealed class LinkAnalysisTool(AgentDesignSession session, SimulationServi
                 description = "Modulator drive energy per bit in J. Default 1e-12 (generic)." },
             receiver_power_w = new { type = "number", minimum = 0,
                 description = "Receiver chain electrical power in W. Default 0.02 (generic)." },
+            extinction_ratio_db = new { type = "number", exclusiveMinimum = 0,
+                description = "Modulator extinction ratio in dB; the space level is mark / ER. Default 6 (generic)." },
         }
     };
 
@@ -73,6 +77,9 @@ public sealed class LinkAnalysisTool(AgentDesignSession session, SimulationServi
             : AgentToolResult.Json(outcome.Report);
     }
 
+    private static bool Has(JsonElement arguments, string name) =>
+        arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty(name, out _);
+
     private static LinkAssumptions Assumptions(JsonElement arguments)
     {
         var defaults = new LinkAssumptions();
@@ -84,6 +91,8 @@ public sealed class LinkAnalysisTool(AgentDesignSession session, SimulationServi
             ToolArguments.GetDouble(arguments, "modulator_energy_per_bit_j") ?? defaults.ModulatorDriveEnergyPerBitJoules,
             ToolArguments.GetDouble(arguments, "receiver_power_w") ?? defaults.ReceiverPowerWatts,
             EnergyArguments.Any(name => arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty(name, out _))
-                ? CustomSource : LinkAssumptions.GenericSource);
+                ? CustomSource : LinkAssumptions.GenericSource,
+            ToolArguments.GetDouble(arguments, "extinction_ratio_db") ?? defaults.ExtinctionRatioDb,
+            Has(arguments, "extinction_ratio_db") ? CustomSource : LinkAssumptions.GenericSource);
     }
 }

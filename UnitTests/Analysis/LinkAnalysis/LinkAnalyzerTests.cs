@@ -16,7 +16,10 @@ public class LinkAnalyzerTests
     private const string Source = "tx_laser.fiber";
     private const double LaunchDbm = 3.0103; // 2 mW
 
-    /// <summary>Ideal receiver without dark current and without RIN: required mark power −14.514 dBm (see LinkPhysicsTests).</summary>
+    /// <summary>
+    /// Ideal receiver without dark current and without RIN; unless a test sets one, the extinction
+    /// ratio is infinite (zero space level): required mark power −14.514 dBm (see LinkPhysicsTests).
+    /// </summary>
     private static readonly PhotodetectorDescription Detector =
         new(1, 0, -20, 25e9, 1e-12, 1550, "custom", "test receiver");
 
@@ -124,14 +127,44 @@ public class LinkAnalyzerTests
         report.WeakestReceiver.LaunchPowerDbm.ShouldBe(LaunchDbm, 1e-4);
     }
 
-    private static LinkAnalysisInput Input(double receivedWatts, double rin = double.NegativeInfinity)
+    /// <summary>
+    /// Default 6 dB extinction ratio, same ideal receiver: the required mark power rises to
+    /// −13.233 dBm, 1.281 dB above the ideal zero-space level (see FiniteExtinctionReceiverTests).
+    /// </summary>
+    [Fact]
+    public void Analyze_DefaultExtinctionRatio_RaisesTheRequiredPowerByItsPenalty()
+    {
+        var report = LinkAnalyzer.Analyze(Input(receivedWatts: 1e-4, extinctionRatioDb: LinkAssumptions.DefaultExtinctionRatioDb));
+
+        var row = report.Receivers[0];
+        row.RequiredReceivedPowerDbm!.Value.ShouldBe(-13.233256830171484, 1e-6);
+        row.ExtinctionPenaltyDb!.Value.ShouldBe(1.2809773743551567, 1e-6);
+        row.TargetBerMarginDb!.Value.ShouldBe(3.233256830171484, 1e-6);
+        report.Assumptions.ExtinctionRatioSource.ShouldBe("generic");
+        report.Warnings.ShouldContain(w => w.Contains("extinction ratio (6 dB"));
+        report.Warnings.ShouldContain(w => w.Contains("Johnson noise"));
+        report.Warnings.ShouldContain(w => w.Contains("assumed driver"));
+        report.Warnings.ShouldContain(w => w.Contains("per receiver"));
+    }
+
+    [Fact]
+    public void Analyze_HugeQ_ReportsTheBerFloorInsteadOfZero()
+    {
+        var report = LinkAnalyzer.Analyze(Input(receivedWatts: 1));
+
+        report.Receivers[0].Ber.ShouldBe(FiniteExtinctionReceiver.BerFloor);
+        report.SummaryBer.ShouldBeGreaterThan(0);
+    }
+
+    private static LinkAnalysisInput Input(double receivedWatts, double rin = double.NegativeInfinity,
+        double extinctionRatioDb = double.PositiveInfinity)
     {
         var path = new PowerBudgetPath("path-1", Source, Receiver, 1550, LaunchDbm, 13.0103, LaunchDbm - 13.0103,
             Detector, 10, "pass", Array.Empty<PowerBudgetLoss>());
         var budget = new PowerBudgetReport(3, 1e-8, [path], path, Array.Empty<string>(), Array.Empty<PowerBudgetLink>());
         var laser = new LaserDatasheet(Source, 1550, 2, -145, 0);
         return new LinkAnalysisInput([laser], [new LinkReceiverInput(Receiver, Detector, receivedWatts, rin)],
-            budget, new LinkAssumptions());
+            budget, new LinkAssumptions(ExtinctionRatioDb: extinctionRatioDb));
     }
 }
 

@@ -81,6 +81,14 @@ public static class LinkReportFormatter
             Number(weakest.LaunchPowerDbm, "F2"));
     }
 
+    /// <summary>Extinction ratio of the run and the sensitivity it costs at the weakest receiver.</summary>
+    public static string Extinction(LinkAnalysisReport report)
+    {
+        var assumptions = report.Assumptions;
+        return string.Format(Inv, Text("LinkAnalysis.ExtinctionLine"), Number(assumptions.ExtinctionRatioDb, "0.#"),
+            assumptions.ExtinctionRatioSource, Number(report.WeakestReceiver?.ExtinctionPenaltyDb, "F2"));
+    }
+
     /// <summary>One line per laser datasheet: power, RIN, linewidth.</summary>
     public static string Lasers(LinkAnalysisReport report) => string.Join(Environment.NewLine,
         report.Lasers.Select(laser => string.Format(Inv, Text("LinkAnalysis.LaserLine"), laser.Name,
@@ -104,7 +112,9 @@ public static class LinkReportFormatter
     /// <summary>Rounds and drops the sign of a rounded zero, so a −1e-6 dB element reads 0.000, not −0.000.</summary>
     private static double WithoutNegativeZero(double value, int decimals) => Math.Round(value, decimals) + 0.0;
 
-    private static string Ber(double ber) => ber.ToString("0.0E+0", Inv);
+    private static string Ber(double ber) => ber <= FiniteExtinctionReceiver.BerFloor
+        ? "< " + FiniteExtinctionReceiver.BerFloor.ToString("0E+0", Inv)
+        : ber.ToString("0.0E+0", Inv);
 
     private static string Number(double? value, string format) =>
         value is { } v && double.IsFinite(v) ? v.ToString(format, Inv) : Missing;
