@@ -7,7 +7,7 @@ using Xunit;
 namespace UnitTests.UI;
 
 /// <summary>
-/// UI-responsiveness budget harness (issue #1150, budget from CLAUDE.md §5): every
+/// UI-responsiveness budget harness (issue #1150, budget from AGENTS.md §5): every
 /// user-facing <c>[RelayCommand]</c> on <see cref="MainViewModel"/> must keep its
 /// UI-thread stalls under 100 ms throughout the complete operation against the largest shipped example
 /// (<c>examples/Length Matching - Fiber Array Fan-In.lun</c>). <see cref="UiThreadWatchdog"/>

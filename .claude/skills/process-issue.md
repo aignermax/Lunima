@@ -7,7 +7,7 @@ This skill implements the complete workflow for processing a GitHub issue from a
 Before starting, ensure you have:
 - Issue number to process
 - Repository is cloned locally
-- CLAUDE.md file is available in the repository
+- AGENTS.md file is available in the repository
 
 ## Workflow Steps
 
@@ -19,7 +19,7 @@ Before starting, ensure you have:
 - Identify acceptance criteria and requirements
 
 **Read Architecture Rules:**
-- Use Read tool to load `CLAUDE.md` from the repository
+- Use Read tool to load `AGENTS.md` from the repository
 - Pay special attention to the **Vertical Slice Requirement**
 - Note: Every feature MUST include Core + ViewModel + View + Tests
 
@@ -146,7 +146,7 @@ If any step fails:
 The skill is successful when:
 - ✅ All build and tests pass
 - ✅ PR is created and linked to issue
-- ✅ Implementation follows CLAUDE.md rules
+- ✅ Implementation follows AGENTS.md rules
 - ✅ Complete vertical slice is delivered (Core + ViewModel + View + Tests)
 
 ## Example Output

@@ -58,7 +58,7 @@ to split new responsibilities into more partials.
 
 The right sidebar contains **properties of the current selection only**. Put
 whole-design analysis in the analysis dock and choose windows, dialogs, flyouts
-or canvas overlays for other workflows according to [CLAUDE.md §5](CLAUDE.md).
+or canvas overlays for other workflows according to [AGENTS.md §5](AGENTS.md).
 
 ## Design state and persistence
 
@@ -127,7 +127,7 @@ components and fabrication settings. Python-backed previews and exports support
 gdsfactory and Nazca, alongside circuit/netlist exporters. Export coordinates
 must preserve the editor's Y-down to fabrication Y-up conversion, component
 rotations and PDK origin offsets. Consult the coordinate regression tools listed
-in CLAUDE.md before changing those transformations.
+in AGENTS.md before changing those transformations.
 
 `SimpleNazcaExporter` retains export orchestration and its public facade. Focused
 writers in `Services/NazcaExport/` own component stubs/placements, routed and frozen

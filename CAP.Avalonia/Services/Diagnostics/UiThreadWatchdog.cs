@@ -4,7 +4,7 @@ namespace CAP.Avalonia.Services.Diagnostics;
 
 /// <summary>
 /// Times a command invocation on the calling thread and reports a stall when the
-/// UI-blocking portion exceeds the 100 ms responsiveness budget from CLAUDE.md §5
+/// UI-blocking portion exceeds the 100 ms responsiveness budget from AGENTS.md §5
 /// (issue #1150). The harness wraps each <c>[RelayCommand]</c> body in
 /// <see cref="Measure(string, Action)"/> or <see cref="MeasureAsync(string, Func{Task})"/>;
 /// over-budget measurements surface via <see cref="StallDetected"/> with the command
@@ -12,7 +12,7 @@ namespace CAP.Avalonia.Services.Diagnostics;
 /// </summary>
 public static class UiThreadWatchdog
 {
-    /// <summary>Responsiveness budget in milliseconds (CLAUDE.md §5).</summary>
+    /// <summary>Responsiveness budget in milliseconds (AGENTS.md §5).</summary>
     public const long BudgetMs = 100;
 
     /// <summary>

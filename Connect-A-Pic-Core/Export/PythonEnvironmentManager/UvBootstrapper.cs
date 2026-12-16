@@ -7,7 +7,7 @@ namespace CAP_Core.Export.PythonEnvironmentManager;
 /// Locates or downloads the <c>uv</c> binary and uses it to create Python virtual
 /// environments with a specific Python version. Supports Windows, Linux, and macOS.
 /// All subprocesses are launched through <see cref="ProcessLaunchFactory"/> so PATH
-/// resolution behaves identically on every OS (CLAUDE.md §1.2).
+/// resolution behaves identically on every OS (AGENTS.md §1.2).
 /// </summary>
 public class UvBootstrapper
 {
