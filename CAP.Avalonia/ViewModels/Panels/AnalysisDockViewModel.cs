@@ -5,6 +5,7 @@ using CAP.Avalonia.ViewModels.Analysis.AnalysisOutput;
 using CAP.Avalonia.ViewModels.Analysis.AnalysisReadiness;
 using CAP.Avalonia.ViewModels.Analysis.EyeDiagram;
 using CAP.Avalonia.ViewModels.Analysis.CircuitOptimization;
+using CAP.Avalonia.ViewModels.Analysis.LinkAnalysis;
 using CAP.Avalonia.ViewModels.Analysis.MonteCarloAnalysis;
 using CAP.Avalonia.ViewModels.Analysis.WavelengthSpectrum;
 using CAP.Avalonia.ViewModels.Canvas;
@@ -32,6 +33,9 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// deliberately NOT a per-component properties section.
     /// </summary>
     public CircuitOptimizationViewModel Optimization { get; }
+
+    /// <summary>Optical interconnect link tab: budget, BER, required launch power, energy per bit.</summary>
+    public LinkAnalysisViewModel Link { get; }
 
     /// <summary>Shared analysis-output header (#754): shows/picks/clears THE output coupler.</summary>
     public AnalysisOutputPanelViewModel Output { get; }
@@ -81,11 +85,16 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// <param name="spectrum">Transmission spectrum tab ViewModel (#816).</param>
     /// <param name="output">Shared analysis-output header ViewModel (#754).</param>
     /// <param name="monteCarlo">Monte-Carlo fabrication-variance tab ViewModel (#818).</param>
+    /// <param name="optimization">Circuit-optimization tab ViewModel.</param>
+    /// <param name="link">Link tab ViewModel; a standalone instance when null.</param>
     public AnalysisDockViewModel(
         TimeDomainViewModel transient, EyeDiagramViewModel eye,
         WavelengthSpectrumViewModel spectrum, AnalysisOutputPanelViewModel output,
-        MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization)
+        MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization,
+        LinkAnalysisViewModel? link = null)
     {
+        Link = link ?? new LinkAnalysisViewModel();
+        Link.EyeProvider = () => eye.LastEye;
         Transient = transient;
         Eye = eye;
         Spectrum = spectrum;
@@ -104,6 +113,7 @@ public partial class AnalysisDockViewModel : ObservableObject
         Output.Configure(canvas);
         MonteCarlo.Configure(canvas);
         Optimization.ConfigureForCanvas(canvas);
+        Link.Configure(canvas);
         Readiness.Configure(canvas);
     }
 

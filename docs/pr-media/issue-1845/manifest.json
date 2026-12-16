@@ -1,0 +1,18 @@
+[
+  {
+    "file": "01-link-tab-result.png",
+    "caption": "Link tab on the shipped Optical Interconnect example: PASS verdict, summary line (bit rate, BER, Q, margin, pJ/bit), the receiver row, energy per bit split into laser / modulator / receiver and the required launch power."
+  },
+  {
+    "file": "02-link-tab-loss-breakdown.png",
+    "caption": "Same run with the receiver\u0027s loss breakdown expanded: every element of each path with its source label."
+  },
+  {
+    "file": "03-link-tab-german.png",
+    "caption": "German UI of the Link tab."
+  },
+  {
+    "file": "04-link-help-flyout.png",
+    "caption": "Help (?) flyout: the power staircase from laser to detector; the dashed line is the power needed for the target BER and the green bar the margin."
+  }
+]

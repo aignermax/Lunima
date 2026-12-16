@@ -115,6 +115,7 @@ internal static class CanvasAndPanelExtensions
         services.AddTransient<PdkConsistencyViewModel>();
         services.AddTransient<TimeDomainViewModel>();
         services.AddTransient<EyeDiagramViewModel>();
+        services.AddTransient<CAP.Avalonia.ViewModels.Analysis.LinkAnalysis.LinkAnalysisViewModel>();
         services.AddSingleton<CAP_Core.Analysis.MeasuredSpectrum.IMeasuredSpectrumSource,
             CAP_Core.Analysis.MeasuredSpectrum.MeasuredSpectrumFileSource>();
         services.AddTransient<WavelengthSpectrumViewModel>();

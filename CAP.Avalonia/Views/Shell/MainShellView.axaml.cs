@@ -155,6 +155,7 @@ public partial class MainShellView : UserControl
             value => vm.PdkOffsetEditor.FileDialogService = value, new FileDialogService(owner));
         _bindings.Bind(() => vm.ShowPdkOffsetEditorRequested, value => vm.ShowPdkOffsetEditorRequested = value,
             () => new PdkOffsetEditorWindow { DataContext = vm.PdkOffsetEditor }.Show(owner));
+        vm.UseInlineProcessPrompt = true;
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
             var selection = new ProcessSelectionViewModel(groups, vm.PreselectedProcessPdkName);
@@ -193,6 +194,7 @@ public partial class MainShellView : UserControl
         _desktopOnly = new DesktopOnlyGate(dialogs, _host.Urls, () => vm.FileOperations.SaveDesignAsCommand.ExecuteAsync(null),
             vm.OpenInDesktop);
         WindowlessShellWiring.Wire(vm, _bindings, _desktopOnly, _host.Input, dialogs, _toolWindows.CreateSettingsModel);
+        vm.UseInlineProcessPrompt = true;
         _bindings.Bind(() => vm.ShowProcessSelectionAsync, value => vm.ShowProcessSelectionAsync = value, async groups =>
         {
             var selection = new ProcessSelectionViewModel(groups, vm.PreselectedProcessPdkName);

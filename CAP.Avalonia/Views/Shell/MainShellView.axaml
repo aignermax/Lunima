@@ -10,6 +10,7 @@
              xmlns:views="using:CAP.Avalonia.Views"
              xmlns:behaviors="using:CAP.Avalonia.Behaviors"
              xmlns:panels="using:CAP.Avalonia.Views.Panels"
+             xmlns:processViews="using:CAP.Avalonia.Views.Process"
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
              xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
              xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
@@ -443,6 +444,17 @@
 
             <panels:ImportedSelectionActions HorizontalAlignment="Center"
                                              VerticalAlignment="Top" Margin="12"/>
+
+            <!-- Fabrication process of a new design, chosen on the canvas itself: the card sits in
+                 view space, so it stays on screen while the user pans or zooms. Placement is closed
+                 until a process (or Playground) is chosen. -->
+            <Border x:Name="DieProcessPromptCard" Classes="overlay"
+                    IsVisible="{Binding ProcessPrompt.IsOpen}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Margin="24" Padding="4" Width="460" MaxHeight="520">
+                <processViews:ProcessSelectionView IsInline="True"
+                                                   DataContext="{Binding ProcessPrompt.Picker}"/>
+            </Border>
 
             <!-- Mode-probe flyout: non-modal, anchored at the probe click point.
                  The overlay Canvas has no background, so canvas interaction stays live. -->

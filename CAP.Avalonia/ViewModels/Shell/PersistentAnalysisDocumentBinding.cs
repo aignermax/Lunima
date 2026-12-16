@@ -43,6 +43,7 @@ internal sealed class PersistentAnalysisDocumentBinding
         {
             Configure(() => _analysis.Transient.Configure(_canvas));
             Configure(() => _analysis.Eye.Configure(_canvas));
+            Configure(() => _analysis.Link.Configure(_canvas));
             Configure(() => _analysis.MonteCarlo.Configure(_canvas));
             Configure(() => _analysis.Optimization.ConfigureForCanvas(_canvas));
             Configure(() => _compression.Configure(_canvas));
