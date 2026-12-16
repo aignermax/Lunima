@@ -24,6 +24,23 @@ Positioning: education first — a Tiny-Tapeout-style learning path for photonic
 integrated circuits. The learning, and an honest model of what would come back from
 the fab, is the product.
 
+## Product scope: linear photonics only
+
+Lunima is a design and simulation tool for **linear photonic integrated circuits**.
+This is a fixed product decision, not a backlog priority:
+
+- **In scope:** passive and actively tuned linear circuits (waveguides, couplers, MMIs,
+  interferometers, rings, filters, phase shifters, modulators and detectors as linear
+  S-matrix elements), layout, routing, DRC-lite, linear frequency- and time-domain
+  simulation, GDS/netlist export.
+- **Out of scope:** optical digital logic (gates, adders, latches, memories, processors,
+  logic levels) and nonlinear optics (saturating absorbers, Kerr or
+  intensity-dependent elements, nonlinear thresholds). Do not add these under another
+  name, as examples, as simulation modes or through migrations of old designs.
+
+Receiver-side decision thresholds in eye/BER analysis evaluate linear signals and stay in
+scope. Issues and PRs that need an out-of-scope capability are closed as not planned.
+
 ## Guiding principles
 
 1. **Figma-simple.** Every rung must stay usable for non-photonics people.
