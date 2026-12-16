@@ -8,7 +8,7 @@ using Xunit;
 namespace UnitTests.Architecture;
 
 /// <summary>
-/// Enforces the vertical-slice convention documented in CLAUDE.md §1.1.
+/// Enforces the vertical-slice convention documented in AGENTS.md §1.1.
 /// Each feature's code should only reference its own namespace or the shared kernel.
 /// Prevents feature A from reaching into feature B's internals as the codebase grows.
 /// </summary>
@@ -150,7 +150,7 @@ public class VerticalSliceConventionTests
             $"\nFeature '{featureName}' has cross-feature reach-ins into sibling feature namespaces.\n\n" +
             string.Join("\n", violations.Select(v => $"  ✗ {v}")) +
             "\n\nEach feature should only reference its own namespace or the shared kernel.\n" +
-            "See CLAUDE.md §1.1 for the vertical-slice convention and shared-kernel allow-list.");
+            "See AGENTS.md §1.1 for the vertical-slice convention and shared-kernel allow-list.");
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

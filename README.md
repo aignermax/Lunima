@@ -162,7 +162,7 @@ Lunima acts as a **design and integration layer**, allowing information to flow 
 - **[Architecture Guide](ARCHITECTURE.md)** — Code structure, DI, routing, S-matrix simulation
 - **[Changelog](CHANGELOG.md)** — Completed features and milestones
 - **[PDK JSON Format](docs/PDK_JSON_FORMAT.md)** — The open component-library format
-- **[Agent Development Guide](CLAUDE.md)** — For AI-assisted development
+- **[Agent Development Guide](AGENTS.md)** — For AI-assisted development
 - User Guide *(coming soon)*
 
 ---
@@ -179,10 +179,10 @@ Lunima acts as a **design and integration layer**, allowing information to flow 
 We welcome contributions! Please see:
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) for the branch/PR workflow and conventions
-- [CLAUDE.md](CLAUDE.md) for agent development guidelines
+- [AGENTS.md](AGENTS.md) for agent development guidelines
 - [ARCHITECTURE.md](ARCHITECTURE.md) for technical details
 
-For AI-assisted development, follow [CLAUDE.md](CLAUDE.md) and use the checked-in
+For AI-assisted development, follow [AGENTS.md](AGENTS.md) and use the checked-in
 `scripts/run_tests.py` helper described above. No external agent-tool installation
 is required.
 

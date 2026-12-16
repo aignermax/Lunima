@@ -1,7 +1,7 @@
 # Lunima codebase map
 
 Use this as a navigation index. [ARCHITECTURE.md](../ARCHITECTURE.md) describes the
-current boundaries and verification requirements; [CLAUDE.md](../CLAUDE.md)
+current boundaries and verification requirements; [AGENTS.md](../AGENTS.md)
 defines contributor rules. The UI uses Avalonia and CommunityToolkit.Mvvm;
 dependency injection uses Microsoft.Extensions.DependencyInjection.
 
@@ -84,7 +84,7 @@ dependency injection uses Microsoft.Extensions.DependencyInjection.
 
 Keep domain calculations in Core and presentation in the matching feature's
 viewmodel/view folders. Register dependencies in the relevant `CAP.Avalonia/DI/` extension.
-Choose the UI surface using CLAUDE.md §5: whole-design analyses belong in the
+Choose the UI surface using AGENTS.md §5: whole-design analyses belong in the
 analysis dock; focused workflows use windows, dialogs or flyouts. **The right
 sidebar is only for properties of the current selection.**
 
