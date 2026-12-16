@@ -17,6 +17,10 @@
       menu.open = false;
       menu.querySelector("summary").focus();
     });
+    // Tabbing past the last language closes the list instead of leaving it open over the page.
+    menu.addEventListener("focusout", function (event) {
+      if (menu.open && !menu.contains(event.relatedTarget)) menu.open = false;
+    });
     // Switching language keeps the reader at the same section.
     menu.querySelectorAll("a[hreflang]").forEach(function (link) {
       link.addEventListener("click", function () {
@@ -32,9 +36,10 @@
       var base = tag.split("-")[0];
       if (base === "en") return null;
       if (base === "zh") {
-        // Simplified Chinese only: Traditional-script locales are not offered.
-        if (/hant|-tw|-hk|-mo/.test(tag)) continue;
-        if (offered.indexOf("zh-Hans") >= 0) return "zh-Hans";
+        // Simplified Chinese only. An explicit script subtag decides (zh-Hans-HK is Simplified);
+        // without one, the regions that write Traditional Chinese are not offered.
+        var simplified = /-hans(-|$)/.test(tag) || (!/-hant(-|$)/.test(tag) && !/-(tw|hk|mo)(-|$)/.test(tag));
+        if (simplified && offered.indexOf("zh-Hans") >= 0) return "zh-Hans";
         continue;
       }
       if (offered.indexOf(base) >= 0) return base;
@@ -72,6 +77,10 @@
     close.addEventListener("click", function () {
       remember();
       bar.hidden = true;
+      // The focused button just disappeared: continue at the language switcher, where the
+      // choice the hint offered stays available.
+      var switcher = document.querySelector("[data-lang-menu] summary");
+      if (switcher) switcher.focus();
     });
     bar.hidden = false;
   }

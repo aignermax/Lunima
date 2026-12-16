@@ -56,9 +56,9 @@
 
   "workspaces.eyebrow": "Un diseño, tres vistas",
   "workspaces.title": "Espacios de trabajo que saben lo que haces",
-  "workspaces.lede": "Diseño, Óptica y Sistema muestran el mismo diseño. Cada uno trae su propio color de acento, su propio botón Ejecutar y justo el panel izquierdo y las pestañas de análisis que necesitas en ese momento; nada más.",
-  "workspaces.layout": "<strong>Diseño</strong> — biblioteca de componentes, herramientas de enrutado; Ejecutar comprueba el diseño.",
-  "workspaces.optics": "<strong>Óptica</strong> — fuentes y detectores; Ejecutar activa o desactiva la simulación en vivo.",
+  "workspaces.lede": "Diseño, Óptica y Sistema muestran el mismo diseño. Cada uno trae su propio color de acento, su propia acción principal en la barra de herramientas y justo el panel izquierdo y las pestañas de análisis que necesitas en ese momento; nada más.",
+  "workspaces.layout": "<strong>Diseño</strong> — biblioteca de componentes, herramientas de enrutado; Comprobar ejecuta las comprobaciones de diseño.",
+  "workspaces.optics": "<strong>Óptica</strong> — fuentes y detectores; Simular activa o desactiva la simulación en vivo.",
   "workspaces.system": "<strong>Sistema</strong> — chiplets y sus enlaces, con la pérdida de cada enlace.",
 
   "simulate.eyebrow": "Si simulas y después mides",

@@ -56,9 +56,9 @@
 
   "workspaces.eyebrow": "Ein Design, drei Ansichten",
   "workspaces.title": "Arbeitsbereiche, die wissen, was Sie tun",
-  "workspaces.lede": "Layout, Optik und System zeigen dasselbe Design. Jeder Arbeitsbereich bringt seine eigene Akzentfarbe, seine eigene Ausführen-Schaltfläche und genau das linke Panel und die Analyse-Tabs mit, die Sie gerade brauchen — sonst nichts.",
-  "workspaces.layout": "<strong>Layout</strong> — Komponentenbibliothek, Routing-Werkzeuge; Ausführen prüft das Design.",
-  "workspaces.optics": "<strong>Optik</strong> — Quellen &amp; Detektoren; Ausführen schaltet die Live-Simulation ein und aus.",
+  "workspaces.lede": "Layout, Optik und System zeigen dasselbe Design. Jeder Arbeitsbereich bringt seine eigene Akzentfarbe, seine eigene Hauptaktion in der Werkzeugleiste und genau das linke Panel und die Analyse-Tabs mit, die Sie gerade brauchen — sonst nichts.",
+  "workspaces.layout": "<strong>Layout</strong> — Komponentenbibliothek, Routing-Werkzeuge; Prüfen führt die Design-Prüfungen aus.",
+  "workspaces.optics": "<strong>Optik</strong> — Quellen &amp; Detektoren; Simulieren schaltet die Live-Simulation ein und aus.",
   "workspaces.system": "<strong>System</strong> — Chiplets und ihre Verbindungen, mit der Dämpfung jeder Verbindung.",
 
   "simulate.eyebrow": "Wenn Sie simulieren — und dann messen",

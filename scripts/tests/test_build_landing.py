@@ -61,6 +61,14 @@ class LandingTextsTests(unittest.TestCase):
         self.assertIn("template: '{{hero.missing}}' has no text", problems)
         self.assertTrue(any("landing.de.json: 'hero.lede' contains a straight double quote" in p for p in problems))
 
+    def test_a_text_file_saved_with_a_byte_order_mark_still_loads(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            copy_sources(root)
+            source = build_landing.i18n_dir(root) / "landing.de.json"
+            source.write_bytes(b"\xef\xbb\xbf" + source.read_bytes())
+            self.assertEqual(0, run_quietly(["--check"], root))
+
     def test_check_fails_on_a_hand_edited_page(self):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)

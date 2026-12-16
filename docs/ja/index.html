@@ -395,7 +395,7 @@
       <img class="hero-mark" src="../media/brand/lunima-wordmark-dark.svg" width="218" height="56" alt="Lunima">
       <p class="eyebrow">オープンソースの光集積回路設計 &nbsp;·&nbsp; λ = 1550 nm</p>
       <h1>チップを描く。<br><em>光を見る。</em></h1>
-      <p class="lede">Lunima は、光集積回路のための無料のオープンソース設計ツールです。部品を配置し、ルーターに配線を任せ、<strong>実行を押せば、シミュレーションされたパワーフローがキャンバス上に現れます</strong>。あとは干渉計やリングを調整し、チップレットをつなぎ、すべてを製造可能な GDS とオープンなフォーマットで持ち出せます。</p>
+      <p class="lede">Lunima は、光集積回路のための無料のオープンソース設計ツールです。部品を配置し、ルーターに配線を任せ、<strong>シミュレーションを押せば、シミュレーションされたパワーフローがキャンバス上に現れます</strong>。あとは干渉計やリングを調整し、チップレットをつなぎ、すべてを製造可能な GDS とオープンなフォーマットで持ち出せます。</p>
       <div class="cta-row">
         <a class="btn btn-primary" data-web-app data-web-app-cta href="../app/" hidden>ブラウザで Lunima を開く</a>
         <a class="btn btn-primary" data-release-cta href="https://github.com/aignermax/Lunima/releases/tag/v0.26.0">v0.26.0 をダウンロード</a>
@@ -426,11 +426,11 @@
 
       <figure class="frame hero-frame">
         <div class="frame-bar">
-          <span><span class="ok">▶ 実行</span>&nbsp; 配置 → 配線 → シミュレーション</span>
+          <span><span class="ok">▶ シミュレーション</span>&nbsp; 配置 → 配線 → シミュレーション</span>
           <span class="hud">光学 · CW @ 1550 nm</span>
         </div>
         <img src="../media/v0.17/hero-loop.gif" width="1280" height="628" decoding="async"
-             alt="Lunima のメインウィンドウでマッハ・ツェンダーチップが組み上がっていきます。コンポーネントが一つずつ配置され、ルーターが接続を次々と配線し、金色の DC メタル配線がプローブパッドとボンドパッドに届きます。最後に光学ワークスペースの実行ボタンで、すべての導波路にシミュレーションされたパワーフローが灯ります。">
+             alt="Lunima のメインウィンドウでマッハ・ツェンダーチップが組み上がっていきます。コンポーネントが一つずつ配置され、ルーターが接続を次々と配線し、金色の DC メタル配線がプローブパッドとボンドパッドに届きます。最後に光学ワークスペースのシミュレーションボタンで、すべての導波路にシミュレーションされたパワーフローが灯ります。">
       </figure>
     </div>
   </section>
@@ -441,7 +441,7 @@
     <h2>リンクを送るようにチップを共有</h2>
     <p class="solo-lede">ブラウザで何かを作り、リンクボタンを押して、友人や同僚、クラス全員に送りましょう。受け取った人はそのまま続きを作れます。アカウントもインストールもアップロードも不要。設計はリンクそのものに入っています。</p>
     <ol class="share-steps">
-      <li><strong>作る</strong> 部品を配置し、ルーターに配線を任せ、実行を押して光を見ます。</li>
+      <li><strong>作る</strong> 部品を配置し、ルーターに配線を任せ、シミュレーションを押して光を見ます。</li>
       <li><strong>リンクをコピー</strong> ツールバーのリンクボタンで、設計全体が一つの URL に収まります。</li>
       <li><strong>続きを作ってもらう</strong> 開いた人は、編集できる自分用のコピーをブラウザ上で受け取ります。</li>
     </ol>
@@ -469,10 +469,10 @@
   <section class="wrap solo" id="workspaces">
     <p class="eyebrow">一つの設計、三つのビュー</p>
     <h2>作業内容を理解するワークスペース</h2>
-    <p class="solo-lede">レイアウト、光学、システムは同じ設計を別の視点で表示します。それぞれが独自のアクセントカラーと実行ボタンを持ち、そのとき必要な左パネルと解析タブだけを表示します。</p>
+    <p class="solo-lede">レイアウト、光学、システムは同じ設計を別の視点で表示します。それぞれが独自のアクセントカラーとツールバーのメイン操作を持ち、そのとき必要な左パネルと解析タブだけを表示します。</p>
     <ul class="solo-grid">
-      <li><strong>レイアウト</strong> — コンポーネントライブラリとルーティングツール。実行で設計をチェックします。</li>
-      <li><strong>光学</strong> — 光源と検出器。実行でライブシミュレーションを切り替えます。</li>
+      <li><strong>レイアウト</strong> — コンポーネントライブラリとルーティングツール。チェック実行で設計をチェックします。</li>
+      <li><strong>光学</strong> — 光源と検出器。シミュレーションでライブシミュレーションのオン/オフを切り替えます。</li>
       <li><strong>システム</strong> — チップレットとそのリンク。各リンクの損失も表示します。</li>
     </ul>
   </section>

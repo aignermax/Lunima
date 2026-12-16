@@ -7,7 +7,7 @@
 
   "meta.title": "Lunima — 画出芯片，看见光",
   "meta.description": "Lunima 是一款免费、开源的光子集成电路设计工具：提供版图、光学和芯粒系统工作区，在画布上实时进行线性电路仿真，支持自定义 PDK，并全程采用开放格式。",
-  "meta.social": "免费、开源的光子集成电路设计：像 Figma 一样编辑波导，在画布上实时仿真，使用你自己的 PDK——最终得到可直接流片的 GDS。",
+  "meta.social": "免费、开源的光子集成电路设计：像 Figma 一样编辑波导，在画布上实时仿真，使用你自己的 PDK——最终得到可交付晶圆厂制造的 GDS。",
   "meta.image_alt": "Lunima — 画出芯片，看见光。设计画布上的一块光子芯片，显示仿真的功率流和金色的直流金属走线。",
 
   "nav.main": "主导航",
@@ -18,7 +18,7 @@
 
   "hero.eyebrow": "开源光子集成电路设计",
   "hero.title": "画出芯片，<br><em>看见光。</em>",
-  "hero.lede": "Lunima 是一款免费、开源的光子集成电路设计工具。放置元件，让布线器自动连线，<strong>点击运行，就能在画布上看到仿真的功率流</strong>——然后调节干涉仪和微环，连接芯粒，并以可直接流片的 GDS 和开放格式带走全部成果。",
+  "hero.lede": "Lunima 是一款免费、开源的光子集成电路设计工具。放置元件，让布线器自动连线，<strong>点击仿真，就能在画布上看到仿真的功率流</strong>——然后调节干涉仪和微环，连接芯粒，并以可交付晶圆厂制造的 GDS 和开放格式带走全部成果。",
   "hero.cta_web": "在浏览器中打开 Lunima",
   "hero.cta_download": "下载 v{{@version}}",
   "hero.cta_github": "在 GitHub 上查看",
@@ -26,10 +26,10 @@
   "hero.mobile_note": "编辑器需要鼠标和更大的屏幕。把链接发给自己，在电脑上打开——或者先看看下面的介绍视频。",
   "hero.platforms_browser": "浏览器 · ",
   "hero.platforms": "Windows · Linux · macOS — MIT 许可证",
-  "hero.bar_ok": "▶ 运行",
+  "hero.bar_ok": "▶ 仿真",
   "hero.bar": "放置 → 布线 → 仿真",
   "hero.hud": "光学 · CW @ 1550 nm",
-  "hero.alt": "一块马赫-曾德尔芯片在 Lunima 主窗口中自动搭建：元件被逐个放置，布线器一条接一条地完成连线，金色的直流金属走线连到探针焊盘和键合焊盘——随后光学工作区的运行按钮点亮了每条波导上的仿真功率流。",
+  "hero.alt": "一块马赫-曾德尔芯片在 Lunima 主窗口中自动搭建：元件被逐个放置，布线器一条接一条地完成连线，金色的直流金属走线连到探针焊盘和键合焊盘——随后光学工作区的仿真按钮点亮了每条波导上的仿真功率流。",
 
   "trailer.bar": "认识 Lunima",
   "trailer.hud": "简短介绍",
@@ -42,7 +42,7 @@
   "share.title": "像分享链接一样分享芯片",
   "share.lede": "在浏览器里搭建电路，点击链接按钮，把它发给朋友、同事或整个班级。对方打开后即可继续搭建——无需账号、无需安装、无需上传：设计就保存在链接本身里。",
   "share.step1_title": "搭建",
-  "share.step1": "放置元件，让布线器自动连线，点击运行，看见光。",
+  "share.step1": "放置元件，让布线器自动连线，点击仿真，看见光。",
   "share.step2_title": "复制链接",
   "share.step2": "工具栏上的链接按钮会把整个设计放进一个 URL。",
   "share.step3_title": "对方继续搭建",
@@ -56,9 +56,9 @@
 
   "workspaces.eyebrow": "一个设计，三种视图",
   "workspaces.title": "懂你在做什么的工作区",
-  "workspaces.lede": "版图、光学和系统三个工作区查看的是同一个设计。每个工作区都有自己的强调色、自己的运行按钮，只显示你此刻需要的左侧面板和分析标签页——别无其他。",
-  "workspaces.layout": "<strong>版图</strong> — 元件库、布线工具；运行会检查设计。",
-  "workspaces.optics": "<strong>光学</strong> — 光源和探测器；运行会开关实时仿真。",
+  "workspaces.lede": "版图、光学和系统三个工作区查看的是同一个设计。每个工作区都有自己的强调色、自己在工具栏上的主操作，只显示你此刻需要的左侧面板和分析标签页——别无其他。",
+  "workspaces.layout": "<strong>版图</strong> — 元件库、布线工具；运行检查会执行设计检查。",
+  "workspaces.optics": "<strong>光学</strong> — 光源和探测器；仿真按钮可开关实时仿真。",
   "workspaces.system": "<strong>系统</strong> — 芯粒及其链路，并显示每条链路的损耗。",
 
   "simulate.eyebrow": "如果你先仿真、再测量",

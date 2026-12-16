@@ -79,7 +79,8 @@ def page_path(root: Path, language: Language) -> Path:
 
 
 def _read(path: Path) -> str:
-    return path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    # utf-8-sig: editors on Windows may save the JSON sources with a byte-order mark.
+    return path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
 
 
 def load_sources(root: Path = ROOT) -> Sources:
