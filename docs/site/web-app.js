@@ -12,12 +12,25 @@
 (function () {
   "use strict";
 
-  var APP = "app/";
-  var appUrl = new URL(APP, document.baseURI).href;
+  // Relative to this script, so the translated pages in docs/<lang>/ reach the same app.
+  var script = document.currentScript;
+  var APP = script ? new URL("../app/", script.src).href : new URL("app/", document.baseURI).href;
+  var appUrl = APP;
+  var STRINGS = readStrings();
   // Touch-only devices of any size and orientation: no mouse, no hover.
   var handheld = !!(window.matchMedia && window.matchMedia("(pointer: coarse) and (hover: none)").matches);
   var HOVER_INTENT_MS = 180;
   var MAX_PREFETCH = 400;
+
+  // Texts of the page's language (docs/_i18n via scripts/web/build_landing.py); English fallback.
+  function readStrings() {
+    var source = document.getElementById("site-i18n");
+    try { return source ? JSON.parse(source.textContent) : {}; } catch (e) { return {}; }
+  }
+
+  function localized(key, fallback) {
+    return typeof STRINGS[key] === "string" ? STRINGS[key] : fallback;
+  }
 
   function all(selector) {
     return Array.prototype.slice.call(document.querySelectorAll(selector));
@@ -40,18 +53,18 @@
     function say(text) { if (status) status.textContent = text; }
     function copyOrShow() {
       copyText(appUrl).then(function () {
-        say("Link copied — open it on your computer.");
+        say(localized("js.link_copied", "Link copied — open it on your computer."));
       }, function () {
         // No clipboard: show the address to type or select; never send a phone into the editor.
-        say("Open this address on your computer: " + appUrl);
+        say(localized("js.open_on_computer", "Open this address on your computer: {url}").replace("{url}", appUrl));
       });
     }
     all("[data-web-app-cta]").forEach(function (button) {
-      button.textContent = "Send the link to your computer";
+      button.textContent = localized("js.send_link", "Send the link to your computer");
       button.setAttribute("role", "button");
       button.addEventListener("click", function (event) {
         event.preventDefault();
-        var data = { title: "Lunima", text: "Photonic chip design in the browser — open this on a computer:", url: appUrl };
+        var data = { title: "Lunima", text: localized("js.share_text", "Photonic chip design in the browser — open this on a computer:"), url: appUrl };
         if (!navigator.share) {
           copyOrShow();
           return;
@@ -112,9 +125,9 @@
       var label = button.textContent;
       button.addEventListener("click", function () {
         copyText(source.textContent.trim()).then(function () {
-          button.textContent = "Copied";
+          button.textContent = localized("js.copied", "Copied");
         }, function () {
-          button.textContent = "Select and copy the text";
+          button.textContent = localized("js.select_copy", "Select and copy the text");
         }).then(function () {
           setTimeout(function () { button.textContent = label; }, 2200);
         });

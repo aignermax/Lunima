@@ -16,6 +16,11 @@ public static class ForbiddenTermScanner
         "Make gate", "truth table", "optical RAM", "saturable absorber",
         "optical transistor", "IsaPlayground", "LogicNetwork",
         "logic gate", "half adder", "full adder", "optical logic", "photonic logic", "photonic CPU",
+        // The same claims in the other languages the app and the landing page ship in.
+        "Logikgatter", "Wahrheitstabelle", "optische Logik", "Halbaddierer", "Volladdierer",
+        "puerta lógica", "tabla de verdad", "lógica óptica", "semisumador", "sumador completo",
+        "論理ゲート", "真理値表", "光論理", "半加算器", "全加算器",
+        "逻辑门", "真值表", "光逻辑", "光学逻辑", "半加器", "全加器",
     };
 
     private static readonly IReadOnlyList<(string Term, Regex Pattern)> Patterns =
