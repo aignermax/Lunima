@@ -24,7 +24,8 @@
   var IDLE_TIMEOUT_MS = 2500;
   var FALLBACK_DELAY_MS = 1200;
   var COLOR = "122, 163, 255";
-  var CIRCUIT_URL = "site/circuit.json";
+  // Relative to this script, so the translated pages in docs/<lang>/ load it too.
+  var CIRCUIT_URL = document.currentScript ? new URL("circuit.json", document.currentScript.src).href : "site/circuit.json";
 
   var dpr = 1, width = 0, height = 0, rafId = 0, resizeTimer = 0;
   var tiles = null, strip = null, stripH = 0, bgUrl = null;
