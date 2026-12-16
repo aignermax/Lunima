@@ -25,7 +25,7 @@ public class CanvasRenderPerformanceTests
     private const int WarmupFrames = 2;
     private const int MeasuredFrames = 8;
 
-    /// <summary>Median frame budget; the UI-thread budget in CLAUDE.md §5 is ~100 ms on a desktop GPU.</summary>
+    /// <summary>Median frame budget; the UI-thread budget in AGENTS.md §5 is ~100 ms on a desktop GPU.</summary>
     private static readonly TimeSpan MedianFrameBudget = TimeSpan.FromMilliseconds(1500);
 
     private readonly ITestOutputHelper _output;
