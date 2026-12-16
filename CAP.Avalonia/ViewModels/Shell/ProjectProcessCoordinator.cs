@@ -1,5 +1,6 @@
 using CAP.Avalonia.ViewModels.Onboarding.LearningJourneys;
 using CAP.Avalonia.ViewModels.Panels;
+using CAP.Avalonia.ViewModels.Process;
 using CAP_Core.Components.Process;
 
 namespace CAP.Avalonia.ViewModels.Shell;
@@ -8,7 +9,17 @@ namespace CAP.Avalonia.ViewModels.Shell;
 internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
     ProcessRoutingContext process, LearningGuidanceController guidance)
 {
+    /// <summary>Modal picker used when the shell has no in-canvas prompt (tests, legacy hosts).</summary>
     public Func<IReadOnlyList<ProcessGroup>, Task<ActiveProcessSelection?>>? ShowPicker { get; set; }
+
+    /// <summary>
+    /// In-canvas process choice. When enabled, a new design opens immediately and asks for its
+    /// process on the die itself; placement stays closed until the user chooses.
+    /// </summary>
+    public DieProcessPromptViewModel Prompt { get; } = new();
+
+    /// <summary>True when new designs ask for their process in the canvas instead of a dialog.</summary>
+    public bool UseInlinePrompt { get; set; }
 
     public string? PreselectedPdkName { get; private set; }
 
@@ -16,19 +27,56 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
     {
         PreselectedPdkName = pdkName;
         guidance.ChoosingNewProjectProcess = true;
+        var awaitingInlineChoice = false;
         try
         {
             // Cancellation must be explicit: an already-empty canvas is not proof that New succeeded.
             if (!await files.TryNewProjectAsync()) return;
+            if (UseInlinePrompt)
+            {
+                OpenInline(pdkName, afterNewProject: true);
+                awaitingInlineChoice = true;
+                return;
+            }
             await PickAsync();
         }
-        finally { guidance.ChoosingNewProjectProcess = false; PreselectedPdkName = null; }
+        finally
+        {
+            if (!awaitingInlineChoice) guidance.ChoosingNewProjectProcess = false;
+            PreselectedPdkName = null;
+        }
         guidance.AfterNewProject();
     }
 
-    public Task PromptInitiallyAsync() =>
-        guidance.ChoosingNewProjectProcess || guidance.IsPreparing || files.ActiveProcess != null
-            ? Task.CompletedTask : PickAsync();
+    public Task PromptInitiallyAsync()
+    {
+        if (guidance.ChoosingNewProjectProcess || guidance.IsPreparing || files.ActiveProcess != null)
+            return Task.CompletedTask;
+        if (!UseInlinePrompt) return PickAsync();
+        OpenInline(pdkName: null, afterNewProject: false);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Closes a pending in-canvas choice, e.g. because another design was opened.</summary>
+    public void CancelPendingChoice()
+    {
+        if (!Prompt.IsOpen) return;
+        Prompt.Close();
+        guidance.ChoosingNewProjectProcess = false;
+    }
+
+    private void OpenInline(string? pdkName, bool afterNewProject)
+    {
+        // The fresh design has no process until the user picks one; the prompt keeps placement closed.
+        files.SetActiveProcess(null, markDirty: false);
+        Prompt.Open(process.BuildCatalog(), pdkName, selected =>
+        {
+            files.SetActiveProcess(selected, markDirty: false);
+            if (!afterNewProject) return;
+            guidance.ChoosingNewProjectProcess = false;
+            guidance.AfterNewProject();
+        });
+    }
 
     private async Task PickAsync()
     {

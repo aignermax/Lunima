@@ -35,6 +35,8 @@ public partial class MainViewModel
         _analysisDocumentBinding.ProjectOpened();
         if (_disposed || _work.IsStopping) return;
         var cameFromHome = Home.IsHomeVisible;
+        if (FileOperations.CurrentFilePath != null)
+            _projectProcess.CancelPendingChoice();
         Home.OnProjectOpened();
         ResetWorkspacePresentationForNewDesign();
         _learning.Guidance.ProjectOpened(cameFromHome);

@@ -460,6 +460,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         PdkOffsetEditor.UserPdkSaved = LeftPanel.RefreshRegisteredPdkAfterExternalSave;
 
         var placementContext = _processContext.Placement;
+        placementContext.PlacementLock = () => ProcessPrompt.PlacementBlockReason;
         CanvasInteraction.PlacementContext = placementContext;
         InitializeDies();
         _canvas.Clipboard.PdkSourceResolver = placementContext.ResolveComponentPdkSource;
@@ -633,6 +634,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     private void RefreshProcessIndicator()
     {
         var p = FileOperations.ActiveProcess;
+        if (p != null)
+            _projectProcess.CancelPendingChoice();
         UpdateActiveProcessLabel(p);
         LeftPanel.ApplyActiveProcess(p);
         if (Tutorial?.IsActive == true && !_learning.Guidance.HasLearningProcess)
@@ -763,6 +766,19 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     /// <summary>Prompts for a baseline process only if no design or learning flow has established one.</summary>
     public Task PromptForInitialProcessAsync() => _projectProcess.PromptInitiallyAsync();
+
+    /// <summary>The in-canvas fabrication-process choice of a new design.</summary>
+    public CAP.Avalonia.ViewModels.Process.DieProcessPromptViewModel ProcessPrompt => _projectProcess.Prompt;
+
+    /// <summary>
+    /// When true (the interactive shells), a new design asks for its process inside the canvas
+    /// and keeps placement closed until then; otherwise <see cref="ShowProcessSelectionAsync"/> is used.
+    /// </summary>
+    public bool UseInlineProcessPrompt
+    {
+        get => _projectProcess.UseInlinePrompt;
+        set => _projectProcess.UseInlinePrompt = value;
+    }
     [RelayCommand]
     private async Task ExportNazca() => await FileOperations.ExportNazcaCommand.ExecuteAsync(null);
 

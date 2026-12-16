@@ -12,6 +12,12 @@ namespace CAP.Avalonia.Views.Process;
 /// </summary>
 public partial class ProcessSelectionView : UserControl
 {
+    /// <summary>
+    /// True when the picker is embedded in the canvas instead of a dialog: confirming must not
+    /// close the window it lives in, and Escape has nothing to cancel.
+    /// </summary>
+    public bool IsInline { get; set; }
+
     /// <summary>Creates the view.</summary>
     public ProcessSelectionView()
     {
@@ -45,7 +51,7 @@ public partial class ProcessSelectionView : UserControl
         if (e.Handled)
             return;
 
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && !IsInline)
         {
             e.Handled = true;
             ShellDialogs.Close(this);
@@ -63,6 +69,7 @@ public partial class ProcessSelectionView : UserControl
             return;
 
         vm.ConfirmCommand.Execute(null);
-        ShellDialogs.Close(this);
+        if (!IsInline)
+            ShellDialogs.Close(this);
     }
 }
