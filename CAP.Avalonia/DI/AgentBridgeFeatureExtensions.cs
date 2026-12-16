@@ -117,6 +117,7 @@ internal static class AgentBridgeFeatureExtensions
         services.AddTransient<IAgentBridgeTool, OptimizeTool>();
         services.AddTransient<IAgentBridgeTool, ValidateDesignTool>();
         services.AddTransient<IAgentBridgeTool, ExportGdsTool>();
+        services.AddTransient<IAgentBridgeTool, ExportNativeGdsTool>();
         services.AddTransient<IAgentBridgeTool, ExportNetlistTool>();
         services.AddTransient<IAgentBridgeTool, AnalyzeGdsTool>();
         services.AddTransient<IAgentBridgeTool, ImportGdsTool>();

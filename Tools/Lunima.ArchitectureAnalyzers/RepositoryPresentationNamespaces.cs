@@ -87,6 +87,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Services.Lifetime", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.MetalRouting", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.NazcaExport", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Services.NativeGdsExport", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.Notifications", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.OpenEblCheck", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.Solvers", RepositoryModules.Infrastructure);
@@ -124,6 +125,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Export", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export.DesignFiles", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export.Formats", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Export.NativeGds", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export.Netlist", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export.OpenEbl", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export.PythonEnvironmentManager", RepositoryModules.Presentation);
