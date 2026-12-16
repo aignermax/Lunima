@@ -23,6 +23,9 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
 
     public string? PreselectedPdkName { get; private set; }
 
+    /// <summary>True while this coordinator's own New clears the canvas (its ProjectOpened is expected).</summary>
+    public bool IsCreatingNewProject { get; private set; }
+
     public async Task NewProjectAsync(string? pdkName = null)
     {
         PreselectedPdkName = pdkName;
@@ -31,7 +34,11 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
         try
         {
             // Cancellation must be explicit: an already-empty canvas is not proof that New succeeded.
-            if (!await files.TryNewProjectAsync()) return;
+            IsCreatingNewProject = true;
+            bool created;
+            try { created = await files.TryNewProjectAsync(); }
+            finally { IsCreatingNewProject = false; }
+            if (!created) return;
             if (UseInlinePrompt)
             {
                 OpenInline(pdkName, afterNewProject: true);
@@ -42,7 +49,8 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
         }
         finally
         {
-            if (!awaitingInlineChoice) guidance.ChoosingNewProjectProcess = false;
+            // A card from an earlier New may still be open (e.g. this New's save prompt was cancelled).
+            if (!awaitingInlineChoice && !Prompt.IsOpen) guidance.ChoosingNewProjectProcess = false;
             PreselectedPdkName = null;
         }
         guidance.AfterNewProject();

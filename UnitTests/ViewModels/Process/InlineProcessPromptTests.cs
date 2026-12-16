@@ -117,6 +117,30 @@ public class InlineProcessPromptTests
     }
 
     [Fact]
+    public async Task ExternalAgents_KeepTheProcessRules_ButNotTheInteractiveLock()
+    {
+        var vm = CreateInlineViewModel();
+        await vm.NewProjectCommand.ExecuteAsync(null);
+
+        vm.AgentPlacementContext.CheckPlacementAt(DemoPdk, null).IsAllowed.ShouldBeTrue();
+        vm.AgentPlacementContext.ShouldNotBeSameAs(vm.CanvasInteraction.PlacementContext);
+    }
+
+    [Fact]
+    public async Task ADesignOpenedByAnotherPath_WithdrawsTheChoice_EvenWithoutFileOrProcess()
+    {
+        var vm = CreateInlineViewModel();
+        await vm.NewProjectCommand.ExecuteAsync(null);
+
+        // An agent's new_design (or a share link / GDS import) opens a design outside File → New.
+        (await vm.FileOperations.TryNewProjectAsync()).ShouldBeTrue();
+
+        vm.FileOperations.ActiveProcess.ShouldBeNull();
+        vm.ProcessPrompt.IsOpen.ShouldBeFalse();
+        vm.CanvasInteraction.PlacementContext.CheckPlacementAt(DemoPdk, null).IsAllowed.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task InitialPrompt_UsesTheInlineChoice()
     {
         var dialogShown = false;

@@ -767,6 +767,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     /// <summary>Prompts for a baseline process only if no design or learning flow has established one.</summary>
     public Task PromptForInitialProcessAsync() => _projectProcess.PromptInitiallyAsync();
 
+    /// <summary>Placement rules for external agents: the design's process scope without the
+    /// interactive lock of the in-canvas process choice.</summary>
+    public PlacementPolicyContext AgentPlacementContext => _processContext.AgentPlacement;
+
     /// <summary>The in-canvas fabrication-process choice of a new design.</summary>
     public CAP.Avalonia.ViewModels.Process.DieProcessPromptViewModel ProcessPrompt => _projectProcess.Prompt;
 

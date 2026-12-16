@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using CAP.Avalonia.ViewModels.Process;
 using CAP.Avalonia.Views.Shell.Hosting;
 
@@ -22,6 +23,15 @@ public partial class ProcessSelectionView : UserControl
     public ProcessSelectionView()
     {
         InitializeComponent();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        // Inline, nothing else gives the card focus; without it Enter and the arrow keys do nothing.
+        if (IsInline && DataContext is ProcessSelectionViewModel)
+            Dispatcher.UIThread.Post(() => ChoiceList.Focus());
     }
 
     private void OnChoiceTapped(object? sender, TappedEventArgs e)
