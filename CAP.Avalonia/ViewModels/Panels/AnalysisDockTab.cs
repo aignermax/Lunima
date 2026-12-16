@@ -27,4 +27,7 @@ public enum AnalysisDockTab
 
     /// <summary>DRC-lite design checks.</summary>
     Checks = 6,
+
+    /// <summary>Optical interconnect link: budget, BER, required launch power and energy per bit.</summary>
+    Link = 7,
 }

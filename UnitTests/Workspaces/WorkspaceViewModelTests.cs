@@ -41,10 +41,11 @@ public class WorkspaceViewModelTests
     {
         AnalysisDockTab.Transient, AnalysisDockTab.Sweep, AnalysisDockTab.EyeBer,
         AnalysisDockTab.Spectrum, AnalysisDockTab.MonteCarlo, AnalysisDockTab.Optimization,
+        AnalysisDockTab.Link,
     })]
     [InlineData(Workspace.System, new[]
     {
-        AnalysisDockTab.Checks, AnalysisDockTab.Spectrum,
+        AnalysisDockTab.Checks, AnalysisDockTab.Spectrum, AnalysisDockTab.Link,
     })]
     public void Select_ShowsOnlyTheWorkspaceTabs(Workspace workspace, AnalysisDockTab[] expected)
     {

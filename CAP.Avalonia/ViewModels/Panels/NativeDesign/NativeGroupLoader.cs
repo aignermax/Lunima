@@ -88,6 +88,9 @@ public sealed class NativeGroupLoader
                     child.IsLocked = true;
                 if (childData.LaserOutputPowerMw.HasValue)
                     child.LaserOutputPowerMw = childData.LaserOutputPowerMw.Value;
+                // A coupler inside a chiplet that only passes light on (laser off) must stay off.
+                if (childData.LaserEnabled == false)
+                    child.LaserEnabled = false;
 
                 // Index by saved Guid (primary) and by name (fallback for old files)
                 if (hasGuid)

@@ -57,6 +57,9 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
     /// <summary>True once a completed eye analysis is available to plot/export.</summary>
     public bool HasResult => _lastHistogram != null;
 
+    /// <summary>Q and BER of the last completed run with its bit rate, for the Link tab (null before the first run).</summary>
+    public CAP_Core.Analysis.LinkAnalysis.MeasuredEye? LastEye { get; private set; }
+
     /// <summary>The histogram of the last completed run (null before the first run).</summary>
     public EyeHistogram? LastHistogram => _lastHistogram;
 
@@ -107,6 +110,7 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
         if (_lifetime.IsStopping) return;
         var version = _lifetime.Configure(canvas);
         _lastHistogram = null;
+        LastEye = null;
         StatusText = "";
         if (!_lifetime.IsConfiguration(version)) return;
         MetricsText = "";
@@ -167,6 +171,7 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
             StatusText = LocalizationService.Instance.Translate("Analysis.Eye.RunningPrbs");
             operation.ThrowIfObsolete();
             _lastHistogram = null;
+            LastEye = null;
             MetricsText = "";
             ReceiverText = "";
             operation.ThrowIfObsolete();
@@ -186,6 +191,7 @@ public partial class EyeDiagramViewModel : ObservableObject, IAsyncDisposable
             PlotModel = EyeDiagramPlotBuilder.BuildPlotModel(outcome.Histogram);
             operation.ThrowIfObsolete();
             MetricsText = FormatMetrics(outcome.Metrics!);
+            LastEye = new(outcome.Metrics!.QFactor, outcome.Metrics.BerEstimate, request.BitRateHz);
             operation.ThrowIfObsolete();
             ReceiverText = EyeReceiverFormatter.Format(outcome.Receiver, receiverNames);
             operation.ThrowIfObsolete();
