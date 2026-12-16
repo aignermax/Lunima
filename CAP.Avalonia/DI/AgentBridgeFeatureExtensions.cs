@@ -52,7 +52,7 @@ internal static class AgentBridgeFeatureExtensions
             () => sp.GetService<MainViewModel>() is { } main
                 ? CAP_Core.Components.Process.ProcessCatalog.BuildGroups(main.LeftPanel.GetLoadedPdkProcessEntries())
                 : Array.Empty<CAP_Core.Components.Process.ProcessGroup>(),
-            () => sp.GetService<MainViewModel>()?.CanvasInteraction.PlacementContext
+            () => sp.GetService<MainViewModel>()?.AgentPlacementContext
                   ?? CAP_Core.Components.Process.PlacementPolicyContext.Unrestricted,
             () => sp.GetService<MainViewModel>()));
         services.AddSingleton(sp => new CanvasSnapshotRenderer(() => sp.GetService<MainViewModel>()));
