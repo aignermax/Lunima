@@ -35,6 +35,10 @@ public partial class MainViewModel
         _analysisDocumentBinding.ProjectOpened();
         if (_disposed || _work.IsStopping) return;
         var cameFromHome = Home.IsHomeVisible;
+        // Any design opened by another path (file, example, share link, GDS import, agent) replaces
+        // the fresh design the card was asking about.
+        if (!_projectProcess.IsCreatingNewProject)
+            _projectProcess.CancelPendingChoice();
         Home.OnProjectOpened();
         ResetWorkspacePresentationForNewDesign();
         _learning.Guidance.ProjectOpened(cameFromHome);
