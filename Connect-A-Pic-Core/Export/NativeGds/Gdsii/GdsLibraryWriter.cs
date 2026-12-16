@@ -1,4 +1,4 @@
-namespace CAP_Core.Export.NativeGds;
+namespace CAP_Core.Export.NativeGds.Gdsii;
 
 /// <summary>
 /// Serialises a <see cref="GdsLayoutLibrary"/> to a GDSII stream (version 600). Output is
@@ -15,6 +15,9 @@ public static class GdsLibraryWriter
 
     /// <summary>Longest TEXT string the format allows.</summary>
     public const int MaxTextLength = 512;
+
+    /// <summary>Largest layer, datatype or texttype number a 16-bit GDS record holds.</summary>
+    public const int MaxLayerNumber = short.MaxValue;
 
     /// <summary>STRANS bit for a reflection about the X axis.</summary>
     public const ushort ReflectionBit = 0x8000;
@@ -53,8 +56,11 @@ public static class GdsLibraryWriter
     }
 
     /// <summary>Converts µm to database units on the 1 nm grid.</summary>
+    /// <exception cref="InvalidOperationException">The value is NaN, infinite or outside the 32-bit range.</exception>
     public static int ToDatabaseUnits(double micrometers)
     {
+        if (!double.IsFinite(micrometers))
+            throw new InvalidOperationException($"Coordinate {micrometers} µm is not a finite number.");
         var scaled = Math.Round(micrometers * GdsLayoutLibrary.DatabaseUnitsPerMicrometer, MidpointRounding.AwayFromZero);
         if (scaled is > int.MaxValue or < int.MinValue)
             throw new InvalidOperationException($"Coordinate {micrometers} µm exceeds the GDS 32-bit range.");
@@ -160,10 +166,17 @@ public static class GdsLibraryWriter
         return snapped >= 360.0 ? 0.0 : snapped;
     }
 
+    /// <summary>True when both numbers fit a GDS LAYER / DATATYPE record (0..32767).</summary>
+    public static bool IsValidLayer(GdsLayerSpec layer) =>
+        layer.Layer is >= 0 and <= MaxLayerNumber && layer.DataType is >= 0 and <= MaxLayerNumber;
+
     private static void WriteLayer(GdsRecordWriter writer, GdsLayerSpec layer, GdsRecordType secondRecord)
     {
-        writer.WriteInt16(GdsRecordType.Layer, checked((short)layer.Layer));
-        writer.WriteInt16(secondRecord, checked((short)layer.DataType));
+        if (!IsValidLayer(layer))
+            throw new InvalidOperationException(
+                $"GDS layer {layer.Layer}/{layer.DataType} is outside 0..{MaxLayerNumber}.");
+        writer.WriteInt16(GdsRecordType.Layer, (short)layer.Layer);
+        writer.WriteInt16(secondRecord, (short)layer.DataType);
     }
 
     private static void WriteXy(GdsRecordWriter writer, IReadOnlyList<GdsLayoutPoint> points)
@@ -183,7 +196,7 @@ public static class GdsLibraryWriter
     /// Snaps a ring to the database grid, drops consecutive duplicates the snapping creates
     /// and closes it (first vertex repeated), as interleaved x/y database units.
     /// </summary>
-    private static List<int> SnapRing(IReadOnlyList<GdsLayoutPoint> points)
+    internal static List<int> SnapRing(IReadOnlyList<GdsLayoutPoint> points)
     {
         var ring = new List<int>(points.Count * 2 + 2);
         foreach (var point in points)

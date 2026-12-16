@@ -1,5 +1,5 @@
-using CAP_Core.Components.Core;
 using CAP_Core.Export.NativeGds;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_DataAccess.Export.NativeGds;
 using CAP_DataAccess.Import.Gds;
 
@@ -17,7 +17,7 @@ public sealed record NativeGdsExportResult(string Path, NativeGdsExportReport Re
 /// <see cref="NativeGdsLayoutBuilder"/> and writes the GDSII file. Everything here runs off
 /// the UI thread; capture the snapshot on the UI thread first.
 /// </summary>
-public sealed class NativeGdsExportService
+public class NativeGdsExportService
 {
     private readonly IGdsSourceReader _reader;
 
@@ -35,64 +35,63 @@ public sealed class NativeGdsExportService
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var report = new NativeGdsExportReport();
-        var embedded = await LoadCellsAsync(snapshot.CellSources, report, cancellationToken).ConfigureAwait(false);
-        var input = WithEmbedded(snapshot.Input, embedded);
-        var library = NativeGdsLayoutBuilder.Build(input, report, cancellationToken);
+        var embedded = await LoadCellsAsync(snapshot.Design.CellSources, report, cancellationToken).ConfigureAwait(false);
+        var library = NativeGdsLayoutBuilder.Build(snapshot.Design, embedded, report, cancellationToken);
         return (GdsLibraryWriter.ToBytes(library, cancellationToken), report);
     }
 
-    /// <summary>Builds and writes the GDS file to <paramref name="path"/>.</summary>
+    /// <summary>
+    /// Builds and writes the GDS file to <paramref name="path"/>. The bytes go to a temporary
+    /// file in the same folder first and replace the target in one rename, so a failed or
+    /// cancelled export never leaves a truncated file behind.
+    /// </summary>
     /// <exception cref="OperationCanceledException">The token was cancelled; nothing is written.</exception>
-    public async Task<NativeGdsExportResult> ExportAsync(
+    public virtual async Task<NativeGdsExportResult> ExportAsync(
         NativeGdsSnapshot snapshot, string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var (bytes, report) = await Task.Run(() => BuildAsync(snapshot, cancellationToken), cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
+        var fullPath = System.IO.Path.GetFullPath(path);
+        var directory = System.IO.Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
-        await File.WriteAllBytesAsync(path, bytes, CancellationToken.None).ConfigureAwait(false);
+        var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(temporary, bytes, CancellationToken.None).ConfigureAwait(false);
+            File.Move(temporary, fullPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                File.Delete(temporary);
+        }
         return new NativeGdsExportResult(path, report, bytes.LongLength);
     }
 
-    private async Task<Dictionary<Component, EmbeddedGdsCell>> LoadCellsAsync(
-        IReadOnlyDictionary<Component, NativeGdsCellSource> sources, NativeGdsExportReport report,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Loads every source once. A source that fails for any reason — missing file, broken GDS,
+    /// a reader bug — falls back to a placeholder with a warning instead of failing the export.
+    /// </summary>
+    private async Task<Dictionary<GdsCellSource, EmbeddedGdsCell>> LoadCellsAsync(
+        IEnumerable<GdsCellSource> sources, NativeGdsExportReport report, CancellationToken cancellationToken)
     {
         var embedder = new GdsCellEmbedder(_reader);
-        var failed = new HashSet<NativeGdsCellSource>();
-        var cells = new Dictionary<Component, EmbeddedGdsCell>();
-        foreach (var (component, source) in sources)
+        var cells = new Dictionary<GdsCellSource, EmbeddedGdsCell>();
+        foreach (var source in sources)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (failed.Contains(source))
-                continue;
             try
             {
-                cells[component] = await embedder.LoadAsync(source.GdsPath, source.CellName, cancellationToken).ConfigureAwait(false);
+                cells[source] = await embedder.LoadAsync(source, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
             {
-                failed.Add(source);
                 report.Warnings.Add(
                     $"GDS cell '{source.CellName}' from '{source.GdsPath}' could not be read ({ex.Message}) — exported as a placeholder.");
             }
         }
         return cells;
     }
-
-    private static NativeGdsDesignInput WithEmbedded(NativeGdsDesignInput input, IReadOnlyDictionary<Component, EmbeddedGdsCell> embedded) => new()
-    {
-        Components = input.Components,
-        Connections = input.Connections,
-        CanvasFrozenPaths = input.CanvasFrozenPaths,
-        Interconnect = input.Interconnect,
-        Metal = input.Metal,
-        DieOutlines = input.DieOutlines,
-        CompanionProvider = input.CompanionProvider,
-        EmbeddedCells = embedded,
-        ArcToleranceMicrometers = input.ArcToleranceMicrometers,
-        TopCellName = input.TopCellName,
-    };
 }

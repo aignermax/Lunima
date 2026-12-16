@@ -2,7 +2,7 @@ using System.Text.Json;
 using CAP.Avalonia.Services;
 using CAP.Avalonia.Services.AgentBridge.Headless;
 using CAP.Avalonia.Services.NativeGdsExport;
-using CAP.Avalonia.ViewModels.Export.Formats;
+using CAP.Avalonia.ViewModels.Export.NativeGds;
 using CAP_Core.Export;
 using CAP_DataAccess.Import.Gds;
 using Shouldly;

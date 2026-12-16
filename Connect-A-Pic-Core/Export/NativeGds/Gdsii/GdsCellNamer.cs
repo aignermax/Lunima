@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace CAP_Core.Export.NativeGds;
+namespace CAP_Core.Export.NativeGds.Gdsii;
 
 /// <summary>
 /// Hands out unique, GDS-safe cell names. Characters outside letters, digits and

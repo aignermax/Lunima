@@ -424,7 +424,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ExportMenu = new ExportMenuViewModel(new IExportFormat?[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),
-            nativeGdsExport is null ? null : new NativeGdsExportFormat(nativeGdsExport),
+            nativeGdsExport is null ? null : new ViewModels.Export.NativeGds.NativeGdsExportFormat(nativeGdsExport),
             new DieFilesExportFormat(FileOperations.ExportDieFilesCommand),
             GdsFactoryExportFormat,
             new SaxExportFormat(FileOperations.ExportSaxCommand),

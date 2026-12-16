@@ -1,4 +1,4 @@
-namespace CAP_Core.Export.NativeGds;
+namespace CAP_Core.Export.NativeGds.Gdsii;
 
 /// <summary>A GDS layer/datatype pair (for TEXT elements the second number is the texttype).</summary>
 /// <param name="Layer">GDS layer number (0..32767).</param>

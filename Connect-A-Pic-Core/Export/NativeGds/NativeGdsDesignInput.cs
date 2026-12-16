@@ -1,5 +1,6 @@
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_Core.Routing.InterconnectRouting;
 using CAP_Core.Routing.MetalRouting;
 using CAP_Core.Routing.WaveguideCompanions;
@@ -31,14 +32,18 @@ public static class NativeGdsLayers
 /// <param name="Cells">The embedded cell and everything it references, children first.</param>
 /// <param name="MinX">Bounding-box minimum X of the embedded cell, µm.</param>
 /// <param name="MinY">Bounding-box minimum Y of the embedded cell, µm.</param>
-public sealed record EmbeddedGdsCell(string CellName, IReadOnlyList<GdsLayoutCell> Cells, double MinX, double MinY);
+/// <param name="FileKey">Identity of the source file (<see cref="GdsCellSource.FileKey"/>); cells of the
+/// same file are copied into the output once, even when several of its top cells are embedded.</param>
+public sealed record EmbeddedGdsCell(
+    string CellName, IReadOnlyList<GdsLayoutCell> Cells, double MinX, double MinY, string FileKey = "");
 
 /// <summary>A rectangle in app coordinates (µm, Y down; X/Y is the top-left corner).</summary>
 public readonly record struct NativeGdsRectangle(double X, double Y, double Width, double Height);
 
 /// <summary>
-/// A snapshot of everything the native GDS export reads. Built on the UI thread by the
-/// presentation layer, then handed to <see cref="NativeGdsLayoutBuilder"/> on a worker thread.
+/// The live design objects the native GDS export reads. It holds references into the design,
+/// so it must only be read on the UI thread: <see cref="NativeGdsDesignCapture.Capture"/> turns
+/// it into an immutable <see cref="NativeGdsCapturedDesign"/> for the worker.
 /// </summary>
 public sealed class NativeGdsDesignInput
 {
@@ -66,9 +71,9 @@ public sealed class NativeGdsDesignInput
     /// <summary>Die or chip outlines drawn on <see cref="NativeGdsLayers.DieFrame"/>.</summary>
     public IReadOnlyList<NativeGdsRectangle> DieOutlines { get; init; } = Array.Empty<NativeGdsRectangle>();
 
-    /// <summary>Real GDS cells by component; components without an entry export as placeholders.</summary>
-    public IReadOnlyDictionary<Component, EmbeddedGdsCell> EmbeddedCells { get; init; } =
-        new Dictionary<Component, EmbeddedGdsCell>();
+    /// <summary>Real-GDS source by component; components without an entry export as placeholders.</summary>
+    public IReadOnlyDictionary<Component, GdsCellSource> CellSources { get; init; } =
+        new Dictionary<Component, GdsCellSource>();
 
     /// <summary>Maximum chord deviation of polygonized bends, µm.</summary>
     public double ArcToleranceMicrometers { get; init; } = WaveguidePolygonizer.DefaultArcToleranceMicrometers;

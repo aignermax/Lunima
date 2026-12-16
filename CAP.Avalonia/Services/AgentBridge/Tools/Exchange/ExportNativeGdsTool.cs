@@ -59,6 +59,8 @@ public sealed class ExportNativeGdsTool : IAgentBridgeTool
         if (path == null || !path.EndsWith(GdsExtension, StringComparison.OrdinalIgnoreCase))
             return AgentToolResult.Error("Pass path ending in .gds (e.g. /tmp/chip.gds).");
 
+        // The catalog runs ExecuteAsync on the UI thread, so the capture below reads the live
+        // design there; the build after the first await only sees the immutable snapshot.
         var snapshot = NativeGdsSnapshotFactory.Capture(
             _session.Canvas, _session.Templates,
             _nazcaExporter.SettingsSource?.Invoke() ?? new InterconnectSettings(),

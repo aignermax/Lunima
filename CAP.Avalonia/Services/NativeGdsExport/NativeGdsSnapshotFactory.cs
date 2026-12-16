@@ -11,20 +11,12 @@ using CAP_Core.Routing.MetalRouting;
 
 namespace CAP.Avalonia.Services.NativeGdsExport;
 
-/// <summary>Where a component's real GDS cell lives: the file and the cell name its raw code loads.</summary>
-/// <param name="GdsPath">Absolute path of the .gds file.</param>
-/// <param name="CellName">Cell inside that file.</param>
-public sealed record NativeGdsCellSource(string GdsPath, string CellName);
-
 /// <summary>
-/// Everything the native export needs, captured on the UI thread so the build itself can run
-/// on a worker thread: the design input without embedded cells, plus the GDS source of every
-/// component that has one.
+/// An immutable copy of the design for the native export, taken on the UI thread. The export
+/// service builds from it on a worker without touching any live design object.
 /// </summary>
-/// <param name="Input">Design input; its embedded cells are filled in by the export service.</param>
-/// <param name="CellSources">Real-GDS sources by component.</param>
-public sealed record NativeGdsSnapshot(
-    NativeGdsDesignInput Input, IReadOnlyDictionary<Component, NativeGdsCellSource> CellSources);
+/// <param name="Design">The captured design.</param>
+public sealed record NativeGdsSnapshot(NativeGdsCapturedDesign Design);
 
 /// <summary>
 /// Captures a <see cref="NativeGdsSnapshot"/> from the canvas. A component has real GDS when
@@ -38,7 +30,10 @@ public static class NativeGdsSnapshotFactory
         @"load_gds\(\s*filename\s*=\s*""(?<path>(?:[^""\\]|\\.)*)""\s*,\s*cellname\s*=\s*""(?<cell>(?:[^""\\]|\\.)*)""",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    /// <summary>Captures the canvas state. Must run on the thread that owns the canvas.</summary>
+    /// <summary>
+    /// Captures the canvas state into immutable records. Must run on the thread that owns the
+    /// canvas (the UI thread); the agent tool catalog and the menu command both call it there.
+    /// </summary>
     /// <param name="canvas">The design canvas.</param>
     /// <param name="library">Loaded component templates (raw-code lookup); null exports every component as a placeholder.</param>
     /// <param name="interconnect">Global interconnect settings; null uses the defaults.</param>
@@ -58,17 +53,18 @@ public static class NativeGdsSnapshotFactory
             Metal = metal ?? MetalRoutingSpec.Default,
             DieOutlines = DieOutlines(canvas, components),
             CompanionProvider = canvas.WaveguideCompanionSpecProvider,
+            CellSources = ResolveCellSources(components, library),
         };
-        return new NativeGdsSnapshot(input, ResolveCellSources(components, library));
+        return new NativeGdsSnapshot(NativeGdsDesignCapture.Capture(input));
     }
 
     /// <summary>The real-GDS source of every leaf component that has one.</summary>
-    public static IReadOnlyDictionary<Component, NativeGdsCellSource> ResolveCellSources(
+    public static IReadOnlyDictionary<Component, GdsCellSource> ResolveCellSources(
         IReadOnlyList<Component> components, IEnumerable<ComponentTemplate>? library)
     {
         var templates = library?.ToList() ?? new List<ComponentTemplate>();
-        var sources = new Dictionary<Component, NativeGdsCellSource>();
-        foreach (var component in NativeGdsLayoutBuilder.LeafComponents(components))
+        var sources = new Dictionary<Component, GdsCellSource>();
+        foreach (var component in NativeGdsDesignCapture.LeafComponents(components))
         {
             var template = InherentBackendClassifier.ResolveTemplate(component, templates);
             if (TryParseLoadGds(template?.RawCode) is { } source)
@@ -78,14 +74,24 @@ public static class NativeGdsSnapshotFactory
     }
 
     /// <summary>Extracts the file and cell of a raw-code <c>nd.load_gds</c> call, or null.</summary>
-    public static NativeGdsCellSource? TryParseLoadGds(string? rawCode)
+    public static GdsCellSource? TryParseLoadGds(string? rawCode)
     {
         if (string.IsNullOrEmpty(rawCode))
             return null;
         var match = LoadGdsRegex.Match(rawCode);
         if (!match.Success)
             return null;
-        return new NativeGdsCellSource(Unescape(match.Groups["path"].Value), Unescape(match.Groups["cell"].Value));
+        var (path, cell) = (Unescape(match.Groups["path"].Value), Unescape(match.Groups["cell"].Value));
+        if (path.Length == 0 || cell.Length == 0)
+            return null;
+        try
+        {
+            return new GdsCellSource(path, cell);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

@@ -42,6 +42,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Export.InterconnectRouting", RepositoryModules.Application);
         yield return new("CAP_Core.Export.Netlist", RepositoryModules.Application);
         yield return new("CAP_Core.Export.NativeGds", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.NativeGds.Gdsii", RepositoryModules.Application);
         yield return new("CAP_Core.Export.PdkResolution", RepositoryModules.Infrastructure);
         yield return new("CAP_Core.Export.FoundryDrc", RepositoryModules.Infrastructure);
         yield return new("CAP_Core.Export.OpenEbl", RepositoryModules.Infrastructure);

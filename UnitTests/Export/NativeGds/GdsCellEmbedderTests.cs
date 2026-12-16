@@ -1,5 +1,6 @@
 using CAP.Avalonia.Services.NativeGdsExport;
 using CAP_Core.Export.NativeGds;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_DataAccess.Export.NativeGds;
 using CAP_DataAccess.Import.Gds;
 using Shouldly;
@@ -82,7 +83,7 @@ public class GdsCellEmbedderTests
     {
         var source = NativeGdsSnapshotFactory.TryParseLoadGds(rawCode).ShouldNotBeNull();
 
-        source.GdsPath.ShouldBe(file);
+        source.GdsPath.ShouldBe(Path.GetFullPath(file));
         source.CellName.ShouldBe(cell);
     }
 
@@ -94,4 +95,49 @@ public class GdsCellEmbedderTests
     {
         NativeGdsSnapshotFactory.TryParseLoadGds(rawCode).ShouldBeNull();
     }
+    [Fact]
+    public void TwoTopCellsOfOneFile_ShareTheirCommonChild_InTheOutput()
+    {
+        var library = Read(GdsTestWriter.Create().StandardPrologue()
+            .BeginCell("LEAF").Boundary(1, 0, (0, 0), (1000, 0), (1000, 1000), (0, 0)).EndCell()
+            .BeginCell("TOP_A").SRef("LEAF", 0, 0).EndCell()
+            .BeginCell("TOP_B").SRef("LEAF", 2000, 0).EndCell()
+            .EndLibrary().ToArray());
+        var a = new GdsCellSource("chip.gds", "TOP_A");
+        var b = new GdsCellSource("chip.gds", "TOP_B");
+        var embedded = new Dictionary<GdsCellSource, EmbeddedGdsCell>
+        {
+            [a] = GdsCellEmbedder.Convert(library, "TOP_A") with { FileKey = a.FileKey },
+            [b] = GdsCellEmbedder.Convert(library, "TOP_B") with { FileKey = b.FileKey },
+        };
+        var design = new NativeGdsCapturedDesign
+        {
+            TopCellName = "TOP", ArcToleranceMicrometers = 0.001,
+            Components = new[] { Imported("a", a), Imported("b", b) },
+            Routes = Array.Empty<CapturedRoute>(), Polygons = Array.Empty<GdsBoundaryElement>(),
+            SkippedConnections = Array.Empty<string>(), Warnings = Array.Empty<string>(),
+        };
+
+        var output = NativeGdsLayoutBuilder.Build(design, embedded, new NativeGdsExportReport());
+
+        output.Cells.Count(c => c.Name.StartsWith("LEAF", StringComparison.Ordinal)).ShouldBe(1);
+        output.Cells.Select(c => c.Name).ShouldBe(output.Cells.Select(c => c.Name).Distinct());
+    }
+
+    [Fact]
+    public void CellSource_ComparesNormalizedPaths_CaseInsensitiveOnlyOnWindows()
+    {
+        var plain = new GdsCellSource(Path.Combine("lib", "chip.gds"), "C");
+        var dotted = new GdsCellSource(Path.Combine("lib", "sub", "..", "chip.gds"), "C");
+        var upper = new GdsCellSource(Path.Combine("LIB", "CHIP.gds"), "C");
+
+        dotted.ShouldBe(plain);
+        dotted.GetHashCode().ShouldBe(plain.GetHashCode());
+        upper.Equals(plain).ShouldBe(OperatingSystem.IsWindows());
+        new GdsCellSource(plain.GdsPath, "other").ShouldNotBe(plain);
+    }
+
+    private static CapturedComponent Imported(string kind, GdsCellSource source) => new(
+        kind, kind, new CapturedPlacement(new GdsLayoutPoint(0, 0), 0, false), source,
+        Array.Empty<GdsLayoutElement>(), Array.Empty<GdsTextElement>(), Array.Empty<GdsTextElement>());
 }

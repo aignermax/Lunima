@@ -1,4 +1,5 @@
 using CAP_Core.Export.NativeGds;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_DataAccess.Import.Gds;
 using Shouldly;
 using Xunit;

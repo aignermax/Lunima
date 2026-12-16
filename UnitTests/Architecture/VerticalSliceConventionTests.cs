@@ -39,6 +39,14 @@ public class VerticalSliceConventionTests
                 Path.Combine("CAP.Avalonia", "ViewModels", "ComponentRegistry"),
                 Path.Combine("UnitTests", "ComponentRegistry"),
             },
+            ["NativeGds"] = new[]
+            {
+                Path.Combine("Connect-A-Pic-Core", "Export", "NativeGds"),
+                Path.Combine("CAP-DataAccess", "Export", "NativeGds"),
+                Path.Combine("CAP.Avalonia", "Services", "NativeGdsExport"),
+                Path.Combine("CAP.Avalonia", "ViewModels", "Export", "NativeGds"),
+                Path.Combine("UnitTests", "Export", "NativeGds"),
+            },
             ["AgentBridge"] = new[]
             {
                 Path.Combine("CAP.Avalonia", "Services", "AgentBridge"),
@@ -61,6 +69,13 @@ public class VerticalSliceConventionTests
                 "CAP_Core.ComponentRegistry",
                 "CAP.Avalonia.ViewModels.ComponentRegistry",
             },
+            ["NativeGds"] = new[]
+            {
+                "CAP_Core.Export.NativeGds",
+                "CAP_DataAccess.Export.NativeGds",
+                "CAP.Avalonia.Services.NativeGdsExport",
+                "CAP.Avalonia.ViewModels.Export.NativeGds",
+            },
             ["AgentBridge"] = new[]
             {
                 "CAP.Avalonia.Services.AgentBridge",
@@ -81,7 +96,9 @@ public class VerticalSliceConventionTests
     private static readonly IReadOnlyDictionary<string, string[]> AllowedFeatureDependencies =
         new Dictionary<string, string[]>
         {
-            ["AgentBridge"] = new[] { "Analysis", "Export" },
+            ["AgentBridge"] = new[] { "Analysis", "Export", "NativeGds" },
+            // The native GDS export reuses the Export feature's coordinate mapper and menu contract.
+            ["NativeGds"] = new[] { "Export" },
         };
 
     private static readonly string[] SharedKernelPrefixes = new[]
@@ -120,6 +137,7 @@ public class VerticalSliceConventionTests
     [InlineData("Analysis")]
     [InlineData("Export")]
     [InlineData("ComponentRegistry")]
+    [InlineData("NativeGds")]
     [InlineData("AgentBridge")]
     public void Feature_OnlyReferencesItsOwnNamespaceOrSharedKernel(string featureName)
     {
@@ -142,7 +160,8 @@ public class VerticalSliceConventionTests
 
             foreach (var file in Directory.GetFiles(absoluteFolder, "*.cs", SearchOption.AllDirectories))
             {
-                CollectViolations(file, repoRoot, siblingNamespaces, violations);
+                if (!BelongsToNestedFeature(featureName, relativeFolder, Path.GetRelativePath(repoRoot, file)))
+                    CollectViolations(file, repoRoot, siblingNamespaces, violations);
             }
         }
 
@@ -154,6 +173,16 @@ public class VerticalSliceConventionTests
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A file inside a more specific feature folder nested in this one (NativeGds inside Export)
+    /// is checked as part of that feature, not of the enclosing one.
+    /// </summary>
+    private static bool BelongsToNestedFeature(string featureName, string folder, string relativeFile) =>
+        FeatureFolders.Where(kv => kv.Key != featureName).SelectMany(kv => kv.Value)
+            .Any(other => other.Length > folder.Length
+                && other.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && relativeFile.StartsWith(other + Path.DirectorySeparatorChar, StringComparison.Ordinal));
 
     private static void CollectViolations(
         string filePath,

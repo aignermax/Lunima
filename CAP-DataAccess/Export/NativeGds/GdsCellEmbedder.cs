@@ -1,4 +1,5 @@
 using CAP_Core.Export.NativeGds;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_DataAccess.Import.Gds;
 
 namespace CAP_DataAccess.Export.NativeGds;
@@ -13,7 +14,7 @@ public sealed class GdsCellEmbedder
 {
     private readonly IGdsSourceReader _reader;
     private readonly Dictionary<string, GdsLibrary> _libraries = new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Path, string Cell), EmbeddedGdsCell> _cells = new();
+    private readonly Dictionary<GdsCellSource, EmbeddedGdsCell> _cells = new();
 
     /// <summary>Creates the embedder over the shared GDS source reader.</summary>
     public GdsCellEmbedder(IGdsSourceReader reader)
@@ -22,21 +23,22 @@ public sealed class GdsCellEmbedder
         _reader = reader;
     }
 
-    /// <summary>Loads <paramref name="cellName"/> from <paramref name="gdsPath"/>.</summary>
+    /// <summary>Loads the cell <paramref name="source"/> names; each file is read once per embedder.</summary>
     /// <exception cref="FileNotFoundException">The file does not exist.</exception>
     /// <exception cref="InvalidDataException">The file is not GDS, or the cell is missing or cyclic.</exception>
-    public async Task<EmbeddedGdsCell> LoadAsync(string gdsPath, string cellName, CancellationToken cancellationToken = default)
+    public async Task<EmbeddedGdsCell> LoadAsync(GdsCellSource source, CancellationToken cancellationToken = default)
     {
-        if (_cells.TryGetValue((gdsPath, cellName), out var cached))
+        ArgumentNullException.ThrowIfNull(source);
+        if (_cells.TryGetValue(source, out var cached))
             return cached;
-        if (!_libraries.TryGetValue(gdsPath, out var library))
+        if (!_libraries.TryGetValue(source.FileKey, out var library))
         {
-            var bytes = await _reader.ReadBytesAsync(gdsPath, cancellationToken).ConfigureAwait(false);
+            var bytes = await _reader.ReadBytesAsync(source.GdsPath, cancellationToken).ConfigureAwait(false);
             library = await _reader.ParseAsync(bytes, cancellationToken).ConfigureAwait(false);
-            _libraries[gdsPath] = library;
+            _libraries[source.FileKey] = library;
         }
-        var embedded = Convert(library, cellName);
-        _cells[(gdsPath, cellName)] = embedded;
+        var embedded = Convert(library, source.CellName) with { FileKey = source.FileKey };
+        _cells[source] = embedded;
         return embedded;
     }
 

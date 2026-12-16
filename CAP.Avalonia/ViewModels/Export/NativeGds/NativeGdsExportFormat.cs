@@ -1,10 +1,9 @@
 using System.ComponentModel;
 using CAP.Avalonia.Services.Localization;
-using CAP.Avalonia.ViewModels.Export.NativeGds;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-namespace CAP.Avalonia.ViewModels.Export.Formats;
+namespace CAP.Avalonia.ViewModels.Export.NativeGds;
 
 /// <summary>
 /// Export menu entry for the experimental native GDS export (no Python). While an export

@@ -23,6 +23,7 @@ public partial class NativeGdsExportViewModel : ObservableObject
     private readonly DesignCanvasViewModel _canvas;
     private readonly ErrorConsoleService? _errorConsole;
     private CancellationTokenSource? _cancellation;
+    private bool _isChoosingFile;
 
     /// <summary>True while an export runs; the menu entry then offers cancel.</summary>
     [ObservableProperty]
@@ -83,6 +84,8 @@ public partial class NativeGdsExportViewModel : ObservableObject
             Cancel();
             return;
         }
+        if (_isChoosingFile)
+            return;
         if (FileDialogsProvider?.Invoke() is not { } dialogs)
         {
             SetStatus(Translate("Export.NotAvailable"));
@@ -93,7 +96,16 @@ public partial class NativeGdsExportViewModel : ObservableObject
             SetStatus(Translate("Export.NativeGds.NothingToExport"));
             return;
         }
-        var path = await dialogs.ShowSaveFileDialogAsync(Translate("Export.NativeGds.DialogTitle"), "gds", "GDSII Files|*.gds|All Files|*.*");
+        string? path;
+        _isChoosingFile = true;
+        try
+        {
+            path = await dialogs.ShowSaveFileDialogAsync(Translate("Export.NativeGds.DialogTitle"), "gds", "GDSII Files|*.gds|All Files|*.*");
+        }
+        finally
+        {
+            _isChoosingFile = false;
+        }
         if (path != null)
             await ExportToAsync(path);
     }
@@ -131,8 +143,9 @@ public partial class NativeGdsExportViewModel : ObservableObject
             SetStatus(Translate("Export.NativeGds.Cancelled"));
             return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            // An export must never take the app down: anything else is reported, not rethrown.
             _errorConsole?.LogError($"Native GDS export failed: {ex.Message}", ex);
             SetStatus(string.Format(Translate("Export.NativeGds.Failed"), ex.Message));
             return null;

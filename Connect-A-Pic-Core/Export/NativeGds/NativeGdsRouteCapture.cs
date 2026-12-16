@@ -1,32 +1,40 @@
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.PinKinds;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_Core.Routing;
 using CAP_Core.Routing.InterconnectRouting;
 
 namespace CAP_Core.Export.NativeGds;
 
 /// <summary>
-/// Emits routed connections and frozen group paths as polygons into the top cell. Mirrors the
+/// Captures routed connections and frozen group paths as <see cref="CapturedRoute"/>s (segment
+/// copies plus the bands to draw) and verbatim polygons. Reads live objects: UI thread only.
+/// Mirrors the
 /// Nazca export's dispatch: skipped placeholder/invalid routes, verbatim as-drawn imports,
 /// metal traces for electrical-to-electrical connections, and optical waveguides on the
 /// endpoint pins' process cross-section. Unlike the Nazca script (which leaves a bare
 /// <c>nd.strt</c> on Nazca's default 1 µm xsection), optical segments always carry the
 /// resolved width: pin stamp, then the connection's own width.
 /// </summary>
-internal sealed class NativeGdsRouteEmitter
+internal sealed class NativeGdsRouteCapture
 {
     private readonly NativeGdsDesignInput _input;
-    private readonly GdsLayoutCell _top;
-    private readonly NativeGdsExportReport _report;
 
-    /// <summary>Creates the emitter writing into <paramref name="top"/>.</summary>
-    public NativeGdsRouteEmitter(NativeGdsDesignInput input, GdsLayoutCell top, NativeGdsExportReport report)
-    {
-        _input = input;
-        _top = top;
-        _report = report;
-    }
+    /// <summary>Creates the capture over <paramref name="input"/>.</summary>
+    public NativeGdsRouteCapture(NativeGdsDesignInput input) => _input = input;
+
+    /// <summary>Routes to polygonize.</summary>
+    public List<CapturedRoute> Routes { get; } = new();
+
+    /// <summary>Polygons to write verbatim.</summary>
+    public List<GdsBoundaryElement> Polygons { get; } = new();
+
+    /// <summary>Connections left out.</summary>
+    public List<string> SkippedConnections { get; } = new();
+
+    /// <summary>Non-fatal notes.</summary>
+    public List<string> Warnings { get; } = new();
 
     /// <summary>Layer and width an optical waveguide at <paramref name="pin"/> uses.</summary>
     public (GdsLayerSpec Layer, double Width) WaveguideStyle(PhysicalPin? pin, PhysicalPin? other = null, double? fallbackWidth = null)
@@ -37,8 +45,8 @@ internal sealed class NativeGdsRouteEmitter
         return (spec, cross.WidthMicrometers ?? fallbackWidth ?? _input.Interconnect.WidthMicrometers);
     }
 
-    /// <summary>Emits every live connection, every group's frozen paths and the canvas frozen paths.</summary>
-    public void EmitAll(CancellationToken cancellationToken)
+    /// <summary>Captures every live connection, every group's frozen paths and the canvas frozen paths.</summary>
+    public void CaptureAll(CancellationToken cancellationToken)
     {
         foreach (var connection in _input.Connections)
         {
@@ -57,7 +65,7 @@ internal sealed class NativeGdsRouteEmitter
             return;
         if (conn.IsCrossChipletFacetLink)
             return;
-        if (ExportableConnections.TryRecordSkip(conn.RoutedPath, conn.StartPin, conn.EndPin, _report.SkippedConnections))
+        if (ExportableConnections.TryRecordSkip(conn.RoutedPath, conn.StartPin, conn.EndPin, SkippedConnections))
             return;
         if (conn.AsDrawnGeometry is { } asDrawn)
         {
@@ -92,11 +100,10 @@ internal sealed class NativeGdsRouteEmitter
         // A pin-less tagged path is an imported polygon outline traced as a ring, not a centre line.
         if (path.StartPin is null && sourceLayer is { } ringLayer && TryRing(path.Path?.Segments) is { } ring)
         {
-            _top.Elements.Add(new GdsBoundaryElement(ringLayer, ring));
-            _report.RoutePolygonCount++;
+            Polygons.Add(new GdsBoundaryElement(ringLayer, ring));
             return;
         }
-        if (ExportableConnections.TryRecordSkip(path.Path, path.StartPin, path.EndPin, _report.SkippedConnections))
+        if (ExportableConnections.TryRecordSkip(path.Path, path.StartPin, path.EndPin, SkippedConnections))
             return;
         EmitSegments(path.Path?.Segments ?? (IReadOnlyList<PathSegment>)Array.Empty<PathSegment>(),
             path.StartPin, path.EndPin, sourceLayer, path.WidthMicrometers);
@@ -107,26 +114,34 @@ internal sealed class NativeGdsRouteEmitter
         GdsLayerSpec? sourceLayer, double connectionWidth)
     {
         var (layer, width) = ResolveStyle(start, end, sourceLayer, connectionWidth);
-        var bands = sourceLayer == null && !IsMetal(start, end) ? CompanionBands(start, end, width) : NoBands;
+        var bands = new List<CapturedBand> { new(layer, width) };
+        if (sourceLayer == null && !IsMetal(start, end))
+            bands.AddRange(CompanionBands(start, end, width).Select(b => new CapturedBand(b.Layer, b.Width)));
         if (segments.Count == 0 || (segments.Count == 1 && segments[0] is StraightSegment && start != null && end != null))
         {
             if (start == null || end == null)
                 return;
             if (segments.Count == 0)
-                _report.Warnings.Add($"{ExportableConnections.Describe(start, end)}: no route — drawn as a pin-to-pin straight.");
+                Warnings.Add($"{ExportableConnections.Describe(start, end)}: no route — drawn as a pin-to-pin straight.");
             // Pin-to-pin straight: hits both pins exactly even if a stored segment drifted.
             var (a, b) = (start.GetAbsolutePosition(), end.GetAbsolutePosition());
-            AddRings(WaveguidePolygonizer.Straight(a, b, width), layer);
-            foreach (var (bandLayer, bandWidth) in bands)
-                AddRings(WaveguidePolygonizer.Straight(a, b, bandWidth), bandLayer);
+            Routes.Add(new CapturedRoute(new PathSegment[] { new StraightSegment(a.x, a.y, b.x, b.y, 0) }, bands));
             return;
         }
-        foreach (var segment in segments)
-        {
-            AddRings(WaveguidePolygonizer.Polygonize(segment, width, _input.ArcToleranceMicrometers), layer);
-            foreach (var (bandLayer, bandWidth) in bands)
-                AddRings(WaveguidePolygonizer.Polygonize(segment, bandWidth, _input.ArcToleranceMicrometers), bandLayer);
-        }
+        Routes.Add(new CapturedRoute(segments.Select(Copy).ToArray(), bands));
+    }
+
+    /// <summary>A private copy of <paramref name="segment"/>: the live one may change while the worker runs.</summary>
+    private static PathSegment Copy(PathSegment segment)
+    {
+        PathSegment copy = segment is BendSegment bend
+            ? new BendSegment(bend.Center.X, bend.Center.Y, bend.RadiusMicrometers, bend.StartAngleDegrees, bend.SweepAngleDegrees)
+            : new StraightSegment(segment.StartPoint.X, segment.StartPoint.Y, segment.EndPoint.X, segment.EndPoint.Y, segment.StartAngleDegrees);
+        copy.StartPoint = segment.StartPoint;
+        copy.EndPoint = segment.EndPoint;
+        copy.StartAngleDegrees = segment.StartAngleDegrees;
+        copy.EndAngleDegrees = segment.EndAngleDegrees;
+        return copy;
     }
 
     private static readonly (GdsLayerSpec Layer, double Width)[] NoBands = Array.Empty<(GdsLayerSpec, double)>();
@@ -164,18 +179,8 @@ internal sealed class NativeGdsRouteEmitter
         {
             if (polygon.Points.Count < 3)
                 continue;
-            var points = polygon.Points.Select(p => new GdsLayoutPoint(p.X, -p.Y)).ToList();
-            _top.Elements.Add(new GdsBoundaryElement(new GdsLayerSpec(polygon.Layer, polygon.DataType), points));
-            _report.RoutePolygonCount++;
-        }
-    }
-
-    private void AddRings(IReadOnlyList<IReadOnlyList<GdsLayoutPoint>> rings, GdsLayerSpec layer)
-    {
-        foreach (var ring in rings)
-        {
-            _top.Elements.Add(new GdsBoundaryElement(layer, ring));
-            _report.RoutePolygonCount++;
+            var points = polygon.Points.Select(p => new GdsLayoutPoint(p.X, -p.Y)).ToArray();
+            Polygons.Add(new GdsBoundaryElement(new GdsLayerSpec(polygon.Layer, polygon.DataType), points));
         }
     }
 

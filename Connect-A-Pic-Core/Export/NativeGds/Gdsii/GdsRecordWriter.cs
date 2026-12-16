@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace CAP_Core.Export.NativeGds;
+namespace CAP_Core.Export.NativeGds.Gdsii;
 
 /// <summary>
 /// Low-level GDSII stream record writer: big-endian record headers and payloads, 8-byte

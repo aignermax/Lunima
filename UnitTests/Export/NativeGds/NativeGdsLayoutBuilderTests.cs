@@ -3,6 +3,7 @@ using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.Export;
 using CAP_Core.Export.NativeGds;
+using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_Core.Routing;
 using CAP_DataAccess.Import.Gds;
 using Shouldly;
@@ -50,9 +51,10 @@ public class NativeGdsLayoutBuilderTests
         comp.RotationDegrees = (comp.RotationDegrees + 90) % 360;
     }
 
-    private static async Task<(GdsLibrary Library, FlattenedGdsCell Top)> BuildAndRead(NativeGdsDesignInput input)
+    private static async Task<(GdsLibrary Library, FlattenedGdsCell Top)> BuildAndRead(
+        NativeGdsDesignInput input, IReadOnlyDictionary<GdsCellSource, EmbeddedGdsCell>? embedded = null)
     {
-        var bytes = GdsLibraryWriter.ToBytes(NativeGdsLayoutBuilder.Build(input, new NativeGdsExportReport()));
+        var bytes = GdsLibraryWriter.ToBytes(NativeGdsLayoutBuilder.Build(input, new NativeGdsExportReport(), embedded));
         using var stream = new MemoryStream(bytes);
         var library = await new GdsReader().ReadAsync(stream);
         return (library, new GdsCellFlattener(library).Flatten(input.TopCellName));
@@ -140,13 +142,15 @@ public class NativeGdsLayoutBuilderTests
             new GdsLayoutPoint(5, 5), new GdsLayoutPoint(15, 5), new GdsLayoutPoint(15, 25), new GdsLayoutPoint(5, 25),
         }));
         var report = new NativeGdsExportReport();
+        var gds = new GdsCellSource("emb.gds", "EMB");
         var input = new NativeGdsDesignInput
         {
             Components = new[] { comp }, Connections = Array.Empty<WaveguideConnection>(),
-            EmbeddedCells = new Dictionary<Component, EmbeddedGdsCell> { [comp] = new("EMB", new[] { source }, 5, 5) },
+            CellSources = new Dictionary<Component, GdsCellSource> { [comp] = gds },
         };
-        NativeGdsLayoutBuilder.Build(input, report);
-        var (library, top) = await BuildAndRead(input);
+        var embedded = new Dictionary<GdsCellSource, EmbeddedGdsCell> { [gds] = new("EMB", new[] { source }, 5, 5) };
+        NativeGdsLayoutBuilder.Build(input, report, embedded);
+        var (library, top) = await BuildAndRead(input, embedded);
 
         library.Cells.ShouldContainKey("EMB");
         var body = top.Polygons.Single(p => p.Layer == 1 && p.DataType == 0);
@@ -185,5 +189,19 @@ public class NativeGdsLayoutBuilderTests
             CultureInfo.CurrentCulture = previous;
         }
         Export().ShouldBe(invariant);
+    }
+
+    [Theory]
+    [InlineData(1, 90.0000001)]
+    [InlineData(1, 269.9999999)]
+    [InlineData(0, 180.0000001)]
+    [InlineData(0, 0.0000001)]
+    [InlineData(0, 359.9999999)]
+    public void UnrotatedSize_TreatsFloatNoiseAroundAQuarterTurnAsThatTurn(int rotationSteps, double rotation)
+    {
+        var comp = Straight(0, 0, rotationSteps);
+        comp.RotationDegrees = rotation;
+
+        NativeGdsComponentCapture.UnrotatedSize(comp).ShouldBe((250.0, 60.0));
     }
 }

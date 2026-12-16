@@ -1,6 +1,4 @@
-using CAP_Core.Components;
-using CAP_Core.Components.ComponentHelpers;
-using CAP_Core.Components.Core;
+using CAP_Core.Export.NativeGds.Gdsii;
 
 namespace CAP_Core.Export.NativeGds;
 
@@ -10,92 +8,84 @@ namespace CAP_Core.Export.NativeGds;
 /// unit, Nazca Y = −app Y), so a native file and a Nazca file of the same design overlay.
 /// <list type="bullet">
 /// <item>Components: one cell per kind, placed by SREF (<see cref="NativeGdsComponentCells"/>);
-/// real GDS when the input carries an <see cref="EmbeddedGdsCell"/>, otherwise a placeholder
-/// box on <see cref="NativeGdsLayers.PlaceholderBody"/> plus pin labels.</item>
-/// <item>Routes: polygonized straights and bends (<see cref="NativeGdsRouteEmitter"/>).</item>
+/// real GDS when its cell was loaded, otherwise a placeholder box on
+/// <see cref="NativeGdsLayers.PlaceholderBody"/> plus pin labels.</item>
+/// <item>Routes: polygonized straights and bends (<see cref="WaveguidePolygonizer"/>).</item>
 /// <item>External ports (fiber couplers): top-cell labels "Identifier_Pin" like the Nazca export.</item>
 /// <item>Die/chip outlines on <see cref="NativeGdsLayers.DieFrame"/>.</item>
 /// </list>
+/// The build works on a <see cref="NativeGdsCapturedDesign"/> only, so it may run on any thread.
+/// The result is sanitized (<see cref="GdsLayoutSanitizer"/>): an element GDSII cannot hold is
+/// fixed or dropped with a warning instead of aborting the export.
 /// </summary>
 public static class NativeGdsLayoutBuilder
 {
     /// <summary>Library name written to LIBNAME.</summary>
     public const string LibraryName = "LUNIMA_NATIVE";
 
-    /// <summary>Builds the library for <paramref name="input"/> and fills <paramref name="report"/>.</summary>
+    /// <summary>Captures <paramref name="input"/> and builds it in one go (callers on the UI thread, tests).</summary>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static GdsLayoutLibrary Build(
-        NativeGdsDesignInput input, NativeGdsExportReport report, CancellationToken cancellationToken = default)
+        NativeGdsDesignInput input, NativeGdsExportReport report,
+        IReadOnlyDictionary<GdsCellSource, EmbeddedGdsCell>? embedded = null, CancellationToken cancellationToken = default) =>
+        Build(NativeGdsDesignCapture.Capture(input, cancellationToken), embedded, report, cancellationToken);
+
+    /// <summary>Builds the library for <paramref name="design"/> and fills <paramref name="report"/>.</summary>
+    /// <param name="design">The captured design.</param>
+    /// <param name="embedded">Loaded real-GDS cells by source; components whose source is missing become placeholders.</param>
+    /// <param name="report">Receives what was written and what was left out.</param>
+    /// <param name="cancellationToken">Cancels the build.</param>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static GdsLayoutLibrary Build(
+        NativeGdsCapturedDesign design, IReadOnlyDictionary<GdsCellSource, EmbeddedGdsCell>? embedded,
+        NativeGdsExportReport report, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(design);
         ArgumentNullException.ThrowIfNull(report);
+        report.SkippedConnections.AddRange(design.SkippedConnections);
+        report.Warnings.AddRange(design.Warnings);
         var library = new GdsLayoutLibrary(LibraryName);
         var namer = new GdsCellNamer();
-        namer.Reserve(input.TopCellName);
-        var top = new GdsLayoutCell(input.TopCellName);
+        namer.Reserve(design.TopCellName);
+        var top = new GdsLayoutCell(design.TopCellName);
+        var cells = new NativeGdsComponentCells(library, namer, report);
 
-        var routes = new NativeGdsRouteEmitter(input, top, report);
-        var metalLayer = new GdsLayerSpec(input.Metal.MetalGdsLayer, input.Metal.MetalGdsDatatype);
-        var cells = new NativeGdsComponentCells(library, namer, report, pin => routes.WaveguideStyle(pin), metalLayer);
-
-        foreach (var component in LeafComponents(input.Components))
+        foreach (var component in design.Components)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            input.EmbeddedCells.TryGetValue(component, out var embedded);
-            top.Elements.Add(cells.Place(component, embedded));
-            AddExternalPortLabels(top, component);
+            EmbeddedGdsCell? cell = null;
+            if (component.Source is { } source)
+                embedded?.TryGetValue(source, out cell);
+            top.Elements.Add(cells.Place(component, cell));
+            top.Elements.AddRange(component.TopLabels);
             report.ComponentCount++;
         }
-
-        routes.EmitAll(cancellationToken);
-        foreach (var outline in input.DieOutlines)
-            top.Elements.Add(new GdsBoundaryElement(NativeGdsLayers.DieFrame, Rectangle(outline)));
+        AddRoutes(top, design, report, cancellationToken);
+        top.Elements.AddRange(design.Polygons);
+        report.RoutePolygonCount += design.Polygons.Count(p => p.Layer != NativeGdsLayers.DieFrame);
 
         library.Cells.Add(top);
+        GdsLayoutSanitizer.Sanitize(library, report.Warnings);
         report.CellCount = library.Cells.Count;
         return library;
     }
 
-    /// <summary>
-    /// Placed physical components: analysis tools skipped, groups flattened to their leaf
-    /// children (a group node is not a physical cell). Canvas order, depth first.
-    /// </summary>
-    public static IEnumerable<Component> LeafComponents(IEnumerable<Component> topLevel)
+    private static void AddRoutes(GdsLayoutCell top, NativeGdsCapturedDesign design, NativeGdsExportReport report, CancellationToken cancellationToken)
     {
-        foreach (var component in topLevel)
+        foreach (var route in design.Routes)
         {
-            if (component.IsAnalysisTool)
-                continue;
-            if (component is not ComponentGroup group)
+            cancellationToken.ThrowIfCancellationRequested();
+            var polygons =
+                from segment in route.Segments
+                from band in route.Bands
+                where band.Width > 0 && double.IsFinite(band.Width)
+                from ring in WaveguidePolygonizer.Polygonize(segment, band.Width, design.ArcToleranceMicrometers)
+                select new GdsBoundaryElement(band.Layer, ring);
+            foreach (var polygon in polygons)
             {
-                yield return component;
-                continue;
-            }
-            foreach (var child in group.GetAllComponentsRecursive())
-            {
-                if (!child.IsAnalysisTool && child is not ComponentGroup)
-                    yield return child;
+                top.Elements.Add(polygon);
+                report.RoutePolygonCount++;
             }
         }
     }
-
-    /// <summary>Top-cell labels at the optical pins of fiber couplers — the design's external ports.</summary>
-    private static void AddExternalPortLabels(GdsLayoutCell top, Component component)
-    {
-        if (!LightSourceClassifier.IsLightInjectingCoupler(component))
-            return;
-        foreach (var pin in component.PhysicalPins.Where(p => p.MatterType == MatterType.Light))
-        {
-            var (x, y) = NazcaCoordinateMapper.GetPinNazcaPosition(pin);
-            var label = NativeGdsComponentCells.AsciiLabel($"{component.Identifier}_{pin.Name}");
-            top.Elements.Add(new GdsTextElement(NativeGdsLayers.PortLabel, label, new GdsLayoutPoint(x, y)));
-        }
-    }
-
-    /// <summary>An app-space rectangle (top-left, Y down) as a Nazca-space ring.</summary>
-    private static GdsLayoutPoint[] Rectangle(NativeGdsRectangle r) => new[]
-    {
-        new GdsLayoutPoint(r.X, -(r.Y + r.Height)), new GdsLayoutPoint(r.X + r.Width, -(r.Y + r.Height)),
-        new GdsLayoutPoint(r.X + r.Width, -r.Y), new GdsLayoutPoint(r.X, -r.Y),
-    };
 }
