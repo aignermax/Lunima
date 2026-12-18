@@ -64,6 +64,26 @@ public sealed class ChipDieService
         }
     }
 
+    /// <summary>Raised when the chip became a real die (a second die was added or Die 1 was edited).</summary>
+    public event Action<ComponentGroup>? BecameDie;
+
+    /// <summary>Raised when undo turned that real die back into the chip.</summary>
+    public event Action<ComponentGroup>? BecameChip;
+
+    /// <summary>Reports that the chip is now <paramref name="die"/> (called by the converting commands).</summary>
+    public void NotifyBecameDie(ComponentGroup? die)
+    {
+        if (die != null)
+            BecameDie?.Invoke(die);
+    }
+
+    /// <summary>Reports that <paramref name="die"/> is the chip again (called when a conversion is undone).</summary>
+    public void NotifyBecameChip(ComponentGroup? die)
+    {
+        if (die != null)
+            BecameChip?.Invoke(die);
+    }
+
     /// <summary>True when <paramref name="component"/> is the stand-in of the chip die.</summary>
     public bool IsProxy(Component? component) => ReferenceEquals(component, _proxy);
 

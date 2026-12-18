@@ -855,7 +855,11 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         // Per entry (issue #935): a copied group whose children uniformly belong to one
         // other catalog process pastes as its own chiplet; loose foreign components
         // stay blocked by the canvas lock.
-        if (PlacementContext.LockReasonAt(null) is { } locked)
+        // At the assembly root each pasted part lands on the die under it: check those dies too.
+        var locked = PlacementContext.LockReasonAt(null) ?? (_canvas.Surface.IsActive
+            ? _dieRules.PasteTargetDies(targetX, targetY).Select(PlacementContext.LockReasonAt).FirstOrDefault(r => r != null)
+            : null);
+        if (locked != null)
         {
             UpdateStatus?.Invoke(locked);
             PlacementRefused?.Invoke(locked);

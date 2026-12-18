@@ -18,6 +18,7 @@ public partial class MainViewModel
         _processContext.Placement.PlacementLock = awaiting.LockReason;
         _projectProcess.ApplyToDie = badge.ApplyToAwaitingDie;
         badge.PendingWithoutDie = _projectProcess.CancelPendingChoice;
+        badge.ResumeRequested = _projectProcess.TryResumeChoice;
         CanvasInteraction.PlacementRefused = badge.ShowRefusalHint;
     }
 

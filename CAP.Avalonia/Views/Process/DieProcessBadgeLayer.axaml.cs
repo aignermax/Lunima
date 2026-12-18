@@ -54,10 +54,11 @@ public partial class DieProcessBadgeLayer : UserControl
             _viewModel.PropertyChanged += OnViewModelChanged;
     }
 
-    // Layout must not change inside the canvas's render pass: re-anchor right after it.
+    // Layout must not change inside the canvas's render pass: re-anchor right after it. Without a
+    // pending choice there is nothing to anchor (closing the choice hides the badge on its own).
     private void OnCanvasFrame(object? sender, EventArgs e)
     {
-        if (_refreshQueued)
+        if (_refreshQueued || _viewModel?.Prompt.IsOpen != true)
             return;
         _refreshQueued = true;
         Dispatcher.UIThread.Post(() =>

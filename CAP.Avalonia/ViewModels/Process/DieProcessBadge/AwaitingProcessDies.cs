@@ -1,5 +1,4 @@
 using CAP.Avalonia.ViewModels.Canvas;
-using CAP.Avalonia.ViewModels.Canvas.DieSurface;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Dies;
 
@@ -7,9 +6,10 @@ namespace CAP.Avalonia.ViewModels.Process.DieProcessBadge;
 
 /// <summary>
 /// Answers which die still waits for its fabrication process while a new design's process
-/// choice is pending: the chip of a single-die design, or "Die 1" of an assembly the chip
-/// became before a process was chosen. Only that die is closed for placement; every other die
-/// stays open. Holds no event subscriptions, so the placement context may keep it alive.
+/// choice is pending: the chip of a single-die design, or — tracked by reference, so renaming
+/// it changes nothing — the real die the chip became (a second die was added or Die 1 was
+/// edited). Only that die is closed for placement; every other die stays open. Holds no event
+/// subscriptions, so the placement context may keep it alive.
 /// </summary>
 public sealed class AwaitingProcessDies
 {
@@ -23,8 +23,16 @@ public sealed class AwaitingProcessDies
         _prompt = prompt ?? throw new ArgumentNullException(nameof(prompt));
     }
 
+    /// <summary>
+    /// The real die the waiting chip became, or null while the chip itself waits. Set by
+    /// <see cref="DieProcessBadgeViewModel"/> when the chip turns into a die and back.
+    /// </summary>
+    public ComponentGroup? WaitingDie { get; internal set; }
+
     /// <summary>True when <paramref name="die"/> is the die whose process choice is pending.</summary>
-    public bool IsAwaiting(ComponentGroup? die) => _prompt.IsOpen && IsFirstDieWithoutProcess(die);
+    public bool IsAwaiting(ComponentGroup? die) =>
+        _prompt.IsOpen && die is { IsDie: true, ProcessBinding: null }
+        && (WaitingDie == null ? _canvas.ChipDie.IsProxy(die) : ReferenceEquals(die, WaitingDie));
 
     /// <summary>
     /// Why placement onto <paramref name="targetDie"/> is refused, or null when it is open.
@@ -38,13 +46,13 @@ public sealed class AwaitingProcessDies
         var die = targetDie ?? _canvas.Dies.ActiveDie;
         if (die != null)
             return IsAwaiting(die) ? _prompt.PlacementBlockReason : null;
-        return _canvas.Dies.IsAssemblyRoot ? null : _prompt.PlacementBlockReason;
+        return WaitingDie == null && !_canvas.Dies.IsAssemblyRoot ? _prompt.PlacementBlockReason : null;
     }
 
     /// <summary>
-    /// The outline (µm) the badge sits on: the awaiting die at the assembly root, the chip of a
-    /// single-die design, or the current scope while editing inside the awaiting die. Null when
-    /// no die waits for its process.
+    /// The outline (µm) the badge sits on: the waiting die at the assembly root, the chip of a
+    /// single-die design, or the current scope while editing inside the waiting die. Null when
+    /// no shown die waits for its process.
     /// </summary>
     public DieOutline? BadgeOutline()
     {
@@ -52,27 +60,22 @@ public sealed class AwaitingProcessDies
             return null;
         if (_canvas.IsInGroupEditMode)
             return LockReason(null) != null ? _canvas.Dies.CurrentBounds() : null;
-        if (_canvas.Dies.IsAssemblyRoot)
-            return AssemblyDieWithoutProcess() is { } die ? DieAssembly.OutlineOf(die) : null;
-        return _canvas.ChipDie.Outline;
+        if (WaitingDie != null)
+            return IsAwaiting(WaitingDie) && _canvas.Dies.RootDies.Contains(WaitingDie)
+                ? DieAssembly.OutlineOf(WaitingDie) : null;
+        return _canvas.ChipDie.IsShown ? _canvas.ChipDie.Outline : null;
     }
 
-    /// <summary>
-    /// The real die of an assembly that the chip became while its process was still open
-    /// ("Die 1" without a process), or null. Does not depend on the choice being pending, so a
-    /// confirmed choice can still find the die it belongs to.
-    /// </summary>
-    public ComponentGroup? AssemblyDieWithoutProcess() =>
-        _canvas.Dies.IsAssemblyRoot ? _canvas.Dies.RootDies.FirstOrDefault(IsFirstDieWithoutProcess) : null;
+    /// <summary>True when <paramref name="die"/> is one of the design's dies, in any edit scope.</summary>
+    public bool IsInDesign(ComponentGroup die) =>
+        _canvas.Groups.RootComponents.Any(c => ReferenceEquals(c.Component, die));
 
     /// <summary>
-    /// True when a pending choice no longer has a die to belong to at the assembly root, e.g.
-    /// "Die 1" got its process in Properties or was deleted.
+    /// True when a pending choice no longer has a die to belong to: the tracked die got its
+    /// process elsewhere or was removed, or the design is an assembly without a tracked die.
     /// </summary>
     public bool IsPendingWithoutDie =>
-        _prompt.IsOpen && _canvas.Dies.IsAssemblyRoot && AssemblyDieWithoutProcess() == null;
-
-    private static bool IsFirstDieWithoutProcess(ComponentGroup? die) =>
-        die is { IsDie: true, ProcessBinding: null }
-        && string.Equals(die.GroupName, ChipDieService.Name, StringComparison.Ordinal);
+        _prompt.IsOpen && (WaitingDie is { } die
+            ? die.ProcessBinding != null || !IsInDesign(die)
+            : DieAssembly.IsAssembly(_canvas.Groups.RootComponents.Select(c => c.Component)));
 }

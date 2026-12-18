@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.Commands.Dies;
 using CAP.Avalonia.ViewModels.Canvas;
+using CAP_Core.Components.Core;
 using CAP_Core.Components.Process;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -26,6 +27,9 @@ public partial class DieProcessBadgeViewModel : ObservableObject, IDisposable
     private readonly CommandManager _commands;
     private double _zoom = 1.0;
     private IDisposable? _hintTimeout;
+    private ComponentGroup? _withdrawnDie;
+    private bool _withdrawnChip;
+    private bool _withdrawing;
 
     /// <summary>Creates the badge over the canvas and the pending process choice.</summary>
     public DieProcessBadgeViewModel(DesignCanvasViewModel canvas, CommandManager commands, DieProcessPromptViewModel prompt)
@@ -35,6 +39,8 @@ public partial class DieProcessBadgeViewModel : ObservableObject, IDisposable
         Prompt = prompt ?? throw new ArgumentNullException(nameof(prompt));
         Dies = new AwaitingProcessDies(canvas, prompt);
         Prompt.PropertyChanged += OnPromptChanged;
+        _canvas.ChipDie.BecameDie += OnChipBecameDie;
+        _canvas.ChipDie.BecameChip += OnDieBecameChip;
     }
 
     /// <summary>The pending choice; its picker is the content of the anchored flyout.</summary>
@@ -45,6 +51,12 @@ public partial class DieProcessBadgeViewModel : ObservableObject, IDisposable
 
     /// <summary>Called when the pending choice lost its die (e.g. it got a process in Properties).</summary>
     public Action? PendingWithoutDie { get; set; }
+
+    /// <summary>
+    /// Reopens the withdrawn choice without touching the design (e.g. undo brought the waiting
+    /// die back without a process); returns false when the design no longer waits.
+    /// </summary>
+    public Func<bool>? ResumeRequested { get; set; }
 
     /// <summary>True while a die without a process is shown and the badge sits on it.</summary>
     [ObservableProperty] private bool _isVisible;
@@ -83,47 +95,105 @@ public partial class DieProcessBadgeViewModel : ObservableObject, IDisposable
     /// <summary>Shows <paramref name="reason"/> at the die when it is this badge's placement lock.</summary>
     public void ShowRefusalHint(string reason)
     {
-        if (!IsVisible || reason != Prompt.PlacementBlockReason)
-            return;
-        HintText = reason;
+        if (IsVisible && reason == Prompt.PlacementBlockReason)
+            ShowHint(reason);
+    }
+
+    private void ShowHint(string text)
+    {
+        HintText = text;
         IsHintVisible = true;
         _hintTimeout?.Dispose();
         _hintTimeout = DispatcherTimer.RunOnce(() => IsHintVisible = false, HintVisibleFor);
     }
 
     /// <summary>
-    /// Gives the chosen process to "Die 1" when the chip already became a die of an assembly
-    /// (one undo step); a single-die design takes it as the design process instead.
+    /// Gives the chosen process to the waiting die when the chip already became a real die (one
+    /// undo step), from any edit scope; a waiting chip takes it as the design process instead.
+    /// Returns false — with the reason shown at the die — when the die refuses the edit; the
+    /// caller then asks again and must not set the design process either.
     /// </summary>
-    public void ApplyToAwaitingDie(ActiveProcessSelection selection)
+    public bool ApplyToAwaitingDie(ActiveProcessSelection selection)
     {
         // A die without a process already is the Playground die.
-        if (selection.IsPlayground || Dies.AssemblyDieWithoutProcess() is not { } die)
-            return;
-        var command = UpdateDieCommand.TryCreate(_canvas, die, DieState.Of(die) with { Process = selection }, out _);
-        if (command != null)
-            _commands.ExecuteCommand(command);
+        if (selection.IsPlayground || Dies.WaitingDie is not { ProcessBinding: null } die || !Dies.IsInDesign(die))
+            return true;
+        var command = UpdateDieCommand.TryCreate(_canvas, die, DieState.Of(die) with { Process = selection }, out var refusal);
+        if (command == null)
+        {
+            ShowHint(refusal ?? "");
+            return false;
+        }
+        _commands.ExecuteCommand(command);
+        return true;
     }
 
-    /// <summary>Withdraws a pending choice whose die got its process elsewhere or was removed.</summary>
+    /// <summary>
+    /// After every history step: withdraws a pending choice whose die got its process elsewhere
+    /// or was removed, and reopens it when undo brings that die back without a process.
+    /// </summary>
     public void CheckPendingStillHasDie()
     {
         if (Dies.IsPendingWithoutDie)
-            PendingWithoutDie?.Invoke();
+        {
+            _withdrawnDie = Dies.WaitingDie;
+            _withdrawing = true;
+            try { PendingWithoutDie?.Invoke(); }
+            finally { _withdrawing = false; }
+            return;
+        }
+        if (Prompt.IsOpen)
+            return;
+        if (_withdrawnDie is { ProcessBinding: null } die && Dies.IsInDesign(die))
+            Resume(die);
+        else if (_withdrawnChip && _canvas.ChipDie.IsShown)
+            Resume(null);
+    }
+
+    private void Resume(ComponentGroup? waitingDie)
+    {
+        Dies.WaitingDie = waitingDie;
+        if (ResumeRequested?.Invoke() != true)
+            Dies.WaitingDie = null;
+        (_withdrawnDie, _withdrawnChip) = (null, false);
+    }
+
+    private void OnChipBecameDie(ComponentGroup die)
+    {
+        if (Prompt.IsOpen && Dies.WaitingDie == null)
+            Dies.WaitingDie = die;
+    }
+
+    private void OnDieBecameChip(ComponentGroup die)
+    {
+        if (ReferenceEquals(Dies.WaitingDie, die))
+            Dies.WaitingDie = null;
+        if (ReferenceEquals(_withdrawnDie, die))
+            (_withdrawnDie, _withdrawnChip) = (null, true);
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
         Prompt.PropertyChanged -= OnPromptChanged;
+        _canvas.ChipDie.BecameDie -= OnChipBecameDie;
+        _canvas.ChipDie.BecameChip -= OnDieBecameChip;
         _hintTimeout?.Dispose();
         PendingWithoutDie = null;
+        ResumeRequested = null;
     }
 
     private void OnPromptChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(DieProcessPromptViewModel.IsOpen))
             return;
+        // A choice for a new design starts at the chip: a tracked die that is gone or has a
+        // process no longer waits. Any close other than a withdrawal ends the withdrawal.
+        if (Prompt.IsOpen && Dies.WaitingDie is { } waiting
+            && (waiting.ProcessBinding != null || !Dies.IsInDesign(waiting)))
+            Dies.WaitingDie = null;
+        if (Prompt.IsOpen || !_withdrawing)
+            (_withdrawnDie, _withdrawnChip) = (null, false);
         Refresh(_zoom);
         // The awaiting die is drawn dashed; repaint so the frame follows the choice.
         _canvas.RepaintRequested?.Invoke();

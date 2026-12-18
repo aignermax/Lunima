@@ -23,9 +23,9 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
 
     /// <summary>
     /// Applies a confirmed in-canvas choice to the die that waits for it when the chip already
-    /// became a die of an assembly; the design process is set as well.
+    /// became a real die; false when the die refused it (the design process is then left alone).
     /// </summary>
-    public Action<ActiveProcessSelection>? ApplyToDie { get; set; }
+    public Func<ActiveProcessSelection, bool>? ApplyToDie { get; set; }
 
     public string? PreselectedPdkName { get; private set; }
 
@@ -79,13 +79,34 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
         guidance.ChoosingNewProjectProcess = false;
     }
 
+    /// <summary>
+    /// Reopens a withdrawn in-canvas choice (e.g. undo brought the waiting die back without a
+    /// process) without touching the design; false when the design has a process by now.
+    /// </summary>
+    public bool TryResumeChoice()
+    {
+        if (Prompt.IsOpen || files.ActiveProcess != null) return false;
+        OpenChoice(pdkName: null, afterNewProject: false);
+        return true;
+    }
+
     private void OpenInline(string? pdkName, bool afterNewProject)
     {
         // The fresh design has no process until the user picks one; the prompt keeps placement closed.
         files.SetActiveProcess(null, markDirty: false);
+        OpenChoice(pdkName, afterNewProject);
+    }
+
+    private void OpenChoice(string? pdkName, bool afterNewProject)
+    {
         Prompt.Open(process.BuildCatalog(), pdkName, selected =>
         {
-            ApplyToDie?.Invoke(selected);
+            // The die refused the process: ask again, the design stays without one.
+            if (ApplyToDie?.Invoke(selected) == false)
+            {
+                OpenChoice(pdkName, afterNewProject);
+                return;
+            }
             files.SetActiveProcess(selected, markDirty: false);
             if (!afterNewProject) return;
             guidance.ChoosingNewProjectProcess = false;
