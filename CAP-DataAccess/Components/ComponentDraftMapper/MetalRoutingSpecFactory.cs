@@ -27,15 +27,27 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
         /// cross-section / bridge policy to the export (placement-livemembers review, Finding 0).
         /// Null keeps the snapshot-only lookup.
         /// </param>
+        /// <param name="componentPdkSources">
+        /// One source per component in the design scope, including group children. Members
+        /// with more components rank first; ties (including empty designs) use ordinal
+        /// case-insensitive PDK name order, then ordinal order. Non-members never contribute.
+        /// </param>
         public static MetalRoutingSpec FromActiveProcess(
             ActiveProcessSelection? active, IReadOnlyList<PdkDraft>? loadedPdks,
-            IReadOnlyCollection<string>? effectiveMemberPdkNames = null)
+            IReadOnlyCollection<string>? effectiveMemberPdkNames = null,
+            IEnumerable<string>? componentPdkSources = null)
         {
-            if (active == null || loadedPdks == null)
+            if (active == null || active.IsPlayground || loadedPdks == null)
                 return MetalRoutingSpec.Default;
 
+            var counts = (componentPdkSources ?? Enumerable.Empty<string>())
+                .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
             var memberNames = effectiveMemberPdkNames ?? (IEnumerable<string>)active.MemberPdkNames;
             var definitions = memberNames
+                .OrderByDescending(name => counts.GetValueOrDefault(name))
+                .ThenBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(name => name, StringComparer.Ordinal)
                 .Select(name => loadedPdks.FirstOrDefault(
                     d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase))?.Process)
                 .Where(p => p != null)
