@@ -1993,7 +1993,7 @@
   "GdsReview.NameRequired": "Enter a nonempty name.",
   "GdsReview.ProfileSaved": "Layer profile saved.",
   "GdsReview.ProfileReview": "Profile loaded. Review and confirm its layer roles for this file.",
-  "GdsReview.ConfirmEarlier": "Confirm the preceding steps before applying the import.",
+  "GdsReview.ConfirmStep": "Step {0} ({1}) is not confirmed yet. Check it and continue from there to apply the import.",
   "GdsReview.SelectTwo": "Select at least two cells to group.",
   "GdsReview.GroupExpanded": "Keep selected cells together before grouping them; expanded cells cannot be grouped.",
   "GdsReview.GroupCreated": "Group created.",

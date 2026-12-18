@@ -31,17 +31,17 @@ public sealed partial class GdsInterpretationReviewViewModel
     private async Task Next()
     {
         if (IsWorking || _lifetime.IsCancellationRequested) return;
-        if (StageIndex == 5)
+        if (StageIndex == SummaryStage)
         {
-            var missing = Array.FindIndex(_confirmed, 0, 5, x => !x);
-            if (missing >= 0) { StageIndex = missing; Message = Text("ConfirmEarlier"); return; }
+            var missing = FirstUnconfirmedStage();
+            if (missing >= 0) { ShowUnconfirmedStage(missing); return; }
             var error = Validate();
             if (error != null) { Message = error; return; }
             RememberGuideDismissal();
             ApplyRequested?.Invoke(); return;
         }
-        if (StageIndex >= 3 && Validate() is { } invalid) { Message = invalid; return; }
-        if (StageIndex is 1 or 2)
+        if (StageIndex >= ConnectionsStage && Validate() is { } invalid) { Message = invalid; return; }
+        if (StageIndex is LayersStage or ComponentsStage)
         {
             try
             {
@@ -104,30 +104,30 @@ public sealed partial class GdsInterpretationReviewViewModel
     private void GeometryOnly()
     {
         if (SelectedCell is not { } cell) return;
-        RecordEdit();
+        RecordEdit(ModelsStage);
         _restoring = true;
         try { cell.SelectedModel = null; cell.GeometryOnly = true; }
         finally { _restoring = false; }
-        FinishEdit();
+        FinishEdit(ModelsStage);
     }
     [RelayCommand]
     private void AddPort()
     {
         if (SelectedCell is not { } cell) return;
-        RecordEdit();
+        RecordEdit(ConnectionsStage);
         var n = 1;
         while (cell.Ports.Any(x => x.Name == $"o{n}")) n++;
         var row = new GdsPortReviewRow(new DetectedPin { Name = $"o{n}", XUm = cell.Bounds.Width, YUm = cell.Bounds.Height / 2, WidthUm = .5 });
         cell.Ports.Add(row); row.PropertyChanged += OnRowChanged; cell.PortsEdited = true; SelectedPort = row;
         IsPortEditing = true;
-        FinishEdit();
+        FinishEdit(ConnectionsStage);
     }
     [RelayCommand]
     private void RemovePort()
     {
         if (SelectedCell is not { } cell || SelectedPort is not { } port) return;
-        RecordEdit(); port.PropertyChanged -= OnRowChanged; cell.Ports.Remove(port); cell.PortsEdited = true;
-        SelectedPort = cell.Ports.FirstOrDefault(); FinishEdit();
+        RecordEdit(ConnectionsStage); port.PropertyChanged -= OnRowChanged; cell.Ports.Remove(port); cell.PortsEdited = true;
+        SelectedPort = cell.Ports.FirstOrDefault(); FinishEdit(ConnectionsStage);
     }
     [RelayCommand]
     private void GroupCells()
@@ -136,20 +136,21 @@ public sealed partial class GdsInterpretationReviewViewModel
         if (selected.Length < 2) { Message = Text("SelectTwo"); return; }
         if (string.IsNullOrWhiteSpace(GroupName)) { Message = Text("NameRequired"); return; }
         if (selected.Any(x => x.ExpandChildren)) { Message = Text("GroupExpanded"); return; }
-        RecordEdit();
+        RecordEdit(ComponentsStage);
         var names = selected.Select(x => x.CellName).ToHashSet();
         _groups.RemoveAll(x => x.CellNames.Any(names.Contains));
         _groups.Add(new GdsInterpretationGroup { Name = GroupName.Trim(), CellNames = names.ToList() });
-        FinishEdit(); Message = Text("GroupCreated");
+        FinishEdit(ComponentsStage); Message = Text("GroupCreated");
     }
-    [RelayCommand] private void ClearGroups() { RecordEdit(); _groups.Clear(); FinishEdit(); }
+    [RelayCommand] private void ClearGroups() { RecordEdit(ComponentsStage); _groups.Clear(); FinishEdit(ComponentsStage); }
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
     {
         if (!_undo.TryPop(out var snapshot)) return;
-        RestoreSnapshot(snapshot.Interpretation, snapshot.EditedCells);
+        RestoreSnapshot(snapshot.Interpretation, snapshot.EditedCells, snapshot.Stage);
     }
-    private void RestoreSnapshot(GdsImportInterpretation snapshot, HashSet<string>? editedCells = null)
+    private void RestoreSnapshot(GdsImportInterpretation snapshot, HashSet<string>? editedCells = null,
+        int reopenFrom = LayoutStage)
     {
         _restoring = true;
         try
@@ -166,7 +167,7 @@ public sealed partial class GdsInterpretationReviewViewModel
                 foreach (var port in cell.Ports) port.ModelPortName = saved.ModelPinMap.GetValueOrDefault(port.Name) ?? "";
             }
             _groups.Clear(); _groups.AddRange(snapshot.Groups);
-            Array.Fill(_confirmed, false); _lastSnapshot = CaptureUndoState();
+            InvalidateFrom(reopenFrom); _lastSnapshot = CaptureUndoState();
         }
         finally { _restoring = false; }
         RefreshCellSelection(); RefreshPresentation(); UndoCommand.NotifyCanExecuteChanged();
@@ -183,10 +184,10 @@ public sealed partial class GdsInterpretationReviewViewModel
         }
         _undo.Push(state);
     }
-    private void RecordEdit() => PushUndo(CaptureUndoState());
-    private void FinishEdit()
+    private void RecordEdit(int stage) => PushUndo(CaptureUndoState() with { Stage = stage });
+    private void FinishEdit(int stage)
     {
-        Array.Fill(_confirmed, false, 2, 4); _lastSnapshot = CaptureUndoState();
+        InvalidateFrom(stage); _lastSnapshot = CaptureUndoState();
         RefreshPresentation(); UndoCommand.NotifyCanExecuteChanged();
     }
     private void ReplacePorts(GdsCellReviewRow cell, IReadOnlyList<DetectedPin> pins)
@@ -205,12 +206,12 @@ public sealed partial class GdsInterpretationReviewViewModel
         if (SelectedCell is not { } cell || index < 0 || index >= cell.Ports.Count) return;
         var port = cell.Ports[index];
         if (port.XUm == x && port.YUm == y) return;
-        if (!_draggingPort || !_dragRecorded) RecordEdit();
+        if (!_draggingPort || !_dragRecorded) RecordEdit(ConnectionsStage);
         _dragRecorded = true;
         _restoring = true;
         try { port.XUm = x; port.YUm = y; SelectedPort = port; cell.PortsEdited = true; }
         finally { _restoring = false; }
-        FinishEdit();
+        FinishEdit(ConnectionsStage);
     }
     public void PickLayer(CAP_DataAccess.Import.Gds.LayerPicker.GdsLayerPair pair)
     {
