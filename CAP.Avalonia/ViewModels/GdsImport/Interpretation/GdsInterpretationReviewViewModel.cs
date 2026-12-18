@@ -19,11 +19,11 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
     private readonly GdsLayerGeometryScene _topScene;
     private readonly GdsReviewSceneBuilder _sceneBuilder;
     private readonly GdsLayerProfileStore _profiles;
-    private sealed record UndoState(GdsImportInterpretation Interpretation, HashSet<string> EditedCells);
+    private sealed record UndoState(GdsImportInterpretation Interpretation, HashSet<string> EditedCells, int Stage = LayoutStage);
     private readonly Stack<UndoState> _undo = new();
     private UndoState? _lastSnapshot;
     private bool _restoring;
-    private readonly bool[] _confirmed = new bool[6];
+    private readonly bool[] _confirmed = new bool[StageCount];
     private readonly List<GdsInterpretationGroup> _groups = new();
     private readonly CancellationTokenSource _lifetime = new();
     public ObservableCollection<GdsLayerReviewRow> Layers { get; } = new();
@@ -45,7 +45,7 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
     [ObservableProperty] private bool _isPortEditing;
     public bool IsWorking => IsPreparing || IsSceneLoading;
     public Action? ApplyRequested { get; set; }
-    public bool LayersConfirmed => _confirmed[1];
+    public bool LayersConfirmed => _confirmed[LayersStage];
     public int SuggestedRouteLayerCount => Layers.Count(x => x.HasRouteSuggestion);
     public bool HasRouteSuggestions => SuggestedRouteLayerCount > 0;
     [RelayCommand]
@@ -56,7 +56,7 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
         StageIndex = 1;
         SelectedLayer = candidates[(Array.IndexOf(candidates, SelectedLayer) + 1) % candidates.Length];
     }
-    public bool CanApply => _confirmed.Take(5).All(x => x) && Validate() == null && !IsWorking;
+    public bool CanApply => FirstUnconfirmedStage() < 0 && Validate() == null && !IsWorking;
     public bool IsLayoutStep => StageIndex == 0;
     public bool IsLayerStep => StageIndex == 1;
     public bool IsCellStep => StageIndex == 2;
@@ -108,9 +108,9 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
     private void ConfirmPortKind()
     {
         if (SelectedPort is not { NeedsKindReview: true } port) return;
-        RecordEdit();
+        RecordEdit(ConnectionsStage);
         port.NeedsKindReview = false;
-        FinishEdit();
+        FinishEdit(ConnectionsStage);
     }
     partial void OnGuideEnabledChanged(bool value) => OnPropertyChanged(nameof(GuideToggleText));
     public string GuideTargetName => StageIndex switch
@@ -146,7 +146,7 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
             Layers.Add(row); row.PropertyChanged += OnRowChanged;
         }
         foreach (var cell in cells) { Cells.Add(cell); cell.PropertyChanged += OnRowChanged; }
-        for (var i = 0; i < 6; i++) Steps.Add(new(i, Text("Step" + i)));
+        for (var i = 0; i < StageCount; i++) Steps.Add(new(i, Text("Step" + i)));
         SelectedLayer = Layers.FirstOrDefault(); SelectedCell = Cells.FirstOrDefault();
         _groupName = Text("DefaultGroup");
         try { foreach (var profile in profiles.Read()) Profiles.Add(profile); }
@@ -235,14 +235,13 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_restoring || e.PropertyName is nameof(GdsLayerReviewRow.SelectedRole) or nameof(GdsPortReviewRow.NeedsKindReview)
-            or nameof(GdsCellReviewRow.IsPassThroughAssumed) or nameof(GdsCellReviewRow.PassThroughSummaryText)
-            or nameof(GdsCellReviewRow.IsShapeOnly) or nameof(GdsCellReviewRow.GeometryOnlySummaryText)) return;
+        if (_restoring) return;
         if (e.PropertyName == nameof(GdsCellReviewRow.IncludeInGroup))
         {
             if (sender is GdsCellReviewRow { IncludeInGroup: true } cell) SelectedCell = cell;
             return;
         }
+        if (EditedStage(sender, e.PropertyName) is not { } stage) return;
         if (sender is GdsPortReviewRow port)
         {
             var owner = Cells.FirstOrDefault(x => x.Ports.Contains(port));
@@ -255,8 +254,8 @@ public sealed partial class GdsInterpretationReviewViewModel : ObservableObject
             var removed = _groups.RemoveAll(x => x.InstanceNames.Count > 0 || x.CellNames.Any(name => !activeNames.Contains(name)));
             if (removed > 0) Message = Text("GroupsResetForHierarchy");
         }
-        if (_lastSnapshot != null) PushUndo(_lastSnapshot);
-        Array.Fill(_confirmed, false, sender is GdsLayerReviewRow ? 1 : 2, sender is GdsLayerReviewRow ? 5 : 4);
+        if (_lastSnapshot != null) PushUndo(_lastSnapshot with { Stage = stage });
+        InvalidateFrom(stage);
         _lastSnapshot = CaptureUndoState(); RefreshPresentation(); UndoCommand.NotifyCanExecuteChanged();
     }
 }

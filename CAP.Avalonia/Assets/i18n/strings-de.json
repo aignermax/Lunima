@@ -2001,7 +2001,7 @@
   "GdsReview.NameRequired": "Geben Sie einen Namen ein.",
   "GdsReview.ProfileSaved": "Ebenenprofil gespeichert.",
   "GdsReview.ProfileReview": "Profil geladen. Prüfen und bestätigen Sie die Ebenenrollen für diese Datei.",
-  "GdsReview.ConfirmEarlier": "Bestätigen Sie die vorherigen Schritte, bevor Sie den Import anwenden.",
+  "GdsReview.ConfirmStep": "Schritt {0} ({1}) ist noch nicht bestätigt. Prüfen Sie ihn und fahren Sie von dort fort, um den Import anzuwenden.",
   "GdsReview.SelectTwo": "Wählen Sie mindestens zwei Zellen zum Gruppieren aus.",
   "GdsReview.GroupExpanded": "Behalten Sie die ausgewählten Zellen zunächst zusammen. Zellen mit einzeln importierten Unterzellen können nicht gruppiert werden.",
   "GdsReview.GroupCreated": "Gruppe erstellt.",
