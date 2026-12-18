@@ -55,6 +55,8 @@ public sealed class MainCallbackRetirementTests
         main.DesignText.ToggleFullScreenCommand.Execute(null);
         main.DesignText.ToggleWindowCommand.Execute(null);
         main.DesignText.NotifyDesignChanged();
+        // A change reported from a worker thread is queued for the UI thread; the queue must not pin the shell.
+        Task.Run(main.DesignText.NotifyDesignChanged).Wait();
         var result = (new WeakReference(main), new object[] { main.Canvas, main.LeftPanel, main.CommandManager, main.Canvas.Routing });
         main.Dispose();
         return result;

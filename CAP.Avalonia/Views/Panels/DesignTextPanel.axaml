@@ -19,16 +19,19 @@
             </DockPanel.ContextMenu>
             <Button x:Name="CloseDesignTextButton" DockPanel.Dock="Right" Classes="ghost icon"
                     Command="{Binding CloseCommand}"
-                    ToolTip.Tip="{loc:Localize DesignText.CloseTip}">
+                    ToolTip.Tip="{loc:Localize DesignText.CloseTip}"
+                    AutomationProperties.Name="{loc:Localize DesignText.CloseTip}">
                 <controls:Icon Data="{StaticResource Icon.X}"/>
             </Button>
             <Button x:Name="ExitFullScreenButton" DockPanel.Dock="Right" Classes="ghost icon"
                     Command="{Binding ToggleFullScreenCommand}" IsVisible="{Binding IsFullScreen}"
-                    ToolTip.Tip="{loc:Localize DesignText.ExitFullScreenTip}">
+                    ToolTip.Tip="{loc:Localize DesignText.ExitFullScreenTip}"
+                    AutomationProperties.Name="{loc:Localize DesignText.ExitFullScreenTip}">
                 <controls:Icon Data="{StaticResource Icon.PanelRight}"/>
             </Button>
             <Button x:Name="DesignTextPaneMenuButton" DockPanel.Dock="Right" Classes="ghost icon"
-                    ToolTip.Tip="{loc:Localize DesignText.MenuTip}">
+                    ToolTip.Tip="{loc:Localize DesignText.MenuTip}"
+                    AutomationProperties.Name="{loc:Localize DesignText.MenuTip}">
                 <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                         <MenuItem Header="{loc:Localize DesignText.Menu.FullScreen}"

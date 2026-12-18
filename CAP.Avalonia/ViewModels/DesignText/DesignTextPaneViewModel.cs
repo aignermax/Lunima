@@ -67,9 +67,15 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     public void NotifyDesignChanged()
     {
         // The refresh reads the live design, so it is scheduled from (and runs on) the UI thread.
+        // The queued call holds the pane only weakly, so a disposed shell is not kept alive by it.
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(NotifyDesignChanged);
+            var pane = new WeakReference<DesignTextPaneViewModel>(this);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (pane.TryGetTarget(out var target))
+                    target.NotifyDesignChanged();
+            });
             return;
         }
         if (IsOpen)
