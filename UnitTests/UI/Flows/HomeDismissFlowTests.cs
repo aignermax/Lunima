@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -23,6 +24,7 @@ public class HomeDismissFlowTests
     private const int RevealMilliseconds = 180;
     private const double WindowWidth = 1280;
     private const double WindowHeight = 900;
+    private const double NextClickOffset = 40;
 
     [AvaloniaFact]
     public async Task CornerX_ClosesHome()
@@ -79,6 +81,36 @@ public class HomeDismissFlowTests
     }
 
     [AvaloniaFact]
+    public async Task Escape_WithTheSearchContextMenuOpen_ClosesOnlyTheMenu()
+    {
+        using var host = await ShowHomeAsync();
+        var menu = OpenSearchContextMenu(host);
+
+        UiInput.PressKey(host.Window, Key.Escape);
+
+        menu.IsOpen.ShouldBeFalse("Esc closes the open menu first");
+        host.Vm.Home.IsHomeVisible.ShouldBeTrue("the Esc that closed the menu must not close Home too");
+        UiInput.PressKey(host.Window, Key.Escape);
+        host.Vm.Home.IsHomeVisible.ShouldBeFalse("the next Esc closes Home");
+    }
+
+    [AvaloniaFact]
+    public async Task TapOnTheDim_WithTheSearchContextMenuOpen_ClosesOnlyTheMenu()
+    {
+        using var host = await ShowHomeAsync();
+        var menu = OpenSearchContextMenu(host);
+        var dim = DimPoint(host.Window);
+
+        UiInput.ClickAt(host.Window, dim);
+
+        menu.IsOpen.ShouldBeFalse("a click outside light-dismisses the menu");
+        host.Vm.Home.IsHomeVisible.ShouldBeTrue("the click that closed the menu must not close Home too");
+        // Elsewhere on the dim, so the second click is not read as a double-click.
+        UiInput.ClickAt(host.Window, dim + new Vector(0, NextClickOffset));
+        host.Vm.Home.IsHomeVisible.ShouldBeFalse("the next click on the dim closes Home");
+    }
+
+    [AvaloniaFact]
     public async Task ChapterListHeader_CountsTheListedChapters()
     {
         using var host = await ShowHomeAsync();
@@ -100,6 +132,30 @@ public class HomeDismissFlowTests
         await Task.Delay(RevealMilliseconds);
         UiInput.RunJobs();
         return host;
+    }
+
+    /// <summary>Right-clicks the recents search box (shown once a recent project exists) and returns its open context menu.</summary>
+    private static FlyoutBase OpenSearchContextMenu(UiFlowTestHost host)
+    {
+        host.Vm.Home.HasAnyRecentProjects = true;
+        UiInput.RunJobs();
+        var home = UiInput.Descendants<HomeView>(host.Window).Single();
+        var search = UiInput.Descendants<TextBox>(home).Single(box => box.IsEffectivelyVisible);
+        var point = UiInput.PointIn(host.Window, search);
+        host.Window.MouseMove(point);
+        host.Window.MouseDown(point, MouseButton.Right, RawInputModifiers.RightMouseButton);
+        host.Window.MouseUp(point, MouseButton.Right);
+        UiInput.RunJobs();
+        var menu = search.ContextFlyout.ShouldNotBeNull("the search box offers a context menu");
+        menu.IsOpen.ShouldBeTrue("a right-click opens the search box's context menu");
+        return menu;
+    }
+
+    private static Point DimPoint(Window window)
+    {
+        var card = UiInput.Named<Border>(window, "HomeCard").ShouldNotBeNull();
+        var topLeft = card.TranslatePoint(new Point(0, 0), window).ShouldNotBeNull();
+        return new Point(topLeft.X / 2, topLeft.Y + card.Bounds.Height / 2);
     }
 
     private static void CaptureForPr(Window window, string name)

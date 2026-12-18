@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
+using CAP.Avalonia.Behaviors;
 using CAP.Avalonia.Controls;
 using CAP.Avalonia.ViewModels;
 
@@ -35,6 +36,7 @@ internal sealed class MainShellKeyboard
     {
         Detach();
         _topLevel = topLevel;
+        OpenLightDismissPopups.EnsureTracking();
         topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
@@ -85,13 +87,15 @@ internal sealed class MainShellKeyboard
     /// <summary>
     /// Esc closes the Home screen on the way down, before the focused control sees it: the canvas
     /// under the dim keeps focus at startup and marks every Esc handled for its own tool reset.
-    /// A dialog open in the page above Home keeps its own Esc.
+    /// A dialog open in the page above Home and an open menu or flyout keep their own Esc.
     /// </summary>
     private void OnPreviewHomeEscape(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || ViewModel is not { Home.IsHomeVisible: true } mainVm)
             return;
         if (FocusedElement is global::Avalonia.Visual focused && focused.FindAncestorOfType<Hosting.InPageWindowFrame>(includeSelf: true) != null)
+            return;
+        if (OpenLightDismissPopups.AnyOpenOver(_shell))
             return;
         mainVm.Home.Dismiss();
         e.Handled = true;

@@ -1,3 +1,5 @@
+<!-- Background="Transparent": the view spans the whole dimmed editor, so a tap beside the
+     card reaches it and closes Home (HomeView.axaml.cs). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:home="using:CAP.Avalonia.ViewModels.Home"
@@ -12,6 +14,12 @@
 
     <UserControl.Resources>
         <conv:IconKeyConverter x:Key="IconKey"/>
+        <!-- The corner X lives in the card padding: its negative margin pulls it 18/22 px into the
+             28/32 px padding (10 px from the card edge), and the hero actions keep 20 px clear of
+             it. Change these three together. -->
+        <Thickness x:Key="HomeCardPadding">32,28</Thickness>
+        <Thickness x:Key="HomeCloseButtonMargin">0,-18,-22,0</Thickness>
+        <Thickness x:Key="HomeHeroActionsMargin">0,0,20,0</Thickness>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -80,8 +88,6 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- The transparent view background spans the dimmed editor, so a tap beside the card
-         reaches the view and closes Home (code-behind). -->
     <!-- Compact centered card over the dimmed editor, laid out wide rather than tall:
          recent projects on the left (where a returning user looks first), learning
          steps and the example tiles on the right.
@@ -91,238 +97,238 @@
             behaviors:RevealOnShowBehavior.IsEnabled="True" behaviors:RevealOnShowBehavior.FromY="10"
             HorizontalAlignment="Center" VerticalAlignment="Center"
             IsEnabled="{Binding !IsStartupLoadInProgress}"
-            Padding="32,28">
+            Padding="{StaticResource HomeCardPadding}">
         <Border.RenderTransform>
             <TranslateTransform/>
         </Border.RenderTransform>
         <Panel>
-        <StackPanel Spacing="20">
+            <StackPanel Spacing="20">
 
-            <!-- Hero: name and tagline left, the two file actions right. -->
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8"
-                            VerticalAlignment="Center" Margin="0,0,20,0">
-                    <Button Classes="primary" Command="{Binding NewProjectCommand}"
-                            AutomationProperties.Name="{loc:Localize Home.NewProject}"
-                            ToolTip.Tip="{loc:Localize Home.NewProjectTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:Icon Data="{StaticResource Icon.FilePlus}"/>
-                            <TextBlock Text="{loc:Localize Home.NewProject}"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding OpenProjectCommand}"
-                            AutomationProperties.Name="{loc:Localize Home.OpenProject}"
-                            ToolTip.Tip="{loc:Localize Home.OpenProjectTip}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:Icon Data="{StaticResource Icon.FolderOpen}"/>
-                            <TextBlock Text="{loc:Localize Home.OpenProject}"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-                <StackPanel VerticalAlignment="Center" Spacing="2">
-                    <controls:LunimaWordmark Height="34" HorizontalAlignment="Left" Margin="-6,0,0,0"/>
-                    <TextBlock Classes="secondary" Text="{loc:Localize Home.Subtitle}"/>
-                </StackPanel>
-            </DockPanel>
-
-            <Border Classes="divider" Height="1"/>
-
-            <Grid ColumnDefinitions="*,32,*">
-
-                <!-- ── Left: recent projects ── -->
-                <StackPanel Grid.Column="0" Spacing="8">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Classes="link"
-                                Content="{loc:Localize Home.ClearAll}"
-                                Command="{Binding ClearRecentProjectsCommand}"
-                                IsVisible="{Binding HasAnyRecentProjects}"
-                                ToolTip.Tip="{loc:Localize Home.ClearAllTip}"/>
-                        <TextBlock Classes="label" Text="{loc:Localize Home.RecentProjects}"
-                                   VerticalAlignment="Center"/>
-                    </DockPanel>
-
-                    <TextBox Classes="compact" Watermark="{loc:Localize Home.SearchWatermark}"
-                             Text="{Binding SearchText}"
-                             IsVisible="{Binding HasAnyRecentProjects}"/>
-
-                    <Border Classes="empty-state" Padding="16,32"
-                            IsVisible="{Binding !HasAnyRecentProjects}">
-                        <StackPanel Spacing="8" HorizontalAlignment="Center">
-                            <controls:Icon Data="{StaticResource Icon.History}" Size="24"
-                                           Foreground="{DynamicResource Brush.Text.Tertiary}"
-                                           HorizontalAlignment="Center"/>
-                            <TextBlock Classes="secondary" Text="{loc:Localize Home.EmptyState}"
-                                       TextWrapping="Wrap" TextAlignment="Center"
-                                       HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding RecentProjects}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="home:RecentProjectItemViewModel">
-                                    <Grid ColumnDefinitions="*,Auto,Auto">
-                                        <Button Grid.Column="0" Classes="row"
-                                                Command="{Binding $parent[ItemsControl].DataContext.OpenRecentProjectCommand}"
-                                                CommandParameter="{Binding}"
-                                                AutomationProperties.Name="{Binding FileName}"
-                                                ToolTip.Tip="{Binding FullPath}">
-                                            <StackPanel Spacing="1">
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <TextBlock Classes="strong" Text="{Binding FileName}"
-                                                               TextTrimming="CharacterEllipsis" MaxWidth="220"/>
-                                                    <Border Classes="chip danger" IsVisible="{Binding IsMissing}">
-                                                        <TextBlock Text="{loc:Localize Home.MissingBadge}"/>
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock Classes="caption" Text="{Binding LastOpenedDisplay}"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Grid.Column="1" Classes="ghost icon"
-                                                Command="{Binding $parent[ItemsControl].DataContext.TogglePinCommand}"
-                                                CommandParameter="{Binding}"
-                                                VerticalAlignment="Center"
-                                                ToolTip.Tip="{loc:Localize Home.PinTip}">
-                                            <controls:Icon Classes="pin" Classes.pinned="{Binding IsPinned}"
-                                                           Data="{StaticResource Icon.Bookmark}"/>
-                                        </Button>
-                                        <Button Grid.Column="2" Classes="ghost icon"
-                                                Command="{Binding $parent[ItemsControl].DataContext.RemoveRecentProjectCommand}"
-                                                CommandParameter="{Binding}"
-                                                VerticalAlignment="Center"
-                                                ToolTip.Tip="{loc:Localize Home.RemoveTip}">
-                                            <controls:Icon Data="{StaticResource Icon.X}" Size="14"/>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </StackPanel>
-
-                <!-- ── Right: learning steps and example tiles ── -->
-                <StackPanel Grid.Column="2" Spacing="20">
-                    <StackPanel Spacing="8">
-                        <TextBlock Classes="label" Text="{loc:Localize Home.LearnTutorial}"/>
-                        <Button Classes="primary" Command="{Binding LearningPath.ResumeCommand}"
-                                AutomationProperties.Name="{loc:Localize Home.LearnTutorial}"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="{Binding LearningPath.ResumeLabel}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding LearningPath.ProgressText}" FontSize="12"/>
+                <!-- Hero: name and tagline left, the two file actions right. -->
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Center" Margin="{StaticResource HomeHeroActionsMargin}">
+                        <Button Classes="primary" Command="{Binding NewProjectCommand}"
+                                AutomationProperties.Name="{loc:Localize Home.NewProject}"
+                                ToolTip.Tip="{loc:Localize Home.NewProjectTip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <controls:Icon Data="{StaticResource Icon.FilePlus}"/>
+                                <TextBlock Text="{loc:Localize Home.NewProject}"/>
                             </StackPanel>
                         </Button>
-                        <Expander Header="{Binding AllChaptersText}" IsExpanded="False">
-                        <!-- The guided tours in learning order: the number says it is a sequence. -->
-                        <ItemsControl ItemsSource="{Binding TourEntries}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="home:HomeTourEntry">
-                                    <Button Classes="row" Classes.optical-start="{Binding IsOpticalStart}" Command="{Binding Command}"
-                                            AutomationProperties.Name="{Binding Name}">
-                                        <ToolTip.Tip>
-                                            <StackPanel MaxWidth="280" Spacing="4">
-                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"/>
-                                                <TextBlock Classes="caption" Text="{Binding Tip}" TextWrapping="Wrap"/>
-                                            </StackPanel>
-                                        </ToolTip.Tip>
-                                        <Grid ColumnDefinitions="Auto,12,*,Auto" RowDefinitions="Auto,Auto">
-                                            <Border Classes="step-number">
-                                                <TextBlock Text="{Binding Number}"/>
-                                            </Border>
-                                            <TextBlock Grid.Column="2" Text="{Binding Name}"
-                                                       FontWeight="Medium" TextWrapping="Wrap"
-                                                       VerticalAlignment="Center"/>
-                                            <controls:Icon Grid.Column="3" Size="14"
-                                                           Data="{Binding IconKey, Converter={StaticResource IconKey}}"
-                                                           Foreground="{DynamicResource Brush.Text.Tertiary}"/>
-                                            <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2"
-                                                        IsVisible="{Binding IsOpticalStart}" Orientation="Horizontal"
-                                                        Spacing="6" Margin="0,10,0,0">
-                                                <controls:Icon Data="{StaticResource Icon.Box}" Size="14"/>
-                                                <TextBlock Classes="caption" Text="{loc:Localize Home.Optical.Place}"/>
-                                                <controls:Icon Data="{StaticResource Icon.ArrowRight}" Size="12"/>
-                                                <controls:Icon Data="{StaticResource Icon.Link}" Size="14"/>
-                                                <TextBlock Classes="caption" Text="{loc:Localize Home.Optical.Connect}"/>
-                                                <controls:Icon Data="{StaticResource Icon.ArrowRight}" Size="12"/>
-                                                <controls:Icon Data="{StaticResource Icon.Sun}" Size="14"/>
-                                                <TextBlock Classes="caption" Text="{loc:Localize Home.Optical.Light}"/>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        </Expander>
-                        <TextBlock Text="{loc:Localize Home.LearningExampleMissing}"
-                                   IsVisible="{Binding IsLearningExampleMissing}"
-                                   TextWrapping="Wrap"/>
+                        <Button Command="{Binding OpenProjectCommand}"
+                                AutomationProperties.Name="{loc:Localize Home.OpenProject}"
+                                ToolTip.Tip="{loc:Localize Home.OpenProjectTip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <controls:Icon Data="{StaticResource Icon.FolderOpen}"/>
+                                <TextBlock Text="{loc:Localize Home.OpenProject}"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <controls:LunimaWordmark Height="34" HorizontalAlignment="Left" Margin="-6,0,0,0"/>
+                        <TextBlock Classes="secondary" Text="{loc:Localize Home.Subtitle}"/>
+                    </StackPanel>
+                </DockPanel>
 
-                    <!-- Shipped example designs in learning-path order; the one-line
-                         description is the tooltip. -->
-                    <StackPanel Spacing="8" IsVisible="{Binding HasExamples}">
-                        <TextBlock Classes="label" Text="{loc:Localize Home.Examples}"/>
-                        <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Examples}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Columns="4"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
+                <Border Classes="divider" Height="1"/>
+
+                <Grid ColumnDefinitions="*,32,*">
+
+                    <!-- ── Left: recent projects ── -->
+                    <StackPanel Grid.Column="0" Spacing="8">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="link"
+                                    Content="{loc:Localize Home.ClearAll}"
+                                    Command="{Binding ClearRecentProjectsCommand}"
+                                    IsVisible="{Binding HasAnyRecentProjects}"
+                                    ToolTip.Tip="{loc:Localize Home.ClearAllTip}"/>
+                            <TextBlock Classes="label" Text="{loc:Localize Home.RecentProjects}"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+
+                        <TextBox Classes="compact" Watermark="{loc:Localize Home.SearchWatermark}"
+                                 Text="{Binding SearchText}"
+                                 IsVisible="{Binding HasAnyRecentProjects}"/>
+
+                        <Border Classes="empty-state" Padding="16,32"
+                                IsVisible="{Binding !HasAnyRecentProjects}">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <controls:Icon Data="{StaticResource Icon.History}" Size="24"
+                                               Foreground="{DynamicResource Brush.Text.Tertiary}"
+                                               HorizontalAlignment="Center"/>
+                                <TextBlock Classes="secondary" Text="{loc:Localize Home.EmptyState}"
+                                           TextWrapping="Wrap" TextAlignment="Center"
+                                           HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding RecentProjects}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="services:ExampleDesign">
-                                        <Button Classes="tile" Margin="0,0,6,6" Height="72"
-                                                AutomationProperties.Name="{Binding Name}"
-                                                Command="{Binding $parent[ItemsControl].DataContext.OpenExampleCommand}"
-                                                CommandParameter="{Binding}">
-                                            <ToolTip.Tip>
-                                                <StackPanel MaxWidth="280" Spacing="4">
-                                                    <TextBlock Classes="strong" Text="{Binding Name}" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
-                                                               IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                                    <TextBlock Classes="caption" Text="{loc:Localize Home.ExampleTip}"/>
+                                    <DataTemplate x:DataType="home:RecentProjectItemViewModel">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <Button Grid.Column="0" Classes="row"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.OpenRecentProjectCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="{Binding FileName}"
+                                                    ToolTip.Tip="{Binding FullPath}">
+                                                <StackPanel Spacing="1">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Classes="strong" Text="{Binding FileName}"
+                                                                   TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+                                                        <Border Classes="chip danger" IsVisible="{Binding IsMissing}">
+                                                            <TextBlock Text="{loc:Localize Home.MissingBadge}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Classes="caption" Text="{Binding LastOpenedDisplay}"/>
                                                 </StackPanel>
-                                            </ToolTip.Tip>
-                                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                                <controls:Icon Size="20" HorizontalAlignment="Center"
-                                                               Data="{Binding IconKey, Converter={StaticResource IconKey}}"/>
-                                                <TextBlock Classes="caption secondary" Text="{Binding ShortName}"
-                                                           TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
-                                                           TextTrimming="CharacterEllipsis" MaxWidth="86"/>
-                                            </StackPanel>
-                                        </Button>
+                                            </Button>
+                                            <Button Grid.Column="1" Classes="ghost icon"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.TogglePinCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="{loc:Localize Home.PinTip}">
+                                                <controls:Icon Classes="pin" Classes.pinned="{Binding IsPinned}"
+                                                               Data="{StaticResource Icon.Bookmark}"/>
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="ghost icon"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.RemoveRecentProjectCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="{loc:Localize Home.RemoveTip}">
+                                                <controls:Icon Data="{StaticResource Icon.X}" Size="14"/>
+                                            </Button>
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
                     </StackPanel>
-                </StackPanel>
-            </Grid>
 
-            <Border Classes="divider" Height="1"/>
+                    <!-- ── Right: learning steps and example tiles ── -->
+                    <StackPanel Grid.Column="2" Spacing="20">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="label" Text="{loc:Localize Home.LearnTutorial}"/>
+                            <Button Classes="primary" Command="{Binding LearningPath.ResumeCommand}"
+                                    AutomationProperties.Name="{loc:Localize Home.LearnTutorial}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="14,12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding LearningPath.ResumeLabel}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding LearningPath.ProgressText}" FontSize="12"/>
+                                </StackPanel>
+                            </Button>
+                            <Expander Header="{Binding AllChaptersText}" IsExpanded="False">
+                            <!-- The guided tours in learning order: the number says it is a sequence. -->
+                            <ItemsControl ItemsSource="{Binding TourEntries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="home:HomeTourEntry">
+                                        <Button Classes="row" Classes.optical-start="{Binding IsOpticalStart}" Command="{Binding Command}"
+                                                AutomationProperties.Name="{Binding Name}">
+                                            <ToolTip.Tip>
+                                                <StackPanel MaxWidth="280" Spacing="4">
+                                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap"/>
+                                                    <TextBlock Classes="caption" Text="{Binding Tip}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </ToolTip.Tip>
+                                            <Grid ColumnDefinitions="Auto,12,*,Auto" RowDefinitions="Auto,Auto">
+                                                <Border Classes="step-number">
+                                                    <TextBlock Text="{Binding Number}"/>
+                                                </Border>
+                                                <TextBlock Grid.Column="2" Text="{Binding Name}"
+                                                           FontWeight="Medium" TextWrapping="Wrap"
+                                                           VerticalAlignment="Center"/>
+                                                <controls:Icon Grid.Column="3" Size="14"
+                                                               Data="{Binding IconKey, Converter={StaticResource IconKey}}"
+                                                               Foreground="{DynamicResource Brush.Text.Tertiary}"/>
+                                                <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2"
+                                                            IsVisible="{Binding IsOpticalStart}" Orientation="Horizontal"
+                                                            Spacing="6" Margin="0,10,0,0">
+                                                    <controls:Icon Data="{StaticResource Icon.Box}" Size="14"/>
+                                                    <TextBlock Classes="caption" Text="{loc:Localize Home.Optical.Place}"/>
+                                                    <controls:Icon Data="{StaticResource Icon.ArrowRight}" Size="12"/>
+                                                    <controls:Icon Data="{StaticResource Icon.Link}" Size="14"/>
+                                                    <TextBlock Classes="caption" Text="{loc:Localize Home.Optical.Connect}"/>
+                                                    <controls:Icon Data="{StaticResource Icon.ArrowRight}" Size="12"/>
+                                                    <controls:Icon Data="{StaticResource Icon.Sun}" Size="14"/>
+                                                    <TextBlock Classes="caption" Text="{loc:Localize Home.Optical.Light}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            </Expander>
+                            <TextBlock Text="{loc:Localize Home.LearningExampleMissing}"
+                                       IsVisible="{Binding IsLearningExampleMissing}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
 
-            <!-- Footer -->
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <CheckBox Grid.Column="0"
-                          IsChecked="{Binding ReopenLastProjectOnStartup}"
-                          ToolTip.Tip="{loc:Localize Home.ReopenOnStartupTip}">
-                    <TextBlock Classes="secondary" Text="{loc:Localize Home.ReopenOnStartup}"/>
-                </CheckBox>
-                <Button Grid.Column="2" Classes="ghost"
-                        Content="{loc:Localize Home.ContinueWithoutProject}"
-                        Command="{Binding ContinueWithoutProjectCommand}"
-                        ToolTip.Tip="{loc:Localize Home.ContinueTip}"/>
-            </Grid>
-        </StackPanel>
+                        <!-- Shipped example designs in learning-path order; the one-line
+                             description is the tooltip. -->
+                        <StackPanel Spacing="8" IsVisible="{Binding HasExamples}">
+                            <TextBlock Classes="label" Text="{loc:Localize Home.Examples}"/>
+                            <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Examples}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="4"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="services:ExampleDesign">
+                                            <Button Classes="tile" Margin="0,0,6,6" Height="72"
+                                                    AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.OpenExampleCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <ToolTip.Tip>
+                                                    <StackPanel MaxWidth="280" Spacing="4">
+                                                        <TextBlock Classes="strong" Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                                                                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                        <TextBlock Classes="caption" Text="{loc:Localize Home.ExampleTip}"/>
+                                                    </StackPanel>
+                                                </ToolTip.Tip>
+                                                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                                                    <controls:Icon Size="20" HorizontalAlignment="Center"
+                                                                   Data="{Binding IconKey, Converter={StaticResource IconKey}}"/>
+                                                    <TextBlock Classes="caption secondary" Text="{Binding ShortName}"
+                                                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
+                                                               TextTrimming="CharacterEllipsis" MaxWidth="86"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
 
-        <!-- Close in the card's corner: same as Continue, like Esc and a click on the dim. -->
-        <Button x:Name="HomeCloseButton" Classes="ghost icon"
-                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-22,0"
-                Command="{Binding ContinueWithoutProjectCommand}"
-                AutomationProperties.Name="{loc:Localize Common.Close}"
-                ToolTip.Tip="{loc:Localize Home.ContinueTip}">
-            <controls:Icon Data="{StaticResource Icon.X}"/>
-        </Button>
+                <Border Classes="divider" Height="1"/>
+
+                <!-- Footer -->
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <CheckBox Grid.Column="0"
+                              IsChecked="{Binding ReopenLastProjectOnStartup}"
+                              ToolTip.Tip="{loc:Localize Home.ReopenOnStartupTip}">
+                        <TextBlock Classes="secondary" Text="{loc:Localize Home.ReopenOnStartup}"/>
+                    </CheckBox>
+                    <Button Grid.Column="2" Classes="ghost"
+                            Content="{loc:Localize Home.ContinueWithoutProject}"
+                            Command="{Binding ContinueWithoutProjectCommand}"
+                            ToolTip.Tip="{loc:Localize Home.ContinueTip}"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- Close in the card's corner: same as Continue, like Esc and a click on the dim. -->
+            <Button x:Name="HomeCloseButton" Classes="ghost icon"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{StaticResource HomeCloseButtonMargin}"
+                    Command="{Binding ContinueWithoutProjectCommand}"
+                    AutomationProperties.Name="{loc:Localize Common.Close}"
+                    ToolTip.Tip="{loc:Localize Home.ContinueTip}">
+                <controls:Icon Data="{StaticResource Icon.X}"/>
+            </Button>
         </Panel>
     </Border>
 </UserControl>
