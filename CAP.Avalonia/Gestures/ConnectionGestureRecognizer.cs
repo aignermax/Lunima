@@ -186,6 +186,9 @@ public class ConnectionGestureRecognizer : IGestureRecognizer
     }
 
     /// <inheritdoc/>
+    public bool CancelsOnEscape => true;
+
+    /// <inheritdoc/>
     public void Cancel()
     {
         _state.ConnectionDragStartPin = null;

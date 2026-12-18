@@ -36,4 +36,11 @@ public interface IGestureRecognizer
     /// Cancels the current gesture and resets internal state.
     /// </summary>
     void Cancel();
+
+    /// <summary>
+    /// True when Escape may abort this gesture while it is active via <see cref="Cancel"/>: the
+    /// first Escape then cancels the gesture and only the next one leaves the tool. False for
+    /// gestures whose <see cref="Cancel"/> does not restore the state from before the press.
+    /// </summary>
+    bool CancelsOnEscape => false;
 }

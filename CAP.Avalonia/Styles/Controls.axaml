@@ -137,6 +137,11 @@
     <Setter Property="BorderBrush" Value="Transparent"/>
     <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Hover}"/>
   </Style>
+  <!-- The active canvas tool also gets an accent outline: the subtle fill alone was easy to miss. -->
+  <Style Selector="Button.toolbar.active:not(.segment):not(.primary) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
   <Style Selector="Button.toolbar:disabled /template/ ContentPresenter#PART_ContentPresenter,
                    ToggleButton.toolbar:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent"/>
