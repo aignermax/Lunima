@@ -151,6 +151,10 @@ public class ContentionRepairTests
     /// </summary>
     internal static (WaveguideConnectionManager Manager, WaveguideConnection ConnA, WaveguideConnection ConnB)
         BuildCorridorDetourScene()
+        => BuildCorridorDetourScene(out _);
+
+    internal static (WaveguideConnectionManager Manager, WaveguideConnection ConnA, WaveguideConnection ConnB)
+        BuildCorridorDetourScene(out WaveguideRouter router)
     {
         var aWest = CreateTestComponent(-50, 140, width: 50, height: 40);
         var aEast = CreateTestComponent(460, 140, width: 30, height: 40);
@@ -158,7 +162,7 @@ public class ContentionRepairTests
         var roof = CreateTestComponent(60, 105, width: 280, height: 45);
         var floor = CreateTestComponent(60, 170, width: 280, height: 45);
 
-        var router = CreateRouter(-100, -100, 600, 300, aWest, aEast, bEast, roof, floor);
+        router = CreateRouter(-100, -100, 600, 300, aWest, aEast, bEast, roof, floor);
         var manager = new WaveguideConnectionManager(router) { UseSequentialRouting = true };
 
         var connA = manager.AddConnectionWithCachedRoute(
