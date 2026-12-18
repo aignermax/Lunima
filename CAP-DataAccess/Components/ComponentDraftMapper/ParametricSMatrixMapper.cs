@@ -170,7 +170,7 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
             // (missing slider, out-of-range, negative) must not silently
             // leave the parameter unbound — the simulation would then run
             // with the parameter stuck at its default and produce a wrong
-            // S-matrix with no warning (CLAUDE.md §10).
+            // S-matrix with no warning (AGENTS.md §10).
             if (param.SliderNumber is int sn)
             {
                 if (sn < 0)

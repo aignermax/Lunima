@@ -25,6 +25,9 @@ public partial class MainViewModel
     /// <summary>The Chiplets panel's New die flyout.</summary>
     public NewDieViewModel NewDie { get; private set; } = null!;
 
+    /// <summary>The "Choose process" badge on a die that has no fabrication process yet.</summary>
+    public Process.DieProcessBadge.DieProcessBadgeViewModel DieProcessBadge { get; private set; } = null!;
+
     /// <summary>
     /// The process that bounds the canvas as a whole (routing floor, metal spec, canvas-wide
     /// design-check limits): the open die's process inside a die, none at the root of a die
@@ -100,6 +103,7 @@ public partial class MainViewModel
         };
 
         DieLinkProperties = new DieLinkPropertiesViewModel(Canvas, CommandManager);
+        InitializeDieProcessBadge();
         Canvas.ChipDie.ProcessSource = () => FileOperations.ActiveProcess;
         ViewportControl.FitsWholeAssembly = () => WorkspaceSwitch.IsSystem;
 
@@ -128,6 +132,7 @@ public partial class MainViewModel
 
     private void DieHistoryChanged(object? sender, EventArgs args)
     {
+        DieProcessBadge.CheckPendingStillHasDie();
         DieProperties.Reload();
         DieLinkProperties.Reload();
     }
@@ -139,6 +144,7 @@ public partial class MainViewModel
         CanvasInteraction.PropertyChanged -= DieConnectionChanged;
         CommandManager.StateChanged -= DieHistoryChanged;
         Canvas.ChipDie.ProcessSource = null;
+        UnwireDieProcessBadge();
         ViewportControl.FitsWholeAssembly = null;
         CanvasInteraction.SelectionPointChanged = null;
     }

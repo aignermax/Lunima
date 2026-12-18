@@ -7,7 +7,7 @@ using Xunit;
 namespace UnitTests.Architecture;
 
 /// <summary>
-/// Test code must not write files under a literal <c>/tmp/</c> path (CLAUDE.md §1.2: no
+/// Test code must not write files under a literal <c>/tmp/</c> path (AGENTS.md §1.2: no
 /// hard-coded separators or locations). Such a write only works on a Unix machine where that
 /// directory already exists: it throws on Windows and on a fresh CI runner, so a local scratch
 /// harness that slips into a commit fails the xUnit check instead of the author's machine.

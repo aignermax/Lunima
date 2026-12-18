@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:badge="using:CAP.Avalonia.ViewModels.Process.DieProcessBadge"
+             xmlns:processViews="using:CAP.Avalonia.Views.Process"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             x:Class="CAP.Avalonia.Views.Process.DieProcessBadgeLayer"
+             x:DataType="badge:DieProcessBadgeViewModel"
+             x:CompileBindings="True">
+
+    <!-- No background anywhere but on the badge and the hint: the rest of the canvas stays
+         live under this layer (pan, zoom, select other dies). -->
+    <Canvas>
+        <StackPanel x:Name="BadgeAnchor" Spacing="6"
+                    IsVisible="{Binding IsVisible}"
+                    Canvas.Left="{Binding Left}" Canvas.Top="{Binding Top}">
+            <Button x:Name="DieProcessBadge" Classes="primary"
+                    ToolTip.Tip="{loc:Localize ProcessPrompt.BadgeTip}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <controls:Icon Data="{StaticResource Icon.Cpu}" VerticalAlignment="Center"
+                                   Size="{DynamicResource IconSize.Small}"/>
+                    <TextBlock Text="{loc:Localize ProcessPrompt.Badge}" VerticalAlignment="Center"/>
+                    <controls:Icon Data="{StaticResource Icon.ChevronDown}" VerticalAlignment="Center"
+                                   Size="{DynamicResource IconSize.Small}"/>
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft"
+                            Opened="OnChoiceOpened">
+                        <processViews:ProcessSelectionView x:Name="ProcessChoice" IsInline="True"
+                                                           Width="420" MaxHeight="480"
+                                                           DataContext="{Binding Prompt.Picker}"/>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+            <Border x:Name="DieProcessHint" Classes="overlay compact"
+                    IsVisible="{Binding IsHintVisible}" MaxWidth="300" HorizontalAlignment="Left">
+                <Border Classes="callout warning">
+                    <TextBlock Text="{Binding HintText}" TextWrapping="Wrap"/>
+                </Border>
+            </Border>
+        </StackPanel>
+    </Canvas>
+</UserControl>

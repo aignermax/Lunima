@@ -19,9 +19,9 @@ public sealed partial class GdsInterpretationReviewViewModel
     private void ReuseSaved()
     {
         if (_savedInterpretation is not { } saved) return;
-        RecordEdit();
+        RecordEdit(LayoutStage);
         RestoreSnapshot(saved);
-        StageIndex = 0;
+        StageIndex = LayoutStage;
         Message = Text("SavedReview");
     }
 }

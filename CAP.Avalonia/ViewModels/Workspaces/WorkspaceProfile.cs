@@ -41,13 +41,14 @@ public sealed record WorkspaceProfile(
         [
             AnalysisDockTab.Transient, AnalysisDockTab.Sweep, AnalysisDockTab.EyeBer,
             AnalysisDockTab.Spectrum, AnalysisDockTab.MonteCarlo, AnalysisDockTab.Optimization,
+            AnalysisDockTab.Link,
         ],
         "Workspace.RunOptics", "Workspace.RunOpticsTip",
         WorkspacePresentation.Optics, WorkspaceToolSet.Optics);
 
     private static readonly WorkspaceProfile SystemProfile = new(
         Workspace.System,
-        [AnalysisDockTab.Checks, AnalysisDockTab.Spectrum],
+        [AnalysisDockTab.Checks, AnalysisDockTab.Spectrum, AnalysisDockTab.Link],
         "Workspace.RunSystem", "Workspace.RunSystemTip",
         WorkspacePresentation.Neutral, WorkspaceToolSet.System,
         LocksDieContent: true);

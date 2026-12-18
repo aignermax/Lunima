@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using CAP.Avalonia.ViewModels.Process;
 using CAP.Avalonia.Views.Shell.Hosting;
 
@@ -12,11 +13,30 @@ namespace CAP.Avalonia.Views.Process;
 /// </summary>
 public partial class ProcessSelectionView : UserControl
 {
+    /// <summary>
+    /// True when the picker is embedded in the canvas instead of a dialog (the flyout of a die's
+    /// process badge): confirming must not close the window it lives in, and Escape is left to
+    /// the flyout, which closes without choosing.
+    /// </summary>
+    public bool IsInline { get; set; }
+
     /// <summary>Creates the view.</summary>
     public ProcessSelectionView()
     {
         InitializeComponent();
     }
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        // Inline, nothing else gives the card focus; without it Enter and the arrow keys do nothing.
+        if (IsInline && DataContext is ProcessSelectionViewModel)
+            Dispatcher.UIThread.Post(() => ChoiceList.Focus());
+    }
+
+    /// <summary>Moves keyboard focus to the choices (Enter and the arrow keys act on them).</summary>
+    internal void FocusChoices() => ChoiceList.Focus();
 
     private void OnChoiceTapped(object? sender, TappedEventArgs e)
     {
@@ -45,7 +65,7 @@ public partial class ProcessSelectionView : UserControl
         if (e.Handled)
             return;
 
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && !IsInline)
         {
             e.Handled = true;
             ShellDialogs.Close(this);
@@ -63,6 +83,7 @@ public partial class ProcessSelectionView : UserControl
             return;
 
         vm.ConfirmCommand.Execute(null);
-        ShellDialogs.Close(this);
+        if (!IsInline)
+            ShellDialogs.Close(this);
     }
 }

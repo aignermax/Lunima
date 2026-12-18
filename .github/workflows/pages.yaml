@@ -13,6 +13,12 @@ on:
     paths:
       - .github/workflows/pages.yaml
       - docs/index.html
+      - docs/_i18n/**
+      - docs/de/**
+      - docs/es/**
+      - docs/ja/**
+      - docs/zh-Hans/**
+      - scripts/web/build_landing.py
       - CAP.Browser/wwwroot/**
       - docs/site/**
       - docs/play/**
@@ -39,6 +45,8 @@ jobs:
           global-json-file: global.json
       - name: Install the WebAssembly build tools
         run: dotnet workload install wasm-tools
+      - name: Check the translated landing pages are generated from docs/_i18n
+        run: python3 scripts/web/build_landing.py --check
       - name: Build the website from docs/ (same Jekyll as the branch build)
         uses: actions/jekyll-build-pages@v1
         with:
@@ -56,6 +64,8 @@ jobs:
           # browser button (docs/site/web-app.js); the service worker and debug maps are left out.
           (cd _site/app && find _framework -type f \( -name '*.wasm' -o -name '*.js' \) ! -name 'sw.js' | sort) | sudo tee _site/app/prefetch.txt > /dev/null
           test -f _site/index.html
+          for lang in de es ja zh-Hans; do test -f "_site/$lang/index.html"; done
+          test ! -e _site/_i18n
           test -f _site/play/index.html
           test -f _site/app/index.html
           test -f _site/app/examples/index.txt

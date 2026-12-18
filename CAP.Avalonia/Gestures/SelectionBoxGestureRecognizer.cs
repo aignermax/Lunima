@@ -15,7 +15,7 @@ namespace CAP.Avalonia.Gestures;
 public class SelectionBoxGestureRecognizer : IGestureRecognizer
 {
     /// <summary>Screen-space drag below which a press+release counts as a plain click.</summary>
-    private const double ClickTolerancePixels = 4.0;
+    public const double ClickTolerancePixels = 4.0;
 
     private readonly CanvasInteractionState _state;
     private readonly Action _invalidate;
@@ -143,6 +143,9 @@ public class SelectionBoxGestureRecognizer : IGestureRecognizer
             mainVm.CanvasInteraction.SelectedWaveguideConnection = null;
         _invalidate();
     }
+
+    /// <inheritdoc/>
+    public bool CancelsOnEscape => true;
 
     /// <inheritdoc/>
     public void Cancel()

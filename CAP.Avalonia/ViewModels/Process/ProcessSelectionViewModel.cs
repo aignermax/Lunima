@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -48,7 +49,15 @@ public partial class ProcessSelectionViewModel : ObservableObject
             c.Selection.MemberPdkNames.Contains(pdkName ?? "", System.StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary>Raised once the user confirms a choice; hosts without a dialog close on it.</summary>
+    public event Action<ActiveProcessSelection>? Confirmed;
+
     /// <summary>Confirms the current selection into <see cref="Result"/>.</summary>
     [RelayCommand(CanExecute = nameof(CanConfirm))]
-    private void Confirm() => Result = SelectedChoice?.Selection;
+    private void Confirm()
+    {
+        Result = SelectedChoice?.Selection;
+        if (Result != null)
+            Confirmed?.Invoke(Result);
+    }
 }

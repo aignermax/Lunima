@@ -66,6 +66,7 @@ internal static class CoreServicesExtensions
         services.AddSingleton<UserPreferencesService>();
         services.AddSingleton<IPdkLibraryPreferences>(sp => sp.GetRequiredService<UserPreferencesService>());
         services.AddSingleton<IPanelLayoutPreferences>(sp => sp.GetRequiredService<UserPreferencesService>());
+        services.AddSingleton<IDesignTextPanePreferences>(sp => sp.GetRequiredService<UserPreferencesService>());
         services.AddSingleton<IPythonInterpreterPreferences>(sp => sp.GetRequiredService<UserPreferencesService>());
         services.AddSingleton<IFdtdPreferences>(sp => sp.GetRequiredService<UserPreferencesService>());
         services.AddSingleton<IAgentBridgePreferences>(sp => sp.GetRequiredService<UserPreferencesService>());

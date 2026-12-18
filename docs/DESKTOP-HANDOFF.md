@@ -39,7 +39,7 @@ Constraints found for Lunima:
 
 ### Entry points (web app only)
 
-| Where | What | Why there (CLAUDE.md §5) |
+| Where | What | Why there (AGENTS.md §5) |
 |---|---|---|
 | Toolbar, right end next to Settings | Outlined accent pill with a monitor icon: **"Open in app"** (like Notion's "Open in app") | Frequent action → toolbar; labelled and always in the same place, so it is found in one click (Ingrid's demo path, Jonas). An icon among the file buttons was too easy to miss. |
 | Canvas banner on a design opened from a link | "Shared design — running in your browser. Lunima Desktop adds the PDK editor, mode solver and every export." **Not now** / **Open in Lunima Desktop** | Contextual and transient → canvas banner (`banner accent`), dismissible, no modal (Peter). |

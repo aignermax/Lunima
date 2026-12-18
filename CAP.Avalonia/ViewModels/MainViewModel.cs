@@ -79,6 +79,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         UnwireWorkspaceContext();
         UnwireWorkspacePresentation();
         UnwireWorkspaceToolSets();
+        UnwireDesignText();
         StatusBar.Dispose();
         BlockedConnections.Dispose();
         _bindings.Dispose();
@@ -102,6 +103,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         RightPanel.OnaAnalysis.StopAsync(), BottomPanel.Analysis.Spectrum.StopAsync(),
         RightPanel.Sweep.StopAsync(), RightPanel.CompressLayout.StopAsync(),
         BottomPanel.Analysis.Transient.StopAsync(), BottomPanel.Analysis.Eye.StopAsync(),
+        BottomPanel.Analysis.Link.StopAsync(),
         BottomPanel.Analysis.Optimization.StopAsync(), BottomPanel.Analysis.MonteCarlo.StopAsync(),
         FileOperations.GdsExport.StopAsync(), GdsFactoryExport.StopAsync());
     public async ValueTask DisposeAsync() { try { await StopAsync(); } finally { Dispose(); } }
@@ -323,7 +325,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ViewModels.GdsImport.LayerVisibility.GdsLayerVisibilityViewModel? layerVisibility = null,
         ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? claudeConnectPrompt = null,
         ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
-        Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null)
+        Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null, IDesignTextPanePreferences? designTextPreferences = null)
     {
         _urlLauncher = urlLauncher;
         // Injected for activation: constructing the binder wires the adaptive
@@ -412,6 +414,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         CanvasInteraction.GetMetalMinBendRadiusMicrometers = () => _processContext.MetalSpec().MinBendRadiusMicrometers;
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
         Canvas.Dies.WarningReported = ErrorConsole.LogWarning;
+        InitializeDesignText(nazcaExporter, designTextPreferences);
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
@@ -633,6 +636,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     private void RefreshProcessIndicator()
     {
         var p = FileOperations.ActiveProcess;
+        if (p != null)
+            _projectProcess.CancelPendingChoice();
         UpdateActiveProcessLabel(p);
         LeftPanel.ApplyActiveProcess(p);
         if (Tutorial?.IsActive == true && !_learning.Guidance.HasLearningProcess)
@@ -763,6 +768,23 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     /// <summary>Prompts for a baseline process only if no design or learning flow has established one.</summary>
     public Task PromptForInitialProcessAsync() => _projectProcess.PromptInitiallyAsync();
+
+    /// <summary>Placement rules for external agents: the design's process scope without the
+    /// interactive lock of the in-canvas process choice.</summary>
+    public PlacementPolicyContext AgentPlacementContext => _processContext.AgentPlacement;
+
+    /// <summary>The in-canvas fabrication-process choice of a new design.</summary>
+    public CAP.Avalonia.ViewModels.Process.DieProcessPromptViewModel ProcessPrompt => _projectProcess.Prompt;
+
+    /// <summary>
+    /// When true (the interactive shells), a new design asks for its process inside the canvas
+    /// and keeps placement closed until then; otherwise <see cref="ShowProcessSelectionAsync"/> is used.
+    /// </summary>
+    public bool UseInlineProcessPrompt
+    {
+        get => _projectProcess.UseInlinePrompt;
+        set => _projectProcess.UseInlinePrompt = value;
+    }
     [RelayCommand]
     private async Task ExportNazca() => await FileOperations.ExportNazcaCommand.ExecuteAsync(null);
 

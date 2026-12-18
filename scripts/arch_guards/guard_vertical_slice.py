@@ -8,7 +8,7 @@ from .common import Finding, SetupError
 
 NAME = "vertical-slice"
 AUTHORITY = ("UnitTests/Architecture/VerticalSliceConventionTests.cs "
-             "(fails the xUnit check; rule in CLAUDE.md section 1.1)")
+             "(fails the xUnit check; rule in AGENTS.md section 1.1)")
 TEST_FILE = "UnitTests/Architecture/VerticalSliceConventionTests.cs"
 
 _ENTRY = re.compile(r'\["(\w+)"\]\s*=\s*new\s*\[\]\s*\{(.*?)\}', re.S)
@@ -73,6 +73,6 @@ def check(source, repo):
             if is_sibling_import(source.path, imported, siblings):
                 findings.append(Finding(NAME, number,
                                         "`using %s` reaches into a sibling feature from feature '%s'. Reference "
-                                        "your own feature or the shared kernel (CLAUDE.md 1.1), or move the "
+                                        "your own feature or the shared kernel (AGENTS.md 1.1), or move the "
                                         "shared type into the kernel." % (imported, feature), AUTHORITY))
     return findings

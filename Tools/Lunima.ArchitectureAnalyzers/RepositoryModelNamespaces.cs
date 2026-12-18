@@ -16,6 +16,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.CircuitOptimization", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.EyeDiagram", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.Hierarchy", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.LinkAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MeasuredSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);
@@ -35,6 +36,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Components.Parametric", RepositoryModules.Domain);
         yield return new("CAP_Core.Components.PinKinds", RepositoryModules.Domain);
         yield return new("CAP_Core.Components.Process", RepositoryModules.Domain);
+        yield return new("CAP_Core.DesignText", RepositoryModules.Application);
         yield return new("CAP_Core.Documents", RepositoryModules.Application);
         yield return new("CAP_Core.Export", RepositoryModules.Application);
         yield return new("CAP_Core.Export.Contracts", RepositoryModules.Contracts);

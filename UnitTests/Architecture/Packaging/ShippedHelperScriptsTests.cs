@@ -18,7 +18,7 @@ public class ShippedHelperScriptsTests
     /// </summary>
     private static readonly IReadOnlyDictionary<string, string> DevOnlyScripts = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        // GDS coordinate debugging (CLAUDE.md §11), run from a checkout.
+        // GDS coordinate debugging (AGENTS.md §11), run from a checkout.
         ["scripts/extract_gds_coords.py"] = "GdsCoordinateExtractor: GdsCoordExtractViewModel has no AXAML view",
         ["scripts/compare_gds_coords.py"] = "GdsCoordinateComparisonService: GdsCoordinateComparisonViewModel has no AXAML view",
     };

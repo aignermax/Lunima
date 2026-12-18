@@ -1,0 +1,206 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels"
+             xmlns:link="using:CAP.Avalonia.ViewModels.Analysis.LinkAnalysis"
+             xmlns:panels="using:CAP.Avalonia.Views.Panels"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Panels.LinkAnalysisPanel"
+             x:DataType="vm:MainViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="NumericUpDown">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Grid.linkRow > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Margin="{DynamicResource Padding.Panel}">
+        <TextBlock Classes="caption" Margin="0,0,0,4" TextWrapping="Wrap"
+                   Text="{loc:Localize LinkAnalysis.Description}"/>
+
+        <!-- Operating point and energy assumptions + Run/Cancel, wrapping like the Eye tab. -->
+        <WrapPanel Orientation="Horizontal">
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.BitRate}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.BitRateGbps}"
+                               Minimum="0.1" Maximum="1000" Increment="5" Width="130" FormatString="F1"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.TargetBer}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.TargetBerExponent}"
+                               Minimum="-18" Maximum="-2" Increment="1" Width="130" FormatString="F0"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.Margin}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.RequiredMarginDb}"
+                               Minimum="0" Maximum="20" Increment="0.5" Width="130" FormatString="F1"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.WallPlug}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.WallPlugEfficiencyPercent}"
+                               Minimum="1" Maximum="100" Increment="1" Width="130" FormatString="F0"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.ModulatorEnergy}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.ModulatorEnergyPj}"
+                               Minimum="0" Maximum="100" Increment="0.1" Width="130" FormatString="F2"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.ReceiverPower}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.ReceiverPowerMw}"
+                               Minimum="0" Maximum="1000" Increment="1" Width="130" FormatString="F1"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4">
+                <TextBlock Classes="caption" Text="{loc:Localize LinkAnalysis.ExtinctionRatio}" Margin="0,0,0,1"/>
+                <NumericUpDown Value="{Binding BottomPanel.Analysis.Link.ExtinctionRatioDb}"
+                               Minimum="0.5" Maximum="40" Increment="0.5" Width="130" FormatString="F1"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4" VerticalAlignment="Bottom">
+                <TextBlock Text=" " FontSize="{DynamicResource FontSize.Caption}" Margin="0,0,0,1"/>
+                <Button x:Name="RunLinkButton" Content="{loc:Localize LinkAnalysis.RunButton}" Classes="primary"
+                        Command="{Binding BottomPanel.Analysis.Link.RunLinkAnalysisCommand}"
+                        IsEnabled="{Binding !BottomPanel.Analysis.Link.IsRunning}"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,12,4" VerticalAlignment="Bottom"
+                        IsVisible="{Binding BottomPanel.Analysis.Link.IsRunning}">
+                <TextBlock Text=" " FontSize="{DynamicResource FontSize.Caption}" Margin="0,0,0,1"/>
+                <Button Content="{loc:Localize Common.Cancel}"
+                        Command="{Binding BottomPanel.Analysis.Link.CancelLinkAnalysisCommand}"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,0,4" VerticalAlignment="Bottom">
+                <TextBlock Text=" " FontSize="{DynamicResource FontSize.Caption}" Margin="0,0,0,1"/>
+                <controls:HelpFlyoutButton Title="{loc:Localize LinkAnalysis.HelpTip}">
+                    <controls:HelpFlyoutButton.HelpContent>
+                        <panels:LinkHelpFlyout/>
+                    </controls:HelpFlyoutButton.HelpContent>
+                </controls:HelpFlyoutButton>
+            </StackPanel>
+        </WrapPanel>
+
+        <ProgressBar IsIndeterminate="True" Height="3" Margin="0,2,0,2"
+                     IsVisible="{Binding BottomPanel.Analysis.Link.IsRunning}"/>
+
+        <Border Classes="empty-state" IsVisible="{Binding !BottomPanel.Analysis.Link.HasResult}">
+            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                <controls:Icon Data="{StaticResource Icon.ChartLine}" Size="24"
+                               Foreground="{DynamicResource Brush.Text.Tertiary}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                           Text="{loc:Localize LinkAnalysis.Empty}"/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Classes="caption" Text="{Binding BottomPanel.Analysis.Link.StatusText}" Margin="0,2,0,2"
+                   IsVisible="{Binding BottomPanel.Analysis.Link.StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   TextWrapping="Wrap"/>
+
+        <StackPanel Spacing="6" IsVisible="{Binding BottomPanel.Analysis.Link.HasResult}">
+            <!-- One-line verdict. -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="chip success" Classes.danger="{Binding !BottomPanel.Analysis.Link.IsPassing}"
+                        Classes.success="{Binding BottomPanel.Analysis.Link.IsPassing}">
+                    <TextBlock x:Name="VerdictText" FontWeight="SemiBold" Text="{Binding BottomPanel.Analysis.Link.VerdictText}"/>
+                </Border>
+                <TextBlock x:Name="SummaryText" Classes="strong" VerticalAlignment="Center"
+                           Text="{Binding BottomPanel.Analysis.Link.SummaryText}"/>
+            </StackPanel>
+
+            <!-- Per-receiver table with an expandable loss breakdown. -->
+            <Border Classes="card" Padding="8">
+                <StackPanel Spacing="2">
+                    <Grid Classes="linkRow" ColumnDefinitions="120,120,70,110,100,100,100,80,100">
+                        <TextBlock Grid.Column="0" Classes="caption" Text="{loc:Localize LinkAnalysis.ColReceiver}"/>
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{loc:Localize LinkAnalysis.ColLaunch}"/>
+                        <TextBlock Grid.Column="2" Classes="caption" Text="{loc:Localize LinkAnalysis.ColLoss}"/>
+                        <TextBlock Grid.Column="3" Classes="caption" Text="{loc:Localize LinkAnalysis.ColReceived}"/>
+                        <TextBlock Grid.Column="4" Classes="caption" Text="{loc:Localize LinkAnalysis.ColSensitivity}"/>
+                        <TextBlock Grid.Column="5" Classes="caption" Text="{loc:Localize LinkAnalysis.ColSensitivityMargin}"/>
+                        <TextBlock Grid.Column="6" Classes="caption" Text="{loc:Localize LinkAnalysis.ColBerMargin}"/>
+                        <TextBlock Grid.Column="7" Classes="caption" Text="{loc:Localize LinkAnalysis.ColBer}"/>
+                        <TextBlock Grid.Column="8" Classes="caption" Text="{loc:Localize LinkAnalysis.ColStatus}"/>
+                    </Grid>
+                    <ItemsControl x:Name="ReceiverRows" ItemsSource="{Binding BottomPanel.Analysis.Link.Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="link:LinkReceiverRow">
+                                <StackPanel>
+                                    <Grid Classes="linkRow" ColumnDefinitions="120,120,70,110,100,100,100,80,100">
+                                        <TextBlock Grid.Column="0" Classes="strong" Text="{Binding Receiver}"/>
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Launch}"/>
+                                        <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Loss}"/>
+                                        <TextBlock Grid.Column="3" Classes="mono" Text="{Binding Received}"/>
+                                        <TextBlock Grid.Column="4" Classes="mono" Text="{Binding Sensitivity}"/>
+                                        <TextBlock Grid.Column="5" Classes="mono" Text="{Binding SensitivityMargin}"/>
+                                        <TextBlock Grid.Column="6" Classes="mono" Text="{Binding BerMargin}"/>
+                                        <TextBlock Grid.Column="7" Classes="mono" Text="{Binding Ber}"/>
+                                        <Border Grid.Column="8" Classes="chip success" Classes.danger="{Binding !IsPass}"
+                                                Classes.success="{Binding IsPass}" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding Status}"/>
+                                        </Border>
+                                    </Grid>
+                                    <Expander x:Name="BreakdownExpander" Header="{loc:Localize LinkAnalysis.Breakdown}" IsVisible="{Binding HasBreakdown}"
+                                              Margin="0,2,0,4" HorizontalAlignment="Stretch">
+                                        <ItemsControl ItemsSource="{Binding Breakdown}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="link:LinkLossLine">
+                                                    <Grid Classes="linkRow" ColumnDefinitions="60,*,170,70,70">
+                                                        <TextBlock Grid.Column="0" Classes="caption" Text="{Binding Path}"/>
+                                                        <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Element}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Kind}"/>
+                                                        <TextBlock Grid.Column="3" Classes="mono" Text="{Binding LossDb}"/>
+                                                        <TextBlock Grid.Column="4" Classes="caption" Text="{Binding Source}"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Required launch power and energy per bit side by side. -->
+            <WrapPanel Orientation="Horizontal">
+                <Border Classes="card" Padding="8" Margin="0,0,8,0" MinWidth="260">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="strong" Text="{loc:Localize LinkAnalysis.EnergyTitle}"/>
+                        <ItemsControl ItemsSource="{Binding BottomPanel.Analysis.Link.EnergyLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="link:LinkEnergyLine">
+                                    <Grid ColumnDefinitions="200,*">
+                                        <TextBlock Grid.Column="0" Classes="caption" Text="{Binding Label}"/>
+                                        <TextBlock Grid.Column="1" Classes="mono" Margin="8,0,0,0" Text="{Binding PicojoulesPerBit}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Padding="8" MaxWidth="560">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="strong" Text="{loc:Localize LinkAnalysis.RequiredTitle}"/>
+                        <TextBlock x:Name="RequiredLaunchText" Classes="secondary" TextWrapping="Wrap"
+                                   Text="{Binding BottomPanel.Analysis.Link.RequiredLaunchText}"/>
+                        <TextBlock Classes="secondary" TextWrapping="Wrap"
+                                   Text="{Binding BottomPanel.Analysis.Link.ExtinctionText}"/>
+                        <TextBlock Classes="strong" Text="{loc:Localize LinkAnalysis.LaserTitle}" Margin="0,4,0,0"/>
+                        <TextBlock Classes="caption mono" TextWrapping="Wrap"
+                                   Text="{Binding BottomPanel.Analysis.Link.LaserText}"/>
+                        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding BottomPanel.Analysis.Link.EyeText}"
+                                   IsVisible="{Binding BottomPanel.Analysis.Link.EyeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <Expander Header="{loc:Localize LinkAnalysis.Notes}" HorizontalAlignment="Stretch">
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding BottomPanel.Analysis.Link.NotesText}"/>
+            </Expander>
+        </StackPanel>
+    </StackPanel>
+
+</UserControl>

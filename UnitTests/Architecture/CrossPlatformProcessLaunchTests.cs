@@ -8,7 +8,7 @@ using Xunit;
 namespace UnitTests.Architecture;
 
 /// <summary>
-/// Enforces the cross-platform launching rule from CLAUDE.md §1.2: external processes must be
+/// Enforces the cross-platform launching rule from AGENTS.md §1.2: external processes must be
 /// launched through the shared abstractions — <c>CAP_Core.Export.ProcessLaunchFactory</c> for
 /// tools (python, docker, …) and <c>CAP.Avalonia.Services.IUrlLauncher</c> /
 /// <c>PlatformShellLauncher</c> for opening URLs/files — never by constructing a
@@ -42,7 +42,7 @@ public class CrossPlatformProcessLaunchTests
     ///   <item><b>Sanctioned abstractions</b> — the approved launch points; all other code routes here.</item>
     ///   <item><b>Grandfathered platform-aware launchers</b> — pre-existing, not yet routed through the
     ///   factory. This list should SHRINK, never grow: new launching code must use the abstractions
-    ///   (CLAUDE.md §1.2), not be added here. Adding an entry is a deliberate, review-visible act.</item>
+    ///   (AGENTS.md §1.2), not be added here. Adding an entry is a deliberate, review-visible act.</item>
     /// </list>
     /// </summary>
     private static readonly HashSet<string> AllowedDirectLaunchFiles = new(StringComparer.OrdinalIgnoreCase)
@@ -79,7 +79,7 @@ public class CrossPlatformProcessLaunchTests
         }
 
         violations.ShouldBeEmpty(
-            "\nCross-platform launching rule (CLAUDE.md §1.2) violated — these sites launch a process\n" +
+            "\nCross-platform launching rule (AGENTS.md §1.2) violated — these sites launch a process\n" +
             "without the shared abstractions, which is how one OS silently drifts from the others:\n\n" +
             string.Join("\n", violations.Select(v => $"  ✗ {v}")) +
             "\n\nUse CAP_Core.Export.ProcessLaunchFactory.TryBuild(...) for external tools, or\n" +

@@ -70,6 +70,17 @@ public class ForbiddenTermGuardTests
         ForbiddenTermScanner.Scan(text, "synthetic").ShouldContain(hit => hit.Term == expectedTerm);
     }
 
+    [Theory]
+    [InlineData("Ein Logikgatter aus Licht", "Logikgatter")]
+    [InlineData("una puerta lógica óptica", "puerta lógica")]
+    [InlineData("光の論理ゲート", "論理ゲート")]
+    [InlineData("光学逻辑门", "逻辑门")]
+    [InlineData("真值表", "真值表")]
+    public void Scanner_MatchesTheTranslatedLandingPagesTerms(string text, string expectedTerm)
+    {
+        ForbiddenTermScanner.Scan(text, "synthetic").ShouldContain(hit => hit.Term == expectedTerm);
+    }
+
     [Fact]
     public void Scanner_LeavesLinearPhotonicVocabularyAlone()
     {
@@ -88,17 +99,24 @@ public class ForbiddenTermGuardTests
         scanned.ShouldContain(path => path.EndsWith(".axaml", StringComparison.Ordinal));
         scanned.ShouldContain("README.md");
         scanned.ShouldContain("docs/index.html");
+        scanned.ShouldContain("docs/de/index.html");
+        scanned.ShouldContain("docs/zh-Hans/index.html");
+        scanned.ShouldContain("docs/_i18n/landing.ja.json");
+        scanned.ShouldContain("docs/_i18n/landing.template.html");
         scanned.ShouldContain("docs/ROADMAP.md");
     }
 
     /// <summary>
-    /// User-facing documentation: README, landing page, top-level docs and the agent plugin.
+    /// User-facing documentation: README, landing page in every language with its text sources,
+    /// top-level docs and the agent plugin.
     /// Dated plans under docs/superpowers and past CHANGELOG entries are history, not claims.
     /// </summary>
     private static IEnumerable<string> PublicDocumentation(string root)
     {
         yield return Path.Combine(root, "README.md");
         yield return Path.Combine(root, "docs", "index.html");
+        foreach (var file in TranslatedLandingPages(root))
+            yield return file;
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.TopDirectoryOnly))
             yield return file;
         foreach (var directory in new[] { "claude-plugin", ".claude-plugin" })
@@ -107,6 +125,25 @@ public class ForbiddenTermGuardTests
             if (!Directory.Exists(path)) continue;
             foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
                 if (Path.GetExtension(file) is ".md" or ".json") yield return file;
+        }
+    }
+
+    /// <summary>
+    /// The landing page's sources in docs/_i18n and one generated page per language they
+    /// define (landing.&lt;lang&gt;.json renders to docs/&lt;lang&gt;/index.html, English to docs/index.html).
+    /// </summary>
+    private static IEnumerable<string> TranslatedLandingPages(string root)
+    {
+        var sources = Path.Combine(root, "docs", "_i18n");
+        if (!Directory.Exists(sources)) yield break;
+        foreach (var file in Directory.EnumerateFiles(sources))
+        {
+            yield return file;
+            var name = Path.GetFileName(file);
+            if (!name.StartsWith("landing.", StringComparison.Ordinal) || !name.EndsWith(".json", StringComparison.Ordinal)) continue;
+            var language = name["landing.".Length..^".json".Length];
+            var page = Path.Combine(root, "docs", language, "index.html");
+            if (language != "en" && File.Exists(page)) yield return page;
         }
     }
 
