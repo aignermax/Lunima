@@ -151,6 +151,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Inspector", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Rows", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Scene", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.DieProcessBadge", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties.Editors", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Settings", RepositoryModules.Presentation);

@@ -167,6 +167,9 @@ public partial class DesignCanvas : Control
 
     // ── Rendering ──────────────────────────────────────────────────────────
 
+    /// <summary>Raised after every frame, so view-space overlays can follow pan, zoom and moved dies.</summary>
+    public event EventHandler? FrameRendered;
+
     /// <summary>Renders the canvas by orchestrating all registered renderers in layer order.</summary>
     public override void Render(DrawingContext context)
     {
@@ -229,6 +232,7 @@ public partial class DesignCanvas : Control
 
         _overlayRenderer.Render(context, rc);
         Motion.EndFrame();
+        FrameRendered?.Invoke(this, EventArgs.Empty);
         if (Motion.NeedsNextFrame)
             TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());
     }

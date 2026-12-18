@@ -205,7 +205,8 @@ public sealed partial class ComponentRenderer : ICanvasRenderer
 
         if (group.IsDie && !isCurrentEditGroup)
         {
-            DieFrameRenderer.Render(context, group, isSelected, isHovered, rc.Zoom);
+            DieFrameRenderer.Render(context, group, isSelected, isHovered, rc.Zoom,
+                awaitsProcess: DieFrameRenderer.AwaitsProcess(rc, group));
         }
         else if (!isCurrentEditGroup)
         {

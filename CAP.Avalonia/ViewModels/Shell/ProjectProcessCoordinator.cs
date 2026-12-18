@@ -14,12 +14,18 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
 
     /// <summary>
     /// In-canvas process choice. When enabled, a new design opens immediately and asks for its
-    /// process on the die itself; placement stays closed until the user chooses.
+    /// process with a badge on the die itself; placement onto that die stays closed until the user chooses.
     /// </summary>
     public DieProcessPromptViewModel Prompt { get; } = new();
 
     /// <summary>True when new designs ask for their process in the canvas instead of a dialog.</summary>
     public bool UseInlinePrompt { get; set; }
+
+    /// <summary>
+    /// Applies a confirmed in-canvas choice to the die that waits for it when the chip already
+    /// became a die of an assembly; the design process is set as well.
+    /// </summary>
+    public Action<ActiveProcessSelection>? ApplyToDie { get; set; }
 
     public string? PreselectedPdkName { get; private set; }
 
@@ -79,6 +85,7 @@ internal sealed class ProjectProcessCoordinator(FileOperationsViewModel files,
         files.SetActiveProcess(null, markDirty: false);
         Prompt.Open(process.BuildCatalog(), pdkName, selected =>
         {
+            ApplyToDie?.Invoke(selected);
             files.SetActiveProcess(selected, markDirty: false);
             if (!afterNewProject) return;
             guidance.ChoosingNewProjectProcess = false;

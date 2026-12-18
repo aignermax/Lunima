@@ -14,8 +14,9 @@ namespace CAP.Avalonia.Views.Process;
 public partial class ProcessSelectionView : UserControl
 {
     /// <summary>
-    /// True when the picker is embedded in the canvas instead of a dialog: confirming must not
-    /// close the window it lives in, and Escape has nothing to cancel.
+    /// True when the picker is embedded in the canvas instead of a dialog (the flyout of a die's
+    /// process badge): confirming must not close the window it lives in, and Escape is left to
+    /// the flyout, which closes without choosing.
     /// </summary>
     public bool IsInline { get; set; }
 
@@ -33,6 +34,9 @@ public partial class ProcessSelectionView : UserControl
         if (IsInline && DataContext is ProcessSelectionViewModel)
             Dispatcher.UIThread.Post(() => ChoiceList.Focus());
     }
+
+    /// <summary>Moves keyboard focus to the choices (Enter and the arrow keys act on them).</summary>
+    internal void FocusChoices() => ChoiceList.Focus();
 
     private void OnChoiceTapped(object? sender, TappedEventArgs e)
     {

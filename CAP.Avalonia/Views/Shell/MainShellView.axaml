@@ -445,16 +445,11 @@
             <panels:ImportedSelectionActions HorizontalAlignment="Center"
                                              VerticalAlignment="Top" Margin="12"/>
 
-            <!-- Fabrication process of a new design, chosen on the canvas itself: the card sits in
-                 view space, so it stays on screen while the user pans or zooms. Placement is closed
-                 until a process (or Playground) is chosen. -->
-            <Border x:Name="DieProcessPromptCard" Classes="overlay"
-                    IsVisible="{Binding ProcessPrompt.IsOpen}"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Margin="24" Padding="4" Width="460" MaxHeight="520">
-                <processViews:ProcessSelectionView IsInline="True"
-                                                   DataContext="{Binding ProcessPrompt.Picker}"/>
-            </Border>
+            <!-- A die without a fabrication process carries a "Choose process" badge that moves
+                 and zooms with the die; the choice opens anchored to it. Only placement onto that
+                 die is closed, the rest of the canvas stays free. -->
+            <processViews:DieProcessBadgeLayer x:Name="DieProcessBadgeLayer"
+                                               DataContext="{Binding DieProcessBadge}"/>
 
             <!-- Mode-probe flyout: non-modal, anchored at the probe click point.
                  The overlay Canvas has no background, so canvas interaction stays live. -->
