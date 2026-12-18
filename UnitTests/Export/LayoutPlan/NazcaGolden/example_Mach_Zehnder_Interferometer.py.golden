@@ -1,0 +1,212 @@
+import nazca as nd
+import nazca.demofab as demo
+from nazca.interconnects import Interconnect
+
+# PDK Configuration
+WG_WIDTH = 0.45  # Waveguide width in µm
+BEND_RADIUS = 50  # Minimum bend radius in µm
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # Metal trace width in µm
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+# Create interconnect for waveguide routing
+ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS)
+
+# Waveguide companion layers (process cladding / trench / keep-out bands):
+# Nazca xsections whose layers grow beyond the core by growx µm on each side.
+nd.add_xsection('LUNIMA_WG_COMPANIONS_1')
+nd.add_layer2xsection(xsection='LUNIMA_WG_COMPANIONS_1', layer=(2, 0), growx=8.0)
+
+with nd.Cell(name='demo.mmi1x2_sh') as _demo_mmi1x2_sh_cell:
+    """Auto-generated stub for demo.mmi1x2_sh (80x55 µm)."""
+    nd.Polygon(points=[(0.00,-27.50),(80.00,-27.50),(80.00,27.50),(0.00,27.50)], layer=1).put(0, 0)
+    nd.Pin('in').put(0.00, 0.00, -180)
+    nd.Annotation(text='in', layer=(1, 10)).put(0.00, 0.00)
+    nd.Pin('out1').put(80.00, 2.00, 0)
+    nd.Annotation(text='out1', layer=(1, 10)).put(80.00, 2.00)
+    nd.Pin('out2').put(80.00, -2.00, 0)
+    nd.Annotation(text='out2', layer=(1, 10)).put(80.00, -2.00)
+
+def demo_mmi1x2_sh(**kwargs):
+    return _demo_mmi1x2_sh_cell
+
+def demo_shallow_strt(length=100, **kwargs):
+    """Auto-generated parametric straight waveguide stub for demo.shallow.strt."""
+    with nd.Cell(name=f'demo.shallow.strt_{length}') as cell:
+        # Use nd.strt() for proper waveguide with specified length
+        nd.strt(length=length, width=0.45, layer=1).put(0, 0.00)
+        nd.Polygon(points=[(0.00,-5.00),(100.00,-5.00),(100.00,5.00),(0.00,5.00)], layer=(1003, 0)).put(0, 0)  # bb_body frame (documentation layer)
+        nd.Pin('a0').put(0, 0.00, -180)
+        nd.Annotation(text='a0', layer=(1, 10)).put(0, 0.00)
+        nd.Pin('b0').put(length, 0.00, 0)
+        nd.Annotation(text='b0', layer=(1, 10)).put(length, 0.00)
+    return cell
+
+with nd.Cell(name='demo.mmi2x2_dp') as _demo_mmi2x2_dp_cell:
+    """Auto-generated stub for demo.mmi2x2_dp (250x60 µm)."""
+    nd.Polygon(points=[(0.00,-30.00),(250.00,-30.00),(250.00,30.00),(0.00,30.00)], layer=1).put(0, 0)
+    nd.Pin('in1').put(0.00, 4.00, -180)
+    nd.Annotation(text='in1', layer=(1, 10)).put(0.00, 4.00)
+    nd.Pin('in2').put(0.00, -4.00, -180)
+    nd.Annotation(text='in2', layer=(1, 10)).put(0.00, -4.00)
+    nd.Pin('out1').put(250.00, 4.00, 0)
+    nd.Annotation(text='out1', layer=(1, 10)).put(250.00, 4.00)
+    nd.Pin('out2').put(250.00, -4.00, 0)
+    nd.Annotation(text='out2', layer=(1, 10)).put(250.00, -4.00)
+
+def demo_mmi2x2_dp(**kwargs):
+    return _demo_mmi2x2_dp_cell
+
+with nd.Cell(name='demo.io') as _demo_io_cell:
+    """Auto-generated stub for demo.io (100x19 µm)."""
+    nd.Polygon(points=[(0.00,-9.50),(100.00,-9.50),(100.00,9.50),(0.00,9.50)], layer=1).put(0, 0)
+    nd.Pin('fiber').put(0.00, 0.00, -180)
+    nd.Annotation(text='fiber', layer=(1, 10)).put(0.00, 0.00)
+    nd.Pin('waveguide').put(100.00, 0.00, 0)
+    nd.Annotation(text='waveguide', layer=(1, 10)).put(100.00, 0.00)
+
+def demo_io(**kwargs):
+    return _demo_io_cell
+
+with nd.Cell(name='Phase_Shifter') as _lunima_pinwrap_Phase_Shifter_cell:
+    """Pin-label wrapper around demo.eopm_dc(length=500) (500x60 µm)."""
+    demo.eopm_dc(length=500).put('org', 0, 0, 0)
+    nd.Annotation(text='in', layer=(1, 10)).put(0.00, 0.00)
+    nd.Annotation(text='out', layer=(1, 10)).put(500.00, 0.00)
+    nd.Annotation(text='elec1', layer=(1, 10)).put(200.00, 30.00)
+    nd.Annotation(text='elec2', layer=(1, 10)).put(300.00, 30.00)
+
+def lunima_pinwrap_Phase_Shifter(**kwargs):
+    return _lunima_pinwrap_Phase_Shifter_cell
+
+with nd.Cell(name='Photodetector') as _lunima_pinwrap_Photodetector_cell:
+    """Pin-label wrapper around demo.pd() (70x55 µm)."""
+    demo.pd().put('org', 0, 0, 0)
+    nd.Annotation(text='in', layer=(1, 10)).put(0.00, 0.00)
+    nd.Annotation(text='anode', layer=(1, 10)).put(45.00, 27.50)
+    nd.Annotation(text='cathode', layer=(1, 10)).put(45.00, -27.50)
+
+def lunima_pinwrap_Photodetector(**kwargs):
+    return _lunima_pinwrap_Photodetector_cell
+
+def create_design():
+    with nd.Cell(name='ConnectAPIC_Design') as design:
+
+        # Components
+        # COORD: mzi_splitter editor=(260.00,472.50) originOffset=(0.00,27.50) nazca=(260.00,-500.00) rot=0
+        # PIN: in expected_nazca=(260.00,-500.00)
+        # PIN: out1 expected_nazca=(340.00,-498.00)
+        # PIN: out2 expected_nazca=(340.00,-502.00)
+        comp_0 = demo.mmi1x2_sh().put('org', 260.00, -500.00, 0)  # mzi_splitter
+        # COORD: mzi_phase_shifter editor=(420.00,420.00) originOffset=(0.00,30.00) nazca=(420.00,-450.00) rot=0
+        # PIN: in expected_nazca=(420.00,-450.00)
+        # PIN: out expected_nazca=(920.00,-450.00)
+        # PIN: elec1 expected_nazca=(620.00,-420.00)
+        # PIN: elec2 expected_nazca=(720.00,-420.00)
+        comp_1 = lunima_pinwrap_Phase_Shifter().put('org', 420.00, -450.00, 0)  # mzi_phase_shifter
+        # COORD: mzi_reference_arm editor=(620.00,545.00) originOffset=(0.00,5.00) nazca=(620.00,-550.00) rot=0
+        # PIN: a0 expected_nazca=(620.00,-550.00)
+        # PIN: b0 expected_nazca=(720.00,-550.00)
+        comp_2 = demo_shallow_strt(length=100).put('org', 620.00, -550.00, 0)  # mzi_reference_arm
+        # COORD: mzi_combiner editor=(1000.00,470.00) originOffset=(0.00,30.00) nazca=(1000.00,-500.00) rot=0
+        # PIN: in1 expected_nazca=(1000.00,-496.00)
+        # PIN: in2 expected_nazca=(1000.00,-504.00)
+        # PIN: out1 expected_nazca=(1250.00,-496.00)
+        # PIN: out2 expected_nazca=(1250.00,-504.00)
+        comp_3 = demo.mmi2x2_dp().put('org', 1000.00, -500.00, 0)  # mzi_combiner
+        # COORD: mzi_detector_bar editor=(1330.00,422.50) originOffset=(0.00,27.50) nazca=(1330.00,-450.00) rot=0
+        # PIN: in expected_nazca=(1330.00,-450.00)
+        # PIN: anode expected_nazca=(1375.00,-422.50)
+        # PIN: cathode expected_nazca=(1375.00,-477.50)
+        comp_4 = lunima_pinwrap_Photodetector().put('org', 1330.00, -450.00, 0)  # mzi_detector_bar
+        # COORD: mzi_detector_cross editor=(1330.00,522.50) originOffset=(0.00,27.50) nazca=(1330.00,-550.00) rot=0
+        # PIN: in expected_nazca=(1330.00,-550.00)
+        # PIN: anode expected_nazca=(1375.00,-522.50)
+        # PIN: cathode expected_nazca=(1375.00,-577.50)
+        comp_5 = lunima_pinwrap_Photodetector().put('org', 1330.00, -550.00, 0)  # mzi_detector_cross
+        # COORD: mzi_input_coupler editor=(100.00,490.50) originOffset=(0.00,9.50) nazca=(100.00,-500.00) rot=0
+        # PIN: fiber expected_nazca=(100.00,-500.00)
+        # PIN: waveguide expected_nazca=(200.00,-500.00)
+        comp_6 = demo.io().put('org', 100.00, -500.00, 0)  # mzi_input_coupler
+        nd.Annotation(text='mzi_input_coupler_fiber', layer=(1, 10)).put(100.00, -500.00)
+        nd.Annotation(text='mzi_input_coupler_waveguide', layer=(1, 10)).put(200.00, -500.00)
+
+        # Waveguide Connections
+        nd.strt(length=60.00).put(200.00, -500.00, 0.00)
+        nd.strt(length=60.00, xs='LUNIMA_WG_COMPANIONS_1').put(200.00, -500.00, 0.00)
+        nd.strt(length=16.00).put(340.00, -498.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(340.00, -498.00, 0.00)
+        nd.bend(radius=20.00, angle=64.75).put(356.00, -498.00, 0.00)
+        nd.bend(radius=20.00, angle=64.75, xs='LUNIMA_WG_COMPANIONS_1').put(356.00, -498.00, 0.00)
+        nd.strt(length=27.71).put(374.09, -486.53, 64.75)
+        nd.strt(length=27.71, xs='LUNIMA_WG_COMPANIONS_1').put(374.09, -486.53, 64.75)
+        nd.bend(radius=20.00, angle=-64.75).put(385.91, -461.47, 64.75)
+        nd.bend(radius=20.00, angle=-64.75, xs='LUNIMA_WG_COMPANIONS_1').put(385.91, -461.47, 64.75)
+        nd.strt(length=16.00).put(404.00, -450.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(404.00, -450.00, 0.00)
+        nd.strt(length=56.00).put(340.00, -502.00, 0.00)
+        nd.strt(length=56.00, xs='LUNIMA_WG_COMPANIONS_1').put(340.00, -502.00, 0.00)
+        nd.bend(radius=50.00, angle=-17.46).put(396.00, -502.00, 0.00)
+        nd.bend(radius=50.00, angle=-17.46, xs='LUNIMA_WG_COMPANIONS_1').put(396.00, -502.00, 0.00)
+        nd.strt(length=144.67).put(411.00, -504.30, -17.46)
+        nd.strt(length=144.67, xs='LUNIMA_WG_COMPANIONS_1').put(411.00, -504.30, -17.46)
+        nd.bend(radius=50.00, angle=17.46).put(549.00, -547.70, -17.46)
+        nd.bend(radius=50.00, angle=17.46, xs='LUNIMA_WG_COMPANIONS_1').put(549.00, -547.70, -17.46)
+        nd.strt(length=56.00).put(564.00, -550.00, 0.00)
+        nd.strt(length=56.00, xs='LUNIMA_WG_COMPANIONS_1').put(564.00, -550.00, 0.00)
+        nd.strt(length=16.00).put(920.00, -450.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(920.00, -450.00, 0.00)
+        nd.bend(radius=20.00, angle=-62.91).put(936.00, -450.00, 0.00)
+        nd.bend(radius=20.00, angle=-62.91, xs='LUNIMA_WG_COMPANIONS_1').put(936.00, -450.00, 0.00)
+        nd.strt(length=27.20).put(953.81, -460.89, -62.91)
+        nd.strt(length=27.20, xs='LUNIMA_WG_COMPANIONS_1').put(953.81, -460.89, -62.91)
+        nd.bend(radius=20.00, angle=62.91).put(966.19, -485.11, -62.91)
+        nd.bend(radius=20.00, angle=62.91, xs='LUNIMA_WG_COMPANIONS_1').put(966.19, -485.11, -62.91)
+        nd.strt(length=16.00).put(984.00, -496.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(984.00, -496.00, 0.00)
+        nd.strt(length=56.00).put(720.00, -550.00, 0.00)
+        nd.strt(length=56.00, xs='LUNIMA_WG_COMPANIONS_1').put(720.00, -550.00, 0.00)
+        nd.bend(radius=50.00, angle=16.70).put(776.00, -550.00, 0.00)
+        nd.bend(radius=50.00, angle=16.70, xs='LUNIMA_WG_COMPANIONS_1').put(776.00, -550.00, 0.00)
+        nd.strt(length=145.40).put(790.37, -547.89, 16.70)
+        nd.strt(length=145.40, xs='LUNIMA_WG_COMPANIONS_1').put(790.37, -547.89, 16.70)
+        nd.bend(radius=50.00, angle=-16.70).put(929.63, -506.11, 16.70)
+        nd.bend(radius=50.00, angle=-16.70, xs='LUNIMA_WG_COMPANIONS_1').put(929.63, -506.11, 16.70)
+        nd.strt(length=56.00).put(944.00, -504.00, 0.00)
+        nd.strt(length=56.00, xs='LUNIMA_WG_COMPANIONS_1').put(944.00, -504.00, 0.00)
+        nd.strt(length=16.00).put(1250.00, -496.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(1250.00, -496.00, 0.00)
+        nd.bend(radius=20.00, angle=62.91).put(1266.00, -496.00, 0.00)
+        nd.bend(radius=20.00, angle=62.91, xs='LUNIMA_WG_COMPANIONS_1').put(1266.00, -496.00, 0.00)
+        nd.strt(length=27.20).put(1283.81, -485.11, 62.91)
+        nd.strt(length=27.20, xs='LUNIMA_WG_COMPANIONS_1').put(1283.81, -485.11, 62.91)
+        nd.bend(radius=20.00, angle=-62.91).put(1296.19, -460.89, 62.91)
+        nd.bend(radius=20.00, angle=-62.91, xs='LUNIMA_WG_COMPANIONS_1').put(1296.19, -460.89, 62.91)
+        nd.strt(length=16.00).put(1314.00, -450.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(1314.00, -450.00, 0.00)
+        nd.strt(length=16.00).put(1250.00, -504.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(1250.00, -504.00, 0.00)
+        nd.bend(radius=20.00, angle=-62.91).put(1266.00, -504.00, 0.00)
+        nd.bend(radius=20.00, angle=-62.91, xs='LUNIMA_WG_COMPANIONS_1').put(1266.00, -504.00, 0.00)
+        nd.strt(length=27.20).put(1283.81, -514.89, -62.91)
+        nd.strt(length=27.20, xs='LUNIMA_WG_COMPANIONS_1').put(1283.81, -514.89, -62.91)
+        nd.bend(radius=20.00, angle=62.91).put(1296.19, -539.11, -62.91)
+        nd.bend(radius=20.00, angle=62.91, xs='LUNIMA_WG_COMPANIONS_1').put(1296.19, -539.11, -62.91)
+        nd.strt(length=16.00).put(1314.00, -550.00, 0.00)
+        nd.strt(length=16.00, xs='LUNIMA_WG_COMPANIONS_1').put(1314.00, -550.00, 0.00)
+
+    return design
+
+# Create and export the design
+design = create_design()
+
+# Export GDS with filename matching this script
+import os
+import sys
+script_path = os.path.abspath(__file__)
+gds_filename = os.path.splitext(script_path)[0] + '.gds'
+nd.export_gds(topcells=[design], filename=gds_filename)
+print(f'GDS exported to: {gds_filename}')
+# --- report ---

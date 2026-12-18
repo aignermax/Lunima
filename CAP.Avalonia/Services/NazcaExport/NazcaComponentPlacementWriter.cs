@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text;
 using CAP.Avalonia.Services;
-using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Components;
 using CAP_Core.Components.ComponentHelpers;
 using CAP_Core.Components.Core;
 using CAP_Core.Export;
+using CAP_Core.Export.LayoutPlan;
 using static CAP.Avalonia.Services.NazcaExport.NazcaComponentFunctionResolver;
 using static CAP.Avalonia.Services.NazcaExport.NazcaPythonText;
 using static CAP.Avalonia.Services.NazcaExport.NazcaScriptEnvelope;
@@ -15,9 +15,14 @@ namespace CAP.Avalonia.Services.NazcaExport;
 /// <summary>Places flattened design components and records their names and external optical ports.</summary>
 internal static class NazcaComponentPlacementWriter
 {
+    /// <summary>
+    /// Opens the design cell function and places <paramref name="components"/> — the layout plan's
+    /// components the caller selected, in plan (canvas) order. Returns the instance name of every
+    /// placed component.
+    /// </summary>
     internal static Dictionary<Component, string> AppendComponents(
-        StringBuilder sb, DesignCanvasViewModel canvas, bool emitVerification = false,
-        Func<Component, bool>? include = null, string topCellName = "ConnectAPIC_Design",
+        StringBuilder sb, IReadOnlyList<LayoutComponentPlan> components, bool emitVerification = false,
+        string topCellName = "ConnectAPIC_Design",
         RawCodeExportPlan? rawCodePlan = null, PinLabelWrapperPlan? wrapperPlan = null,
         string functionName = "create_design")
     {
@@ -30,38 +35,8 @@ internal static class NazcaComponentPlacementWriter
         var ci = CultureInfo.InvariantCulture;
         var plan = rawCodePlan ?? RawCodeExportPlan.Empty;
 
-        foreach (var compVm in canvas.Components)
-        {
-            var comp = compVm.Component;
-            if (comp.IsAnalysisTool) continue;
-            // gdsfactory-native components (e.g. CornerStone SiN) have no Nazca representation —
-            // skip them rather than emit a meaningless demofab stub. They export via the
-            // gdsfactory export instead. Only in the full export, though: when an include
-            // predicate partitions the design (mixed-backend partial), it alone decides —
-            // skipping here would silently drop raw-code nazca components that also carry a
-            // gdsfactory function name.
-            if (include == null && !string.IsNullOrEmpty(comp.GdsFactoryFunction)) continue;
-            if (comp is ComponentGroup group)
-            {
-                // Flatten group: export all child components at their absolute positions.
-                // GetAllComponentsRecursive lists nested group NODES too — a group is not a
-                // physical cell and placing it would emit a demofab heuristic box on top of
-                // its (also listed) leaf children.
-                foreach (var child in group.GetAllComponentsRecursive())
-                {
-                    if (child.IsAnalysisTool) continue;
-                    if (child is ComponentGroup) continue;
-                    if (include == null && !string.IsNullOrEmpty(child.GdsFactoryFunction)) continue;
-                    if (include != null && !include(child)) continue;
-                    AppendSingleComponent(sb, child, componentNames, ref compIndex, ci, plan, wrapperPlan);
-                }
-            }
-            else
-            {
-                if (include != null && !include(comp)) continue;
-                AppendSingleComponent(sb, comp, componentNames, ref compIndex, ci, plan, wrapperPlan);
-            }
-        }
+        foreach (var placed in components)
+            AppendSingleComponent(sb, placed, componentNames, ref compIndex, ci, plan, wrapperPlan);
 
         if (emitVerification)
             AppendVerificationRegistry(sb, componentNames);
@@ -71,19 +46,28 @@ internal static class NazcaComponentPlacementWriter
     }
 
     /// <summary>
+    /// The components a full export places: gdsfactory-native components (e.g. CornerStone SiN) have
+    /// no Nazca representation and export via the gdsfactory export instead. When an include
+    /// predicate partitions the design (mixed-backend partial), it alone decides — skipping
+    /// gdsfactory names there would silently drop raw-code nazca components that also carry one.
+    /// </summary>
+    internal static List<LayoutComponentPlan> Select(LayoutExportPlan layout, Func<Component, bool>? include = null) =>
+        layout.Components.Where(c => include == null ? !c.IsGdsFactoryOnly : include(c.Component)).ToList();
+
+    /// <summary>
     /// Appends a single component placement to the Nazca script and records its variable name.
     /// </summary>
     private static void AppendSingleComponent(
-        StringBuilder sb, Component comp, Dictionary<Component, string> componentNames,
+        StringBuilder sb, LayoutComponentPlan placed, Dictionary<Component, string> componentNames,
         ref int compIndex, CultureInfo ci, RawCodeExportPlan? rawCodePlan = null,
         PinLabelWrapperPlan? wrapperPlan = null)
     {
+        var comp = placed.Component;
         var varName = $"comp_{compIndex}";
 
-        var placement = NazcaCoordinateMapper.GetCellPlacement(comp, rawOverrideAnchor: null);
-        var nazcaX = placement.X.ToString("F2", ci);
-        var nazcaY = placement.Y.ToString("F2", ci);
-        var rot = placement.RotationDegrees.ToString("F0", ci);
+        var nazcaX = placed.OriginX.ToString("F2", ci);
+        var nazcaY = placed.OriginY.ToString("F2", ci);
+        var rot = placed.RotationDegrees.ToString("F0", ci);
         // A raw-code component (GDS import / custom Python cell) calls its inlined
         // wrapper — same call shape for the real-geometry wrapper and the
         // missing-source fallback box stub (<see cref="NazcaRawCodeCellWriter"/>).
@@ -99,8 +83,8 @@ internal static class NazcaComponentPlacementWriter
         // originOffset is the effective put-position offset relative to the editor
         // top-left, derived from the mapper placement so the diagnosis can never
         // drift from the emitted coordinates.
-        double originOffsetX = NazcaCoordinateMapper.NormalizeZero(placement.X - comp.PhysicalX);
-        double originOffsetY = NazcaCoordinateMapper.NormalizeZero(-placement.Y - comp.PhysicalY);
+        double originOffsetX = NazcaCoordinateMapper.NormalizeZero(placed.OriginX - comp.PhysicalX);
+        double originOffsetY = NazcaCoordinateMapper.NormalizeZero(-placed.OriginY - comp.PhysicalY);
         sb.AppendLine($"        # COORD: {comp.Identifier} " +
                       $"editor=({comp.PhysicalX.ToString("F2", ci)},{comp.PhysicalY.ToString("F2", ci)}) " +
                       $"originOffset=({originOffsetX.ToString("F2", ci)},{originOffsetY.ToString("F2", ci)}) " +
@@ -127,7 +111,7 @@ internal static class NazcaComponentPlacementWriter
         // on 'org' explicitly makes .put() place the cell origin at the
         // computed (x, y) — which IS the contract Lunima's calibration
         // and export math both assume.
-        var flip = placement.Flip ? ", flip=True" : "";
+        var flip = placed.Flip ? ", flip=True" : "";
         sb.AppendLine($"        {varName} = {nazcaFunc}.put('org', {nazcaX}, {nazcaY}, {rot}{flip})  # {comp.Identifier}");
 
         // External ports of the design get a top-cell label on the port-label layer,

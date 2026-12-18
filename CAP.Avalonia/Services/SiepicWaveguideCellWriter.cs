@@ -1,3 +1,4 @@
+using CAP_Core.Export.LayoutPlan;
 using System.Globalization;
 using System.Text;
 using CAP_Core.Components.Core;
@@ -58,7 +59,7 @@ internal sealed class SiepicWaveguideCellWriter
     /// </summary>
     public void AppendWaveguideCell(
         StringBuilder sb, StringBuilder cellContent, IReadOnlyList<PathSegment> segments,
-        PhysicalPin? startPin, PhysicalPin? endPin)
+        LayoutEndpoint? startPin, LayoutEndpoint? endPin)
     {
         var index = _nextIndex++;
         var cellName = $"Waveguide_{index}";
@@ -106,7 +107,7 @@ internal sealed class SiepicWaveguideCellWriter
     /// points (segment joints, bend sample endpoints) are dropped.
     /// </summary>
     private static List<(double X, double Y)> BuildSpinePoints(
-        IReadOnlyList<PathSegment> segments, PhysicalPin? startPin, PhysicalPin? endPin)
+        IReadOnlyList<PathSegment> segments, LayoutEndpoint? startPin, LayoutEndpoint? endPin)
     {
         var points = new List<(double X, double Y)>();
         foreach (var segment in segments)
@@ -127,9 +128,9 @@ internal sealed class SiepicWaveguideCellWriter
         if (points.Count == 0)
             return points;
         if (startPin != null)
-            points[0] = startPin.GetAbsolutePosition();
+            points[0] = (startPin.AppX, startPin.AppY);
         if (endPin != null)
-            points[^1] = endPin.GetAbsolutePosition();
+            points[^1] = (endPin.AppX, endPin.AppY);
         return points.Select(p => NazcaCoordinateMapper.ToNazca(p.X, p.Y)).ToList();
     }
 

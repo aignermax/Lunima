@@ -40,7 +40,10 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Export", RepositoryModules.Application);
         yield return new("CAP_Core.Export.Contracts", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.InterconnectRouting", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.LayoutPlan", RepositoryModules.Application);
         yield return new("CAP_Core.Export.Netlist", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.NativeGds", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.NativeGds.Gdsii", RepositoryModules.Application);
         yield return new("CAP_Core.Export.PdkResolution", RepositoryModules.Infrastructure);
         yield return new("CAP_Core.Export.FoundryDrc", RepositoryModules.Infrastructure);
         yield return new("CAP_Core.Export.OpenEbl", RepositoryModules.Infrastructure);
@@ -105,6 +108,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_DataAccess.Components.ComponentDraftMapper.DTOs", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Helpers", RepositoryModules.Infrastructure);
         yield return new("CAP_DataAccess.Import", RepositoryModules.Infrastructure);
+        yield return new("CAP_DataAccess.Export.NativeGds", RepositoryModules.Application);
         yield return new("CAP_DataAccess.Import.Gds", RepositoryModules.Domain);
         yield return new("CAP_DataAccess.Import.Gds.Interpretation", RepositoryModules.Domain);
         yield return new("CAP_DataAccess.Import.Gds.LayerCensus", RepositoryModules.Domain);

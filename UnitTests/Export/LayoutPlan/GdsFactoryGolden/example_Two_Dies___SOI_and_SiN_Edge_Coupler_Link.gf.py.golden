@@ -1,0 +1,73 @@
+import os
+import gdsfactory as gf
+import cspdk.sin300
+cspdk.sin300.PDK.activate()
+
+WG_WIDTH = 0.45  # waveguide width in um
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # metal trace width in um
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+def stub_demo_io() -> gf.Component:
+    """Stub for demo.io (100x19 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -9.50), (100.00, -9.50), (100.00, 9.50), (0.00, 9.50)], layer=(1, 0))
+    comp.add_port(name='fiber', center=(0.00, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='waveguide', center=(100.00, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_demo_shallow_strt(length=100, width=WG_WIDTH) -> gf.Component:
+    """Parametric straight stub for demo.shallow.strt."""
+    comp = gf.Component()
+    seg = comp.add_ref(gf.components.straight(length=length, width=width))
+    seg.move((0, 0.00))
+    comp.add_port(name='a0', center=(0, 0.00), orientation=-180, width=width, layer=(1, 0))
+    comp.add_port(name='b0', center=(length, 0.00), orientation=0, width=width, layer=(1, 0))
+    return comp
+
+def stub_cs_sin300_edge_coupler() -> gf.Component:
+    """Stub for cs_sin300_edge_coupler (200x10 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -5.00), (200.00, -5.00), (200.00, 5.00), (0.00, 5.00)], layer=(1, 0))
+    comp.add_port(name='o1', center=(0.00, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='o2', center=(200.00, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+c = gf.Component('ConnectAPIC_Design')
+
+# Components
+ref_0 = c.add_ref(stub_demo_io())  # Grating Coupler_<id0>
+ref_0.rotate(0)
+ref_0.move((60.00, -290.00))
+ref_1 = c.add_ref(stub_demo_shallow_strt(length=100))  # Straight Waveguide 100µm_<id1>
+ref_1.rotate(0)
+ref_1.move((450.00, -290.00))
+ref_2 = c.add_ref(stub_demo_io())  # Edge Coupler_<id2>
+ref_2.rotate(-180)
+ref_2.move((1000.00, -290.00))
+ref_3 = c.add_ref(stub_cs_sin300_edge_coupler())  # SiN Edge Coupler_<id3>
+ref_3.rotate(0)
+ref_3.move((1002.00, -290.00))
+ref_4 = c.add_ref(gf.get_component('grating_coupler_elliptical'))  # Grating Coupler Elliptical_<id4>
+ref_4.rotate(0)
+ref_4.move((1602.49, -290.00))
+
+# Waveguide connections
+# Cross-chiplet facet link (free-space edge coupling) - no waveguide exported
+_seg = c.add_ref(gf.components.straight(length=290.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((160.00, -290.00))
+_seg = c.add_ref(gf.components.straight(length=350.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((550.00, -290.00))
+_seg = c.add_ref(gf.components.straight(length=419.09, cross_section='xs_nc'))
+_seg.rotate(0.00)
+_seg.move((1202.00, -290.00))
+
+# Export GDS with filename matching this script
+gds_path = os.path.splitext(os.path.abspath(__file__))[0] + '.gds'
+c.write_gds(gds_path)
+print(f'GDS exported to: {gds_path}')
+# --- report ---

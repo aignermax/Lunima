@@ -44,7 +44,16 @@ public static class NazcaConnectionStyleWriter
     /// <returns>A single Python line, or null for segment-exported styles.</returns>
     public static string? Format(
         WaveguideConnection connection, int? gdsLayer = null, (int Layer, int DataType)? sourceLayer = null,
-        string? xsectionName = null)
+        string? xsectionName = null) =>
+        Describe(connection) is { } primitive ? Format(primitive, gdsLayer, sourceLayer, xsectionName) : null;
+
+    /// <summary>
+    /// The styled curve of <paramref name="connection"/>: its type, the start pin's Nazca pose, the
+    /// end pin in the start pin's frame and the core width — or null when the connection is
+    /// exported as segments instead (Auto, Bend, missing pins, or a sinebend whose end pin lies
+    /// behind the start).
+    /// </summary>
+    public static StyledConnectionPrimitive? Describe(WaveguideConnection connection)
     {
         if (connection.Type is WaveguideType.Auto or WaveguideType.Bend ||
             connection.StartPin == null || connection.EndPin == null)
@@ -57,20 +66,33 @@ public static class NazcaConnectionStyleWriter
         if (connection.Type == WaveguideType.SBend && geometry.LocalDx <= 0)
             return null;
 
-        var ci = CultureInfo.InvariantCulture;
         // The endpoint pins' PDK-stamped width is the process truth; the connection's own
         // width is the fallback for unstamped (demo/playground) pins.
         var widthUm = connection.StartPin.WaveguideWidthMicrometers
             ?? connection.EndPin.WaveguideWidthMicrometers
             ?? connection.WidthMicrometers;
-        string w = widthUm.ToString("F2", ci);
+        return new StyledConnectionPrimitive(
+            connection.Type, geometry.StartX, geometry.StartY, geometry.StartAngle,
+            geometry.LocalDx, geometry.LocalDy, geometry.LocalDa, widthUm);
+    }
+
+    /// <summary>Formats the Nazca line of a styled curve (see <see cref="Format(WaveguideConnection, int?, ValueTuple{int, int}?, string?)"/>).</summary>
+    public static string Format(
+        StyledConnectionPrimitive primitive, int? gdsLayer = null, (int Layer, int DataType)? sourceLayer = null,
+        string? xsectionName = null)
+    {
+        var ci = CultureInfo.InvariantCulture;
+        string w = primitive.WidthMicrometers.ToString("F2", ci);
         string layer = xsectionName != null
             ? $", xs='{xsectionName}'"
             : sourceLayer is { } s
             ? $", layer=({s.Layer.ToString(ci)}, {s.DataType.ToString(ci)})"
             : gdsLayer.HasValue ? $", layer={gdsLayer.Value}" : string.Empty;
-        string primitive = FormatPrimitive(connection.Type, geometry, w, layer, ci);
-        return $"{Indent}{primitive}.put({Fmt(geometry.StartX, ci)}, {Fmt(geometry.StartY, ci)}, {Fmt(geometry.StartAngle, ci)})";
+        var geometry = new LocalGeometry(
+            primitive.StartX, primitive.StartY, primitive.StartAngleDegrees,
+            primitive.LocalDx, primitive.LocalDy, primitive.LocalDaDegrees);
+        string call = FormatPrimitive(primitive.Type, geometry, w, layer, ci);
+        return $"{Indent}{call}.put({Fmt(geometry.StartX, ci)}, {Fmt(geometry.StartY, ci)}, {Fmt(geometry.StartAngle, ci)})";
     }
 
     private static string FormatPrimitive(
@@ -124,3 +146,20 @@ public static class NazcaConnectionStyleWriter
     private static string Fmt(double value, CultureInfo ci) =>
         NazcaCoordinateMapper.NormalizeZero(value).ToString("F2", ci);
 }
+
+/// <summary>
+/// A styled point-to-point curve (Nazca <c>sinebend</c> or <c>cobra</c>): the start pin's Nazca
+/// pose and the end pin expressed in the start pin's frame, so a backend can draw the same curve
+/// Nazca draws.
+/// </summary>
+/// <param name="Type"><see cref="WaveguideType.SBend"/> (sinebend) or <see cref="WaveguideType.Cobra"/>.</param>
+/// <param name="StartX">Start Nazca X, µm.</param>
+/// <param name="StartY">Start Nazca Y, µm.</param>
+/// <param name="StartAngleDegrees">Start direction (the start pin's outward angle), degrees.</param>
+/// <param name="LocalDx">End point along the start direction, µm.</param>
+/// <param name="LocalDy">End point to the left of the start direction, µm.</param>
+/// <param name="LocalDaDegrees">Arrival direction relative to the start direction, degrees in (−180, 180].</param>
+/// <param name="WidthMicrometers">Core width, µm.</param>
+public sealed record StyledConnectionPrimitive(
+    WaveguideType Type, double StartX, double StartY, double StartAngleDegrees,
+    double LocalDx, double LocalDy, double LocalDaDegrees, double WidthMicrometers);
