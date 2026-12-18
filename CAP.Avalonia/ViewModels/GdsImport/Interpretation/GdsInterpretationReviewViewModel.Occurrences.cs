@@ -89,7 +89,7 @@ public sealed partial class GdsInterpretationReviewViewModel
     private void CreateOccurrenceGroup()
     {
         if (!CanCreateOccurrenceGroup) return;
-        RecordEdit();
+        RecordEdit(ComponentsStage);
         var selected = SelectedOccurrences;
         for (int i = _groups.Count - 1; i >= 0; i--)
         {
@@ -107,7 +107,7 @@ public sealed partial class GdsInterpretationReviewViewModel
             else _groups[i] = group with { InstanceNames = remaining };
         }
         _groups.Add(new GdsInterpretationGroup { Name = GroupName.Trim(), InstanceNames = selected.Select(x => x.InstanceName).ToList() });
-        FinishEdit(); NotifyOccurrenceSelection(); Message = Text("GroupCreated");
+        FinishEdit(ComponentsStage); NotifyOccurrenceSelection(); Message = Text("GroupCreated");
     }
     partial void OnGroupNameChanged(string value) => NotifyOccurrenceSelection();
     private void NotifyOccurrenceSelection()

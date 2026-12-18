@@ -145,8 +145,15 @@ public sealed class KeyboardHandler
     private static void HandlePKey(MainViewModel mainVm) =>
         mainVm.TogglePowerOverlayCommand.Execute(null);
 
+    /// <summary>
+    /// Escape order: the canvas has already cancelled a pointer gesture in progress; then a pending
+    /// connection is dropped, then the tool returns to Select, and only in Select does Escape
+    /// leave group edit mode.
+    /// </summary>
     private void HandleEscapeKey(MainViewModel mainVm)
     {
+        if (mainVm.CanvasInteraction.EscapeToSelect())
+            return;
         var vm = _getViewModel();
         if (vm != null && vm.IsInGroupEditMode)
         {
@@ -160,10 +167,6 @@ public sealed class KeyboardHandler
                 vm.ExitGroupEditMode();
             }
             mainVm.StatusText = LocalizationService.Instance.Translate("Status.ExitedGroupEditMode");
-        }
-        else
-        {
-            mainVm.SetSelectModeCommand.Execute(null);
         }
     }
 }

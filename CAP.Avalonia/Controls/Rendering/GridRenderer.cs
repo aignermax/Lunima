@@ -46,7 +46,7 @@ public sealed class GridRenderer
         var vm = rc.ViewModel;
         // An assembly's dies draw their own frames (ComponentRenderer); the carrier has none.
         if (!vm.Dies.IsAssemblyRoot)
-            DrawChipFrame(context, vm, rc.Pens, rc.Zoom);
+            DrawChipFrame(context, rc);
 
         if (vm.GridSnap.IsEnabled)
             DrawSnapGridOverlay(context, vm, rc.Zoom, rc.Bounds);
@@ -103,12 +103,15 @@ public sealed class GridRenderer
         }
     }
 
-    private static void DrawChipFrame(DrawingContext context, DesignCanvasViewModel vm, CanvasPens pens, double zoom)
+    private static void DrawChipFrame(DrawingContext context, CanvasRenderContext rc)
     {
+        var (vm, pens, zoom) = (rc.ViewModel, rc.Pens, rc.Zoom);
         // Every design is an assembly of at least one die: the chip of a single-die design is Die 1.
         if (vm.ChipDie.IsShown && vm.ChipDie.Die.IsDie)
         {
-            DieFrameRenderer.Render(context, vm.ChipDie.Die, vm.ChipDie.IsSelected, false, zoom, showEdgeZone: false);
+            var chipDie = vm.ChipDie.Die;
+            DieFrameRenderer.Render(context, chipDie, vm.ChipDie.IsSelected, false, zoom, showEdgeZone: false,
+                awaitsProcess: DieFrameRenderer.AwaitsProcess(rc, chipDie));
             return;
         }
         var chipRect = ChipWorldRect(vm);

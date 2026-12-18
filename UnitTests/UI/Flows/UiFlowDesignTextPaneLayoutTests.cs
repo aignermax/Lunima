@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using AvaloniaEdit;
 using CAP.Avalonia.ViewModels;
+using CAP.Avalonia.ViewModels.Panels;
 using CAP.Avalonia.ViewModels.DesignText;
 using Shouldly;
 using Xunit;
@@ -14,8 +15,8 @@ namespace UnitTests.UI.Flows;
 
 /// <summary>
 /// Where the code pane lives, through the real window: the hover button at the canvas edge,
-/// the X, the splitter and header menu, closing by dragging it narrow and full screen with Esc
-/// (the separate window: <see cref="UiFlowDesignTextPaneWindowTests"/>). Screenshots land in
+/// the X, the splitter and header menu, closing by dragging it narrow and full screen with Esc,
+/// which comes before the canvas Esc sequence of the active tool (the separate window: <see cref="UiFlowDesignTextPaneWindowTests"/>). Screenshots land in
 /// <c>docs/pr-media/issue-1861/</c> with <c>UI_SHOT_DIR</c> + <c>CAP_UPDATE_PR_MEDIA=1</c>.
 /// </summary>
 [Trait("Category", "UiFlows")]
@@ -85,6 +86,32 @@ public class UiFlowDesignTextPaneLayoutTests
         var headerMenu = RightClick(win, Named<DockPanel>(win, "DesignTextPaneHeader"));
         Invoke(headerMenu, "CloseItem");
         vm.DesignText.IsOpen.ShouldBeFalse("the header menu closes the pane");
+    }
+
+    [AvaloniaFact]
+    public async Task FullScreenWithProbeTool_FirstEscExitsFullScreen_SecondEscReturnsToSelect()
+    {
+        using var host = new UiFlowTestHost();
+        var (vm, win) = (host.Vm, host.Window);
+        await LoadMziAsync(vm);
+        UiInput.Click(win, Named<Button>(win, "ProbeToolButton"));
+        vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.Probe, "sanity: the probe tool is active");
+        vm.DesignText.IsOpen = true;
+        vm.DesignText.ToggleFullScreenCommand.Execute(null);
+        UiInput.RunJobs();
+        vm.DesignText.IsFullScreen.ShouldBeTrue("sanity: the pane is full screen");
+
+        UiInput.PressKey(win, Key.D);
+        vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.Probe,
+            "canvas shortcuts stay off while the canvas is hidden behind the full-screen pane");
+
+        UiInput.PressKey(win, Key.Escape);
+        vm.DesignText.IsFullScreen.ShouldBeFalse("the first Esc leaves full screen");
+        vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.Probe, "…and keeps the active tool");
+
+        UiInput.PressKey(win, Key.Escape);
+        vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.Select, "the second Esc returns to Select");
+        vm.DesignText.IsOpen.ShouldBeTrue("neither Esc closes the pane");
     }
 
     [AvaloniaFact]

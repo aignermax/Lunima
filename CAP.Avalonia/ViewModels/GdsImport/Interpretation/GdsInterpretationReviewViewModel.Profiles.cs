@@ -26,7 +26,7 @@ public sealed partial class GdsInterpretationReviewViewModel
     private void LoadProfile()
     {
         if (SelectedProfile is not { } profile) return;
-        RecordEdit(); _restoring = true;
+        RecordEdit(LayersStage); _restoring = true;
         try
         {
             foreach (var row in Layers)
@@ -34,7 +34,7 @@ public sealed partial class GdsInterpretationReviewViewModel
                          ?? CAP_DataAccess.Import.Gds.GdsLayerRole.Unknown;
         }
         finally { _restoring = false; }
-        Array.Fill(_confirmed, false, 1, 5); StageIndex = 1; _lastSnapshot = CaptureUndoState();
+        InvalidateFrom(LayersStage); StageIndex = LayersStage; _lastSnapshot = CaptureUndoState();
         RefreshPresentation(); UndoCommand.NotifyCanExecuteChanged(); Message = Text("ProfileReview");
     }
 }

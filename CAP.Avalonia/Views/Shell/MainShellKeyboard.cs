@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
+using CAP.Avalonia.Behaviors;
 using CAP.Avalonia.Controls;
 using CAP.Avalonia.ViewModels;
 
@@ -35,7 +36,9 @@ internal sealed class MainShellKeyboard
     {
         Detach();
         _topLevel = topLevel;
+        OpenLightDismissPopups.EnsureTracking();
         topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut, RoutingStrategies.Tunnel);
+        topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
         _movedBindings.AddRange(_shell.KeyBindings);
         _shell.KeyBindings.Clear();
@@ -48,6 +51,7 @@ internal sealed class MainShellKeyboard
         if (_topLevel is not { } topLevel)
             return;
         topLevel.RemoveHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut);
+        topLevel.RemoveHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape);
         topLevel.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
         foreach (var binding in _movedBindings)
             topLevel.KeyBindings.Remove(binding);
@@ -133,22 +137,38 @@ internal sealed class MainShellKeyboard
         return true;
     }
 
+    /// <summary>
+    /// Esc closes the Home screen on the way down, before the focused control sees it: the canvas
+    /// under the dim keeps focus at startup and marks every Esc handled for its own tool reset.
+    /// A dialog open in the page above Home and an open menu or flyout keep their own Esc.
+    /// </summary>
+    private void OnPreviewHomeEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || ViewModel is not { Home.IsHomeVisible: true } mainVm)
+            return;
+        if (FocusedElement is global::Avalonia.Visual focused && focused.FindAncestorOfType<Hosting.InPageWindowFrame>(includeSelf: true) != null)
+            return;
+        if (OpenLightDismissPopups.AnyOpenOver(_shell))
+            return;
+        mainVm.Home.Dismiss();
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Window-wide shortcuts. When several meanings of Esc apply, the first match wins:
+    /// 1. Home overlay open → <see cref="OnPreviewHomeEscape"/> (tunnel) closes it, unless a
+    ///    light-dismiss popup or an in-page dialog keeps its own Esc;
+    /// 2. code pane full screen → Esc leaves full screen (the active tool stays);
+    /// 3. the canvas sequence: cancel a gesture → drop a pending pin → back to Select → leave group edit.
+    /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || ViewModel is not { } mainVm)
             return;
 
-        // While the Home screen overlay is shown, canvas shortcuts don't apply. Escape dismisses
-        // it — checked BEFORE the TextBox guard so it also works from the recents search box.
+        // While the Home screen overlay is shown, canvas shortcuts don't apply.
         if (mainVm.Home.IsHomeVisible)
-        {
-            if (e.Key == Key.Escape)
-            {
-                mainVm.Home.ContinueWithoutProjectCommand.Execute(null);
-                e.Handled = true;
-            }
             return;
-        }
 
         // The full-screen code pane hides the canvas; Esc brings the canvas back from anywhere.
         if (e.Key == Key.Escape && mainVm.DesignText.ExitFullScreen())
@@ -207,7 +227,8 @@ internal sealed class MainShellKeyboard
                 mainVm.DeleteSelectedCommand.Execute(null);
                 break;
             case Key.Escape:
-                HandleEscape(mainVm);
+                if (!_canvas.TryCancelActiveGesture())
+                    HandleEscape(mainVm);
                 break;
             case Key.Z:
                 if (ctrlPressed)
@@ -246,14 +267,14 @@ internal sealed class MainShellKeyboard
         return true;
     }
 
-    /// <summary>Escape leaves group edit mode first (through the command, for undo); otherwise selects.</summary>
+    /// <summary>
+    /// Escape after the canvas found no gesture to cancel: a pending connection is dropped, then the
+    /// tool returns to Select; only in Select does it leave group edit mode (through the command, for undo).
+    /// </summary>
     private static void HandleEscape(MainViewModel mainVm)
     {
-        if (!mainVm.Canvas.IsInGroupEditMode)
-        {
-            mainVm.SetSelectModeCommand.Execute(null);
+        if (mainVm.CanvasInteraction.EscapeToSelect() || !mainVm.Canvas.IsInGroupEditMode)
             return;
-        }
 
         if (mainVm.Canvas.CurrentEditGroup != null)
             mainVm.CommandManager.ExecuteCommand(

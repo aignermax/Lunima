@@ -16,6 +16,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Commands.Ownership", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.ResponsiveToolbar", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Controls.Canvas.ActiveTool", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.AnalysisOutput", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.BendHandles", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Controls.Canvas.ComponentPreview", RepositoryModules.Presentation);
@@ -152,6 +153,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Inspector", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Rows", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Process.CutAway.Scene", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.Process.DieProcessBadge", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Properties.Editors", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Settings", RepositoryModules.Presentation);

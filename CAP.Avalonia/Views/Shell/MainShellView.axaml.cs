@@ -50,6 +50,7 @@ public partial class MainShellView : UserControl
         (_editorHosts, _toolWindows, _panelDialogs, _host) = (editorHosts, toolWindows, panelDialogs, host);
         InitializeComponent();
         _keyboard = new MainShellKeyboard(this, DesignCanvasControl, GetActualViewportSize);
+        DieProcessBadgeLayer.Attach(DesignCanvasControl);
         Loaded += OnLoaded;
     }
 

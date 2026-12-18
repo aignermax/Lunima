@@ -463,9 +463,6 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         PdkOffsetEditor.UserPdkSaved = LeftPanel.RefreshRegisteredPdkAfterExternalSave;
 
         var placementContext = _processContext.Placement;
-        // Capture the prompt, not this view model: the placement context outlives the shell in shared services.
-        var processPrompt = _projectProcess.Prompt;
-        placementContext.PlacementLock = () => processPrompt.PlacementBlockReason;
         CanvasInteraction.PlacementContext = placementContext;
         InitializeDies();
         _canvas.Clipboard.PdkSourceResolver = placementContext.ResolveComponentPdkSource;

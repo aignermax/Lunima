@@ -45,9 +45,9 @@ public sealed class CanvasOverlayRenderer : ICanvasRenderer
             InteractionMode.Connect => $"{loc.Translate("Canvas.Mode.Connect")}  C",
             InteractionMode.Delete => $"{loc.Translate("Canvas.Mode.Delete")}  D",
             InteractionMode.Cut => $"{loc.Translate("Canvas.Mode.Cut")}  X",
-            _ => ""
+            // Tools without a letter shortcut still name themselves, so the chip never goes blank.
+            _ => loc.Translate(ViewModels.Shell.StatusBarViewModel.ModeKey(mode)),
         };
-        if (modeText.Length == 0) return;
 
         var text = new FormattedText(modeText, System.Globalization.CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight, CanvasTypography.UiMedium, ModeFontSize, CanvasPalette.TextPrimaryBrush);

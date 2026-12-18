@@ -7,9 +7,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace CAP.Avalonia.ViewModels.Process;
 
 /// <summary>
-/// The fabrication-process choice for a new design, shown inside the canvas instead of a modal
-/// dialog. While it is open the design has no process yet and placement stays closed; choosing
-/// a process (or Playground) closes it and opens placement.
+/// The pending fabrication-process choice of a new design's die. While it is open the die has no
+/// process yet: it shows a "Choose process" badge on the canvas, the choice opens anchored to the
+/// die, and placement onto that die stays closed. Choosing a process (or Playground) closes it.
 /// </summary>
 public partial class DieProcessPromptViewModel : ObservableObject
 {
@@ -20,10 +20,10 @@ public partial class DieProcessPromptViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsOpen))]
     private ProcessSelectionViewModel? _picker;
 
-    /// <summary>True while the design still waits for its fabrication process.</summary>
+    /// <summary>True while the die still waits for its fabrication process.</summary>
     public bool IsOpen => Picker != null;
 
-    /// <summary>Status-bar text explaining why placement is closed, or null when it is open.</summary>
+    /// <summary>Hint (at the die and in the status bar) explaining why placement is closed, or null when it is open.</summary>
     public string? PlacementBlockReason =>
         IsOpen ? LocalizationService.Instance.Translate("ProcessPrompt.PlacementBlocked") : null;
 
