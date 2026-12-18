@@ -145,6 +145,9 @@ public class SelectionBoxGestureRecognizer : IGestureRecognizer
     }
 
     /// <inheritdoc/>
+    public bool CancelsOnEscape => true;
+
+    /// <inheritdoc/>
     public void Cancel()
     {
         if (_activeCanvas != null) _activeCanvas.Selection.IsBoxSelecting = false;

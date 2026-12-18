@@ -22,6 +22,9 @@ internal sealed class CanvasConnectionGesture
 
     public void Reset() => _connectionStartPin = null;
 
+    /// <summary>True while a first pin is clicked and the connection waits for its second pin.</summary>
+    public bool HasPendingStart => _connectionStartPin != null;
+
     /// <summary>
     /// Handles mouse movement on canvas (for pin highlighting in Connect mode).
     /// </summary>

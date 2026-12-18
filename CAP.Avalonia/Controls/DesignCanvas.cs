@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using CAP.Avalonia.Controls.Canvas.ActiveTool;
 using CAP.Avalonia.Controls.Canvas.AnalysisOutput;
 using CAP.Avalonia.Controls.Canvas.BendHandles;
 using CAP.Avalonia.Controls.Canvas.CrossingDrag;
@@ -69,6 +70,7 @@ public partial class DesignCanvas : Control
     // ── Internal State ─────────────────────────────────────────────────────
 
     private readonly CanvasInteractionState _interactionState = new();
+    private readonly CanvasToolCursors _toolCursors = new();
 
     /// <summary>Gets the last canvas position tracked by pointer movement. Used for paste-at-cursor.</summary>
     public Point LastCanvasPosition => _interactionState.LastCanvasPosition;
@@ -291,6 +293,8 @@ public partial class DesignCanvas : Control
             recognizer.UpdatePassiveState(canvasPoint, vm, MainViewModel);
         _activeGesture?.OnPointerMoved(e, delta, canvasPoint, vm, MainViewModel);
         _interactionState.LastPointerPosition = point;
+        if (_interactionState.HasPanned)
+            Cursor = _toolCursors.Pan;
     }
 
     /// <summary>
@@ -317,6 +321,7 @@ public partial class DesignCanvas : Control
             _interactionState.HasPanned = false;
             _interactionState.IsPanning = false;
             _activeGesture = null;
+            ApplyToolCursor();
             return;
         }
         base.OnPointerReleased(e);
@@ -332,6 +337,8 @@ public partial class DesignCanvas : Control
         if (ViewModel != null)
             _activeGesture?.OnPointerReleased(e, ViewModel, MainViewModel);
         _activeGesture = null;
+        if (ReferenceEquals(Cursor, _toolCursors.Pan))
+            ApplyToolCursor();
     }
 
     /// <summary>
@@ -382,6 +389,11 @@ public partial class DesignCanvas : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.Key == Key.Escape && TryCancelActiveGesture())
+        {
+            e.Handled = true;
+            return;
+        }
         _keyboardHandler.OnKeyDown(e);
         InvalidateVisual();
     }
@@ -390,7 +402,8 @@ public partial class DesignCanvas : Control
 
     private void InitGestures()
     {
-        var componentDrag = new ComponentDragGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom, c => Cursor = c);
+        var componentDrag = new ComponentDragGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom, ApplyHoverCursor);
+        var selectionBox = new SelectionBoxGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom);
         _gestureRecognizers =
         [
             // First: a bend-radius handle grab must win over selection / component drag (#574).
@@ -402,6 +415,9 @@ public partial class DesignCanvas : Control
             new LengthLockGestureRecognizer(() => Zoom, (connection, main) => LengthLockMenu.Open(this, connection, main)),
             new PanGestureRecognizer(_interactionState, InvalidateVisual),
             new CutToolGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
+            // Click-only tools (Delete, Probe, Pick output, Cut): a drag on empty canvas becomes
+            // a selection box instead of silently doing nothing.
+            new ToolDragFallbackGestureRecognizer(selectionBox),
             new ConnectionGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
             new PlacementGestureRecognizer(_interactionState, InvalidateVisual),
             // A crossing with wires slides along one of them; Shift (at the press or mid-drag)
@@ -411,7 +427,7 @@ public partial class DesignCanvas : Control
             // Canvas-level frozen paths (#856): components win when overlapping, but a
             // click on imported route geometry must beat the selection box below.
             new FrozenPathDragGestureRecognizer(InvalidateVisual, () => Zoom),
-            new SelectionBoxGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
+            selectionBox,
             new HoverHighlightGestureRecognizer(_interactionState, InvalidateVisual),
         ];
     }
@@ -441,6 +457,7 @@ public partial class DesignCanvas : Control
             newVm.GdsPreviewRenderService.OnPreviewLoaded += InvalidateVisual;
             newVm.CanvasInteraction.PropertyChanged += OnInteractionPropertyChanged;
         }
+        ApplyToolCursor();
         InvalidateVisual();
     }
 

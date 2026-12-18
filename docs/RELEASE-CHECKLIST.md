@@ -123,6 +123,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] Alignment guides appear when dragging a component near another. `(auto: AlignmentGuideViewModelTests)`
 - [ ] Probe mode opens the mode-probe flyout at the clicked location. `(manual)`
 - [ ] Cut mode / scissors tool splits a waveguide. `(manual)`
+- [ ] Active canvas tool is always visible: per-tool cursor (crosshair for place/connect/probe/cut, hand for delete/pick output, move arrows while panning), a "{tool} · Esc" label next to the pointer outside Select, and an outlined toolbar button. The first Escape cancels a wire drag or selection box in progress, the next returns to Select; a drag on empty canvas with Delete/Probe/Pick output/Cut becomes a selection box. `(auto: UiFlowActiveToolTests [Slow], CanvasToolCursorsTests, ActiveToolEscapeAndFallbackTests, Issue1868ActiveToolScreenshotTests; manual: cursor shapes on Windows, macOS and Linux)`
 - [ ] Transient mode hides the CW power-flow overlay and shows laser on/off controls. `(auto: DesignCanvasSimulationModeActiveTests)`
 
 ## 4. Component library & PDK management

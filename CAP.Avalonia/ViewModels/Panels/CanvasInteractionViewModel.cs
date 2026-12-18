@@ -37,6 +37,10 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _modeShortcutHints = "";
 
+    /// <summary>Label next to the cursor naming the active tool ("Inspect modes · Esc"); empty in Select.</summary>
+    [ObservableProperty]
+    private string _activeToolText = "";
+
     [ObservableProperty]
     private ComponentTemplate? _selectedTemplate;
 
@@ -257,9 +261,32 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     /// mode change and, via <c>MainViewModel</c>, on a live UI-language switch so the
     /// status-bar hint stays in the active language.
     /// </summary>
-    public void RefreshModeShortcutHints() =>
-        ModeShortcutHints = Services.Localization.LocalizationService.Instance
-            .Translate(StatusBarShortcutHints.KeyForMode(CurrentMode));
+    public void RefreshModeShortcutHints()
+    {
+        var localization = Services.Localization.LocalizationService.Instance;
+        ModeShortcutHints = localization.Translate(StatusBarShortcutHints.KeyForMode(CurrentMode));
+        ActiveToolText = ActiveToolLabel.Text(CurrentMode, localization.Translate);
+    }
+
+    /// <summary>
+    /// Escape on the canvas: a connection waiting for its second pin is dropped first, the next
+    /// Escape leaves any tool for Select. Pointer gestures still in progress are cancelled by the
+    /// canvas before this runs.
+    /// </summary>
+    /// <returns>False when already in Select with nothing pending, so the caller may use the key.</returns>
+    public bool EscapeToSelect()
+    {
+        if (_connectionGesture.HasPendingStart)
+        {
+            _connectionGesture.Reset();
+            _canvas.ClearPinHighlight();
+            return true;
+        }
+        if (CurrentMode == InteractionMode.Select)
+            return false;
+        SetSelectMode();
+        return true;
+    }
 
     /// <summary>
     /// Keeps <see cref="SelectedComponent"/> in sync when

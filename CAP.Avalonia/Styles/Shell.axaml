@@ -94,6 +94,20 @@
     <Setter Property="FontFamily" Value="{DynamicResource Font.Mono}"/>
   </Style>
 
+  <!-- Active canvas tool named next to the cursor ("Inspect modes · Esc") -->
+  <Style Selector=":is(Border).toolCursorLabel">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface.Overlay}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource Radius.M}"/>
+    <Setter Property="Padding" Value="8,3"/>
+  </Style>
+  <Style Selector=":is(Border).toolCursorLabel > TextBlock">
+    <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}"/>
+  </Style>
+
   <!-- Chevrons: 12 px, rotate a quarter turn when their section opens -->
   <Style Selector="controls|Icon.chevron">
     <Setter Property="Size" Value="12"/>

@@ -143,7 +143,8 @@ internal sealed class MainShellKeyboard
                 mainVm.DeleteSelectedCommand.Execute(null);
                 break;
             case Key.Escape:
-                HandleEscape(mainVm);
+                if (!_canvas.TryCancelActiveGesture())
+                    HandleEscape(mainVm);
                 break;
             case Key.Z:
                 if (ctrlPressed)
@@ -182,14 +183,14 @@ internal sealed class MainShellKeyboard
         return true;
     }
 
-    /// <summary>Escape leaves group edit mode first (through the command, for undo); otherwise selects.</summary>
+    /// <summary>
+    /// Escape after the canvas found no gesture to cancel: a pending connection is dropped, then the
+    /// tool returns to Select; only in Select does it leave group edit mode (through the command, for undo).
+    /// </summary>
     private static void HandleEscape(MainViewModel mainVm)
     {
-        if (!mainVm.Canvas.IsInGroupEditMode)
-        {
-            mainVm.SetSelectModeCommand.Execute(null);
+        if (mainVm.CanvasInteraction.EscapeToSelect() || !mainVm.Canvas.IsInGroupEditMode)
             return;
-        }
 
         if (mainVm.Canvas.CurrentEditGroup != null)
             mainVm.CommandManager.ExecuteCommand(

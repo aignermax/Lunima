@@ -6,6 +6,7 @@
              xmlns:controls="using:CAP.Avalonia.Controls"
              xmlns:converters="using:CAP.Avalonia.Converters"
              xmlns:tour="using:CAP.Avalonia.Controls.TourAnchor"
+             xmlns:activeTool="using:CAP.Avalonia.Controls.Canvas.ActiveTool"
              xmlns:shell="using:CAP.Avalonia.Views.Shell"
              xmlns:views="using:CAP.Avalonia.Views"
              xmlns:behaviors="using:CAP.Avalonia.Behaviors"
@@ -441,6 +442,12 @@
 
             <!-- Workspace tint (~6 % alpha) and hairline edge over the canvas; hit-test invisible. -->
             <Border x:Name="WorkspaceCanvasTint" Classes="wsCanvasTint"/>
+
+            <!-- Names the active tool next to the cursor ("Inspect modes · Esc"); hidden in Select.
+                 A sibling overlay, so following the cursor never repaints the design. -->
+            <activeTool:ActiveToolCursorLabel x:Name="ActiveToolCursorLabel" Classes="toolCursorLabel"
+                                              Target="{Binding #DesignCanvasControl}"
+                                              Text="{Binding CanvasInteraction.ActiveToolText}"/>
 
             <panels:ImportedSelectionActions HorizontalAlignment="Center"
                                              VerticalAlignment="Top" Margin="12"/>
