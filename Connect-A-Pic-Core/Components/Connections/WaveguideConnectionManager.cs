@@ -8,6 +8,7 @@ namespace CAP_Core.Components.Connections;
 public partial class WaveguideConnectionManager
 {
     private readonly WaveguideRouter _router;
+    internal RoutingRecalculationQueue RecalculationQueue { get; } = new();
 
     /// <summary>
     /// Initializes a new instance of <see cref="WaveguideConnectionManager"/> with the given router.
@@ -253,19 +254,10 @@ public partial class WaveguideConnectionManager
     /// Asynchronously recalculates all transmissions on a background thread.
     /// Returns false if cancelled before completion. Never throws on cancellation.
     /// </summary>
-    public async Task<bool> RecalculateAllTransmissionsAsync(
+    public Task<bool> RecalculateAllTransmissionsAsync(
         Action? progressCallback = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (cancellationToken.IsCancellationRequested) return false;
-
-        return await Task.Run(() =>
-        {
-            if (cancellationToken.IsCancellationRequested) return false;
-            RecalculateAllTransmissions(progressCallback, cancellationToken);
-            return !cancellationToken.IsCancellationRequested;
-        });
-    }
+        CancellationToken cancellationToken = default) =>
+        RecalculationQueue.RunAsync(() => RecalculateAllTransmissionsCore(progressCallback, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Removes every connection with an end on the component or on anything nested in it —
@@ -450,7 +442,10 @@ public partial class WaveguideConnectionManager
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     public void RecalculateAllTransmissions(
         Action? progressCallback = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RecalculationQueue.Run(() => RecalculateAllTransmissionsCore(progressCallback, cancellationToken), cancellationToken);
+
+    private void RecalculateAllTransmissionsCore(Action? progressCallback, CancellationToken cancellationToken)
     {
         var totalWatch = System.Diagnostics.Stopwatch.StartNew();
         var timings = new RoutingPassTimingsBuilder();
