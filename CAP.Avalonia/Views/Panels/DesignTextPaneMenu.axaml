@@ -1,0 +1,29 @@
+<ContextMenu xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.DesignText"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Panels.DesignTextPaneMenu"
+             x:DataType="vm:DesignTextPaneViewModel">
+    <!-- Where the code pane lives: the same menu on its splitter and on its header. -->
+    <MenuItem x:Name="CloseItem" Header="{loc:Localize DesignText.Menu.Close}" Command="{Binding CloseCommand}"
+              InputGesture="Ctrl+Shift+Y">
+        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.X}"/></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem x:Name="FullScreenItem" Header="{loc:Localize DesignText.Menu.FullScreen}"
+              Command="{Binding ToggleFullScreenCommand}" IsVisible="{Binding CanEnterFullScreen}">
+        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.Maximize}"/></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem x:Name="ExitFullScreenItem" Header="{loc:Localize DesignText.Menu.ExitFullScreen}"
+              Command="{Binding ToggleFullScreenCommand}" IsVisible="{Binding IsFullScreen}" InputGesture="Escape">
+        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.PanelRight}"/></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem x:Name="OpenWindowItem" Header="{loc:Localize DesignText.Menu.OpenWindow}"
+              Command="{Binding ToggleWindowCommand}" IsVisible="{Binding CanOpenWindow}">
+        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.ExternalLink}"/></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem x:Name="DockItem" Header="{loc:Localize DesignText.Menu.Dock}"
+              Command="{Binding ToggleWindowCommand}" IsVisible="{Binding IsDetached}">
+        <MenuItem.Icon><controls:Icon Data="{StaticResource Icon.PanelRight}"/></MenuItem.Icon>
+    </MenuItem>
+</ContextMenu>

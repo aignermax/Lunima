@@ -73,15 +73,68 @@ internal sealed class MainShellKeyboard
     {
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || ViewModel is not { } mainVm)
             return;
-        if (FocusedElement is not TextBox textBox || textBox.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+        if (TextHistoryOf(FocusedElement, mainVm) is not var (canUndo, canRedo))
             return;
-        if (e.Key == Key.Z && !textBox.CanUndo)
+        if (e.Key == Key.Z && !canUndo)
             mainVm.UndoCommand.Execute(null);
-        else if (e.Key == Key.Y && !textBox.CanRedo)
+        else if (e.Key == Key.Y && !canRedo)
             mainVm.RedoCommand.Execute(null);
         else
             return;
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Whether the focused text field has its own undo/redo, or null when it is no text field of
+    /// the shell. The design-text editor defers to the design history while its text equals the
+    /// design (right after Ctrl+Enter): undoing the text there would only diverge from the canvas.
+    /// </summary>
+    private static (bool CanUndo, bool CanRedo)? TextHistoryOf(IInputElement? focused, MainViewModel mainVm)
+    {
+        if (focused is not Control control || control.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+            return null;
+        if (control is TextBox textBox)
+            return (textBox.CanUndo, textBox.CanRedo);
+        if (control is not AvaloniaEdit.Editing.TextArea { Document: { } document } textArea)
+            return null;
+        if (textArea.FindAncestorOfType<Panels.DesignTextPanel>() != null && !mainVm.DesignText.HasUnappliedEdits)
+            return (false, false);
+        return (document.UndoStack.CanUndo, document.UndoStack.CanRedo);
+    }
+
+    private static bool IsSaveOrHistory(KeyEventArgs e) =>
+        e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key is Key.S or Key.Z or Key.Y;
+
+    /// <summary>
+    /// The shell shortcuts that still apply while the code pane is in its own window, where the
+    /// shell's top-level handlers do not see the keys: Ctrl+Z/Ctrl+Y (to the design history on the
+    /// same terms as docked), Ctrl+S and Ctrl+Shift+Y. Returns true when the key was handled.
+    /// </summary>
+    internal static bool HandleCodeWindowShortcut(MainViewModel mainVm, IInputElement? focused, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            return false;
+        if (e.Key == Key.Y && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            mainVm.DesignText.ToggleCommand.Execute(null);
+        else if (e.Key == Key.S)
+            mainVm.SaveDesignCommand.Execute(null);
+        else if (e.Key is Key.Z or Key.Y)
+            return RouteHistory(mainVm, e.Key, TextHistoryOf(focused, mainVm) ?? (false, false));
+        else
+            return false;
+        return true;
+    }
+
+    /// <summary>Undo/redo the text field cannot do itself goes to the design history.</summary>
+    private static bool RouteHistory(MainViewModel mainVm, Key key, (bool CanUndo, bool CanRedo) text)
+    {
+        if (key == Key.Z && !text.CanUndo)
+            mainVm.UndoCommand.Execute(null);
+        else if (key == Key.Y && !text.CanRedo)
+            mainVm.RedoCommand.Execute(null);
+        else
+            return false;
+        return true;
     }
 
     /// <summary>
@@ -101,6 +154,13 @@ internal sealed class MainShellKeyboard
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Window-wide shortcuts. When several meanings of Esc apply, the first match wins:
+    /// 1. Home overlay open → <see cref="OnPreviewHomeEscape"/> (tunnel) closes it, unless a
+    ///    light-dismiss popup or an in-page dialog keeps its own Esc;
+    /// 2. code pane full screen → Esc leaves full screen (the active tool stays);
+    /// 3. the canvas sequence: cancel a gesture → drop a pending pin → back to Select → leave group edit.
+    /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || ViewModel is not { } mainVm)
@@ -110,7 +170,18 @@ internal sealed class MainShellKeyboard
         if (mainVm.Home.IsHomeVisible)
             return;
 
-        if (FocusedElement is TextBox)
+        // The full-screen code pane hides the canvas; Esc brings the canvas back from anywhere.
+        if (e.Key == Key.Escape && mainVm.DesignText.ExitFullScreen())
+        {
+            e.Handled = true;
+            return;
+        }
+        // The canvas is hidden in full screen: its tools must not act on a design the user cannot see.
+        if (mainVm.DesignText.IsFullScreen && !IsSaveOrHistory(e))
+            return;
+
+        // Typing in a code editor (AvaloniaEdit's TextArea is no TextBox) must not trigger canvas tools.
+        if (FocusedElement is TextBox or AvaloniaEdit.Editing.TextArea)
             return;
         if (!TryHandleShortcut(mainVm, e))
             return;

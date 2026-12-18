@@ -27,6 +27,7 @@
         <KeyBinding Gesture="Ctrl+D1" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Layout}" />
         <KeyBinding Gesture="Ctrl+D2" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.Optics}" />
         <KeyBinding Gesture="Ctrl+D3" Command="{Binding WorkspaceSwitch.SelectCommand}" CommandParameter="{x:Static ws:Workspace.System}" />
+        <KeyBinding Gesture="Ctrl+Shift+Y" Command="{Binding DesignText.ToggleCommand}" />
     </UserControl.KeyBindings>
 
     <!-- Root: publishes the active workspace's hue (Brush.Workspace.Current.*) to the window. -->
@@ -290,8 +291,27 @@
             </Border>
         </Grid>
 
+        <!-- ══ Editor area: canvas, then the code pane between canvas and properties. The code
+             pane shows the whole visible design, so it sits beside the canvas, not in the
+             selection sidebar. Resizable, full screen (canvas hidden) or in its own window;
+             width and open state persist. The panel is created on first open (ShellCodePane). ═ -->
+        <Grid x:Name="EditorArea" ColumnDefinitions="*,Auto">
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" Name="DesignTextPaneGrid"
+              IsVisible="{Binding DesignText.IsDocked}">
+            <GridSplitter Grid.Column="0" Name="DesignTextPaneSplitter" Classes="shellSplitter"
+                          ResizeDirection="Columns"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch">
+                <GridSplitter.ContextMenu>
+                    <panels:DesignTextPaneMenu DataContext="{Binding DesignText}"/>
+                </GridSplitter.ContextMenu>
+            </GridSplitter>
+            <Border Grid.Column="1" Name="DesignTextPaneBorder" Classes="sidePanel right"
+                    MinWidth="300" MaxWidth="1200"/>
+        </Grid>
+
         <!-- ══ Canvas with banners ════════════════════════════════════════════════ -->
-        <DockPanel>
+        <DockPanel Grid.Column="0" x:Name="CanvasArea" IsVisible="{Binding !DesignText.IsFullScreen}">
             <!-- Update banner -->
             <Border DockPanel.Dock="Top" Classes="banner success"
                     IsVisible="{Binding Update.UpdateAvailable}">
@@ -378,7 +398,7 @@
             </Border>
 
             <!-- Design canvas with the floating mode-probe flyout overlay -->
-            <Panel>
+            <Panel x:Name="CanvasOverlayHost">
             <controls:DesignCanvas x:Name="DesignCanvasControl"
                                    ViewModel="{Binding Canvas}"
                                    Zoom="{Binding ViewportControl.ZoomLevel, Mode=TwoWay}"
@@ -465,8 +485,42 @@
                                        Canvas.Left="{Binding PanelX}"
                                        Canvas.Top="{Binding PanelY}"/>
             </Canvas>
+
+            <!-- Code pane entry at the edge where the pane appears: fades in when the pointer
+                 comes near (CodePaneEdgeButton), invisible and click-through otherwise. Below
+                 the canvas's own top-right badges so it never covers them. -->
+            <Button x:Name="CodePaneOpenButton" Classes="codePaneEdge"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,56,12,0"
+                    Command="{Binding DesignText.OpenCommand}"
+                    IsVisible="{Binding !DesignText.IsOpen}"
+                    ToolTip.Tip="{loc:Localize DesignText.EdgeButtonTip}"
+                    AutomationProperties.Name="{loc:Localize DesignText.EdgeButtonTip}">
+                <Button.Styles>
+                    <Style Selector="Button.codePaneEdge">
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Padding" Value="8,6"/>
+                        <Setter Property="CornerRadius" Value="6"/>
+                        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Raised}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Transitions">
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+                            </Transitions>
+                        </Setter>
+                    </Style>
+                    <Style Selector="Button.codePaneEdge.near">
+                        <Setter Property="Opacity" Value="1"/>
+                        <Setter Property="IsHitTestVisible" Value="True"/>
+                    </Style>
+                </Button.Styles>
+                <controls:Icon Data="{StaticResource Icon.Code}"/>
+            </Button>
             </Panel>
         </DockPanel>
+        </Grid>
     </DockPanel>
 
     <!-- Guided-tour overlays: the card docks to the control the current step acts on —

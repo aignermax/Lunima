@@ -120,6 +120,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.ViewModels.ComponentSettings.InstanceOverride", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Components.AddCustomComponent", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Converters", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.ViewModels.DesignText", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Diagnostics", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Dies", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.ViewModels.Export", RepositoryModules.Presentation);
@@ -177,6 +178,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Views.Process", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Settings", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell", RepositoryModules.Presentation);
+        yield return new("CAP.Avalonia.Views.Shell.CodePane", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell.Hosting", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Shell.DesktopOnly", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Views.Sharing", RepositoryModules.Presentation);
