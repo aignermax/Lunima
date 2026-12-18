@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CAP.Avalonia.Services;
@@ -43,6 +44,9 @@ internal static class ExportGoldenScripts
         string design, string goldenFolder, string extension, Func<HeadlessAgentSession, string, string> export)
     {
         var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lunima-golden-" + Guid.NewGuid().ToString("N"))).FullName;
+        var culture = CultureInfo.CurrentCulture;
+        // A decimal-comma culture on every runner: a script must not depend on the machine locale.
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
         try
         {
             await using var session = HeadlessAgentSession.Create(TextWriter.Null,
@@ -60,7 +64,11 @@ internal static class ExportGoldenScripts
             var expected = TokenizeIdentifiers(Normalize(await File.ReadAllTextAsync(goldenPath)), bases);
             FirstDifference(expected, actual).ShouldBeNull();
         }
-        finally { Directory.Delete(folder, recursive: true); }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>Kind ("example", "die0", "testdata", "gds") and file name of a design key.</summary>

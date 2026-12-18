@@ -10,7 +10,7 @@ METAL_LAYER = (11, 0)
 BRIDGE_LAYER = (12, 0)
 
 def stub_ebeam_gc_te1550() -> gf.Component:
-    """Stub for ebeam_gc_te1550 (40,019x27,169 um)."""
+    """Stub for ebeam_gc_te1550 (40.019x27.169 um)."""
     comp = gf.Component()
     comp.add_polygon([(-39.97, -13.67), (0.05, -13.67), (0.05, 13.50), (-39.97, 13.50)], layer=(1, 0))
     comp.add_port(name='port 2', center=(0.00, -0.17), orientation=0, width=WG_WIDTH, layer=(1, 0))
@@ -18,7 +18,7 @@ def stub_ebeam_gc_te1550() -> gf.Component:
     return comp
 
 def stub_ebeam_y_1550() -> gf.Component:
-    """Stub for ebeam_y_1550 (14,95x7 um)."""
+    """Stub for ebeam_y_1550 (14.95x7 um)."""
     comp = gf.Component()
     comp.add_polygon([(-7.50, -3.50), (7.45, -3.50), (7.45, 3.50), (-7.50, 3.50)], layer=(1, 0))
     comp.add_port(name='port 1', center=(-7.40, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))

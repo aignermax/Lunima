@@ -10,7 +10,7 @@ METAL_LAYER = (11, 0)
 BRIDGE_LAYER = (12, 0)
 
 def stub_nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_1() -> gf.Component:
-    """Stub for nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_1 (25,5x2,5 um)."""
+    """Stub for nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_1 (25.5x2.5 um)."""
     comp = gf.Component()
     comp.add_polygon([(0.00, -2.50), (25.50, -2.50), (25.50, 0.00), (0.00, 0.00)], layer=(1, 0))
     comp.add_port(name='o1', center=(0.00, -1.25), orientation=-180, width=WG_WIDTH, layer=(1, 0))
@@ -19,7 +19,7 @@ def stub_nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_
     return comp
 
 def stub_nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_1() -> gf.Component:
-    """Stub for nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_1 (10,25x10,25 um)."""
+    """Stub for nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_1 (10.25x10.25 um)."""
     comp = gf.Component()
     comp.add_polygon([(0.00, -10.25), (10.25, -10.25), (10.25, 0.00), (0.00, 0.00)], layer=(1, 0))
     comp.add_port(name='o1', center=(0.00, -10.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
@@ -27,7 +27,7 @@ def stub_nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_
     return comp
 
 def stub_nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1() -> gf.Component:
-    """Stub for nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1 (0,5x10 um)."""
+    """Stub for nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1 (0.5x10 um)."""
     comp = gf.Component()
     comp.add_polygon([(0.00, -10.00), (0.50, -10.00), (0.50, 0.00), (0.00, 0.00)], layer=(1, 0))
     comp.add_port(name='o1', center=(0.25, -10.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))

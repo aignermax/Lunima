@@ -10,7 +10,7 @@ METAL_LAYER = (11, 0)
 BRIDGE_LAYER = (12, 0)
 
 def stub_ebeam_gc_te1550() -> gf.Component:
-    """Stub for ebeam_gc_te1550 (40,019x27,169 um)."""
+    """Stub for ebeam_gc_te1550 (40.019x27.169 um)."""
     comp = gf.Component()
     comp.add_polygon([(-39.97, -13.67), (0.05, -13.67), (0.05, 13.50), (-39.97, 13.50)], layer=(1, 0))
     comp.add_port(name='port 2', center=(0.00, -0.17), orientation=0, width=WG_WIDTH, layer=(1, 0))
@@ -18,7 +18,7 @@ def stub_ebeam_gc_te1550() -> gf.Component:
     return comp
 
 def stub_ebeam_dc_halfring_straight() -> gf.Component:
-    """Stub for ebeam_dc_halfring_straight (21,52x11,46 um)."""
+    """Stub for ebeam_dc_halfring_straight (21.52x11.46 um)."""
     comp = gf.Component()
     comp.add_polygon([(-10.76, -0.75), (10.76, -0.75), (10.76, 10.71), (-10.76, 10.71)], layer=(1, 0))
     comp.add_port(name='port 1', center=(10.75, 9.96), orientation=-180, width=WG_WIDTH, layer=(1, 0))
@@ -28,7 +28,7 @@ def stub_ebeam_dc_halfring_straight() -> gf.Component:
     return comp
 
 def stub_ebeam_terminator_te1550() -> gf.Component:
-    """Stub for ebeam_terminator_te1550 (10,905000000000001x1,5 um)."""
+    """Stub for ebeam_terminator_te1550 (10.905000000000001x1.5 um)."""
     comp = gf.Component()
     comp.add_polygon([(-10.90, -0.75), (0.01, -0.75), (0.01, 0.75), (-10.90, 0.75)], layer=(1, 0))
     comp.add_port(name='port 1', center=(-10.89, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))

@@ -27,14 +27,14 @@ def stub_demo_eopm_dc() -> gf.Component:
     return comp
 
 def stub_ebeam_gc_te895() -> gf.Component:
-    """Stub for ebeam_gc_te895 (59,71x38 um)."""
+    """Stub for ebeam_gc_te895 (59.71x38 um)."""
     comp = gf.Component()
     comp.add_polygon([(-59.70, -19.00), (0.01, -19.00), (0.01, 19.00), (-59.70, 19.00)], layer=(1, 0))
     comp.add_port(name='port 2', center=(-59.69, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
     return comp
 
 def stub_ebeam_gc_te1550() -> gf.Component:
-    """Stub for ebeam_gc_te1550 (40,019x27,169 um)."""
+    """Stub for ebeam_gc_te1550 (40.019x27.169 um)."""
     comp = gf.Component()
     comp.add_polygon([(-39.97, -13.67), (0.05, -13.67), (0.05, 13.50), (-39.97, 13.50)], layer=(1, 0))
     comp.add_port(name='port 2', center=(0.00, -0.17), orientation=0, width=WG_WIDTH, layer=(1, 0))
