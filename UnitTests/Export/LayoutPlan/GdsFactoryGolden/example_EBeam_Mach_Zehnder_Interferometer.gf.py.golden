@@ -1,0 +1,99 @@
+import os
+import gdsfactory as gf
+gf.gpdk.PDK.activate()
+
+WG_WIDTH = 0.45  # waveguide width in um
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # metal trace width in um
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+def stub_ebeam_gc_te1550() -> gf.Component:
+    """Stub for ebeam_gc_te1550 (40,019x27,169 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-39.97, -13.67), (0.05, -13.67), (0.05, 13.50), (-39.97, 13.50)], layer=(1, 0))
+    comp.add_port(name='port 2', center=(0.00, -0.17), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 1', center=(-39.97, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_ebeam_y_1550() -> gf.Component:
+    """Stub for ebeam_y_1550 (14,95x7 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-7.50, -3.50), (7.45, -3.50), (7.45, 3.50), (-7.50, 3.50)], layer=(1, 0))
+    comp.add_port(name='port 1', center=(-7.40, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 2', center=(7.40, 2.75), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 3', center=(7.40, -2.75), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+c = gf.Component('ConnectAPIC_Design')
+
+# Components
+ref_0 = c.add_ref(stub_ebeam_gc_te1550())  # gc_in
+ref_0.rotate(0)
+ref_0.move((59.97, -53.50))
+ref_1 = c.add_ref(stub_ebeam_gc_te1550())  # gc_out
+ref_1.rotate(0)
+ref_1.move((59.97, -180.50))
+ref_2 = c.add_ref(stub_ebeam_y_1550())  # mzi_splitter
+ref_2.rotate(0)
+ref_2.move((127.37, -53.67))
+ref_3 = c.add_ref(stub_ebeam_y_1550())  # mzi_combiner
+ref_3.rotate(-180)
+ref_3.move((327.40, -53.67))
+
+# Waveguide connections
+_seg = c.add_ref(gf.components.straight(length=60.00, width=0.50))
+_seg.rotate(0.00)
+_seg.move((59.97, -53.67))
+_seg = c.add_ref(gf.components.straight(length=185.23, width=0.50))
+_seg.rotate(0.00)
+_seg.move((134.77, -50.92))
+_seg = c.add_ref(gf.components.straight(length=72.62, width=0.50))
+_seg.rotate(0.00)
+_seg.move((134.77, -56.42))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(0.00)
+_seg.move((207.38, -56.42))
+_seg = c.add_ref(gf.components.straight(length=10.58, width=0.50))
+_seg.rotate(-90.00)
+_seg.move((217.38, -66.42))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-90.00)
+_seg.move((217.38, -77.00))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(0.00)
+_seg.move((227.38, -87.00))
+_seg = c.add_ref(gf.components.straight(length=10.58, width=0.50))
+_seg.rotate(90.00)
+_seg.move((237.38, -77.00))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-270.00)
+_seg.move((237.38, -66.42))
+_seg = c.add_ref(gf.components.straight(length=72.62, width=0.50))
+_seg.rotate(0.00)
+_seg.move((247.38, -56.42))
+_seg = c.add_ref(gf.components.straight(length=0.00, width=0.50))
+_seg.rotate(0.00)
+_seg.move((334.80, -53.67))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(0.00)
+_seg.move((334.80, -53.67))
+_seg = c.add_ref(gf.components.straight(length=67.00, width=0.50))
+_seg.rotate(-90.00)
+_seg.move((344.80, -63.67))
+_seg = c.add_ref(gf.components.bend_circular(radius=50.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-90.00)
+_seg.move((344.80, -130.67))
+_seg = c.add_ref(gf.components.straight(length=224.80, width=0.50))
+_seg.rotate(-180.00)
+_seg.move((294.80, -180.67))
+_seg = c.add_ref(gf.components.straight(length=10.03, width=0.50))
+_seg.rotate(180.00)
+_seg.move((70.00, -180.67))
+
+# Export GDS with filename matching this script
+gds_path = os.path.splitext(os.path.abspath(__file__))[0] + '.gds'
+c.write_gds(gds_path)
+print(f'GDS exported to: {gds_path}')
+# --- report ---
