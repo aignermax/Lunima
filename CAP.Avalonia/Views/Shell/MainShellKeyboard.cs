@@ -36,6 +36,7 @@ internal sealed class MainShellKeyboard
         Detach();
         _topLevel = topLevel;
         topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut, RoutingStrategies.Tunnel);
+        topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
         _movedBindings.AddRange(_shell.KeyBindings);
         _shell.KeyBindings.Clear();
@@ -48,6 +49,7 @@ internal sealed class MainShellKeyboard
         if (_topLevel is not { } topLevel)
             return;
         topLevel.RemoveHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut);
+        topLevel.RemoveHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape);
         topLevel.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
         foreach (var binding in _movedBindings)
             topLevel.KeyBindings.Remove(binding);
@@ -80,22 +82,29 @@ internal sealed class MainShellKeyboard
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Esc closes the Home screen on the way down, before the focused control sees it: the canvas
+    /// under the dim keeps focus at startup and marks every Esc handled for its own tool reset.
+    /// A dialog open in the page above Home keeps its own Esc.
+    /// </summary>
+    private void OnPreviewHomeEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || ViewModel is not { Home.IsHomeVisible: true } mainVm)
+            return;
+        if (FocusedElement is global::Avalonia.Visual focused && focused.FindAncestorOfType<Hosting.InPageWindowFrame>(includeSelf: true) != null)
+            return;
+        mainVm.Home.Dismiss();
+        e.Handled = true;
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || ViewModel is not { } mainVm)
             return;
 
-        // While the Home screen overlay is shown, canvas shortcuts don't apply. Escape dismisses
-        // it — checked BEFORE the TextBox guard so it also works from the recents search box.
+        // While the Home screen overlay is shown, canvas shortcuts don't apply.
         if (mainVm.Home.IsHomeVisible)
-        {
-            if (e.Key == Key.Escape)
-            {
-                mainVm.Home.ContinueWithoutProjectCommand.Execute(null);
-                e.Handled = true;
-            }
             return;
-        }
 
         if (FocusedElement is TextBox)
             return;

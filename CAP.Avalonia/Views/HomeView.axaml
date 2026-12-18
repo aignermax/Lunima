@@ -7,7 +7,8 @@
              xmlns:behaviors="using:CAP.Avalonia.Behaviors"
              xmlns:conv="using:CAP.Avalonia.Converters"
              x:Class="CAP.Avalonia.Views.HomeView"
-             x:DataType="home:HomeViewModel">
+             x:DataType="home:HomeViewModel"
+             Background="Transparent">
 
     <UserControl.Resources>
         <conv:IconKeyConverter x:Key="IconKey"/>
@@ -79,6 +80,8 @@
         </Style>
     </UserControl.Styles>
 
+    <!-- The transparent view background spans the dimmed editor, so a tap beside the card
+         reaches the view and closes Home (code-behind). -->
     <!-- Compact centered card over the dimmed editor, laid out wide rather than tall:
          recent projects on the left (where a returning user looks first), learning
          steps and the example tiles on the right.
@@ -92,12 +95,13 @@
         <Border.RenderTransform>
             <TranslateTransform/>
         </Border.RenderTransform>
+        <Panel>
         <StackPanel Spacing="20">
 
             <!-- Hero: name and tagline left, the two file actions right. -->
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8"
-                            VerticalAlignment="Center">
+                            VerticalAlignment="Center" Margin="0,0,20,0">
                     <Button Classes="primary" Command="{Binding NewProjectCommand}"
                             AutomationProperties.Name="{loc:Localize Home.NewProject}"
                             ToolTip.Tip="{loc:Localize Home.NewProjectTip}">
@@ -208,7 +212,7 @@
                                 <TextBlock Text="{Binding LearningPath.ProgressText}" FontSize="12"/>
                             </StackPanel>
                         </Button>
-                        <Expander Header="{loc:Localize LearningPath.AllChapters}" IsExpanded="False">
+                        <Expander Header="{Binding AllChaptersText}" IsExpanded="False">
                         <!-- The guided tours in learning order: the number says it is a sequence. -->
                         <ItemsControl ItemsSource="{Binding TourEntries}">
                             <ItemsControl.ItemTemplate>
@@ -310,5 +314,15 @@
                         ToolTip.Tip="{loc:Localize Home.ContinueTip}"/>
             </Grid>
         </StackPanel>
+
+        <!-- Close in the card's corner: same as Continue, like Esc and a click on the dim. -->
+        <Button x:Name="HomeCloseButton" Classes="ghost icon"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-18,-22,0"
+                Command="{Binding ContinueWithoutProjectCommand}"
+                AutomationProperties.Name="{loc:Localize Common.Close}"
+                ToolTip.Tip="{loc:Localize Home.ContinueTip}">
+            <controls:Icon Data="{StaticResource Icon.X}"/>
+        </Button>
+        </Panel>
     </Border>
 </UserControl>
