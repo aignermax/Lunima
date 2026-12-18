@@ -437,6 +437,8 @@ public partial class WaveguideConnectionManager
     /// Recalculates transmission for all connections using incremental routing.
     /// Existing valid routes are preserved; only broken or new connections are re-routed.
     /// Falls back to full re-route if incremental routing leaves failed connections.
+    /// If another pass is active, returns immediately and defers this request until that pass ends.
+    /// The active caller observes completion and any errors from deferred requests.
     /// </summary>
     /// <param name="progressCallback">Optional callback invoked after each connection is routed.</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>

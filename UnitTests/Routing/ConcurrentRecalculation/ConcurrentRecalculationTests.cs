@@ -28,7 +28,7 @@ public class ConcurrentRecalculationTests
         manager.LastContentionRepairNodesExpanded.ShouldBeLessThanOrEqualTo(manager.ContentionRepairWorkBudget);
     }
 
-    /// <summary>Both public entry points must wait for the complete preceding pass.</summary>
+    /// <summary>Async callers wait; synchronous requests return immediately and run after the active pass.</summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
@@ -44,14 +44,49 @@ public class ConcurrentRecalculationTests
             ? Task.Run(() => { fixture.Manager.RecalculateAllTransmissions(); return true; })
             : fixture.Manager.RecalculateAllTransmissionsAsync());
 
-        await overlap.AssertContenderQueued();
-        second.IsCompleted.ShouldBeFalse();
+        if (synchronous)
+            (await second.WaitAsync(PausedRecalculation.Timeout)).ShouldBeTrue();
+        else
+        {
+            await overlap.AssertContenderQueued();
+            second.IsCompleted.ShouldBeFalse();
+        }
+        overlap.RepairPasses.ShouldBe(1);
         overlap.Release();
         (await overlap.First.WaitAsync(PausedRecalculation.Timeout)).ShouldBeTrue();
         (await second.WaitAsync(PausedRecalculation.Timeout)).ShouldBeTrue();
         overlap.RepairPasses.ShouldBe(2, "queued work must actually run through repair");
         fixture.Manager.Connections.ShouldBe(originals, ignoreOrder: true);
         fixture.Manager.Connections.ShouldAllBe(c => c.IsPathValid && c.RoutedPath != null);
+    }
+
+    /// <summary>A phase callback can request another synchronous pass without nesting or deadlocking.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReentrantSynchronousRecalculation_IsDeferredUntilCallbackReturns(bool useProgressCallback)
+    {
+        var fixture = new RoutingSnapshotFixture();
+        int passes = 0;
+        bool callbackReturned = false;
+        void RequestRecalculation()
+        {
+            if (callbackReturned) return;
+            fixture.Manager.RecalculateAllTransmissions();
+            passes.ShouldBe(1);
+            callbackReturned = true;
+        }
+        fixture.Manager.OnRoutingPhaseChanged = phase =>
+        {
+            if (phase != RoutingPhase.Initial) return;
+            if (++passes == 1 && !useProgressCallback) RequestRecalculation();
+            if (passes > 1) callbackReturned.ShouldBeTrue();
+        };
+
+        (await fixture.Manager.RecalculateAllTransmissionsAsync(
+            useProgressCallback ? RequestRecalculation : null)
+            .WaitAsync(PausedRecalculation.Timeout)).ShouldBeTrue();
+        passes.ShouldBe(2);
     }
 
     /// <summary>A canceled waiter completes without waiting for, or canceling, the active pass.</summary>
