@@ -1,0 +1,90 @@
+import nazca as nd
+import nazca.demofab as demo
+from nazca.interconnects import Interconnect
+
+# PDK Configuration
+WG_WIDTH = 0.45  # Waveguide width in µm
+BEND_RADIUS = 50  # Minimum bend radius in µm
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # Metal trace width in µm
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+# Create interconnect for waveguide routing
+ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS)
+
+with nd.Cell(name='demo.io') as _demo_io_cell:
+    """Auto-generated stub for demo.io (100x19 µm)."""
+    nd.Polygon(points=[(0.00,-9.50),(100.00,-9.50),(100.00,9.50),(0.00,9.50)], layer=1).put(0, 0)
+    nd.Pin('fiber').put(0.00, 0.00, -180)
+    nd.Annotation(text='fiber', layer=(1, 10)).put(0.00, 0.00)
+    nd.Pin('waveguide').put(100.00, 0.00, 0)
+    nd.Annotation(text='waveguide', layer=(1, 10)).put(100.00, 0.00)
+
+def demo_io(**kwargs):
+    return _demo_io_cell
+
+def demo_shallow_strt(length=100, **kwargs):
+    """Auto-generated parametric straight waveguide stub for demo.shallow.strt."""
+    with nd.Cell(name=f'demo.shallow.strt_{length}') as cell:
+        # Use nd.strt() for proper waveguide with specified length
+        nd.strt(length=length, width=0.45, layer=1).put(0, 0.00)
+        nd.Polygon(points=[(0.00,-5.00),(100.00,-5.00),(100.00,5.00),(0.00,5.00)], layer=(1003, 0)).put(0, 0)  # bb_body frame (documentation layer)
+        nd.Pin('a0').put(0, 0.00, -180)
+        nd.Annotation(text='a0', layer=(1, 10)).put(0, 0.00)
+        nd.Pin('b0').put(length, 0.00, 0)
+        nd.Annotation(text='b0', layer=(1, 10)).put(length, 0.00)
+    return cell
+
+# Die 'SOI die' (Demo SOI 220nm)
+def create_die_0_content():
+    with nd.Cell(name='SOI_die_content') as design:
+
+        # Components
+        # COORD: Grating Coupler_1 editor=(60.00,280.50) originOffset=(0.00,9.50) nazca=(60.00,-290.00) rot=0
+        # PIN: fiber expected_nazca=(60.00,-290.00)
+        # PIN: waveguide expected_nazca=(160.00,-290.00)
+        comp_0 = demo.io().put('org', 60.00, -290.00, 0)  # Grating Coupler_1
+        nd.Annotation(text='Grating Coupler_1_fiber', layer=(1, 10)).put(60.00, -290.00)
+        nd.Annotation(text='Grating Coupler_1_waveguide', layer=(1, 10)).put(160.00, -290.00)
+        # COORD: Straight Waveguide 100µm_2 editor=(450.00,285.00) originOffset=(0.00,5.00) nazca=(450.00,-290.00) rot=0
+        # PIN: a0 expected_nazca=(450.00,-290.00)
+        # PIN: b0 expected_nazca=(550.00,-290.00)
+        comp_1 = demo_shallow_strt(length=100).put('org', 450.00, -290.00, 0)  # Straight Waveguide 100µm_2
+        # COORD: Edge Coupler_3 editor=(900.00,280.50) originOffset=(100.00,9.50) nazca=(1000.00,-290.00) rot=-180
+        # PIN: fiber expected_nazca=(1000.00,-290.00)
+        # PIN: waveguide expected_nazca=(900.00,-290.00)
+        comp_2 = demo.io().put('org', 1000.00, -290.00, -180)  # Edge Coupler_3
+        nd.Annotation(text='Edge Coupler_3_fiber', layer=(1, 10)).put(1000.00, -290.00)
+        nd.Annotation(text='Edge Coupler_3_waveguide', layer=(1, 10)).put(900.00, -290.00)
+
+        nd.strt(length=290.00).put(160.00, -290.00, 0.00)
+        nd.strt(length=290.00, xs='LUNIMA_WG_COMPANIONS_1').put(160.00, -290.00, 0.00)
+        nd.strt(length=350.00).put(550.00, -290.00, 0.00)
+        nd.strt(length=350.00, xs='LUNIMA_WG_COMPANIONS_1').put(550.00, -290.00, 0.00)
+    return design
+
+def create_die_0():
+    content = create_die_0_content()
+    with nd.Cell(name='SOI_die') as die:
+        # Die-local coordinates: the die's lower-left corner is the cell origin.
+        content.put(-0.000, 600.000, 0)
+        nd.Polygon(points=[(0, 0), (1000.000, 0), (1000.000, 600.000), (0, 600.000)], layer=(999, 0)).put(0, 0)
+    return die
+
+def create_design():
+    design = create_die_0()
+    return design
+
+# Create and export the design
+design = create_design()
+
+# Export GDS with filename matching this script
+import os
+import sys
+script_path = os.path.abspath(__file__)
+gds_filename = os.path.splitext(script_path)[0] + '.gds'
+nd.export_gds(topcells=[design], filename=gds_filename)
+print(f'GDS exported to: {gds_filename}')
+# --- report ---

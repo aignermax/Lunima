@@ -1,0 +1,122 @@
+import nazca as nd
+import nazca.demofab as demo
+from nazca.interconnects import Interconnect
+
+# PDK Configuration
+WG_WIDTH = 0.45  # Waveguide width in µm
+BEND_RADIUS = 50  # Minimum bend radius in µm
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # Metal trace width in µm
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+# Create interconnect for waveguide routing
+ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS)
+
+with nd.Cell(name='demo.io') as _demo_io_cell:
+    """Auto-generated stub for demo.io (100x19 µm)."""
+    nd.Polygon(points=[(0.00,-9.50),(100.00,-9.50),(100.00,9.50),(0.00,9.50)], layer=1).put(0, 0)
+    nd.Pin('fiber').put(0.00, 0.00, -180)
+    nd.Annotation(text='fiber', layer=(1, 10)).put(0.00, 0.00)
+    nd.Pin('waveguide').put(100.00, 0.00, 0)
+    nd.Annotation(text='waveguide', layer=(1, 10)).put(100.00, 0.00)
+
+def demo_io(**kwargs):
+    return _demo_io_cell
+
+def demo_shallow_strt(length=100, **kwargs):
+    """Auto-generated parametric straight waveguide stub for demo.shallow.strt."""
+    with nd.Cell(name=f'demo.shallow.strt_{length}') as cell:
+        # Use nd.strt() for proper waveguide with specified length
+        nd.strt(length=length, width=0.45, layer=1).put(0, 0.00)
+        nd.Polygon(points=[(0.00,-5.00),(100.00,-5.00),(100.00,5.00),(0.00,5.00)], layer=(1003, 0)).put(0, 0)  # bb_body frame (documentation layer)
+        nd.Pin('a0').put(0, 0.00, -180)
+        nd.Annotation(text='a0', layer=(1, 10)).put(0, 0.00)
+        nd.Pin('b0').put(length, 0.00, 0)
+        nd.Annotation(text='b0', layer=(1, 10)).put(length, 0.00)
+    return cell
+
+# Die 'Transmitter Chiplet' (Demo SOI 220nm)
+def create_die_0_content():
+    with nd.Cell(name='Transmitter_Chiplet_content') as design:
+
+        # Components
+        # COORD: a_gc editor=(0.00,0.00) originOffset=(0.00,9.50) nazca=(0.00,-9.50) rot=0
+        # PIN: fiber expected_nazca=(0.00,-9.50)
+        # PIN: waveguide expected_nazca=(100.00,-9.50)
+        comp_0 = demo.io().put('org', 0.00, -9.50, 0)  # a_gc
+        nd.Annotation(text='a_gc_fiber', layer=(1, 10)).put(0.00, -9.50)
+        nd.Annotation(text='a_gc_waveguide', layer=(1, 10)).put(100.00, -9.50)
+        # COORD: a_wg editor=(105.00,4.50) originOffset=(0.00,5.00) nazca=(105.00,-9.50) rot=0
+        # PIN: a0 expected_nazca=(105.00,-9.50)
+        # PIN: b0 expected_nazca=(205.00,-9.50)
+        comp_1 = demo_shallow_strt(length=100).put('org', 105.00, -9.50, 0)  # a_wg
+        # COORD: a_ec editor=(210.00,0.00) originOffset=(100.00,9.50) nazca=(310.00,-9.50) rot=-180
+        # PIN: fiber expected_nazca=(310.00,-9.50)
+        # PIN: waveguide expected_nazca=(210.00,-9.50)
+        comp_2 = demo.io().put('org', 310.00, -9.50, -180)  # a_ec
+        nd.Annotation(text='a_ec_fiber', layer=(1, 10)).put(310.00, -9.50)
+        nd.Annotation(text='a_ec_waveguide', layer=(1, 10)).put(210.00, -9.50)
+
+        nd.strt(length=5.00).put(100.00, -9.50, 0.00)
+        nd.strt(length=5.00, xs='LUNIMA_WG_COMPANIONS_1').put(100.00, -9.50, 0.00)
+        nd.strt(length=5.00).put(205.00, -9.50, 0.00)
+        nd.strt(length=5.00, xs='LUNIMA_WG_COMPANIONS_1').put(205.00, -9.50, 0.00)
+    return design
+
+def create_die_0():
+    content = create_die_0_content()
+    with nd.Cell(name='Transmitter_Chiplet') as die:
+        # Die-local coordinates: the die's lower-left corner is the cell origin.
+        content.put(25.000, 44.000, 0)
+        nd.Polygon(points=[(0, 0), (335.000, 0), (335.000, 69.000), (0, 69.000)], layer=(999, 0)).put(0, 0)
+    return die
+
+# Die 'Receiver Chiplet' (Demo SOI 220nm)
+def create_die_1_content():
+    with nd.Cell(name='Receiver_Chiplet_content') as design:
+
+        # Components
+        # COORD: b_ec editor=(310.00,0.00) originOffset=(0.00,9.50) nazca=(310.00,-9.50) rot=0
+        # PIN: fiber expected_nazca=(310.00,-9.50)
+        # PIN: waveguide expected_nazca=(410.00,-9.50)
+        comp_0 = demo.io().put('org', 310.00, -9.50, 0)  # b_ec
+        nd.Annotation(text='b_ec_fiber', layer=(1, 10)).put(310.00, -9.50)
+        nd.Annotation(text='b_ec_waveguide', layer=(1, 10)).put(410.00, -9.50)
+        # COORD: b_wg editor=(415.00,4.50) originOffset=(0.00,5.00) nazca=(415.00,-9.50) rot=0
+        # PIN: a0 expected_nazca=(415.00,-9.50)
+        # PIN: b0 expected_nazca=(515.00,-9.50)
+        comp_1 = demo_shallow_strt(length=100).put('org', 415.00, -9.50, 0)  # b_wg
+
+        nd.strt(length=5.00).put(410.00, -9.50, 0.00)
+        nd.strt(length=5.00, xs='LUNIMA_WG_COMPANIONS_1').put(410.00, -9.50, 0.00)
+    return design
+
+def create_die_1():
+    content = create_die_1_content()
+    with nd.Cell(name='Receiver_Chiplet') as die:
+        # Die-local coordinates: the die's lower-left corner is the cell origin.
+        content.put(-310.000, 44.000, 0)
+        nd.Polygon(points=[(0, 0), (230.000, 0), (230.000, 69.000), (0, 69.000)], layer=(999, 0)).put(0, 0)
+    return die
+
+def create_design():
+    with nd.Cell(name='ConnectAPIC_Design') as design:
+        # Assembly: every die placed where it sits on the carrier
+        create_die_0().put(-25.000, -44.000, 0)
+        create_die_1().put(310.000, -44.000, 0)
+        # Cross-chiplet facet link (free-space edge coupling) - no waveguide exported
+    return design
+
+# Create and export the design
+design = create_design()
+
+# Export GDS with filename matching this script
+import os
+import sys
+script_path = os.path.abspath(__file__)
+gds_filename = os.path.splitext(script_path)[0] + '.gds'
+nd.export_gds(topcells=[design], filename=gds_filename)
+print(f'GDS exported to: {gds_filename}')
+# --- report ---
