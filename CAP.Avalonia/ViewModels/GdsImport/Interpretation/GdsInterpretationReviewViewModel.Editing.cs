@@ -65,16 +65,21 @@ public sealed partial class GdsInterpretationReviewViewModel
                 }
                 finally { _sceneLock.Release(); }
                 _lifetime.Token.ThrowIfCancellationRequested();
+                var portsChanged = false;
                 _restoring = true;
                 try
                 {
                     foreach (var cell in cells)
                     {
+                        var before = cell.Ports.Select(x => x.ToPin()).ToArray();
                         ReplacePorts(cell, pins[cell.CellName].Pins);
                         cell.DetectionLimited = pins[cell.CellName].Limited;
+                        portsChanged |= !before.SequenceEqual(cell.Ports.Select(x => x.ToPin()));
                     }
                 }
                 finally { _restoring = false; }
+                // Fresh detection replaces ports the later steps were confirmed against.
+                if (portsChanged) InvalidateFrom(StageIndex + 1);
                 _lastSnapshot = CaptureUndoState();
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidDataException)

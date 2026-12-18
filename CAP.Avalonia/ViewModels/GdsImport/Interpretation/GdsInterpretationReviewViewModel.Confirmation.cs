@@ -24,7 +24,9 @@ public sealed partial class GdsInterpretationReviewViewModel
         GdsCellReviewRow => property switch
         {
             nameof(GdsCellReviewRow.DisplayName) or nameof(GdsCellReviewRow.ExpandChildren) => ComponentsStage,
-            nameof(GdsCellReviewRow.SelectedModel) or nameof(GdsCellReviewRow.GeometryOnly) => ModelsStage,
+            // GeometryOnly is only ever cleared as a consequence of choosing a model (the
+            // GeometryOnly command sets it while restoring), so the model change is the one edit.
+            nameof(GdsCellReviewRow.SelectedModel) => ModelsStage,
             _ => null
         },
         GdsPortReviewRow => property switch

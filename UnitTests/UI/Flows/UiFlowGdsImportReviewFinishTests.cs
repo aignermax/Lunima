@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using CAP.Avalonia.Commands;
 using CAP.Avalonia.Services.GdsImport;
@@ -101,20 +102,37 @@ public sealed class UiFlowGdsImportReviewFinishTests : IDisposable
     private static void AssignRole(Window dialog, GdsInterpretationReviewViewModel review, int layer, int datatype, GdsLayerRole role)
     {
         var row = review.Layers.Single(l => l.Layer == layer && l.Datatype == datatype);
-        UiInput.Named<ListBox>(dialog, "GdsReviewLayerList")!.SelectedItem = row;
-        UiInput.RunJobs();
-        UiInput.Named<ListBox>(dialog, "GdsReviewRole")!.SelectedItem = row.Choices.Single(c => c.Role == role);
-        UiInput.RunJobs();
+        ClickItem(dialog, UiInput.Named<ListBox>(dialog, "GdsReviewLayerList")!, row);
+        review.SelectedLayer.ShouldBeSameAs(row);
+        ClickItem(dialog, UiInput.Named<ListBox>(dialog, "GdsReviewRole")!, row.Choices.Single(c => c.Role == role));
         row.Role.ShouldBe(role);
     }
 
+    /// <summary>Changes the selected port's signal type with the arrow keys on the focused picker.</summary>
     private static void EditSignalType(Window dialog, GdsInterpretationReviewViewModel review)
     {
+        const string Target = "vertical_te";
         var port = review.SelectedPort.ShouldNotBeNull("detected ports are listed on the Connections step");
         var kind = UiInput.Named<ComboBox>(dialog, "GdsReviewPortKind")!;
-        kind.SelectedItem = "vertical_te";
+        kind.BringIntoView();
+        dialog.UpdateLayout();
+        kind.Focus().ShouldBeTrue();
+        var kinds = GdsPortReviewRow.Kinds.ToList();
+        for (var i = 0; i < kinds.Count && port.Kind != Target; i++)
+            UiInput.PressKey(dialog, kinds.IndexOf(port.Kind) < kinds.IndexOf(Target) ? Key.Down : Key.Up);
+        port.Kind.ShouldBe(Target);
+    }
+
+    private static void ClickItem(Window dialog, ListBox list, object item)
+    {
+        list.ScrollIntoView(item);
+        dialog.UpdateLayout();
         UiInput.RunJobs();
-        port.Kind.ShouldBe("vertical_te");
+        var container = list.ContainerFromItem(item).ShouldNotBeNull();
+        container.BringIntoView();
+        dialog.UpdateLayout();
+        UiInput.RunJobs();
+        UiInput.Click(dialog, container);
     }
 
     private static void Press(Window dialog, string name)
