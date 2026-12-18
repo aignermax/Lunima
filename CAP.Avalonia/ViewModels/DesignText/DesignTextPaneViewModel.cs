@@ -5,13 +5,14 @@ using CAP_Core.DesignText;
 using CAP_Core.Preferences;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Avalonia.Threading;
 
 namespace CAP.Avalonia.ViewModels.DesignText;
 
 /// <summary>
 /// The code pane beside the canvas: an editable design-text (YAML) tab that applies to the
-/// canvas as one undo step, and read-only gdsfactory and Nazca tabs regenerated off the UI
-/// thread from the existing exporters. Canvas edits rewrite the text unless the user has
+/// canvas as one undo step, and read-only gdsfactory and Nazca tabs regenerated (debounced)
+/// from the existing exporters. Canvas edits rewrite the text unless the user has
 /// unapplied edits; then a "design changed" bar offers to reload.
 /// </summary>
 public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
@@ -33,8 +34,10 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     /// <summary>Pause after the last keystroke before the text is checked (and auto-applied).</summary>
     public TimeSpan TypingDelay { get; set; } = TimeSpan.FromMilliseconds(500);
 
-    [ObservableProperty] private bool _isOpen;
-    [ObservableProperty] private double _paneWidth = 420;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDocked), nameof(CanEnterFullScreen), nameof(CanOpenWindow))]
+    private bool _isOpen;
+    [ObservableProperty] private double _paneWidth = DefaultPaneWidth;
     [ObservableProperty] private int _selectedTabIndex;
     [ObservableProperty] private string _yamlText = "";
     [ObservableProperty] private bool _hasUnappliedEdits;
@@ -63,7 +66,12 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     /// <summary>Called after the design changed; refreshes the open pane once changes pause.</summary>
     public void NotifyDesignChanged()
     {
-        _designVersion++;
+        // The refresh reads the live design, so it is scheduled from (and runs on) the UI thread.
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(NotifyDesignChanged);
+            return;
+        }
         if (IsOpen)
             _ = ScheduleDesignRefresh();
     }
@@ -131,9 +139,10 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
             _ = RegenerateCodeAsync(CancellationToken.None);
             return;
         }
+        IsFullScreen = false;
+        IsDetached = false;
         _checkDebounce.Cancel();
         _designDebounce.Cancel();
-        CancelGeneration();
     }
 
     partial void OnPaneWidthChanged(double value) => _preferences?.SetDesignTextPaneWidth(value);
@@ -227,6 +236,5 @@ public partial class DesignTextPaneViewModel : ObservableObject, IDisposable
     {
         _checkDebounce.Dispose();
         _designDebounce.Dispose();
-        CancelGeneration();
     }
 }

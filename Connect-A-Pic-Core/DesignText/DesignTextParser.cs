@@ -46,6 +46,7 @@ public static class DesignTextParser
                 case "instances": ReadInstances(reader, value, instances, order); break;
                 case "placements": ReadPlacements(reader, value, placements, declaredPlacements); break;
                 case "routes": routes.AddRange(DesignTextRouteParser.Read(reader, value)); break;
+                case DesignTextWriter.VersionKey: CheckVersion(reader, value); break;
                 default: reader.Error(keyNode, DesignTextMessages.UnknownKey, key); break;
             }
         }
@@ -70,6 +71,18 @@ public static class DesignTextParser
     }
 
     private const string DuplicateKeyMessage = "Duplicate key";
+
+    /// <summary>
+    /// The format version is optional (texts without it are version 1) but, when written, must be
+    /// one this build reads: a newer text could mean something this parser would silently misread.
+    /// </summary>
+    private static void CheckVersion(DesignTextYamlReader reader, YamlNode node)
+    {
+        if (reader.Scalar(node, DesignTextWriter.VersionKey) is not { } text)
+            return;
+        if (text != DesignTextWriter.FormatVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            reader.Error(node, DesignTextMessages.UnsupportedVersion, text, DesignTextWriter.FormatVersion);
+    }
 
     private static YamlMappingNode? LoadRoot(string text, DesignTextYamlReader reader)
     {

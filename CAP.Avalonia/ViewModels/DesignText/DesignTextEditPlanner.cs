@@ -10,7 +10,9 @@ namespace CAP.Avalonia.ViewModels.DesignText;
 /// <summary>The existing commands that carry out a change set, or why it cannot be applied.</summary>
 /// <param name="Steps">Commands in execution order (empty for a dry run).</param>
 /// <param name="Errors">Problems that block applying, with the line of the text entry.</param>
-public sealed record DesignTextPlan(IReadOnlyList<IUndoableCommand> Steps, IReadOnlyList<DesignTextDiagnostic> Errors);
+/// <param name="Components">The live component behind every instance name once the steps ran (new parts included).</param>
+public sealed record DesignTextPlan(IReadOnlyList<IUndoableCommand> Steps, IReadOnlyList<DesignTextDiagnostic> Errors,
+    IReadOnlyDictionary<string, Component> Components);
 
 /// <summary>
 /// Turns a <see cref="DesignTextChangeSet"/> into the same commands the canvas uses (place,
@@ -65,7 +67,7 @@ internal sealed partial class DesignTextEditPlanner
             PlanBendRadius(connection);
         foreach (var connection in changes.AddedConnections)
             PlanConnect(connection);
-        return new DesignTextPlan(_errors.Count == 0 ? _steps : Array.Empty<IUndoableCommand>(), _errors);
+        return new DesignTextPlan(_errors.Count == 0 ? _steps : Array.Empty<IUndoableCommand>(), _errors, _components);
     }
 
     private void PlanRemove(ComponentViewModel vm, DesignTextInstance instance)

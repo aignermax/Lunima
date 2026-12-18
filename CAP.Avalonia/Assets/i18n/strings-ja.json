@@ -2499,5 +2499,15 @@
   "DesignText.Error.PlacementRefused": "「{0}」はここに配置できません: {1}",
   "DesignText.Error.NoRoom": "「{0}」はそこに配置できません: チップの外か、他の部品に近すぎます。",
   "DesignText.Error.ApplyFailed": "適用に失敗したため、すべて元に戻しました: {0}",
-  "DesignText.Error.AssemblyRoot": "部品はダイの中に配置します。ダイをダブルクリックしてから追加してください。"
+  "DesignText.Error.AssemblyRoot": "部品はダイの中に配置します。ダイをダブルクリックしてから追加してください。",
+  "DesignText.EdgeButtonTip": "コードビューを表示 (Ctrl+Shift+Y)",
+  "DesignText.MenuTip": "全画面または別ウィンドウ (ヘッダーや区切り線の右クリックでも可)",
+  "DesignText.Menu.Close": "閉じる",
+  "DesignText.Menu.FullScreen": "全画面",
+  "DesignText.Menu.ExitFullScreen": "全画面を終了",
+  "DesignText.ExitFullScreenTip": "キャンバスの横に戻す (Esc)",
+  "DesignText.Menu.OpenWindow": "別ウィンドウで開く",
+  "DesignText.Menu.Dock": "キャンバスの横に戻す",
+  "DesignText.WindowTitle": "Lunima – コード",
+  "DesignText.Error.UnsupportedVersion": "このテキストの形式バージョンは {0} ですが、この Lunima が読めるのはバージョン {1} です。Lunima を更新するか、この行を削除してください。"
 }

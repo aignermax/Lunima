@@ -9,38 +9,55 @@ using static UnitTests.DesignText.DesignTextTestDesigns;
 namespace UnitTests.DesignText;
 
 /// <summary>
-/// The code pane: generated code comes off the UI thread, canvas edits rewrite the text unless
+/// The code pane: generated code is exported on the UI thread, canvas edits rewrite the text unless
 /// the user has unapplied edits, typing is checked live and Apply goes through the history.
 /// </summary>
 [Collection("LocalizationSingleton")]
 public class DesignTextPaneViewModelTests
 {
     [AvaloniaFact]
-    public async Task Generation_RunsOffTheUiThread_WhileTheUiStaysFree()
+    public async Task Generation_RunsOnTheUiThread_SoItNeverReadsADesignMidEdit()
     {
         var vm = await LoadExampleAsync();
         bool? ranOnUiThread = null;
-        using var release = new ManualResetEventSlim();
         var pane = new DesignTextPaneViewModel(ApplierOf(vm), new DesignTextGenerators(
-            PrepareGdsFactory: () => () =>
+            GdsFactory: () =>
             {
                 ranOnUiThread = Dispatcher.UIThread.CheckAccess();
-                release.Wait(TimeSpan.FromSeconds(10));
                 return "import gdsfactory as gf";
             },
-            PrepareNazca: () => () => "import nazca as nd"));
+            Nazca: () => "import nazca as nd"));
         pane.IsOpen = true;
 
         pane.SelectedTabIndex = DesignTextPaneViewModel.GdsFactoryTab;
-        var generation = pane.RegenerateCodeNowAsync();
+        await pane.RegenerateCodeNowAsync();
 
-        generation.IsCompleted.ShouldBeFalse("the export must not run on (and block) the UI thread");
-        pane.IsGenerating.ShouldBeTrue("a visible busy state while the export runs");
-        release.Set();
-        await generation;
-        ranOnUiThread.ShouldBe(false);
-        pane.IsGenerating.ShouldBeFalse();
+        ranOnUiThread.ShouldBe(true, "the exporters walk the live view models, which only the UI thread edits");
         pane.GdsFactoryText.ShouldBe("import gdsfactory as gf");
+    }
+
+    [AvaloniaFact]
+    public async Task DesignChangeFromAWorkerThread_RegeneratesOnTheUiThread()
+    {
+        var vm = await LoadExampleAsync();
+        var threads = new List<bool>();
+        var pane = new DesignTextPaneViewModel(ApplierOf(vm), new DesignTextGenerators(
+            GdsFactory: () => { threads.Add(Dispatcher.UIThread.CheckAccess()); return "gf"; },
+            Nazca: () => "nd")) { DesignChangeDelay = TimeSpan.Zero };
+        pane.IsOpen = true;
+        pane.SelectedTabIndex = DesignTextPaneViewModel.GdsFactoryTab;
+        threads.Clear();
+
+        await Task.Run(pane.NotifyDesignChanged);
+        for (var i = 0; i < 50 && threads.Count == 0; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
+        threads.ShouldNotBeEmpty("the change regenerates the open tab");
+        threads.ShouldAllBe(onUi => onUi);
+        pane.Dispose();
     }
 
     [AvaloniaFact]

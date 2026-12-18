@@ -2499,5 +2499,15 @@
   "DesignText.Error.PlacementRefused": "'{0}' cannot be placed here: {1}",
   "DesignText.Error.NoRoom": "'{0}' does not fit there: outside the chip or too close to another part.",
   "DesignText.Error.ApplyFailed": "Applying failed and was undone completely: {0}",
-  "DesignText.Error.AssemblyRoot": "Parts are placed inside a die: double-click a die, then add parts there."
+  "DesignText.Error.AssemblyRoot": "Parts are placed inside a die: double-click a die, then add parts there.",
+  "DesignText.EdgeButtonTip": "Show the code view (Ctrl+Shift+Y)",
+  "DesignText.MenuTip": "Full screen or separate window (also: right-click the header or the splitter)",
+  "DesignText.Menu.Close": "Close",
+  "DesignText.Menu.FullScreen": "Full screen",
+  "DesignText.Menu.ExitFullScreen": "Exit full screen",
+  "DesignText.ExitFullScreenTip": "Back beside the canvas (Esc)",
+  "DesignText.Menu.OpenWindow": "Open in separate window",
+  "DesignText.Menu.Dock": "Dock beside the canvas",
+  "DesignText.WindowTitle": "Lunima – Code",
+  "DesignText.Error.UnsupportedVersion": "This text is format version {0}; this Lunima reads version {1}. Update Lunima or remove the line."
 }

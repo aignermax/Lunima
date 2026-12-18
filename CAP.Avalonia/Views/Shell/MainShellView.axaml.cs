@@ -28,6 +28,7 @@ public partial class MainShellView : UserControl
     private readonly ShellPanelDialogBindings _panelDialogs;
     private readonly ShellHostContext _host;
     private readonly CallbackBindings _bindings = new();
+    private CodePane.ShellCodePane? _codePane;
     private readonly SingleInstanceWindow<RegistryBrowserWindow> _registryBrowser = new();
     private readonly SingleInstanceWindow<AiAssistantWindow> _aiAssistant = new();
     private readonly MainShellKeyboard _keyboard;
@@ -69,6 +70,7 @@ public partial class MainShellView : UserControl
             _host.Dialogs.Presenter = null;
         (_dialogs as InPageDialogPresenter)?.CloseAll();
         _bindings.Dispose();
+        _codePane?.Dispose();
         _panelDialogs.Dispose();
         _fileDialogs?.Dispose();
         _exportDialogs?.Dispose();
@@ -103,7 +105,8 @@ public partial class MainShellView : UserControl
         WireViewBindings(vm);
         var maybePromptForProcess = WireInitialProcessPrompt(vm);
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
-        ShellCodePane.Attach(DesignTextPaneGrid, DesignTextPaneBorder, vm.DesignText);
+        _codePane = new CodePane.ShellCodePane(EditorArea, DesignTextPaneGrid, DesignTextPaneBorder, vm.DesignText, OwnerWindow);
+        CodePane.CodePaneEdgeButton.Attach(CanvasOverlayHost, CodePaneOpenButton);
         ShellTouchLayout.Attach(this, WorkspaceRoot, vm);
 
         // Startup project — LAST, after every service/callback above is wired (dialogs, hierarchy

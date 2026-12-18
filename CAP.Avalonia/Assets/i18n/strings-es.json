@@ -2499,5 +2499,15 @@
   "DesignText.Error.PlacementRefused": "'{0}' no se puede colocar aquí: {1}",
   "DesignText.Error.NoRoom": "'{0}' no cabe ahí: fuera del chip o demasiado cerca de otra pieza.",
   "DesignText.Error.ApplyFailed": "La aplicación falló y se deshizo por completo: {0}",
-  "DesignText.Error.AssemblyRoot": "Las piezas se colocan dentro de un die: haga doble clic en un die y añádalas allí."
+  "DesignText.Error.AssemblyRoot": "Las piezas se colocan dentro de un die: haga doble clic en un die y añádalas allí.",
+  "DesignText.EdgeButtonTip": "Mostrar la vista de código (Ctrl+Mayús+Y)",
+  "DesignText.MenuTip": "Pantalla completa o ventana aparte (también: clic derecho en el encabezado o el divisor)",
+  "DesignText.Menu.Close": "Cerrar",
+  "DesignText.Menu.FullScreen": "Pantalla completa",
+  "DesignText.Menu.ExitFullScreen": "Salir de pantalla completa",
+  "DesignText.ExitFullScreenTip": "Volver junto al lienzo (Esc)",
+  "DesignText.Menu.OpenWindow": "Abrir en una ventana aparte",
+  "DesignText.Menu.Dock": "Acoplar junto al lienzo",
+  "DesignText.WindowTitle": "Lunima – Código",
+  "DesignText.Error.UnsupportedVersion": "Este texto tiene la versión de formato {0}; este Lunima lee la versión {1}. Actualice Lunima o quite la línea."
 }

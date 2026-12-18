@@ -11,8 +11,8 @@ namespace UnitTests.DesignText;
 
 /// <summary>
 /// Guards from the PR review: moves are checked against the final layout, a throwing step rolls
-/// the whole apply back, auto-apply keeps the user's text, exports never show a torn read and
-/// closing the pane stops its background work.
+/// the whole apply back, auto-apply keeps the user's text, a failing export says why and
+/// closing the pane stops its pending work.
 /// </summary>
 [Collection("LocalizationSingleton")]
 public class DesignTextReviewFixTests
@@ -67,6 +67,24 @@ public class DesignTextReviewFixTests
         result.Diagnostics.ShouldBeEmpty(string.Join("; ", result.Diagnostics.Select(d => d.MessageKey)));
         result.Applied.ShouldBeTrue();
         vm.ShouldMatch(swapped, "both parts moved");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Splitter, "mzi-splitter", "mzi_splitter")]
+    [InlineData("mzi_detector_cross", "mzi_detector_bar", "mzi_detector_bar_2")]
+    public async Task MoveOntoAnotherPart_IsRefused_WhenTheInstanceNameIsSanitizedOrDeduplicated(
+        string part, string newIdentifier, string instanceName)
+    {
+        var vm = await LoadExampleAsync();
+        vm.Canvas.Components.Single(c => c.Component.Identifier == part).Component.Identifier = newIdentifier;
+        var before = Document(vm);
+        before.Instances.ShouldContain(i => i.Name == instanceName, "the reader names a part " + instanceName);
+
+        var result = ApplierOf(vm).Apply(With(before, instanceName, i => i with { X = 100, Y = 490.5 }));
+
+        result.Applied.ShouldBeFalse("the final-layout check finds the part behind a sanitized or de-duplicated name");
+        result.Diagnostics.ShouldContain(d => d.MessageKey == DesignTextMessages.NoRoom);
+        vm.ShouldMatch(before, "a refused move is rolled back");
     }
 
     [AvaloniaFact]
@@ -138,60 +156,44 @@ public class DesignTextReviewFixTests
     }
 
     [AvaloniaFact]
-    public async Task ExportOverlappingADesignChange_IsNotShown()
-    {
-        var vm = await LoadExampleAsync();
-        using var release = new ManualResetEventSlim();
-        var pane = PaneWith(vm, () => { release.Wait(TimeSpan.FromSeconds(10)); return "stale"; });
-        pane.DesignChangeDelay = TimeSpan.FromMinutes(1);
-        pane.IsOpen = true;
-        pane.SelectedTabIndex = DesignTextPaneViewModel.GdsFactoryTab;
-
-        var generation = pane.RegenerateCodeNowAsync();
-        pane.NotifyDesignChanged();
-        release.Set();
-        await generation;
-
-        pane.GdsFactoryText.ShouldNotBe("stale", "a read that overlapped a design change may be torn");
-        pane.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task ExportThatThrows_IsRetried_WhateverTheException()
+    public async Task ExportThatThrows_ShowsTheReason_WithoutRetrying()
     {
         var vm = await LoadExampleAsync();
         var calls = 0;
-        var pane = PaneWith(vm, () => ++calls == 1 ? throw new NullReferenceException("torn") : "import gdsfactory as gf");
+        var pane = PaneWith(vm, () => { calls++; throw new InvalidOperationException("no cell for part"); });
         pane.IsOpen = true;
         pane.SelectedTabIndex = DesignTextPaneViewModel.GdsFactoryTab;
+        calls = 0;
 
         await pane.RegenerateCodeNowAsync();
 
-        pane.GdsFactoryText.ShouldBe("import gdsfactory as gf");
+        calls.ShouldBe(1, "the export reads a design that cannot change mid-read, so a failure is real");
+        pane.GdsFactoryText.ShouldContain("no cell for part");
         pane.Dispose();
     }
 
     [AvaloniaFact]
-    public async Task ClosingThePane_StopsTheRunningExport()
+    public async Task ClosingThePane_CancelsThePendingRegeneration()
     {
         var vm = await LoadExampleAsync();
-        using var release = new ManualResetEventSlim();
-        var pane = PaneWith(vm, () => { release.Wait(TimeSpan.FromSeconds(10)); return "late"; });
+        var calls = 0;
+        var pane = PaneWith(vm, () => { calls++; return "late"; });
         pane.IsOpen = true;
         pane.SelectedTabIndex = DesignTextPaneViewModel.GdsFactoryTab;
+        calls = 0;
+        pane.DesignChangeDelay = TimeSpan.FromMilliseconds(50);
 
-        var generation = pane.RegenerateCodeNowAsync();
+        pane.NotifyDesignChanged();
         pane.IsOpen = false;
-        pane.IsGenerating.ShouldBeFalse("closing stops the busy state");
-        release.Set();
-        await generation;
+        await Task.Delay(150);
+        Dispatcher.UIThread.RunJobs();
 
-        pane.GdsFactoryText.ShouldBe("", "a closed pane shows no late result");
+        calls.ShouldBe(0, "a closed pane does no export work");
         pane.Dispose();
     }
 
     private static DesignTextPaneViewModel PaneWith(CAP.Avalonia.ViewModels.MainViewModel vm, Func<string> gdsFactory) =>
-        new(ApplierOf(vm), new DesignTextGenerators(() => gdsFactory, () => () => "import nazca as nd"));
+        new(ApplierOf(vm), new DesignTextGenerators(gdsFactory, () => "import nazca as nd"));
 
     private sealed class Recording(string name, List<string> log) : IUndoableCommand
     {

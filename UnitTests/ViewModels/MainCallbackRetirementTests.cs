@@ -41,7 +41,7 @@ public sealed class MainCallbackRetirementTests
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
-        shell.IsAlive.ShouldBeFalse("the code pane's design subscriptions must not keep the shell alive");
+        shell.IsAlive.ShouldBeFalse("the code pane's design subscriptions (also full screen or in its own window) must not keep the shell alive");
         GC.KeepAlive(sources);
     }
 
@@ -51,6 +51,9 @@ public sealed class MainCallbackRetirementTests
         var main = MainViewModelTestHelper.CreateMainViewModel();
         main.DesignText.DesignChangeDelay = TimeSpan.FromMinutes(1);
         main.DesignText.IsOpen = true;
+        main.DesignText.CanDetach = true;
+        main.DesignText.ToggleFullScreenCommand.Execute(null);
+        main.DesignText.ToggleWindowCommand.Execute(null);
         main.DesignText.NotifyDesignChanged();
         var result = (new WeakReference(main), new object[] { main.Canvas, main.LeftPanel, main.CommandManager, main.Canvas.Routing });
         main.Dispose();

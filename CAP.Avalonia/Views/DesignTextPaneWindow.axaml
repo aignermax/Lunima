@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:CAP.Avalonia.Services.Localization"
+        x:Class="CAP.Avalonia.Views.DesignTextPaneWindow"
+        Title="{loc:Localize DesignText.WindowTitle}"
+        Width="640" Height="820"
+        MinWidth="360" MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+
+    <!-- The code pane moved out of the shell (for a second monitor). The shell moves the one
+         panel instance in and out of PaneHost, so no second editor is ever bound to the text. -->
+    <Border x:Name="PaneHost" Classes="sidePanel"/>
+</Window>

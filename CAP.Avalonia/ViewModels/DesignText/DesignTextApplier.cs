@@ -71,7 +71,7 @@ public sealed class DesignTextApplier
             return new DesignTextApplyResult(false, changes.Count, plan.Errors);
 
         var outcome = DesignTextTransaction.Run(_commands, UndoDescription, plan.Steps,
-            () => DesignTextLayoutCheck.Find(_canvas, changes));
+            () => DesignTextLayoutCheck.Find(_canvas, changes, plan.Components));
         if (outcome.Error is { } error)
             return Failed(changes.Count, DesignTextDiagnostic.Error(0, DesignTextMessages.ApplyFailed, error.Message));
         if (!outcome.Applied)

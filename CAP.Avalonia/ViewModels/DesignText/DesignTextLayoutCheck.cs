@@ -12,15 +12,24 @@ namespace CAP.Avalonia.ViewModels.DesignText;
 internal static class DesignTextLayoutCheck
 {
     /// <summary>The parts of <paramref name="changes"/> whose final footprint is not allowed.</summary>
-    public static IReadOnlyList<DesignTextDiagnostic> Find(DesignCanvasViewModel canvas, DesignTextChangeSet changes)
+    /// <param name="canvas">The canvas after the steps ran.</param>
+    /// <param name="changes">The applied change set.</param>
+    /// <param name="components">
+    /// The live component per instance name, as the planner resolved it. Instance names are
+    /// sanitized and de-duplicated identifiers, so they cannot be matched against
+    /// <see cref="Component.Identifier"/> directly.
+    /// </param>
+    public static IReadOnlyList<DesignTextDiagnostic> Find(DesignCanvasViewModel canvas, DesignTextChangeSet changes,
+        IReadOnlyDictionary<string, Component> components)
     {
         var placed = changes.AddedInstances
             .Concat(changes.ChangedInstances.Where(c => c.Moved || c.Rotated).Select(c => c.Desired));
         var problems = new List<DesignTextDiagnostic>();
         foreach (var instance in placed)
         {
-            var vm = canvas.Components.FirstOrDefault(c => c.Component is not ComponentGroup
-                && c.Component.Identifier == instance.Name);
+            if (!components.TryGetValue(instance.Name, out var component))
+                continue;
+            var vm = canvas.Components.FirstOrDefault(c => ReferenceEquals(c.Component, component));
             if (vm != null && !canvas.CanPlaceComponent(vm.X, vm.Y, vm.Width, vm.Height, vm))
                 problems.Add(DesignTextDiagnostic.Error(instance.PlacementLine, DesignTextMessages.NoRoom, instance.Name));
         }

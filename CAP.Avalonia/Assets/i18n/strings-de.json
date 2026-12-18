@@ -2499,5 +2499,15 @@
   "DesignText.Error.PlacementRefused": "„{0}“ kann hier nicht platziert werden: {1}",
   "DesignText.Error.NoRoom": "„{0}“ passt dort nicht hin: außerhalb des Chips oder zu nah an einem anderen Bauteil.",
   "DesignText.Error.ApplyFailed": "Das Anwenden ist fehlgeschlagen und wurde vollständig rückgängig gemacht: {0}",
-  "DesignText.Error.AssemblyRoot": "Bauteile werden in einem Die platziert: Doppelklicken Sie auf ein Die und fügen Sie sie dort hinzu."
+  "DesignText.Error.AssemblyRoot": "Bauteile werden in einem Die platziert: Doppelklicken Sie auf ein Die und fügen Sie sie dort hinzu.",
+  "DesignText.EdgeButtonTip": "Code-Ansicht einblenden (Strg+Umschalt+Y)",
+  "DesignText.MenuTip": "Vollbild oder eigenes Fenster (auch: Rechtsklick auf Kopfzeile oder Trennleiste)",
+  "DesignText.Menu.Close": "Schließen",
+  "DesignText.Menu.FullScreen": "Vollbild",
+  "DesignText.Menu.ExitFullScreen": "Vollbild beenden",
+  "DesignText.ExitFullScreenTip": "Zurück neben die Zeichenfläche (Esc)",
+  "DesignText.Menu.OpenWindow": "In eigenem Fenster öffnen",
+  "DesignText.Menu.Dock": "Neben der Zeichenfläche andocken",
+  "DesignText.WindowTitle": "Lunima – Code",
+  "DesignText.Error.UnsupportedVersion": "Dieser Text hat Formatversion {0}; dieses Lunima liest Version {1}. Lunima aktualisieren oder die Zeile entfernen."
 }

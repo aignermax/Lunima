@@ -24,17 +24,9 @@ public partial class MainViewModel
             () => LeftPanel.AllTemplates.ToList(), () => CanvasInteraction.PlacementContext);
         var gdsFactory = new GdsFactoryExporter();
         var generators = new DesignTextGenerators(
-            PrepareGdsFactory: () =>
-            {
-                var metal = _processContext.MetalSpec();
-                return () => gdsFactory.Export(Canvas, new GdsFactoryExportOptions(GdsFactoryComponentMode.UbcPdkCells), metal);
-            },
-            PrepareNazca: () =>
-            {
-                var metal = _processContext.MetalSpec();
-                var library = LeftPanel.AllTemplates.ToList();
-                return () => nazcaExporter.Export(Canvas, metalSpec: metal, library: library);
-            },
+            GdsFactory: () => gdsFactory.Export(Canvas, new GdsFactoryExportOptions(GdsFactoryComponentMode.UbcPdkCells),
+                _processContext.MetalSpec()),
+            Nazca: () => nazcaExporter.Export(Canvas, metalSpec: _processContext.MetalSpec(), library: LeftPanel.AllTemplates.ToList()),
             CheckDesignAsync: CheckDesignAfterTextApplyAsync);
         DesignText = new DesignTextPaneViewModel(applier, generators, preferences);
 

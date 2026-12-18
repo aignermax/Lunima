@@ -9,10 +9,17 @@ namespace CAP_Core.DesignText;
 
 /// <summary>
 /// Writes a <see cref="DesignTextDocument"/> as deterministic, diff-friendly YAML:
-/// <c>instances</c>, <c>placements</c> and <c>routes</c> sections, invariant-culture numbers.
+/// a <c>lunima</c> format-version key, then <c>instances</c>, <c>placements</c> and <c>routes</c>
+/// sections, invariant-culture numbers.
 /// </summary>
 public static class DesignTextWriter
 {
+    /// <summary>Top-level key holding the format version of the text.</summary>
+    public const string VersionKey = "lunima";
+
+    /// <summary>The format version this build writes and reads.</summary>
+    public const int FormatVersion = 1;
+
     /// <summary>Decimal places written for lengths and angles (1 pm resolution).</summary>
     public const int Decimals = 6;
 
@@ -29,6 +36,7 @@ public static class DesignTextWriter
         sb.Append("# Edit, then Ctrl+Enter (or Apply).\n");
         foreach (var note in notes ?? Enumerable.Empty<string>())
             sb.Append("# ").Append(note.Replace('\n', ' ')).Append('\n');
+        sb.Append('\n').Append(VersionKey).Append(": ").Append(FormatVersion.ToString(CultureInfo.InvariantCulture)).Append('\n');
         AppendInstances(sb, document.Instances);
         AppendPlacements(sb, document.Instances);
         AppendRoutes(sb, document.Connections);

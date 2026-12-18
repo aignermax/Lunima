@@ -102,6 +102,30 @@ public class DesignTextParserTests
     }
 
     [Fact]
+    public void Writer_StampsTheFormatVersion_AndTheParserAcceptsIt()
+    {
+        var text = DesignTextWriter.Write(new DesignTextDocument(Array.Empty<DesignTextInstance>(), Array.Empty<DesignTextConnection>()));
+
+        text.ShouldContain($"\n{DesignTextWriter.VersionKey}: {DesignTextWriter.FormatVersion}\n");
+        DesignTextParser.Parse(text).IsValid.ShouldBeTrue();
+        DesignTextParser.Parse("instances: {}").IsValid.ShouldBeTrue("a text without the version is version 1");
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData("1.5")]
+    [InlineData("next")]
+    public void Parse_UnknownFormatVersion_IsAnErrorOnItsLine(string version)
+    {
+        var result = DesignTextParser.Parse($"# header\nlunima: {version}\ninstances: {{}}");
+
+        var error = result.Errors.ShouldHaveSingleItem();
+        error.MessageKey.ShouldBe(DesignTextMessages.UnsupportedVersion);
+        error.Line.ShouldBe(2);
+        error.Args.ShouldBe(new object[] { version, DesignTextWriter.FormatVersion });
+    }
+
+    [Fact]
     public void Parse_DuplicateInstanceName_IsAFriendlyErrorOnItsLine()
     {
         var result = DesignTextParser.Parse("instances:\n  a: {component: X}\n  a: {component: Y}\nplacements:\n  a: {x: 0, y: 0}");

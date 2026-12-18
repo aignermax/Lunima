@@ -2499,5 +2499,15 @@
   "DesignText.Error.PlacementRefused": "“{0}”不能放在这里：{1}",
   "DesignText.Error.NoRoom": "“{0}”放不下：超出芯片范围或离其他零件太近。",
   "DesignText.Error.ApplyFailed": "应用失败，已完全撤销：{0}",
-  "DesignText.Error.AssemblyRoot": "零件需放在裸片内：请双击一个裸片，然后在其中添加。"
+  "DesignText.Error.AssemblyRoot": "零件需放在裸片内：请双击一个裸片，然后在其中添加。",
+  "DesignText.EdgeButtonTip": "显示代码视图 (Ctrl+Shift+Y)",
+  "DesignText.MenuTip": "全屏或单独窗口（也可右键点击标题栏或分隔条）",
+  "DesignText.Menu.Close": "关闭",
+  "DesignText.Menu.FullScreen": "全屏",
+  "DesignText.Menu.ExitFullScreen": "退出全屏",
+  "DesignText.ExitFullScreenTip": "回到画布旁边 (Esc)",
+  "DesignText.Menu.OpenWindow": "在单独窗口中打开",
+  "DesignText.Menu.Dock": "停靠到画布旁边",
+  "DesignText.WindowTitle": "Lunima – 代码",
+  "DesignText.Error.UnsupportedVersion": "此文本的格式版本为 {0}；此 Lunima 只能读取版本 {1}。请更新 Lunima 或删除此行。"
 }

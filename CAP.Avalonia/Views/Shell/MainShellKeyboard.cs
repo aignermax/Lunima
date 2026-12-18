@@ -115,6 +115,13 @@ internal sealed class MainShellKeyboard
             return;
         }
 
+        // The full-screen code pane hides the canvas; Esc brings the canvas back from anywhere.
+        if (e.Key == Key.Escape && mainVm.DesignText.ExitFullScreen())
+        {
+            e.Handled = true;
+            return;
+        }
+
         // Typing in a code editor (AvaloniaEdit's TextArea is no TextBox) must not trigger canvas tools.
         if (FocusedElement is TextBox or AvaloniaEdit.Editing.TextArea)
             return;
