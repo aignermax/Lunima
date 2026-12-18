@@ -189,8 +189,9 @@ public class SimpleNazcaExporter
         AppendPdkComponentStubs(sb, canvas, include, rawCodePlan, wrapperPlan);
         NazcaRawCodeCellWriter.AppendCells(sb, rawCodePlan, CultureInfo.InvariantCulture);
         NazcaPinLabelWrapperWriter.AppendCells(sb, wrapperPlan);
-        var layout = LayoutExportPlanFactory.Build(canvas, new LayoutExportPlanFactory.Options(interconnectSettings, metal, Assembly: false));
-        AppendComponents(sb, Select(layout, include), emitVerification: false, topCellName, rawCodePlan, wrapperPlan);
+        var placed = LayoutExportPlanBuilder.PlanComponents(canvas.Components.Select(vm => vm.Component))
+            .Where(c => include(c.Component)).ToList();
+        AppendComponents(sb, placed, emitVerification: false, topCellName, rawCodePlan, wrapperPlan);
         NazcaOutlinePolygonWriter.AppendGroupOutlinePolygons(sb, canvas, include);
         AppendFooter(sb);
         SiepicCellUpgradeWriter.AppendUpgradeBlock(sb, canvas, include);

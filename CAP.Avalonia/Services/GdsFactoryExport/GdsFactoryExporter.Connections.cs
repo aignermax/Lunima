@@ -27,10 +27,17 @@ public partial class GdsFactoryExporter
         sb.AppendLine("# Waveguide connections");
         var metalStyle = metalSpec.ToTraceStyle();
         foreach (var route in plan.Connections)
-            AppendRoute(sb, route, options, metalStyle, ref activePdk);
+        {
+            if (route.SkipDescription is { } skipped)
+                skippedConnections?.Add(skipped);
+            else if (!route.IsCentreLineExportable)
+                // gdsfactory draws the centre line, not the as-drawn polygons, so an invalid route is left out.
+                skippedConnections?.Add(route.Description);
+            else
+                AppendRoute(sb, route, options, metalStyle, ref activePdk);
+        }
 
         AppendBridgeMarkers(sb, plan);
-        skippedConnections?.AddRange(plan.SkippedConnections);
         unresolvedCrossings?.AddRange(plan.UnresolvedCrossings);
         sb.AppendLine();
     }

@@ -8,6 +8,9 @@ namespace CAP_Core.Export.LayoutPlan;
 /// Plans the metal-over-waveguide bridge markers and the crossings no marker resolves. A marker is
 /// placed wherever a drawn metal trace crosses drawn optical geometry, but only when the process
 /// requires bridges; a router-flagged optical crossing is unresolved unless such a marker covers it.
+/// An untouched imported (as-drawn) connection is written back exactly as it was read, so it gets
+/// no markers of its own and is never reported unresolved; its optical geometry is still a crossing
+/// target for other metal traces. This is what the Nazca export did before the plan existed.
 /// </summary>
 internal static class LayoutBridgePlanner
 {
@@ -60,7 +63,8 @@ internal static class LayoutBridgePlanner
 
     /// <summary>
     /// The routed segments a metal trace can cross: exported optical connections (facet links and
-    /// placeholder routes are not drawn) and every exportable frozen path.
+    /// placeholder routes are not drawn) and every exportable optical frozen path. A frozen metal
+    /// trace is metal too: metal over metal needs no bridge.
     /// </summary>
     private static List<IReadOnlyList<PathSegment>> OpticalPaths(LayoutPlanInput input)
     {
@@ -77,7 +81,8 @@ internal static class LayoutBridgePlanner
         }
         foreach (var path in LayoutCrossSectionPolicy.AllFrozenPaths(input))
         {
-            if (path.Path?.Segments?.Count > 0 && path.Path.IsExportable())
+            if (path.Path?.Segments?.Count > 0 && path.Path.IsExportable()
+                && !LayoutCrossSectionPolicy.IsMetal(path.StartPin, path.EndPin))
                 paths.Add(path.Path.Segments);
         }
         return paths;

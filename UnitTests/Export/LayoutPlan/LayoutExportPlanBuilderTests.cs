@@ -170,4 +170,60 @@ public class LayoutExportPlanBuilderTests
         (marker.AppX, marker.AppY).ShouldBe((300.0, 125.0));
         marker.HalfSizeMicrometers.ShouldBe(MetalRoutingSpec.Default.TraceWidthMicrometers);
     }
+
+    private static readonly MetalRoutingSpec Bridges =
+        MetalRoutingSpec.Default with { CrossingPolicy = ElectricalCrossingPolicy.BridgeRequired };
+
+    private static WaveguideConnection VerticalMetal(Component m, Component n)
+    {
+        var metal = new WaveguideConnection { StartPin = m.PhysicalPins[1], EndPin = n.PhysicalPins[1] };
+        var path = new RoutedPath();
+        path.Segments.Add(new StraightSegment(300, -175, 300, 425, 90));
+        metal.RestoreCachedPath(path);
+        return metal;
+    }
+
+    [Fact]
+    public void MetalTraceOverAFrozenMetalTrace_GetsNoBridgeMarker()
+    {
+        var (m, n) = (Straight(250, -300, electrical: true), Straight(250, 300, electrical: true));
+        var (p, q) = (Straight(0, 0, electrical: true), Straight(400, 0, electrical: true));
+        var group = new ComponentGroup("frozen metal");
+        group.AddChild(p);
+        group.AddChild(q);
+        var frozenPath = new RoutedPath();
+        frozenPath.Segments.Add(new StraightSegment(250, 125, 400, 125, 0));
+        group.InternalPaths.Add(new FrozenWaveguidePath { Path = frozenPath, StartPin = p.PhysicalPins[1], EndPin = q.PhysicalPins[0] });
+
+        var plan = LayoutExportPlanBuilder.Build(new LayoutPlanInput
+        {
+            Components = new Component[] { m, n, group }, Connections = new[] { VerticalMetal(m, n) }, Metal = Bridges,
+        });
+
+        plan.Connections[0].BridgeMarkers.ShouldBeEmpty("metal over metal needs no bridge");
+    }
+
+    [Fact]
+    public void AsDrawnConnections_GetNoBridgeMarkers_AndAreNeverUnresolved()
+    {
+        var (a, b) = (Straight(0, 0), Straight(400, 0));
+        var (m, n) = (Straight(250, -300, electrical: true), Straight(250, 300, electrical: true));
+        var drawn = new AsDrawnGeometry(new[] { new OutlinePolygon { Layer = 41, Points = new[] { new OutlinePoint(0, 0), new OutlinePoint(1, 0), new OutlinePoint(1, 1) } } });
+        var metal = VerticalMetal(m, n);
+        metal.IsRouteFrozen = true;
+        metal.AttachAsDrawnGeometry(drawn);
+        var optical = Routed(a, b);
+        optical.RoutedPath!.IsBlockedFallback = true;
+        optical.IsRouteFrozen = true;
+        optical.AttachAsDrawnGeometry(drawn);
+
+        var plan = LayoutExportPlanBuilder.Build(new LayoutPlanInput
+        {
+            Components = new[] { a, b, m, n }, Connections = new[] { optical, metal }, Metal = Bridges,
+        });
+
+        plan.Connections.Select(c => c.Kind).ShouldBe(new[] { LayoutConnectionKind.AsDrawn, LayoutConnectionKind.AsDrawn });
+        plan.Connections[1].BridgeMarkers.ShouldBeEmpty("an imported layout is written back as it was read");
+        plan.UnresolvedCrossings.ShouldBeEmpty();
+    }
 }

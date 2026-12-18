@@ -73,6 +73,22 @@ public class NativeGdsPlanEmissionTests
     }
 
     [Fact]
+    public void SiepicOnlyDesignWithoutAPlan_RoutesOnTheProfileCrossSection_AsTheAppPlanDoes()
+    {
+        var (a, b) = (Straight(0, 0), Straight(400, 0));
+        foreach (var comp in new[] { a, b })
+        {
+            comp.NazcaModuleName = "siepic_ebeam_pdk";
+            comp.PhysicalPins.ForEach(p => (p.Layer, p.WaveguideWidthMicrometers) = (7, 0.8));
+        }
+
+        var polygons = TopPolygons(new NativeGdsDesignInput { Components = new[] { a, b }, Connections = new[] { Routed(a, b) } });
+
+        var core = polygons.Single(p => p.Layer == new GdsLayerSpec(7, 0));
+        (core.Points.Max(p => p.Y) - core.Points.Min(p => p.Y)).ShouldBe(0.8, Nm);
+    }
+
+    [Fact]
     public void RouteLessOpticalConnection_IsAStraightWithoutCompanions_AndWarned()
     {
         var (a, b) = (Straight(0, 0), Straight(400, 0));

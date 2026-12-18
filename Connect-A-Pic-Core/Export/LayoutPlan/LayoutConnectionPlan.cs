@@ -112,6 +112,14 @@ public sealed record LayoutConnectionPlan
     /// </summary>
     public IReadOnlyList<PathSegment> Segments { get; init; } = Array.Empty<PathSegment>();
 
+    /// <summary>
+    /// False when <see cref="Segments"/> of an <see cref="LayoutConnectionKind.AsDrawn"/> or
+    /// <see cref="LayoutConnectionKind.OutlineRing"/> frozen path are a placeholder or invalid route.
+    /// Their polygons are still drawn verbatim; a backend that draws the centre line instead must
+    /// leave the route out and report it (<see cref="Description"/>).
+    /// </summary>
+    public bool IsCentreLineExportable { get; init; } = true;
+
     /// <summary>True when a single straight is drawn straight between both pins (exact even if the stored segment drifted).</summary>
     public bool UsesPinToPinStraight { get; init; }
 

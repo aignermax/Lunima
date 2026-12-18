@@ -7,8 +7,11 @@ namespace CAP_Core.Export.LayoutPlan;
 
 /// <summary>
 /// Builds the <see cref="LayoutExportPlan"/> of a design once. Reads live design objects, so call it
-/// on the thread that owns the design (the UI thread); the plan it returns holds value copies and
-/// can be handed to a worker.
+/// on the thread that owns the design (the UI thread); the plan it returns holds copies of every
+/// value a backend draws (endpoints, segments, layers, markers). The design objects it still names
+/// (<see cref="LayoutComponentPlan.Component"/>, <see cref="LayoutEndpoint.Owner"/>, die groups,
+/// the gdsfactory cross-section owner) are identity keys for lookups made on the UI thread; a worker
+/// must never read them.
 /// </summary>
 public static class LayoutExportPlanBuilder
 {
@@ -74,20 +77,31 @@ public static class LayoutExportPlanBuilder
         return string.IsNullOrEmpty(name) ? "Die" : name;
     }
 
+    /// <summary>
+    /// Placements of the leaf components only (backend cells, no dies), without planning any route:
+    /// for exports that draw components but leave the routes to another backend.
+    /// </summary>
+    public static List<LayoutComponentPlan> PlanComponents(IEnumerable<Component> topLevel) =>
+        LeafComponents(topLevel).Select(c => PlanComponent(c, null, null)).ToList();
+
     private static List<LayoutComponentPlan> PlanComponents(LayoutPlanInput input, IReadOnlyList<LayoutDiePlan> dies)
     {
         var members = dies.Select(d => new HashSet<Component>(d.Die.GetAllComponentsRecursive())).ToList();
         return LeafComponents(input.Components).Select(component =>
         {
-            var placement = NazcaCoordinateMapper.GetCellPlacement(component, rawOverrideAnchor: null);
-            var hasGds = input.GdsCellSources.TryGetValue(component, out var source);
+            var source = input.GdsCellSources.TryGetValue(component, out var found) ? found : ((string, string)?)null;
             var dieIndex = members.FindIndex(m => m.Contains(component));
-            return new LayoutComponentPlan(
-                component, component.Identifier, placement.X, placement.Y, placement.RotationDegrees, placement.Flip,
-                hasGds ? LayoutCellSourceKind.GdsFile : LayoutCellSourceKind.Backend,
-                hasGds ? source.Path : null, hasGds ? source.Cell : null,
-                !string.IsNullOrEmpty(component.GdsFactoryFunction), dieIndex < 0 ? null : dies[dieIndex].Index);
+            return PlanComponent(component, source, dieIndex < 0 ? null : dies[dieIndex].Index);
         }).ToList();
+    }
+
+    private static LayoutComponentPlan PlanComponent(Component component, (string Path, string Cell)? source, int? dieIndex)
+    {
+        var placement = NazcaCoordinateMapper.GetCellPlacement(component, rawOverrideAnchor: null);
+        return new LayoutComponentPlan(
+            component, component.Identifier, placement.X, placement.Y, placement.RotationDegrees, placement.Flip,
+            source is null ? LayoutCellSourceKind.Backend : LayoutCellSourceKind.GdsFile,
+            source?.Path, source?.Cell, !string.IsNullOrEmpty(component.GdsFactoryFunction), dieIndex);
     }
 
     private static LayoutDiePlan[] PlanDies(LayoutPlanInput input, LayoutConnectionPlanner planner)

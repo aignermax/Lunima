@@ -10,7 +10,8 @@ public readonly record struct LayoutLayer(int Layer, int DataType);
 /// <summary>
 /// The waveguide cross-section a route is drawn on. Both members null means "the backend's default
 /// cross-section": the Nazca script then writes a bare call (Nazca's default xsection), the native
-/// writer draws on <see cref="LayoutExportPlan.DefaultCoreLayer"/> at the connection's own width.
+/// writer draws on <see cref="LayoutExportPlan.DefaultCoreLayer"/> at the interconnect width
+/// (<see cref="LayoutExportPlan.DefaultCoreWidthMicrometers"/>).
 /// </summary>
 /// <param name="WidthMicrometers">Core width stamped by the endpoint pins' process, or null.</param>
 /// <param name="GdsLayer">Core GDS layer stamped by the endpoint pins' process, or null.</param>

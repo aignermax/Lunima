@@ -61,17 +61,23 @@ public static class NativeGdsDesignCapture
     private static LayoutCrossSection PinCrossSection(LayoutExportPlan layout, PhysicalPin pin) =>
         layout.UsesPerProcessCrossSections ? LayoutCrossSectionPolicy.Resolve(pin, null) : new LayoutCrossSection(null, null);
 
+    /// <summary>
+    /// Plans the live fields the way the app's plan factory does: an assembly keeps per-die defaults,
+    /// otherwise a single-PDK profile replaces the interconnect defaults and forces stamped routes.
+    /// </summary>
     private static LayoutExportPlan Plan(NativeGdsDesignInput input)
     {
         var assembly = DieAssembly.IsAssembly(input.Components);
+        var profile = assembly ? null : SinglePdkLayoutProfile.Resolve(input.Components);
         return LayoutExportPlanBuilder.Build(new LayoutPlanInput
         {
             Components = input.Components,
             Connections = input.Connections,
             CanvasFrozenPaths = input.CanvasFrozenPaths,
-            Interconnect = input.Interconnect,
+            Interconnect = profile?.ApplyTo(input.Interconnect) ?? input.Interconnect,
             Metal = input.Metal,
             CompanionProvider = input.CompanionProvider,
+            ForceProcessCrossSections = profile != null,
             IsAssembly = assembly,
             Dies = assembly ? DieAssembly.DiesOf(input.Components) : Array.Empty<ComponentGroup>(),
             GdsCellSources = input.CellSources.ToDictionary(kv => kv.Key, kv => (kv.Value.GdsPath, kv.Value.CellName)),

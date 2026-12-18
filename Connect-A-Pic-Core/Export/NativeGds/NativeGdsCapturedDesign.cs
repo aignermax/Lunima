@@ -76,7 +76,8 @@ public sealed record NativeGdsCapturedDesign
 
     /// <summary>
     /// The layout plan every route, layer and die decision comes from (shared with the Nazca
-    /// export). It holds value copies only, so the worker may read it.
+    /// export). Its geometry is copied, so the worker may draw from it; the design objects it names
+    /// are identity keys only and are never read on the worker.
     /// </summary>
     public required LayoutExportPlan Layout { get; init; }
 

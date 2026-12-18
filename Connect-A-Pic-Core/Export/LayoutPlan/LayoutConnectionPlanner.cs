@@ -48,13 +48,24 @@ internal sealed class LayoutConnectionPlanner
         var (start, end) = (path.StartPin, path.EndPin);
         var plan = Base(origin, start, end, path.WidthMicrometers, path.BendRadiusMicrometers);
         var segments = path.Path?.Segments;
+        // Verbatim polygons and outline rings do not depend on the route's validity, but a backend
+        // that draws the centre line instead must not draw a placeholder or invalid one.
+        var centreLineExportable = segments is not { Count: > 0 } || path.Path.IsExportable();
         if (path.AsDrawnGeometry is { } asDrawn)
-            return plan with { Kind = LayoutConnectionKind.AsDrawn, AsDrawn = asDrawn, Segments = CopyAll(segments) };
+            return plan with
+            {
+                Kind = LayoutConnectionKind.AsDrawn, AsDrawn = asDrawn, Segments = CopyAll(segments),
+                IsCentreLineExportable = centreLineExportable,
+            };
 
         var sourceLayer = SourceLayer(path.Layer, path.DataType);
         // A pin-less tagged path is an imported polygon outline traced as a ring, not a centre line.
         if (start is null && sourceLayer is { } && TryRing(segments) is { } ring)
-            return plan with { Kind = LayoutConnectionKind.OutlineRing, SourceLayer = sourceLayer, OutlineRing = ring, Segments = CopyAll(segments) };
+            return plan with
+            {
+                Kind = LayoutConnectionKind.OutlineRing, SourceLayer = sourceLayer, OutlineRing = ring,
+                Segments = CopyAll(segments), IsCentreLineExportable = centreLineExportable,
+            };
 
         plan = plan with { SourceLayer = sourceLayer };
         if (segments == null || segments.Count == 0)
