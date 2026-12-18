@@ -4,6 +4,7 @@ using Avalonia.Input;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Components.Connections;
 using CAP_Core.Routing;
+using CommunityToolkit.Mvvm.Input;
 using Shouldly;
 using UnitTests.Helpers;
 using Xunit;
@@ -21,44 +22,106 @@ namespace UnitTests.UI.Flows;
 [Collection("LocalizationSingleton")]
 public class UiFlowConnectionUndoFocusTests
 {
+    private static readonly TimeSpan CompletionTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>Keyboard history restores the selected style and geometry without editing other content.</summary>
     [AvaloniaFact]
-    public void CtrlZ_WithStyleDropdownFocused_UndoesAndRefreshesTheDropdown()
+    public async Task CtrlZ_WithStyleDropdownFocused_UndoesAndRefreshesTheDropdown()
     {
         using var host = new UiFlowTestHost();
+        var unrelated = TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins();
+        unrelated.PhysicalY = 800;
+        host.Vm.Canvas.AddComponent(unrelated);
         var connection = AddSelectedConnection(host);
+        await host.Vm.Canvas.RecalculateRoutesAsync().WaitAsync(CompletionTimeout);
+        var originalRoute = RoutePoints(connection);
+        var components = host.Vm.Canvas.Components.Select(c =>
+            (c.Component, c.Component.PhysicalX, c.Component.PhysicalY)).ToArray();
+        var connections = host.Vm.Canvas.Connections.ToArray();
         var combo = StyleComboBox(host);
-        combo.Focus();
+        combo.Focus().ShouldBeTrue();
 
         combo.SelectedItem = WaveguideType.Bend;
         UiInput.RunJobs();
         connection.Connection.Type.ShouldBe(WaveguideType.Bend);
+        combo.IsFocused.ShouldBeTrue();
 
-        UiInput.PressKey(host.Window, Key.Z, RawInputModifiers.Control);
+        await PressHistoryAsync(host, Key.Z, host.Vm.UndoCommand);
 
         connection.Connection.Type.ShouldBe(WaveguideType.Auto);
         host.Vm.BottomPanel.ConnectionRouting.SelectedStyle.ShouldBe(WaveguideType.Auto,
             "a stale dropdown entry makes re-picking that style a silent no-op");
+        combo.SelectedItem.ShouldBe(WaveguideType.Auto);
+        RoutePoints(connection).ShouldBe(originalRoute);
+        AssertUnrelatedContent();
+
+        await PressHistoryAsync(host, Key.Y, host.Vm.RedoCommand);
+        connection.Connection.Type.ShouldBe(WaveguideType.Bend);
+        combo.SelectedItem.ShouldBe(WaveguideType.Bend);
+        host.Vm.BottomPanel.ConnectionRouting.SelectedStyle.ShouldBe(WaveguideType.Bend);
+        var editedRoute = RoutePoints(connection);
+        AssertUnrelatedContent();
+
+        await PressHistoryAsync(host, Key.Z, host.Vm.UndoCommand);
+        connection.Connection.Type.ShouldBe(WaveguideType.Auto);
+        combo.SelectedItem.ShouldBe(WaveguideType.Auto);
+        RoutePoints(connection).ShouldBe(originalRoute);
         combo.SelectedItem = WaveguideType.Bend;
         UiInput.RunJobs();
         connection.Connection.Type.ShouldBe(WaveguideType.Bend, "re-picking the undone style applies it again");
+        await host.Vm.Canvas.Routing.DrainPendingWorkAsync().WaitAsync(CompletionTimeout);
+        RoutePoints(connection).ShouldBe(editedRoute);
+        AssertUnrelatedContent();
+
+        void AssertUnrelatedContent()
+        {
+            combo.IsFocused.ShouldBeTrue();
+            host.Vm.Canvas.Components.Select(c =>
+                (c.Component, c.Component.PhysicalX, c.Component.PhysicalY)).ShouldBe(components);
+            host.Vm.Canvas.Connections.ShouldBe(connections);
+        }
     }
 
+    /// <summary>An untouched text field forwards keyboard history to the design.</summary>
     [AvaloniaFact]
-    public void CtrlZ_WithUntouchedTextFieldFocused_UndoesTheDesignEdit()
+    public async Task CtrlZ_WithUntouchedTextFieldFocused_UndoesTheDesignEdit()
     {
         using var host = new UiFlowTestHost();
         var connection = AddSelectedConnection(host);
         host.Vm.BottomPanel.ConnectionRouting.SelectedStyle = WaveguideType.Cobra;
         var textBox = UiInput.Descendants<TextBox>(host.Window).First(t => t.IsEffectivelyVisible);
-        textBox.Focus();
+        textBox.Focus().ShouldBeTrue();
         UiInput.RunJobs();
         textBox.CanUndo.ShouldBeFalse();
 
-        UiInput.PressKey(host.Window, Key.Z, RawInputModifiers.Control);
+        await PressHistoryAsync(host, Key.Z, host.Vm.UndoCommand);
 
         connection.Connection.Type.ShouldBe(WaveguideType.Auto);
-        UiInput.PressKey(host.Window, Key.Y, RawInputModifiers.Control);
+        await PressHistoryAsync(host, Key.Y, host.Vm.RedoCommand);
         connection.Connection.Type.ShouldBe(WaveguideType.Cobra);
+    }
+
+    private static async Task PressHistoryAsync(UiFlowTestHost host, Key key, IAsyncRelayCommand command)
+    {
+        command.CanExecute(null).ShouldBeTrue();
+        UiInput.PressKey(host.Window, key, RawInputModifiers.Control);
+        var execution = command.ExecutionTask;
+        execution.ShouldNotBeNull("the real key event must dispatch the history command");
+        // History drains background routing before mutation; pumping queued UI jobs alone cannot await it.
+        await execution.WaitAsync(CompletionTimeout);
+        await host.Vm.Canvas.Routing.DrainPendingWorkAsync().WaitAsync(CompletionTimeout);
+        UiInput.RunJobs();
+    }
+
+    private static (Type Kind, (double X, double Y) Start, (double X, double Y) End,
+        double StartAngle, double EndAngle, double Length)[] RoutePoints(WaveguideConnectionViewModel connection)
+    {
+        var path = connection.Connection.RoutedPath;
+        path.ShouldNotBeNull();
+        path.Segments.ShouldNotBeEmpty();
+        path.IsBlockedFallback.ShouldBeFalse();
+        return path.Segments.Select(s => (s.GetType(), s.StartPoint, s.EndPoint,
+            s.StartAngleDegrees, s.EndAngleDegrees, s.LengthMicrometers)).ToArray();
     }
 
     private static WaveguideConnectionViewModel AddSelectedConnection(UiFlowTestHost host)
