@@ -85,6 +85,7 @@ internal static class RepositoryPresentationNamespaces
         yield return new("CAP.Avalonia.Services.GroupTemplates", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.Localization", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.Lifetime", RepositoryModules.Application);
+        yield return new("CAP.Avalonia.Services.LayoutPlan", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.MetalRouting", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.NazcaExport", RepositoryModules.Presentation);
         yield return new("CAP.Avalonia.Services.NativeGdsExport", RepositoryModules.Presentation);

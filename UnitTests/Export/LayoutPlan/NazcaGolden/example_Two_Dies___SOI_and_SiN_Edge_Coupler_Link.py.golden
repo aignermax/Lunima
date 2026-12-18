@@ -14,6 +14,11 @@ BRIDGE_LAYER = (12, 0)
 # Create interconnect for waveguide routing
 ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS)
 
+# Waveguide companion layers (process cladding / trench / keep-out bands):
+# Nazca xsections whose layers grow beyond the core by growx µm on each side.
+nd.add_xsection('LUNIMA_WG_COMPANIONS_1')
+nd.add_layer2xsection(xsection='LUNIMA_WG_COMPANIONS_1', layer=(2, 0), growx=8.0)
+
 with nd.Cell(name='demo.io') as _demo_io_cell:
     """Auto-generated stub for demo.io (100x19 µm)."""
     nd.Polygon(points=[(0.00,-9.50),(100.00,-9.50),(100.00,9.50),(0.00,9.50)], layer=1).put(0, 0)

@@ -2,7 +2,7 @@ using System.Globalization;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.PinKinds;
 using CAP_Core.Export;
-using CAP_Core.Routing.InterconnectRouting;
+using CAP_Core.Export.LayoutPlan;
 
 namespace CAP.Avalonia.Services.NazcaExport;
 
@@ -13,7 +13,7 @@ internal static class NazcaSegmentStyle
     /// The kwargs drawing a segment through a companion xsection: the core's own width (when
     /// the core call names one — otherwise both share Nazca's default) plus <c>xs=…</c>.
     /// </summary>
-    internal static string CompanionKwargs(string xsection, ProcessCrossSection crossSection)
+    internal static string CompanionKwargs(string xsection, LayoutCrossSection crossSection)
     {
         var width = crossSection.WidthMicrometers is double w
             ? $", width={w.ToString("0.0###", CultureInfo.InvariantCulture)}"
@@ -33,7 +33,7 @@ internal static class NazcaSegmentStyle
     /// </summary>
     internal static string SegmentKwargs(
         MetalTraceStyle? metal, (int Layer, int DataType)? sourceLayer,
-        ProcessCrossSection crossSection = default)
+        LayoutCrossSection crossSection = default)
     {
         if (metal is not null)
         {

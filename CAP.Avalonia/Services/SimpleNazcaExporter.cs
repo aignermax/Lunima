@@ -12,6 +12,8 @@ using static CAP.Avalonia.Services.NazcaExport.NazcaComponentStubWriter;
 using static CAP.Avalonia.Services.NazcaExport.NazcaConnectionWriter;
 using static CAP.Avalonia.Services.NazcaExport.NazcaScriptEnvelope;
 using CAP.Avalonia.Services.NazcaExport;
+using CAP.Avalonia.Services.LayoutPlan;
+using CAP_Core.Export.LayoutPlan;
 
 namespace CAP.Avalonia.Services;
 
@@ -119,11 +121,9 @@ public class SimpleNazcaExporter
 
         var sb = new StringBuilder();
         var metal = metalSpec ?? MetalRoutingSpec.Default;
-        var interconnectSettings = SettingsSource?.Invoke() ?? new InterconnectSettings();
-        var ebeamProfile = SiepicEBeamExportProfile.Resolve(canvas);
-        if (ebeamProfile != null)
-            interconnectSettings = ebeamProfile.ApplyTo(interconnectSettings);
-        var interconnectPlan = NazcaProcessInterconnectPlan.Build(canvas, interconnectSettings);
+        var (layout, interconnectSettings, ebeamProfile) = LayoutExportPlanFactory.BuildWithProfile(canvas,
+            new LayoutExportPlanFactory.Options(SettingsSource?.Invoke(), metal, Assembly: false));
+        var interconnectPlan = NazcaProcessInterconnectPlan.Build(layout, interconnectSettings);
         var rawCodePlan = NazcaRawCodeCellWriter.BuildPlan(canvas, include: null, library, exportWarnings);
         var wrapperPlan = NazcaPinLabelWrapperWriter.BuildPlan(canvas, include: null, rawCodePlan, library);
 
@@ -133,14 +133,14 @@ public class SimpleNazcaExporter
         AppendPdkComponentStubs(sb, canvas, include: null, rawCodePlan, wrapperPlan, ebeamProfile != null);
         NazcaRawCodeCellWriter.AppendCells(sb, rawCodePlan, CultureInfo.InvariantCulture);
         NazcaPinLabelWrapperWriter.AppendCells(sb, wrapperPlan);
-        var componentNames = AppendComponents(sb, canvas, emitVerification, rawCodePlan: rawCodePlan, wrapperPlan: wrapperPlan);
+        var componentNames = AppendComponents(sb, Select(layout), emitVerification, rawCodePlan: rawCodePlan, wrapperPlan: wrapperPlan);
         NazcaOutlinePolygonWriter.AppendGroupOutlinePolygons(sb, canvas);
         var waveguideCells = ebeamProfile != null
             ? new SiepicWaveguideCellWriter(ebeamProfile.WidthMicrometers)
             : null;
-        AppendConnections(
-            sb, canvas, componentNames, metal, interconnectSettings.GdsLayer,
-            skippedConnections, unresolvedCrossings, interconnectPlan, ebeamProfile != null, waveguideCells);
+        AppendConnections(sb, canvas, layout, componentNames, metal, interconnectPlan, waveguideCells);
+        skippedConnections?.AddRange(layout.SkippedConnections);
+        unresolvedCrossings?.AddRange(layout.UnresolvedCrossings);
         if (ebeamProfile != null)
             NazcaOpenEblDftWriter.AppendDftMarkers(sb, canvas, designName);
         AppendFooter(sb);
@@ -189,7 +189,8 @@ public class SimpleNazcaExporter
         AppendPdkComponentStubs(sb, canvas, include, rawCodePlan, wrapperPlan);
         NazcaRawCodeCellWriter.AppendCells(sb, rawCodePlan, CultureInfo.InvariantCulture);
         NazcaPinLabelWrapperWriter.AppendCells(sb, wrapperPlan);
-        AppendComponents(sb, canvas, emitVerification: false, include, topCellName, rawCodePlan, wrapperPlan);
+        var layout = LayoutExportPlanFactory.Build(canvas, new LayoutExportPlanFactory.Options(interconnectSettings, metal, Assembly: false));
+        AppendComponents(sb, Select(layout, include), emitVerification: false, topCellName, rawCodePlan, wrapperPlan);
         NazcaOutlinePolygonWriter.AppendGroupOutlinePolygons(sb, canvas, include);
         AppendFooter(sb);
         SiepicCellUpgradeWriter.AppendUpgradeBlock(sb, canvas, include);
@@ -216,7 +217,7 @@ public class SimpleNazcaExporter
     }
 
     /// <summary>Python-safe cell name for a die ("Die 2" → "Die_2").</summary>
-    public static string DieCellName(ComponentGroup die) => NazcaDieAssemblyWriter.DieCellName(die);
+    public static string DieCellName(ComponentGroup die) => LayoutExportPlanBuilder.DieCellName(die);
 
     // Preserve the internal entry points consumed by existing writers and contract tests.
     internal static string EscapePythonString(string value) => NazcaPythonText.EscapePythonString(value);
@@ -234,5 +235,6 @@ public class SimpleNazcaExporter
         MetalTraceStyle? metal = null, (int Layer, int DataType)? sourceLayer = null,
         ProcessCrossSection crossSection = default, string? companionXsection = null) =>
         NazcaSegmentWriter.AppendSegmentExport(
-            sb, segments, startPin, endPin, metal, sourceLayer, crossSection, companionXsection);
+            sb, segments, LayoutEndpoint.Of(startPin), LayoutEndpoint.Of(endPin), metal, sourceLayer,
+            new LayoutCrossSection(crossSection.WidthMicrometers, crossSection.GdsLayer), companionXsection);
 }

@@ -1,10 +1,7 @@
 using System.Globalization;
 using System.Text;
 using CAP.Avalonia.Services.WaveguideCompanions;
-using CAP.Avalonia.ViewModels.Canvas;
-using CAP_Core.Components.Connections;
-using CAP_Core.Components.Core;
-using CAP_Core.Components.PinKinds;
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Routing.InterconnectRouting;
 
 namespace CAP.Avalonia.Services;
@@ -34,39 +31,27 @@ internal sealed class NazcaProcessInterconnectPlan
     private readonly InterconnectSettings _settings;
     private readonly Dictionary<CrossSectionKey, string> _names = new();
     private readonly List<(CrossSectionKey Key, string Name)> _ordered = new();
-    private readonly HashSet<(double? Width, int? Layer)> _stampedStacks = new();
 
     private NazcaProcessInterconnectPlan(InterconnectSettings settings) => _settings = settings;
 
     /// <summary>
-    /// Collects the distinct cross-sections of all optical connections and pinned frozen
-    /// paths on the canvas. Connections without process stamps and metal traces are not
-    /// registered — they keep the legacy interconnect (or the metal emission).
+    /// Names the distinct stamped cross-sections of the plan's optical connections and pinned
+    /// frozen paths. Connections without process stamps and metal traces keep the legacy
+    /// interconnect (or the metal emission).
     /// </summary>
-    public static NazcaProcessInterconnectPlan Build(DesignCanvasViewModel canvas, InterconnectSettings settings)
+    public static NazcaProcessInterconnectPlan Build(LayoutExportPlan layout, InterconnectSettings settings)
     {
-        var plan = new NazcaProcessInterconnectPlan(settings);
-        foreach (var connVm in canvas.Connections)
+        var plan = new NazcaProcessInterconnectPlan(settings) { UsesPerProcessCrossSections = layout.UsesPerProcessCrossSections };
+        foreach (var route in layout.Connections)
         {
-            var conn = connVm.Connection;
-            if (conn.StartPin?.ParentComponent?.IsAnalysisTool == true) continue;
-            if (conn.EndPin?.ParentComponent?.IsAnalysisTool == true) continue;
-            if (IsMetal(conn.StartPin, conn.EndPin)) continue;
-            plan.Register(
-                ConnectionCrossSectionResolver.Resolve(conn.StartPin, conn.EndPin),
-                conn.BendRadiusMicrometers);
+            if (route.IsMetal || route.Kind == LayoutConnectionKind.AnalysisTool)
+                continue;
+            if (route.Origin != LayoutConnectionOrigin.Connection && (route.Start == null || route.End == null))
+                continue;
+            plan.Register(route.ResolvedCrossSection, route.BendRadiusMicrometers);
         }
-
-        foreach (var compVm in canvas.Components)
-        {
-            if (compVm.Component is ComponentGroup group)
-                plan.RegisterGroup(group);
-        }
-        foreach (var pathVm in canvas.CanvasFrozenPaths)
-            plan.RegisterFrozen(pathVm.Path);
-
         plan.AssignNames();
-        plan.Companions = NazcaCompanionXsectionPlan.Build(canvas);
+        plan.Companions = NazcaCompanionXsectionPlan.Build(layout.Connections);
         return plan;
     }
 
@@ -82,15 +67,11 @@ internal sealed class NazcaProcessInterconnectPlan
     /// cross-section kwargs apply; a single-process canvas exports byte-identically
     /// to the legacy global-interconnect output.
     /// </summary>
-    public bool UsesPerProcessCrossSections => _stampedStacks.Count > 1;
+    public bool UsesPerProcessCrossSections { get; private init; }
 
-    /// <summary>The interconnect variable a connection's pin-to-pin fallback routes through.</summary>
-    public string InterconnectFor(WaveguideConnection connection) =>
-        NameFor(connection.StartPin, connection.EndPin, connection.BendRadiusMicrometers);
-
-    /// <summary>The interconnect variable a frozen path's pin-to-pin fallback routes through.</summary>
-    public string InterconnectFor(FrozenWaveguidePath path) =>
-        NameFor(path.StartPin, path.EndPin, path.BendRadiusMicrometers);
+    /// <summary>The interconnect variable a planned route's pin-to-pin fallback routes through.</summary>
+    public string InterconnectFor(LayoutConnectionPlan route) =>
+        NameFor(route.ResolvedCrossSection, route.BendRadiusMicrometers);
 
     /// <summary>Appends the per-process interconnect definitions after the legacy one.</summary>
     public void AppendTo(StringBuilder sb)
@@ -113,33 +94,10 @@ internal sealed class NazcaProcessInterconnectPlan
         sb.AppendLine();
     }
 
-    private void RegisterGroup(ComponentGroup group)
+    private void Register(LayoutCrossSection crossSection, double radiusMicrometers)
     {
-        foreach (var frozenPath in group.InternalPaths)
-            RegisterFrozen(frozenPath);
-        foreach (var child in group.ChildComponents)
-        {
-            if (child is ComponentGroup nested)
-                RegisterGroup(nested);
-        }
-    }
-
-    private void RegisterFrozen(FrozenWaveguidePath? frozenPath)
-    {
-        if (frozenPath?.StartPin == null || frozenPath.EndPin == null)
+        if (crossSection.IsBackendDefault)
             return;
-        if (IsMetal(frozenPath.StartPin, frozenPath.EndPin))
-            return;
-        Register(
-            ConnectionCrossSectionResolver.Resolve(frozenPath.StartPin, frozenPath.EndPin),
-            frozenPath.BendRadiusMicrometers);
-    }
-
-    private void Register(ProcessCrossSection crossSection, double radiusMicrometers)
-    {
-        if (!crossSection.HasOpticalStamps)
-            return;
-        _stampedStacks.Add((crossSection.WidthMicrometers, crossSection.GdsLayer));
         var key = KeyOf(crossSection, radiusMicrometers);
         if (!key.Equals(DefaultKey()))
             _names.TryAdd(key, string.Empty); // placeholder; names are assigned in AssignNames
@@ -160,18 +118,15 @@ internal sealed class NazcaProcessInterconnectPlan
         }
     }
 
-    private string NameFor(PhysicalPin? startPin, PhysicalPin? endPin, double radiusMicrometers)
+    private string NameFor(LayoutCrossSection crossSection, double radiusMicrometers)
     {
-        if (!UsesPerProcessCrossSections)
-            return LegacyName;
-        var crossSection = ConnectionCrossSectionResolver.Resolve(startPin, endPin);
-        if (!crossSection.HasOpticalStamps)
+        if (!UsesPerProcessCrossSections || crossSection.IsBackendDefault)
             return LegacyName;
         var key = KeyOf(crossSection, radiusMicrometers);
         return _names.TryGetValue(key, out var name) && name.Length > 0 ? name : LegacyName;
     }
 
-    private CrossSectionKey KeyOf(ProcessCrossSection crossSection, double radiusMicrometers) =>
+    private CrossSectionKey KeyOf(LayoutCrossSection crossSection, double radiusMicrometers) =>
         new(
             crossSection.WidthMicrometers ?? _settings.WidthMicrometers,
             radiusMicrometers,
@@ -179,7 +134,4 @@ internal sealed class NazcaProcessInterconnectPlan
 
     private CrossSectionKey DefaultKey() =>
         new(_settings.WidthMicrometers, _settings.BendRadiusMicrometers, _settings.GdsLayer);
-
-    private static bool IsMetal(PhysicalPin? first, PhysicalPin? second) =>
-        PinKindHelper.IsElectrical(first) && PinKindHelper.IsElectrical(second);
 }
