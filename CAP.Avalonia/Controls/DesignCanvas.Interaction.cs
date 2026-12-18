@@ -36,17 +36,17 @@ public partial class DesignCanvas
 
     /// <summary>
     /// Hover feedback from the gestures (a hand over a laser or group-lock icon). Those icons only
-    /// react to clicks in Select, so any other tool keeps its own cursor; a reset to the default
-    /// cursor means "nothing special here" and also shows the tool cursor.
+    /// react to clicks in Select, so any other tool keeps its own cursor; an Arrow request means
+    /// "nothing special here" and also shows the tool cursor.
     /// </summary>
-    private void ApplyHoverCursor(Cursor cursor)
+    private void ApplyHoverCursor(StandardCursorType type)
     {
         if (_interactionState.HasPanned)
             return;
-        if (CurrentTool != InteractionMode.Select || ReferenceEquals(cursor, Cursor.Default))
+        if (CurrentTool != InteractionMode.Select || type == StandardCursorType.Arrow)
             ApplyToolCursor();
         else
-            Cursor = cursor;
+            Cursor = _toolCursors.Get(type);
     }
 
     /// <summary>
@@ -61,6 +61,8 @@ public partial class DesignCanvas
             return false;
         gesture.Cancel();
         _activeGesture = null;
+        // The gesture's "Drag to another pin…" status must not outlive it.
+        MainViewModel?.CanvasInteraction.ShowModeStatus();
         InvalidateVisual();
         return true;
     }

@@ -31,12 +31,17 @@ public sealed class ActiveToolCursorLabel : Border
     private readonly TextBlock _textBlock = new();
     private readonly TranslateTransform _offset = new();
     private bool _pointerInside;
+    private Point _pointer;
 
     static ActiveToolCursorLabel()
     {
         TargetProperty.Changed.AddClassHandler<ActiveToolCursorLabel>((label, e) =>
             label.OnTargetChanged(e.OldValue as InputElement, e.NewValue as InputElement));
-        TextProperty.Changed.AddClassHandler<ActiveToolCursorLabel>((label, _) => label.Refresh());
+        TextProperty.Changed.AddClassHandler<ActiveToolCursorLabel>((label, _) =>
+        {
+            label.Refresh();
+            label.Reposition();
+        });
     }
 
     /// <summary>Creates a hidden, hit-test-invisible chip anchored at the top-left of its parent.</summary>
@@ -92,12 +97,27 @@ public sealed class ActiveToolCursorLabel : Border
             Refresh();
             return;
         }
-        var position = e.GetPosition(parent);
-        _offset.X = Clamp(position.X + CursorOffsetX, parent.Bounds.Width - Bounds.Width);
-        _offset.Y = Clamp(position.Y + CursorOffsetY, parent.Bounds.Height - Bounds.Height);
-        if (_pointerInside) return;
+        _pointer = e.GetPosition(parent);
+        var wasInside = _pointerInside;
         _pointerInside = true;
-        Refresh();
+        // In Select there is no label: keep only the position, so a tool chosen by key shows up in place.
+        if (string.IsNullOrEmpty(Text)) return;
+        Reposition();
+        if (!wasInside) Refresh();
+    }
+
+    /// <summary>The first layout gives the chip its size: clamp again with the real width and height.</summary>
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        Reposition();
+    }
+
+    private void Reposition()
+    {
+        if (Parent is not Visual parent) return;
+        _offset.X = Clamp(_pointer.X + CursorOffsetX, parent.Bounds.Width - Bounds.Width);
+        _offset.Y = Clamp(_pointer.Y + CursorOffsetY, parent.Bounds.Height - Bounds.Height);
     }
 
     private void OnPointerExited(object? sender, PointerEventArgs e)

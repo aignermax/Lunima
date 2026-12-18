@@ -15,6 +15,13 @@ public class ActiveToolLabelTests
         ActiveToolLabel.Text(InteractionMode.Select, key => key).ShouldBeEmpty();
     }
 
+    [Fact]
+    public void UnknownTool_HasNoLabel_InsteadOfThrowing()
+    {
+        ActiveToolLabel.KeyForMode((InteractionMode)999).ShouldBeNull();
+        ActiveToolLabel.Text((InteractionMode)999, key => key).ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(InteractionMode.Probe, "Inspect modes · Esc")]
     [InlineData(InteractionMode.Delete, "Delete · Esc")]

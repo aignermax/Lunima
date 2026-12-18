@@ -82,10 +82,13 @@ public class UiFlowActiveToolTests
         win.MouseMove(away, RawInputModifiers.LeftMouseButton);
         UiInput.RunJobs();
         canvas.InteractionState.ConnectionDragStartPin.ShouldBeSameAs(pin, "sanity: a wire is being dragged");
+        vm.StatusText.ShouldStartWith("Drag to another pin", Case.Sensitive, "sanity: the drag status is shown");
 
         UiInput.PressKey(win, Key.Escape);
         canvas.InteractionState.ConnectionDragStartPin.ShouldBeNull("the first Escape cancels the wire drag");
         vm.CanvasInteraction.CurrentMode.ShouldBe(InteractionMode.Connect, "…and keeps the tool");
+        vm.StatusText.ShouldBe("Connect mode: Move near a pin to start connection",
+            "the drag's status must not outlive the cancelled drag");
         win.MouseUp(away, MouseButton.Left);
         UiInput.RunJobs();
         vm.Canvas.Connections.ShouldBeEmpty("a cancelled drag must not create a connection on release");
@@ -98,6 +101,7 @@ public class UiFlowActiveToolTests
     [InlineData(InteractionMode.Probe)]
     [InlineData(InteractionMode.Delete)]
     [InlineData(InteractionMode.Cut)]
+    [InlineData(InteractionMode.PickAnalysisOutput)]
     public void DragOnEmptyCanvas_withClickOnlyTool_switchesToSelectAndBoxSelects(InteractionMode tool)
     {
         using var host = new UiFlowTestHost();

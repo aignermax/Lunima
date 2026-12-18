@@ -16,9 +16,6 @@ namespace CAP.Avalonia.Controls.Canvas.ActiveTool;
 /// </summary>
 public sealed class ToolDragFallbackGestureRecognizer : IGestureRecognizer
 {
-    /// <summary>Screen-space travel below which a press+release still counts as a click.</summary>
-    private const double ClickTolerancePixels = 4.0;
-
     private readonly SelectionBoxGestureRecognizer _selectionBox;
     private Point _pressCanvasPoint;
     private Vector _travel;
@@ -71,7 +68,7 @@ public sealed class ToolDragFallbackGestureRecognizer : IGestureRecognizer
         }
         if (!_pending || mainVm == null) return;
         _travel += delta;
-        if (_travel.Length < ClickTolerancePixels) return;
+        if (_travel.Length < SelectionBoxGestureRecognizer.ClickTolerancePixels) return;
 
         _pending = false;
         mainVm.CanvasInteraction.SetSelectModeCommand.Execute(null);

@@ -96,6 +96,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     private readonly GroupLibraryActions _groupLibraryActions;
     private readonly CanvasDieInteractionRules _dieRules;
     private readonly CanvasGroupingActions _grouping;
+    private readonly CanvasEscapeSequence _escape;
 
     public bool IsDieSelected => IsDie(SelectedComponent);
     public bool SelectionHasDie => _dieRules.SelectionHasDie(SelectedComponent);
@@ -219,6 +220,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         _grouping = new(canvas, commandManager, _dieRules, libraryViewModel != null, message => UpdateStatus?.Invoke(message));
         _groupLibraryActions = new(commandManager, libraryViewModel, previewGenerator, inputDialogService,
             message => UpdateStatus?.Invoke(message));
+        _escape = new(_connectionGesture, canvas, () => CurrentMode, SetSelectMode, ShowModeStatus);
 
         // Hierarchy → right panel: when canvas.SelectedComponent changes externally
         // (e.g. from the hierarchy panel), mirror it so the right-panel property editor updates.
@@ -263,30 +265,15 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     /// </summary>
     public void RefreshModeShortcutHints()
     {
-        var localization = Services.Localization.LocalizationService.Instance;
-        ModeShortcutHints = localization.Translate(StatusBarShortcutHints.KeyForMode(CurrentMode));
-        ActiveToolText = ActiveToolLabel.Text(CurrentMode, localization.Translate);
+        ModeShortcutHints = Services.Localization.LocalizationService.Instance.Translate(StatusBarShortcutHints.KeyForMode(CurrentMode));
+        ActiveToolText = ActiveToolLabel.Text(CurrentMode);
     }
 
-    /// <summary>
-    /// Escape on the canvas: a connection waiting for its second pin is dropped first, the next
-    /// Escape leaves any tool for Select. Pointer gestures still in progress are cancelled by the
-    /// canvas before this runs.
-    /// </summary>
-    /// <returns>False when already in Select with nothing pending, so the caller may use the key.</returns>
-    public bool EscapeToSelect()
-    {
-        if (_connectionGesture.HasPendingStart)
-        {
-            _connectionGesture.Reset();
-            _canvas.ClearPinHighlight();
-            return true;
-        }
-        if (CurrentMode == InteractionMode.Select)
-            return false;
-        SetSelectMode();
-        return true;
-    }
+    /// <summary>One Escape step on the canvas (see <see cref="CanvasEscapeSequence"/>); false when there was nothing to undo.</summary>
+    public bool EscapeToSelect() => _escape.Run();
+
+    /// <summary>Shows the active tool's status prompt, e.g. after Escape aborted one of its gestures.</summary>
+    public void ShowModeStatus() => UpdateStatus?.Invoke(CanvasModeStatus.For(CurrentMode, SelectedTemplate, SelectedGroupTemplate));
 
     /// <summary>
     /// Keeps <see cref="SelectedComponent"/> in sync when
@@ -355,24 +342,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
             SelectedComponent = null;
         }
 
-        var statusText = value switch
-        {
-            InteractionMode.Select => "Select mode: Click to select, drag to move",
-            InteractionMode.PlaceComponent when SelectedTemplate != null => $"Place mode: Click to place {SelectedTemplate.Name}",
-            InteractionMode.PlaceComponent => "Place mode: Select a component from the library",
-            InteractionMode.PlaceGroupTemplate when SelectedGroupTemplate != null => $"Place mode: Click to place group {SelectedGroupTemplate.Name}",
-            InteractionMode.PlaceGroupTemplate => "Place mode: Select a group from Saved Groups",
-            InteractionMode.Connect => "Connect mode: Move near a pin to start connection",
-            InteractionMode.Delete => "Delete mode: Click on component or connection to delete",
-            InteractionMode.Probe => "Probe mode: Click a waveguide or coupler to inspect its mode slice",
-            InteractionMode.PickAnalysisOutput =>
-                Services.Localization.LocalizationService.Instance.Translate("Analysis.Output.PickPrompt"),
-            InteractionMode.Cut =>
-                Services.Localization.LocalizationService.Instance.Translate("Status.CutModePrompt"),
-            _ => "Ready"
-        };
-
-        UpdateStatus?.Invoke(statusText);
+        ShowModeStatus();
         RefreshModeShortcutHints();
     }
 

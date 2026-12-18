@@ -18,12 +18,14 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
     private readonly CanvasInteractionState _state;
     private readonly Action _invalidate;
     private readonly Func<double> _getZoom;
-    private readonly Action<Cursor> _setCursor;
+    private readonly Action<StandardCursorType> _setCursor;
     private bool _snapSuppressed;
     private readonly DieLinkDragSnap _dieSnap = new();
 
     /// <summary>Initializes a new instance of <see cref="ComponentDragGestureRecognizer"/>.</summary>
-    public ComponentDragGestureRecognizer(CanvasInteractionState state, Action invalidate, Func<double> getZoom, Action<Cursor> setCursor)
+    /// <param name="setCursor">Hover cursor request; <see cref="StandardCursorType.Arrow"/> means "nothing special here".
+    /// The canvas maps it to its cached cursor objects, so hovering never allocates one per move.</param>
+    public ComponentDragGestureRecognizer(CanvasInteractionState state, Action invalidate, Func<double> getZoom, Action<StandardCursorType> setCursor)
     {
         _state = state;
         _invalidate = invalidate;
@@ -169,7 +171,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
         var prev = _state.HoveredLaserIconComponent;
         var comp = DesignCanvasHitTesting.HitTestLaserIcon(canvasPoint, canvas);
         _state.HoveredLaserIconComponent = comp;
-        if (comp != null) _setCursor(new Cursor(StandardCursorType.Hand));
+        if (comp != null) _setCursor(StandardCursorType.Hand);
         if (comp != prev) _invalidate();
     }
 
@@ -193,7 +195,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
             _state.HoveredGroup = lockIcon;
             _state.HoveredGroupLabel = null;
             _state.HoveredComponent = null;
-            _setCursor(new Cursor(StandardCursorType.Hand));
+            _setCursor(StandardCursorType.Hand);
         }
         else
         {
@@ -203,7 +205,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
             {
                 _state.HoveredGroup = label;
                 _state.HoveredComponent = null;
-                _setCursor(new Cursor(StandardCursorType.Hand));
+                _setCursor(StandardCursorType.Hand);
             }
             else
             {
@@ -215,7 +217,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
                 // Only a plain (non-group) component claims name-label hover priority; a group
                 // hit is tracked separately above and its label uses its own hover state.
                 _state.HoveredComponent = comp?.Component is ComponentGroup ? null : comp;
-                _setCursor(Cursor.Default);
+                _setCursor(StandardCursorType.Arrow);
             }
         }
 
