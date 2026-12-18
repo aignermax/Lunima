@@ -118,6 +118,22 @@ public class LayoutExportPlanBuilderTests
         route.Styled.LocalDy.ShouldBe(-40, 1e-9, "Nazca space: app Y down is Nazca Y up");
     }
 
+    [Fact]
+    public void StyledRoute_KeepsItsRoutedCentreLine_AndNamesTheGdsFactoryCrossSectionOwner()
+    {
+        var (a, b) = (Straight(0, 0), Straight(400, 0));
+        b.GdsFactoryRoutingCrossSection = "xs_nc";
+        var connection = Routed(a, b);
+        connection.Type = WaveguideType.SBend;
+
+        var route = Build(new[] { a, b }, connection).Connections.Single();
+
+        route.Kind.ShouldBe(LayoutConnectionKind.Styled);
+        route.Segments.Count.ShouldBe(1, "gdsfactory has no sinebend primitive and draws the routed centre line");
+        route.Segments[0].ShouldNotBeSameAs(connection.GetPathSegments()[0]);
+        route.GdsFactoryCrossSectionOwner.ShouldBeSameAs(b);
+    }
+
     [Theory]
     [InlineData(9, 9)]
     [InlineData(null, 4)]

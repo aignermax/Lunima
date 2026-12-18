@@ -2,6 +2,7 @@ using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.Export.InterconnectRouting;
 using CAP_Core.Routing;
+using CAP_Core.Routing.InterconnectRouting;
 
 namespace CAP_Core.Export.LayoutPlan;
 
@@ -31,13 +32,14 @@ internal sealed class LayoutConnectionPlanner
             return plan with { Kind = LayoutConnectionKind.FacetLink };
         if (!connection.RoutedPath.IsExportable())
             return plan with { Kind = LayoutConnectionKind.Skipped, SkipDescription = plan.Description };
+        var segments = connection.GetPathSegments();
         if (connection.AsDrawnGeometry is { } asDrawn)
-            return plan with { Kind = LayoutConnectionKind.AsDrawn, AsDrawn = asDrawn };
+            return plan with { Kind = LayoutConnectionKind.AsDrawn, AsDrawn = asDrawn, Segments = CopyAll(segments) };
 
         plan = plan with { SourceLayer = SourceLayer(connection.SourceGdsLayer, connection.SourceGdsDataType) };
         if (!plan.IsMetal && NazcaConnectionStyleWriter.Describe(connection) is { } styled)
-            return WithCompanions(plan with { Kind = LayoutConnectionKind.Styled, Styled = styled });
-        return WithSegments(plan, connection.GetPathSegments());
+            return WithCompanions(plan with { Kind = LayoutConnectionKind.Styled, Styled = styled, Segments = CopyAll(segments) });
+        return WithSegments(plan, segments);
     }
 
     /// <summary>Plans a frozen path (group-internal, die wire or canvas-level).</summary>
@@ -45,16 +47,16 @@ internal sealed class LayoutConnectionPlanner
     {
         var (start, end) = (path.StartPin, path.EndPin);
         var plan = Base(origin, start, end, path.WidthMicrometers, path.BendRadiusMicrometers);
+        var segments = path.Path?.Segments;
         if (path.AsDrawnGeometry is { } asDrawn)
-            return plan with { Kind = LayoutConnectionKind.AsDrawn, AsDrawn = asDrawn };
+            return plan with { Kind = LayoutConnectionKind.AsDrawn, AsDrawn = asDrawn, Segments = CopyAll(segments) };
 
         var sourceLayer = SourceLayer(path.Layer, path.DataType);
         // A pin-less tagged path is an imported polygon outline traced as a ring, not a centre line.
-        if (start is null && sourceLayer is { } && TryRing(path.Path?.Segments) is { } ring)
-            return plan with { Kind = LayoutConnectionKind.OutlineRing, SourceLayer = sourceLayer, OutlineRing = ring };
+        if (start is null && sourceLayer is { } && TryRing(segments) is { } ring)
+            return plan with { Kind = LayoutConnectionKind.OutlineRing, SourceLayer = sourceLayer, OutlineRing = ring, Segments = CopyAll(segments) };
 
         plan = plan with { SourceLayer = sourceLayer };
-        var segments = path.Path?.Segments;
         if (segments == null || segments.Count == 0)
             return plan with { Kind = LayoutConnectionKind.PinToPin };
         if (!path.Path.IsExportable())
@@ -72,6 +74,7 @@ internal sealed class LayoutConnectionPlanner
             End = LayoutEndpoint.Of(end),
             IsMetal = LayoutCrossSectionPolicy.IsMetal(start, end),
             ResolvedCrossSection = LayoutCrossSectionPolicy.Resolve(start, end),
+            GdsFactoryCrossSectionOwner = ConnectionCrossSectionResolver.Resolve(start, end).GdsFactoryOwner,
             CrossSection = _policy.Effective(start, end),
             WidthMicrometers = width,
             BendRadiusMicrometers = radius,
@@ -89,13 +92,16 @@ internal sealed class LayoutConnectionPlanner
         return WithCompanions(plan with
         {
             Kind = LayoutConnectionKind.Routed,
-            Segments = segments.Select(Copy).ToArray(),
+            Segments = CopyAll(segments),
             UsesPinToPinStraight = pinToPin,
         });
     }
 
     private static LayoutLayer? SourceLayer(int? layer, int? dataType) =>
         layer is int l && dataType is int d ? new LayoutLayer(l, d) : null;
+
+    private static PathSegment[] CopyAll(IReadOnlyList<PathSegment>? segments) =>
+        segments is null ? Array.Empty<PathSegment>() : segments.Select(Copy).ToArray();
 
     /// <summary>A private copy of <paramref name="segment"/>: the live one may change after planning.</summary>
     private static PathSegment Copy(PathSegment segment)

@@ -1,4 +1,5 @@
 using CAP_Core.Components.Connections;
+using CAP_Core.Components.Core;
 using CAP_Core.Export.InterconnectRouting;
 using CAP_Core.Routing;
 
@@ -81,6 +82,12 @@ public sealed record LayoutConnectionPlan
     public LayoutCrossSection ResolvedCrossSection { get; init; }
 
     /// <summary>
+    /// The endpoint component naming a gdsfactory routing cross-section (start pin wins), or null.
+    /// Identity only: gdsfactory routes on its cross-section and activates its PDK.
+    /// </summary>
+    public Component? GdsFactoryCrossSectionOwner { get; init; }
+
+    /// <summary>
     /// The cross-section the layout uses: <see cref="ResolvedCrossSection"/> on a multi-process
     /// canvas (or a forced single-PDK profile), the backend default on a single-process canvas.
     /// </summary>
@@ -98,7 +105,11 @@ public sealed record LayoutConnectionPlan
     /// <summary>True when <see cref="CompanionBands"/> are drawn along this route (optical, untagged, routed or styled).</summary>
     public bool DrawsCompanions { get; init; }
 
-    /// <summary>Private copies of the routed segments, app coordinates.</summary>
+    /// <summary>
+    /// Private copies of the route's segments, app coordinates: the drawn geometry of a
+    /// <see cref="LayoutConnectionKind.Routed"/> route, the routed centre line of an as-drawn, outline
+    /// or styled route (for backends without a matching primitive), empty otherwise.
+    /// </summary>
     public IReadOnlyList<PathSegment> Segments { get; init; } = Array.Empty<PathSegment>();
 
     /// <summary>True when a single straight is drawn straight between both pins (exact even if the stored segment drifted).</summary>

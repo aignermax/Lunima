@@ -1,6 +1,4 @@
 using System.Globalization;
-using CAP_Core.Components.Core;
-using CAP_Core.Components.PinKinds;
 using CAP_Core.Export;
 using CAP_Core.Export.LayoutPlan;
 
@@ -59,11 +57,4 @@ internal static class NazcaSegmentStyle
     internal static string LayerTupleLiteral((int Layer, int DataType) layer) =>
         $"({layer.Layer.ToString(CultureInfo.InvariantCulture)}, {layer.DataType.ToString(CultureInfo.InvariantCulture)})";
 
-    /// <summary>
-    /// True when a connection between these two pins is a metal (electrical) trace: BOTH pins
-    /// must be electrical (<see cref="PinKindHelper.IsElectrical(PhysicalPin?)"/>); a mixed
-    /// optical+electrical or all-optical connection stays an optical waveguide (issue #686 review).
-    /// </summary>
-    internal static bool IsMetalConnection(PhysicalPin? first, PhysicalPin? second) =>
-        PinKindHelper.IsElectrical(first) && PinKindHelper.IsElectrical(second);
 }
