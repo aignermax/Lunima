@@ -105,7 +105,7 @@ public partial class MainShellView : UserControl
         WireViewBindings(vm);
         var maybePromptForProcess = WireInitialProcessPrompt(vm);
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
-        _codePane = new CodePane.ShellCodePane(EditorArea, DesignTextPaneGrid, DesignTextPaneBorder, vm.DesignText, OwnerWindow);
+        _codePane = new CodePane.ShellCodePane(EditorArea, DesignTextPaneGrid, DesignTextPaneBorder, vm, OwnerWindow);
         CodePane.CodePaneEdgeButton.Attach(CanvasOverlayHost, CodePaneOpenButton);
         ShellTouchLayout.Attach(this, WorkspaceRoot, vm);
 

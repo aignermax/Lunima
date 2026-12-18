@@ -67,7 +67,9 @@ public static class DesignTextParser
         if (!message.Contains(DuplicateKeyMessage, StringComparison.Ordinal) || line < 1 || line > lines.Length)
             return DesignTextDiagnostic.Error(line, DesignTextMessages.Syntax, message);
         var name = lines[line - 1].Split(':')[0].Trim().TrimStart('-', ' ').Trim('"', '\'');
-        return DesignTextDiagnostic.Error(line, DesignTextMessages.DuplicateInstance, name);
+        // A repeated top-level key (two "lunima:" lines, two "routes:" sections) is no instance.
+        var topLevel = lines[line - 1].Length > 0 && !char.IsWhiteSpace(lines[line - 1][0]);
+        return DesignTextDiagnostic.Error(line, topLevel ? DesignTextMessages.DuplicateKey : DesignTextMessages.DuplicateInstance, name);
     }
 
     private const string DuplicateKeyMessage = "Duplicate key";
@@ -78,10 +80,10 @@ public static class DesignTextParser
     /// </summary>
     private static void CheckVersion(DesignTextYamlReader reader, YamlNode node)
     {
-        if (reader.Scalar(node, DesignTextWriter.VersionKey) is not { } text)
+        if (reader.Number(node, DesignTextWriter.VersionKey) is not double version)
             return;
-        if (text != DesignTextWriter.FormatVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            reader.Error(node, DesignTextMessages.UnsupportedVersion, text, DesignTextWriter.FormatVersion);
+        if (version != DesignTextWriter.FormatVersion)
+            reader.Error(node, DesignTextMessages.UnsupportedVersion, ((YamlScalarNode)node).Value!, DesignTextWriter.FormatVersion);
     }
 
     private static YamlMappingNode? LoadRoot(string text, DesignTextYamlReader reader)

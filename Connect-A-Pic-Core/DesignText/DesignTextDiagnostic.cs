@@ -28,6 +28,8 @@ public static class DesignTextMessages
 {
     /// <summary>The text names a format version this build cannot read; arg 0 = version found, arg 1 = version read.</summary>
     public const string UnsupportedVersion = "DesignText.Error.UnsupportedVersion";
+    /// <summary>A top-level key is written twice; arg 0 = key.</summary>
+    public const string DuplicateKey = "DesignText.Error.DuplicateKey";
     /// <summary>YAML syntax error; arg 0 = parser message.</summary>
     public const string Syntax = "DesignText.Error.Syntax";
     /// <summary>Unknown top-level or entry key; arg 0 = key.</summary>

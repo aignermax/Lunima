@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using CAP.Avalonia.ViewModels;
 using CAP.Avalonia.ViewModels.DesignText;
 using CAP.Avalonia.Views.Panels;
 
@@ -8,11 +11,14 @@ namespace CAP.Avalonia.Views.Shell.CodePane;
 /// <summary>
 /// Moves the one code-pane panel into its own top-level window ("Open in separate window") and
 /// back. The panel instance moves, so its editors stay bound to the same view model and no second
-/// editor ever shows the same document. Closing the window docks the pane back.
+/// editor ever shows the same document. Closing the window docks the pane back. The shell's
+/// keyboard handlers live on the main window, so the shortcuts that matter for the code (undo,
+/// redo, save, toggle the pane) are forwarded from the pane's window.
 /// </summary>
 internal sealed class CodePaneWindowHost : IDisposable
 {
     private readonly Border _dock;
+    private readonly MainViewModel _main;
     private readonly DesignTextPaneViewModel _pane;
     private readonly Window _owner;
     private readonly Func<DesignTextPanel> _panel;
@@ -20,10 +26,10 @@ internal sealed class CodePaneWindowHost : IDisposable
     private bool _disposed;
 
     /// <summary>Creates the host; it follows <see cref="DesignTextPaneViewModel.IsDetached"/>.</summary>
-    public CodePaneWindowHost(Border dock, DesignTextPaneViewModel pane, Window owner, Func<DesignTextPanel> panel)
+    public CodePaneWindowHost(Border dock, MainViewModel main, Window owner, Func<DesignTextPanel> panel)
     {
-        (_dock, _pane, _owner, _panel) = (dock, pane, owner, panel);
-        pane.PropertyChanged += OnPaneChanged;
+        (_dock, _main, _pane, _owner, _panel) = (dock, main, main.DesignText, owner, panel);
+        _pane.PropertyChanged += OnPaneChanged;
     }
 
     private void OnPaneChanged(object? sender, PropertyChangedEventArgs e)
@@ -45,6 +51,7 @@ internal sealed class CodePaneWindowHost : IDisposable
         var window = new DesignTextPaneWindow();
         window.Host.Child = panel;
         window.Closed += OnWindowClosed;
+        window.AddHandler(InputElement.KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         _window = window;
         window.Show(_owner);
     }
@@ -54,6 +61,7 @@ internal sealed class CodePaneWindowHost : IDisposable
         if (sender is not DesignTextPaneWindow window)
             return;
         window.Closed -= OnWindowClosed;
+        window.RemoveHandler(InputElement.KeyDownEvent, OnWindowKeyDown);
         var panel = window.Host.Child;
         window.Host.Child = null;
         if (ReferenceEquals(_window, window))
@@ -64,11 +72,19 @@ internal sealed class CodePaneWindowHost : IDisposable
         _pane.DockBack();
     }
 
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!e.Handled && sender is Window window
+            && MainShellKeyboard.HandleCodeWindowShortcut(_main, window.FocusManager?.GetFocusedElement(), e))
+            e.Handled = true;
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
         _disposed = true;
         _pane.PropertyChanged -= OnPaneChanged;
         _window?.Close();
+        _pane.DockBack();
     }
 }

@@ -2509,5 +2509,9 @@
   "DesignText.Menu.OpenWindow": "別ウィンドウで開く",
   "DesignText.Menu.Dock": "キャンバスの横に戻す",
   "DesignText.WindowTitle": "Lunima – コード",
-  "DesignText.Error.UnsupportedVersion": "このテキストの形式バージョンは {0} ですが、この Lunima が読めるのはバージョン {1} です。Lunima を更新するか、この行を削除してください。"
+  "DesignText.Error.UnsupportedVersion": "このテキストの形式バージョンは {0} ですが、この Lunima が読めるのはバージョン {1} です。Lunima を更新するか、この行を削除してください。",
+  "DesignText.ExportPaused": "大きな設計のためエクスポートを一時停止しています。更新を押すとコードを生成します。",
+  "DesignText.Refresh": "更新",
+  "DesignText.RefreshTip": "設計からコードを今すぐ生成",
+  "DesignText.Error.DuplicateKey": "「{0}」が 2 回書かれています。"
 }

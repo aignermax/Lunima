@@ -98,6 +98,41 @@ internal sealed class MainShellKeyboard
         return (document.UndoStack.CanUndo, document.UndoStack.CanRedo);
     }
 
+    private static bool IsSaveOrHistory(KeyEventArgs e) =>
+        e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key is Key.S or Key.Z or Key.Y;
+
+    /// <summary>
+    /// The shell shortcuts that still apply while the code pane is in its own window, where the
+    /// shell's top-level handlers do not see the keys: Ctrl+Z/Ctrl+Y (to the design history on the
+    /// same terms as docked), Ctrl+S and Ctrl+Shift+Y. Returns true when the key was handled.
+    /// </summary>
+    internal static bool HandleCodeWindowShortcut(MainViewModel mainVm, IInputElement? focused, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            return false;
+        if (e.Key == Key.Y && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            mainVm.DesignText.ToggleCommand.Execute(null);
+        else if (e.Key == Key.S)
+            mainVm.SaveDesignCommand.Execute(null);
+        else if (e.Key is Key.Z or Key.Y)
+            return RouteHistory(mainVm, e.Key, TextHistoryOf(focused, mainVm) ?? (false, false));
+        else
+            return false;
+        return true;
+    }
+
+    /// <summary>Undo/redo the text field cannot do itself goes to the design history.</summary>
+    private static bool RouteHistory(MainViewModel mainVm, Key key, (bool CanUndo, bool CanRedo) text)
+    {
+        if (key == Key.Z && !text.CanUndo)
+            mainVm.UndoCommand.Execute(null);
+        else if (key == Key.Y && !text.CanRedo)
+            mainVm.RedoCommand.Execute(null);
+        else
+            return false;
+        return true;
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || ViewModel is not { } mainVm)
@@ -121,6 +156,9 @@ internal sealed class MainShellKeyboard
             e.Handled = true;
             return;
         }
+        // The canvas is hidden in full screen: its tools must not act on a design the user cannot see.
+        if (mainVm.DesignText.IsFullScreen && !IsSaveOrHistory(e))
+            return;
 
         // Typing in a code editor (AvaloniaEdit's TextArea is no TextBox) must not trigger canvas tools.
         if (FocusedElement is TextBox or AvaloniaEdit.Editing.TextArea)

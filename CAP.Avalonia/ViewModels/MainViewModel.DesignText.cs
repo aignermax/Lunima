@@ -27,7 +27,8 @@ public partial class MainViewModel
             GdsFactory: () => gdsFactory.Export(Canvas, new GdsFactoryExportOptions(GdsFactoryComponentMode.UbcPdkCells),
                 _processContext.MetalSpec()),
             Nazca: () => nazcaExporter.Export(Canvas, metalSpec: _processContext.MetalSpec(), library: LeftPanel.AllTemplates.ToList()),
-            CheckDesignAsync: CheckDesignAfterTextApplyAsync);
+            CheckDesignAsync: CheckDesignAfterTextApplyAsync,
+            DesignSize: () => Canvas.Components.Count + Canvas.Connections.Count);
         DesignText = new DesignTextPaneViewModel(applier, generators, preferences);
 
         CommandManager.StateChanged += OnDesignTextHistoryChanged;

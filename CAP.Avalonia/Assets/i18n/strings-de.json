@@ -2509,5 +2509,9 @@
   "DesignText.Menu.OpenWindow": "In eigenem Fenster öffnen",
   "DesignText.Menu.Dock": "Neben der Zeichenfläche andocken",
   "DesignText.WindowTitle": "Lunima – Code",
-  "DesignText.Error.UnsupportedVersion": "Dieser Text hat Formatversion {0}; dieses Lunima liest Version {1}. Lunima aktualisieren oder die Zeile entfernen."
+  "DesignText.Error.UnsupportedVersion": "Dieser Text hat Formatversion {0}; dieses Lunima liest Version {1}. Lunima aktualisieren oder die Zeile entfernen.",
+  "DesignText.ExportPaused": "Export für dieses große Design pausiert: Der Code wird mit „Aktualisieren“ neu erzeugt.",
+  "DesignText.Refresh": "Aktualisieren",
+  "DesignText.RefreshTip": "Code jetzt aus dem Design erzeugen",
+  "DesignText.Error.DuplicateKey": "„{0}“ steht zweimal im Text."
 }

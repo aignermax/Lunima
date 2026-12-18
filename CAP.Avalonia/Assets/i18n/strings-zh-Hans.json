@@ -2509,5 +2509,9 @@
   "DesignText.Menu.OpenWindow": "在单独窗口中打开",
   "DesignText.Menu.Dock": "停靠到画布旁边",
   "DesignText.WindowTitle": "Lunima – 代码",
-  "DesignText.Error.UnsupportedVersion": "此文本的格式版本为 {0}；此 Lunima 只能读取版本 {1}。请更新 Lunima 或删除此行。"
+  "DesignText.Error.UnsupportedVersion": "此文本的格式版本为 {0}；此 Lunima 只能读取版本 {1}。请更新 Lunima 或删除此行。",
+  "DesignText.ExportPaused": "设计较大，已暂停导出：点击刷新即可生成代码。",
+  "DesignText.Refresh": "刷新",
+  "DesignText.RefreshTip": "立即根据设计生成代码",
+  "DesignText.Error.DuplicateKey": "“{0}”写了两次。"
 }

@@ -2509,5 +2509,9 @@
   "DesignText.Menu.OpenWindow": "Open in separate window",
   "DesignText.Menu.Dock": "Dock beside the canvas",
   "DesignText.WindowTitle": "Lunima – Code",
-  "DesignText.Error.UnsupportedVersion": "This text is format version {0}; this Lunima reads version {1}. Update Lunima or remove the line."
+  "DesignText.Error.UnsupportedVersion": "This text is format version {0}; this Lunima reads version {1}. Update Lunima or remove the line.",
+  "DesignText.ExportPaused": "Export paused for this large design: the code updates when you press Refresh.",
+  "DesignText.Refresh": "Refresh",
+  "DesignText.RefreshTip": "Generate the code from the design now",
+  "DesignText.Error.DuplicateKey": "'{0}' is written twice."
 }

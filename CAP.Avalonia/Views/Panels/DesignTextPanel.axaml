@@ -56,7 +56,7 @@
             <TabItem Header="{loc:Localize DesignText.TabYaml}" ToolTip.Tip="{loc:Localize DesignText.TabYamlTip}">
                 <DockPanel>
                     <!-- Canvas changed while the text has unapplied edits: never overwrite them silently. -->
-                    <Border DockPanel.Dock="Top" Classes="banner warning" Padding="10,6"
+                    <Border DockPanel.Dock="Top" Classes="callout warning" Padding="10,6"
                             IsVisible="{Binding IsDesignChangedBannerVisible}">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
@@ -120,6 +120,17 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="10,6" TextWrapping="Wrap"
                                Text="{loc:Localize DesignText.GeneratedHint}"/>
+                    <!-- Large design: the export would block the UI, so it only runs on Refresh. -->
+                    <Border DockPanel.Dock="Top" Classes="callout warning" Padding="10,6" Margin="10,0,10,6"
+                            IsVisible="{Binding IsExportPaused}">
+                        <DockPanel>
+                            <Button x:Name="RefreshGdsFactoryButton" DockPanel.Dock="Right" Content="{loc:Localize DesignText.Refresh}"
+                                    Command="{Binding RefreshCodeCommand}"
+                                    ToolTip.Tip="{loc:Localize DesignText.RefreshTip}"/>
+                            <TextBlock Text="{loc:Localize DesignText.ExportPaused}" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        </DockPanel>
+                    </Border>
                     <Border Classes="card" Padding="0" Margin="10,0,10,8" ClipToBounds="True">
                         <edit:TextEditor x:Name="GdsFactoryCodeEditor" IsReadOnly="True"
                                          behaviors:TextEditorBindingBehavior.BoundText="{Binding GdsFactoryText}"
@@ -138,6 +149,17 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="10,6" TextWrapping="Wrap"
                                Text="{loc:Localize DesignText.GeneratedHint}"/>
+                    <!-- Large design: the export would block the UI, so it only runs on Refresh. -->
+                    <Border DockPanel.Dock="Top" Classes="callout warning" Padding="10,6" Margin="10,0,10,6"
+                            IsVisible="{Binding IsExportPaused}">
+                        <DockPanel>
+                            <Button x:Name="RefreshNazcaButton" DockPanel.Dock="Right" Content="{loc:Localize DesignText.Refresh}"
+                                    Command="{Binding RefreshCodeCommand}"
+                                    ToolTip.Tip="{loc:Localize DesignText.RefreshTip}"/>
+                            <TextBlock Text="{loc:Localize DesignText.ExportPaused}" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        </DockPanel>
+                    </Border>
                     <Border Classes="card" Padding="0" Margin="10,0,10,8" ClipToBounds="True">
                         <edit:TextEditor x:Name="NazcaCodeEditor" IsReadOnly="True"
                                          behaviors:TextEditorBindingBehavior.BoundText="{Binding NazcaText}"

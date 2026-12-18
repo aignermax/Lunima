@@ -112,17 +112,32 @@ public class DesignTextParserTests
     }
 
     [Theory]
-    [InlineData("2")]
-    [InlineData("1.5")]
-    [InlineData("next")]
-    public void Parse_UnknownFormatVersion_IsAnErrorOnItsLine(string version)
+    [InlineData("2", DesignTextMessages.UnsupportedVersion)]
+    [InlineData("1.5", DesignTextMessages.UnsupportedVersion)]
+    [InlineData("next", DesignTextMessages.NotANumber)]
+    [InlineData("", DesignTextMessages.NotANumber)]
+    public void Parse_UnknownOrNonNumericFormatVersion_IsAnErrorOnItsLine(string version, string key)
     {
         var result = DesignTextParser.Parse($"# header\nlunima: {version}\ninstances: {{}}");
 
         var error = result.Errors.ShouldHaveSingleItem();
-        error.MessageKey.ShouldBe(DesignTextMessages.UnsupportedVersion);
+        error.MessageKey.ShouldBe(key);
         error.Line.ShouldBe(2);
-        error.Args.ShouldBe(new object[] { version, DesignTextWriter.FormatVersion });
+    }
+
+    [Fact]
+    public void Parse_VersionWrittenAsNumber_IsAccepted() =>
+        DesignTextParser.Parse("lunima: 1.0\ninstances: {}").IsValid.ShouldBeTrue();
+
+    [Fact]
+    public void Parse_RepeatedTopLevelKey_IsADuplicateKey_NotADuplicateInstance()
+    {
+        var result = DesignTextParser.Parse("lunima: 1\nlunima: 1\ninstances: {}");
+
+        var error = result.Errors.ShouldHaveSingleItem();
+        error.MessageKey.ShouldBe(DesignTextMessages.DuplicateKey);
+        error.Line.ShouldBe(2);
+        error.Args.ShouldBe(new object[] { "lunima" });
     }
 
     [Fact]

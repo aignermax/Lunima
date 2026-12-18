@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using CAP.Avalonia.ViewModels;
 using CAP.Avalonia.ViewModels.DesignText;
 using CAP.Avalonia.Views.Panels;
 
@@ -26,17 +27,18 @@ internal sealed class ShellCodePane : IDisposable
     /// <param name="editorArea">Grid with the canvas in column 0 and the pane grid in column 1.</param>
     /// <param name="paneGrid">The pane grid: splitter in column 0, the dock border in column 1.</param>
     /// <param name="dock">Border the panel is docked into.</param>
-    /// <param name="pane">The pane's view model.</param>
+    /// <param name="main">The editor; its <see cref="MainViewModel.DesignText"/> is the pane.</param>
     /// <param name="owner">The desktop window; null in a host without windows (the web app).</param>
-    public ShellCodePane(Grid editorArea, Grid paneGrid, Border dock, DesignTextPaneViewModel pane, Window? owner)
+    public ShellCodePane(Grid editorArea, Grid paneGrid, Border dock, MainViewModel main, Window? owner)
     {
+        var pane = main.DesignText;
         (_editorArea, _paneGrid, _dock, _pane) = (editorArea, paneGrid, dock, pane);
         _dockedMaxWidth = dock.MaxWidth;
         _splitter = paneGrid.Children.OfType<GridSplitter>().First();
         CodePaneSplitter.Wire(_splitter, editorArea, paneGrid.ColumnDefinitions[1], dock, pane);
         pane.CanDetach = owner != null;
         if (owner != null)
-            _windows = new CodePaneWindowHost(dock, pane, owner, EnsurePanel);
+            _windows = new CodePaneWindowHost(dock, main, owner, EnsurePanel);
         pane.PropertyChanged += OnPaneChanged;
         ApplyLayout();
         if (pane.IsOpen)
