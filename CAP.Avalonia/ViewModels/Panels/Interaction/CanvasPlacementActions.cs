@@ -32,6 +32,15 @@ internal sealed class CanvasPlacementActions
     public Func<ComponentTemplate, string?>? ComponentPlacementRefusal { get; set; }
     public Func<GroupTemplate, string?>? GroupPlacementRefusal { get; set; }
 
+    /// <summary>Receives the reason of every placement the process policy refused (for a hint at the die).</summary>
+    public Action<string>? PlacementRefused { get; set; }
+
+    private void Refuse(string reason)
+    {
+        _status(reason);
+        PlacementRefused?.Invoke(reason);
+    }
+
     private bool IsRefused(string? refusal)
     {
         if (refusal == null) return false;
@@ -55,7 +64,7 @@ internal sealed class CanvasPlacementActions
             template.PdkSource, ChipletAt(x, y));
         if (!isAllowed)
         {
-            _status(blockReason ?? "Process mismatch — cannot place component.");
+            Refuse(blockReason ?? "Process mismatch — cannot place component.");
             return;
         }
 
@@ -90,7 +99,7 @@ internal sealed class CanvasPlacementActions
         var (isAllowed, blockReason) = PlacementContext.CheckPlacementOnDie(template.PdkSource, die);
         if (!isAllowed)
         {
-            _status(blockReason ?? "Process mismatch — cannot place component.");
+            Refuse(blockReason ?? "Process mismatch — cannot place component.");
             return;
         }
 
@@ -156,7 +165,7 @@ internal sealed class CanvasPlacementActions
             groupTemplate.Name);
         if (!isAllowed)
         {
-            _status(blockReason ?? "Process mismatch — cannot place group.");
+            Refuse(blockReason ?? "Process mismatch — cannot place group.");
             return;
         }
 

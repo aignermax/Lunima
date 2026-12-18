@@ -157,7 +157,7 @@ public class InlineProcessPromptTests
     {
         var context = new PlacementPolicyContext(() => null, () => Array.Empty<string>(), _ => null)
         {
-            PlacementLock = () => "locked",
+            PlacementLock = _ => "locked",
         };
 
         context.CheckPlacement(DemoPdk).ShouldBe((false, "locked"));

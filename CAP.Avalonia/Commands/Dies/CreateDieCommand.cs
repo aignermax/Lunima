@@ -84,6 +84,7 @@ public sealed class CreateDieCommand : IUndoableCommand
     {
         _convertChip?.Execute();
         _newDie.Execute();
+        _canvas.ChipDie.NotifyBecameDie(ConvertedChipDie);
         RefreshScope();
     }
 
@@ -92,6 +93,7 @@ public sealed class CreateDieCommand : IUndoableCommand
     {
         _newDie.Undo();
         _convertChip?.Undo();
+        _canvas.ChipDie.NotifyBecameChip(ConvertedChipDie);
         RefreshScope();
     }
 

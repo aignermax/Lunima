@@ -29,7 +29,8 @@ public sealed partial class ComponentRenderer
 
         var bounds = ComponentGroupRenderer.CalculateGroupBounds(die);
         if (cullRect.Intersects(bounds))
-            DieFrameRenderer.Render(context, die, isSelected, isHovered, rc.Zoom);
+            DieFrameRenderer.Render(context, die, isSelected, isHovered, rc.Zoom,
+                awaitsProcess: DieFrameRenderer.AwaitsProcess(rc, die));
     }
 
     private void DrawSurfacePart(DrawingContext context, ComponentViewModel part, CanvasRenderContext rc,

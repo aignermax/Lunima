@@ -186,6 +186,13 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         set => _placementActions.GroupPlacementRefusal = value;
     }
 
+    /// <summary>Receives the reason of every placement or paste the process policy refused.</summary>
+    public Action<string>? PlacementRefused
+    {
+        get => _placementActions.PlacementRefused;
+        set => _placementActions.PlacementRefused = value;
+    }
+
     /// <summary>
     /// Callback returning the minimum allowed waveguide bend radius (µm) of the design's active
     /// fabrication process, consulted by the in-canvas bend-handle drag so an edit cannot shrink
@@ -845,6 +852,16 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         // Per entry (issue #935): a copied group whose children uniformly belong to one
         // other catalog process pastes as its own chiplet; loose foreign components
         // stay blocked by the canvas lock.
+        // At the assembly root each pasted part lands on the die under it: check those dies too.
+        var locked = PlacementContext.LockReasonAt(null) ?? (_canvas.Surface.IsActive
+            ? _dieRules.PasteTargetDies(targetX, targetY).Select(PlacementContext.LockReasonAt).FirstOrDefault(r => r != null)
+            : null);
+        if (locked != null)
+        {
+            UpdateStatus?.Invoke(locked);
+            PlacementRefused?.Invoke(locked);
+            return;
+        }
         var blockedCount = _canvas.Clipboard.PeekEntryPdkSources()
             .Count(entry => !PlacementContext.IsPasteEntryAllowed(entry.IsGroup, entry.Sources));
         if (blockedCount > 0)
