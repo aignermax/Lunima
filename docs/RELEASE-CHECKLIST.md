@@ -95,6 +95,7 @@ Every PR that adds, removes, or materially changes a user-facing feature must up
 - [ ] Golden-design regression gate — every example in `UnitTests/Regression/golden/manifest.json` loads, re-routes, passes DRC-lite, and matches its pinned simulation reference. `(auto: GoldenDesignTests)`
 - [ ] Create a new project → an empty canvas with the chosen process / playground is shown. `(auto: FileOperationsProjectLifecycleTests)`
 - [ ] Reopen the last project on startup → previous file opens automatically if preference is enabled. `(auto: HomeReopenLastProjectTests)`
+- [ ] The Home screen closes like "Continue without a project" via the X in its top-right corner, Esc (also while the canvas below has focus) and a click on the dimmed editor beside the card; a click on the card itself keeps it open. "Explore all N chapters" names the number of listed chapters in every language. `(auto: HomeDismissFlowTests, HomeChapterCountTests)`
 - [ ] Save a design as `.lun`, close, and reopen → layout, components, and settings are restored. `(auto: FileOperationsProjectLifecycleTests)`
 - [ ] **Save As** writes a new file and makes it the current document (title + later Save target switch to it, standard Save-As semantics); the typed file name arrives complete (first keystroke not lost). `(manual)`
 - [ ] Dirty-state marker (`*`) appears in title bar after an edit and clears on save. `(auto: WindowTitleTests)`

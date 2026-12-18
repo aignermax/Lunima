@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CAP.Avalonia.Services;
+using CAP.Avalonia.Services.Localization;
 using CAP_Core.Preferences;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -67,6 +69,13 @@ public partial class HomeViewModel : ObservableObject
     /// </summary>
     public ObservableCollection<HomeTourEntry> TourEntries { get; } = new();
 
+    /// <summary>
+    /// Header of the chapter list. The count is the number of <see cref="TourEntries"/>, so it can
+    /// never drift from the list the way a number written into the translation did.
+    /// </summary>
+    public string AllChaptersText =>
+        string.Format(LocalizationService.Instance.Translate("LearningPath.AllChapters"), TourEntries.Count);
+
     public Onboarding.LearningPath.LearningPathViewModel? LearningPath { get; set; }
     [ObservableProperty] private bool _isLearningExampleMissing;
     public Func<Task>? ManufacturingTourRequested { get; set; }
@@ -124,6 +133,15 @@ public partial class HomeViewModel : ObservableObject
         RefreshRecentProjects();
         RefreshExamples();
         RefreshTourEntries();
+        LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            OnPropertyChanged(nameof(AllChaptersText));
+        else
+            Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(AllChaptersText)));
     }
 
     /// <summary>
@@ -143,6 +161,7 @@ public partial class HomeViewModel : ObservableObject
         TourEntries.Add(new HomeTourEntry(3, "Icon.Save",
             "LearningPath.Manufacturing", "LearningPath.ManufacturingDescription",
             "LearningPath.ManufacturingDescription", ManufacturingTourCommand));
+        OnPropertyChanged(nameof(AllChaptersText));
     }
 
     /// <summary>
@@ -350,6 +369,16 @@ public partial class HomeViewModel : ObservableObject
     {
         _recentProjectsService.ClearAll();
         RefreshRecentProjects();
+    }
+
+    /// <summary>
+    /// Closes the Home screen like Continue without a project — the path of Esc and of a click on
+    /// the dimmed editor. Ignored while the startup project loads, as the disabled card is.
+    /// </summary>
+    public void Dismiss()
+    {
+        if (IsHomeVisible && !IsStartupLoadInProgress)
+            ContinueWithoutProject();
     }
 
     [RelayCommand]

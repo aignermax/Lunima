@@ -1911,7 +1911,7 @@
   "LearningPath.Next": "Next:",
   "LearningPath.Start": "Start your learning path",
   "LearningPath.Resume": "Continue learning",
-  "LearningPath.AllChapters": "Explore all 7 chapters",
+  "LearningPath.AllChapters": "Explore all {0} chapters",
   "LearningPath.Manufacturing": "From layout to GDS",
   "LearningPath.ManufacturingDescription": "Discover processes, materials and GDS export.",
   "LearningPath.Reward1": "Light connected",

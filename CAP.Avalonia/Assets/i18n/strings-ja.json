@@ -1911,7 +1911,7 @@
   "LearningPath.Next": "次へ：",
   "LearningPath.Start": "学習を始める",
   "LearningPath.Resume": "学習を続ける",
-  "LearningPath.AllChapters": "全7チャプターを見る",
+  "LearningPath.AllChapters": "全{0}チャプターを見る",
   "LearningPath.Manufacturing": "レイアウトからGDSへ",
   "LearningPath.ManufacturingDescription": "プロセス、材料、GDSのエクスポートについて学びます。",
   "LearningPath.Reward1": "光回路を接続",

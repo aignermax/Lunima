@@ -43,7 +43,13 @@ public class HomePrimaryActionsFitCardTests
 
             var card = window.GetVisualDescendants().OfType<Border>().First(b => b.Name == "HomeCard");
             var contentRight = card.Bounds.Width - card.Padding.Right;
-            var buttons = card.GetVisualDescendants().OfType<Button>().Where(b => b.Command != null).ToList();
+            // The corner X sits in the card's padding on purpose; it only has to stay on the card.
+            var close = card.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "HomeCloseButton");
+            var closeOrigin = close.TranslatePoint(new Point(0, 0), card)!.Value;
+            (closeOrigin.Y >= 0 && closeOrigin.X + close.Bounds.Width <= card.Bounds.Width).ShouldBeTrue(
+                $"[{languageCode}] the close button must stay on the card");
+            var buttons = card.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.Command != null && !ReferenceEquals(b, close)).ToList();
             buttons.Count.ShouldBeGreaterThanOrEqualTo(4, "the card shows New, Open and the Learn-Lunima tour rows");
             foreach (var button in buttons)
             {
