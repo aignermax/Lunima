@@ -17,12 +17,14 @@ class VerticalSliceTests(GuardCase):
 
     def test_conventions_are_read_from_the_authoritative_test(self):
         folders, namespaces, allowed = guard_vertical_slice.conventions(self.repo)
-        self.assertEqual({"Analysis", "Export", "ComponentRegistry", "NativeGds", "AgentBridge"}, set(folders))
+        self.assertEqual({"Analysis", "Export", "ComponentRegistry", "NativeGds", "LayoutPlan", "AgentBridge"}, set(folders))
         self.assertIn("Connect-A-Pic-Core/Analysis/", folders["Analysis"])
         self.assertIn("CAP_Core.Export", namespaces["Export"])
         self.assertIn("Connect-A-Pic-Core/Export/NativeGds/", folders["NativeGds"])
         self.assertEqual(["Analysis", "Export", "NativeGds"], allowed["AgentBridge"])
-        self.assertEqual(["Export"], allowed["NativeGds"])
+        self.assertEqual(["Export", "LayoutPlan"], allowed["NativeGds"])
+        self.assertEqual(["Export"], allowed["LayoutPlan"])
+        self.assertIn("Connect-A-Pic-Core/Export/LayoutPlan/", folders["LayoutPlan"])
 
     def test_a_nested_feature_folder_is_checked_under_the_nested_feature_only(self):
         folders, _, _ = guard_vertical_slice.conventions(self.repo)

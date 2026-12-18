@@ -406,6 +406,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         GdsFactoryExport = gdsFactoryExport;
 
         FileOperations.MetalRoutingSpecProvider = _processContext.MetalSpec;
+        FileOperations.WaveguideCoreLayerProvider = _processContext.WaveguideCoreLayer;
         GdsFactoryExport.MetalRoutingSpecProvider = _processContext.MetalSpec;
         Canvas.WaveguideCompanionSpecProvider = _processContext.CompanionLayers.Resolve;
         CanvasInteraction.GetMinBendRadiusMicrometers = _processContext.MinBendRadius;
@@ -420,7 +421,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         OpenInDesktop = new Sharing.OpenInDesktopViewModel(FileOperations.CaptureDesign, () => ShareLink.AppUrl(), urlLauncher,
             () => FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
         Launches = new Sharing.LaunchRequestOpener(Home, UpdateStatusText, message => errorConsoleService.LogError(message));
-        nativeGdsExport?.Connect(() => FileOperations.FileDialogService, () => LeftPanel.AllTemplates, () => nazcaExporter.SettingsSource?.Invoke() ?? new(), _processContext.MetalSpec, UpdateStatusText);
+        nativeGdsExport?.Connect(() => FileOperations.FileDialogService, () => LeftPanel.AllTemplates, () => nazcaExporter.SettingsSource?.Invoke() ?? new(), _processContext.MetalSpec, UpdateStatusText, _processContext.WaveguideCoreLayer);
         ExportMenu = new ExportMenuViewModel(new IExportFormat?[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),

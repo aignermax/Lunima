@@ -57,14 +57,19 @@ public partial class NativeGdsExportViewModel : ObservableObject
     /// <summary>Supplies the active process metal routing spec.</summary>
     public Func<MetalRoutingSpec>? MetalSpecProvider { get; set; }
 
+    /// <summary>The active process' waveguide core layer (default core layer of unstamped routes).</summary>
+    public Func<(int Layer, int DataType)?>? CoreLayerProvider { get; set; }
+
     /// <summary>Status-bar sink.</summary>
     public Action<string>? UpdateStatus { get; set; }
 
-    /// <summary>Wires the shell's file dialogs, templates, interconnect, metal spec and status bar in one call.</summary>
+    /// <summary>Wires the shell's file dialogs, templates, interconnect, metal spec, status bar and process core layer in one call.</summary>
     public void Connect(
         Func<IFileDialogService?> fileDialogs, Func<IEnumerable<ComponentTemplate>> templates,
-        Func<InterconnectSettings> interconnect, Func<MetalRoutingSpec> metalSpec, Action<string> updateStatus)
+        Func<InterconnectSettings> interconnect, Func<MetalRoutingSpec> metalSpec, Action<string> updateStatus,
+        Func<(int Layer, int DataType)?>? coreLayer = null)
     {
+        CoreLayerProvider = coreLayer;
         FileDialogsProvider = fileDialogs;
         TemplateLibraryProvider = templates;
         InterconnectProvider = interconnect;
@@ -130,7 +135,8 @@ public partial class NativeGdsExportViewModel : ObservableObject
         try
         {
             var snapshot = NativeGdsSnapshotFactory.Capture(
-                _canvas, TemplateLibraryProvider?.Invoke(), InterconnectProvider?.Invoke(), MetalSpecProvider?.Invoke());
+                _canvas, TemplateLibraryProvider?.Invoke(), InterconnectProvider?.Invoke(), MetalSpecProvider?.Invoke(),
+                CoreLayerProvider?.Invoke());
             var result = await _service.ExportAsync(snapshot, path, cancellation.Token);
             LastResult = result;
             ReportToConsole(result);

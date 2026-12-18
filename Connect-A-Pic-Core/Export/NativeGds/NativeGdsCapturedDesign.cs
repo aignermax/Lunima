@@ -1,5 +1,5 @@
 using CAP_Core.Export.NativeGds.Gdsii;
-using CAP_Core.Routing;
+using CAP_Core.Export.LayoutPlan;
 
 namespace CAP_Core.Export.NativeGds;
 
@@ -35,16 +35,6 @@ public sealed record GdsCellSource
     public override int GetHashCode() => HashCode.Combine(FileKey, CellName);
 }
 
-/// <summary>A waveguide band drawn along a route: the core itself or a process companion layer.</summary>
-/// <param name="Layer">GDS layer.</param>
-/// <param name="Width">Full width, µm.</param>
-public readonly record struct CapturedBand(GdsLayerSpec Layer, double Width);
-
-/// <summary>One route to polygonize: private copies of its segments and every band to draw along them.</summary>
-/// <param name="Segments">Segment copies in app coordinates (never shared with the live design).</param>
-/// <param name="Bands">Core first, then companion bands.</param>
-public sealed record CapturedRoute(IReadOnlyList<PathSegment> Segments, IReadOnlyList<CapturedBand> Bands);
-
 /// <summary>Where a component's SREF goes (Nazca space).</summary>
 /// <param name="Origin">Cell origin, µm.</param>
 /// <param name="RotationDegrees">Counter-clockwise rotation, degrees.</param>
@@ -61,11 +51,12 @@ public readonly record struct CapturedPlacement(GdsLayoutPoint Origin, double Ro
 /// <param name="Source">Real GDS cell to embed, or null for a placeholder.</param>
 /// <param name="PlaceholderElements">Body, optional straight core and pin labels of the placeholder cell.</param>
 /// <param name="WrapperLabels">Optical pin labels of the embedded-cell wrapper.</param>
-/// <param name="TopLabels">External-port labels written into the top cell.</param>
+/// <param name="TopLabels">External-port labels written next to the instance.</param>
+/// <param name="DieIndex">Die of an assembly the component sits on (<see cref="LayoutDiePlan.Index"/>), or null.</param>
 public sealed record CapturedComponent(
     string Kind, string GeometryKey, CapturedPlacement Placement, GdsCellSource? Source,
     IReadOnlyList<GdsLayoutElement> PlaceholderElements, IReadOnlyList<GdsTextElement> WrapperLabels,
-    IReadOnlyList<GdsTextElement> TopLabels);
+    IReadOnlyList<GdsTextElement> TopLabels, int? DieIndex = null);
 
 /// <summary>
 /// An immutable copy of everything the native export needs, taken on the UI thread by
@@ -83,14 +74,14 @@ public sealed record NativeGdsCapturedDesign
     /// <summary>Placed components in canvas order.</summary>
     public required IReadOnlyList<CapturedComponent> Components { get; init; }
 
-    /// <summary>Routes to polygonize.</summary>
-    public required IReadOnlyList<CapturedRoute> Routes { get; init; }
+    /// <summary>
+    /// The layout plan every route, layer and die decision comes from (shared with the Nazca
+    /// export). It holds value copies only, so the worker may read it.
+    /// </summary>
+    public required LayoutExportPlan Layout { get; init; }
 
-    /// <summary>Polygons written verbatim into the top cell (as-drawn imports, traced outlines, die frames).</summary>
+    /// <summary>Extra polygons written verbatim into the top cell (the chip frame of a single-die design).</summary>
     public required IReadOnlyList<GdsBoundaryElement> Polygons { get; init; }
-
-    /// <summary>Connections left out ("A.pin → B.pin: reason").</summary>
-    public required IReadOnlyList<string> SkippedConnections { get; init; }
 
     /// <summary>Non-fatal notes found while capturing.</summary>
     public required IReadOnlyList<string> Warnings { get; init; }

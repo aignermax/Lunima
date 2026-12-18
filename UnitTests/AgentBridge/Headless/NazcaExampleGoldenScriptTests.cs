@@ -7,10 +7,10 @@ using Shouldly;
 using Xunit;
 using AvaloniaTheoryAttribute = Avalonia.Headless.XUnit.AvaloniaTheoryAttribute;
 
-namespace UnitTests.Export.LayoutPlan;
+namespace UnitTests.AgentBridge.Headless;
 
 /// <summary>
-/// Golden Nazca scripts of every bundled example, the connections test design and two imported
+/// Golden Nazca scripts (<c>UnitTests/Export/LayoutPlan/NazcaGolden</c>) of every bundled example, the connections test design and two imported
 /// GDS layouts, recorded before the layout export plan replaced the exporters' own per-connection
 /// decisions. The script (plus the skipped/unresolved/warning reports) must stay byte-identical:
 /// the plan is a refactoring for Nazca, not a behaviour change. Set
@@ -49,12 +49,13 @@ public class NazcaExampleGoldenScriptTests
             await using var session = HeadlessAgentSession.Create(TextWriter.Null,
                 s => s.AddSingleton(_ => new UserPreferencesService(Path.Combine(folder, "prefs.json"))));
             await Open(session, design);
-            var actual = Normalize(Export(session, design));
+            var bases = IdentifierBases(session);
+            var actual = TokenizeIdentifiers(Normalize(Export(session, design)), bases);
             var goldenPath = GoldenPath(design);
             if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
                 await File.WriteAllTextAsync(goldenPath, actual);
             File.Exists(goldenPath).ShouldBeTrue($"missing golden {goldenPath}; run with {UpdateVariable}=1");
-            var expected = Normalize(await File.ReadAllTextAsync(goldenPath));
+            var expected = TokenizeIdentifiers(Normalize(await File.ReadAllTextAsync(goldenPath)), bases);
             FirstDifference(expected, actual).ShouldBeNull();
         }
         finally { Directory.Delete(folder, recursive: true); }
@@ -104,6 +105,41 @@ public class NazcaExampleGoldenScriptTests
         var (kind, name) = Split(design);
         var stem = new string(Path.GetFileNameWithoutExtension(name).Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
         return RepoFile("UnitTests", "Export", "LayoutPlan", "NazcaGolden", $"{kind}_{stem}.py.golden");
+    }
+
+    /// <summary>
+    /// Identifier bases ("1x2 MMI Splitter" of "1x2 MMI Splitter_45") of every component on the
+    /// canvas. An imported GDS gets fresh identifiers from a process-wide counter, so the number
+    /// depends on which tests ran before; the script is compared with numbers replaced by order.
+    /// </summary>
+    private static List<string> IdentifierBases(HeadlessAgentSession session)
+    {
+        var bases = new HashSet<string>(StringComparer.Ordinal);
+        void Visit(CAP_Core.Components.Core.Component component)
+        {
+            var underscore = component.Identifier?.LastIndexOf('_') ?? -1;
+            if (underscore > 0 && component.Identifier![(underscore + 1)..].All(char.IsDigit))
+                bases.Add(component.Identifier[..underscore]);
+            if (component is CAP_Core.Components.Core.ComponentGroup group)
+                group.ChildComponents.ForEach(Visit);
+        }
+        foreach (var vm in session.Main.Canvas.Components)
+            Visit(vm.Component);
+        return bases.OrderByDescending(b => b.Length).ToList();
+    }
+
+    private static string TokenizeIdentifiers(string text, IReadOnlyList<string> bases)
+    {
+        if (bases.Count == 0)
+            return text;
+        var pattern = "(" + string.Join("|", bases.Select(System.Text.RegularExpressions.Regex.Escape)) + @")_(\d+)(?!\d)";
+        var tokens = new Dictionary<string, string>(StringComparer.Ordinal);
+        return System.Text.RegularExpressions.Regex.Replace(text, pattern, m =>
+        {
+            if (!tokens.TryGetValue(m.Value, out var token))
+                tokens[m.Value] = token = $"{m.Groups[1].Value}_<id{tokens.Count}>";
+            return token;
+        });
     }
 
     /// <summary>Line endings and machine-specific folders (repository, GDS cache) are not part of the contract.</summary>

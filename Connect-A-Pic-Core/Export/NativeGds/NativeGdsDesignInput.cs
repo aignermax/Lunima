@@ -1,5 +1,6 @@
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_Core.Routing.InterconnectRouting;
 using CAP_Core.Routing.MetalRouting;
@@ -10,7 +11,10 @@ namespace CAP_Core.Export.NativeGds;
 /// <summary>Fixed GDS layers of the native export, chosen to match the Nazca export.</summary>
 public static class NativeGdsLayers
 {
-    /// <summary>Waveguide layer when neither the pins nor the interconnect settings name one (Nazca default xsection).</summary>
+    /// <summary>
+    /// Last-resort waveguide core layer, used only when neither the pins, the interconnect settings
+    /// nor the active process model name one (<see cref="LayoutExportPlan.DefaultCoreLayer"/>).
+    /// </summary>
     public static readonly GdsLayerSpec DefaultWaveguide = new(1, 0);
 
     /// <summary>Pin/port labels: the gdsfactory port-label convention the Nazca export and the GDS re-import use.</summary>
@@ -43,10 +47,18 @@ public readonly record struct NativeGdsRectangle(double X, double Y, double Widt
 /// <summary>
 /// The live design objects the native GDS export reads. It holds references into the design,
 /// so it must only be read on the UI thread: <see cref="NativeGdsDesignCapture.Capture"/> turns
-/// it into an immutable <see cref="NativeGdsCapturedDesign"/> for the worker.
+/// it into an immutable <see cref="NativeGdsCapturedDesign"/> for the worker. Routes, layers and
+/// dies come from <see cref="Layout"/> when the caller planned it (the app does, so the plan is
+/// the very one the Nazca export uses); otherwise the capture plans the live fields below.
 /// </summary>
 public sealed class NativeGdsDesignInput
 {
+    /// <summary>The shared layout plan of the design, or null to plan the live fields below.</summary>
+    public LayoutExportPlan? Layout { get; init; }
+
+    /// <summary>The active process model's waveguide core layer (used when <see cref="Layout"/> is null).</summary>
+    public LayoutLayer? ProcessCoreLayer { get; init; }
+
     /// <summary>Top-level canvas components (groups are flattened by the builder).</summary>
     public required IReadOnlyList<Component> Components { get; init; }
 
@@ -68,7 +80,7 @@ public sealed class NativeGdsDesignInput
     /// </summary>
     public Func<PhysicalPin?, PhysicalPin?, WaveguideCompanionSpec>? CompanionProvider { get; init; }
 
-    /// <summary>Die or chip outlines drawn on <see cref="NativeGdsLayers.DieFrame"/>.</summary>
+    /// <summary>Chip outline(s) of a single-die design, drawn on <see cref="NativeGdsLayers.DieFrame"/> (assemblies draw their dies).</summary>
     public IReadOnlyList<NativeGdsRectangle> DieOutlines { get; init; } = Array.Empty<NativeGdsRectangle>();
 
     /// <summary>Real-GDS source by component; components without an entry export as placeholders.</summary>
@@ -91,7 +103,7 @@ public sealed class NativeGdsExportReport
     /// <summary>Component templates whose real GDS cell was embedded, unique, sorted.</summary>
     public SortedSet<string> EmbeddedComponents { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Connections left out because their route is a placeholder or invalid ("A.pin → B.pin").</summary>
+    /// <summary>Connections left out: placeholder or invalid routes, routes between dies ("A.pin → B.pin").</summary>
     public List<string> SkippedConnections { get; } = new();
 
     /// <summary>Non-fatal notes (e.g. routeless connections drawn as straights, missing GDS sources).</summary>

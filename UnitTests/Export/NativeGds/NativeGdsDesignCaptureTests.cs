@@ -1,3 +1,4 @@
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Components.Connections;
 using CAP_Core.Components.Core;
 using CAP_Core.Export.NativeGds;
@@ -98,10 +99,12 @@ public class NativeGdsDesignCaptureTests
         var captured = NativeGdsDesignCapture.Capture(fixture.Input);
 
         var live = fixture.Connection.GetPathSegments();
-        var copies = captured.Routes.Single().Segments;
+        var route = captured.Layout.Connections.Single();
+        var copies = route.Segments;
 
         copies.Count.ShouldBe(live.Count);
         copies.ShouldAllBe(copy => !live.Contains(copy));
-        captured.Routes.Single().Bands.Select(b => b.Layer).ShouldBe(new[] { new GdsLayerSpec(1, 0), new GdsLayerSpec(2, 0) });
+        route.DrawsCompanions.ShouldBeTrue();
+        route.CompanionBands.Select(b => b.Layer).ShouldBe(new[] { new LayoutLayer(2, 0) });
     }
 }

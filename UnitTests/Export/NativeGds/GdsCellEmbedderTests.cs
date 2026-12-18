@@ -1,3 +1,4 @@
+using CAP_Core.Export.LayoutPlan;
 using CAP.Avalonia.Services.NativeGdsExport;
 using CAP_Core.Export.NativeGds;
 using CAP_Core.Export.NativeGds.Gdsii;
@@ -114,8 +115,8 @@ public class GdsCellEmbedderTests
         {
             TopCellName = "TOP", ArcToleranceMicrometers = 0.001,
             Components = new[] { Imported("a", a), Imported("b", b) },
-            Routes = Array.Empty<CapturedRoute>(), Polygons = Array.Empty<GdsBoundaryElement>(),
-            SkippedConnections = Array.Empty<string>(), Warnings = Array.Empty<string>(),
+            Layout = LayoutExportPlan.Empty, Polygons = Array.Empty<GdsBoundaryElement>(),
+            Warnings = Array.Empty<string>(),
         };
 
         var output = NativeGdsLayoutBuilder.Build(design, embedded, new NativeGdsExportReport());

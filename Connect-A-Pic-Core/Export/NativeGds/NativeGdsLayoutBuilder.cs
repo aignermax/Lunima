@@ -1,3 +1,4 @@
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Export.NativeGds.Gdsii;
 
 namespace CAP_Core.Export.NativeGds;
@@ -10,9 +11,13 @@ namespace CAP_Core.Export.NativeGds;
 /// <item>Components: one cell per kind, placed by SREF (<see cref="NativeGdsComponentCells"/>);
 /// real GDS when its cell was loaded, otherwise a placeholder box on
 /// <see cref="NativeGdsLayers.PlaceholderBody"/> plus pin labels.</item>
-/// <item>Routes: polygonized straights and bends (<see cref="WaveguidePolygonizer"/>).</item>
-/// <item>External ports (fiber couplers): top-cell labels "Identifier_Pin" like the Nazca export.</item>
-/// <item>Die/chip outlines on <see cref="NativeGdsLayers.DieFrame"/>.</item>
+/// <item>Routes: exactly what the shared <see cref="LayoutExportPlan"/> decides (<see cref="NativeGdsRouteEmitter"/>):
+/// polygonized straights and bends, sinebend/cobra curves, companion bands, metal traces and
+/// bridge markers.</item>
+/// <item>External ports (fiber couplers): labels "Identifier_Pin" next to the instance, like the Nazca export.</item>
+/// <item>Assemblies: one cell per die (origin at its lower-left corner, outline on
+/// <see cref="NativeGdsLayers.DieFrame"/>) holding a content cell, as the Nazca export writes them;
+/// a single-die design gets its chip outline in the top cell.</item>
 /// </list>
 /// The build works on a <see cref="NativeGdsCapturedDesign"/> only, so it may run on any thread.
 /// The result is sanitized (<see cref="GdsLayoutSanitizer"/>): an element GDSII cannot hold is
@@ -42,27 +47,25 @@ public static class NativeGdsLayoutBuilder
     {
         ArgumentNullException.ThrowIfNull(design);
         ArgumentNullException.ThrowIfNull(report);
-        report.SkippedConnections.AddRange(design.SkippedConnections);
+        var layout = design.Layout;
+        report.SkippedConnections.AddRange(layout.SkippedConnections);
         report.Warnings.AddRange(design.Warnings);
+        report.Warnings.AddRange(layout.UnresolvedCrossings.Select(c => $"{c}: crosses another route; no bridge resolves it."));
         var library = new GdsLayoutLibrary(LibraryName);
         var namer = new GdsCellNamer();
         namer.Reserve(design.TopCellName);
         var top = new GdsLayoutCell(design.TopCellName);
         var cells = new NativeGdsComponentCells(library, namer, report);
+        var emitter = new NativeGdsRouteEmitter(layout, design.ArcToleranceMicrometers, report.Warnings);
 
-        foreach (var component in design.Components)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            EmbeddedGdsCell? cell = null;
-            if (component.Source is { } source)
-                embedded?.TryGetValue(source, out cell);
-            top.Elements.Add(cells.Place(component, cell));
-            top.Elements.AddRange(component.TopLabels);
-            report.ComponentCount++;
-        }
-        AddRoutes(top, design, report, cancellationToken);
+        if (layout.IsAssembly)
+            NativeGdsDieCells.Add(library, top, namer, design, layout, (cell, die) =>
+                Fill(cell, design, die, layout.Dies[die].Connections, cells, embedded, emitter, report, cancellationToken));
+        else
+            Fill(top, design, dieIndex: null, layout.Connections, cells, embedded, emitter, report, cancellationToken);
+        if (layout.IsAssembly && design.Components.Any(c => c.DieIndex == null))
+            report.Warnings.Add("Components outside every die are not exported: an assembly exports its dies only.");
         top.Elements.AddRange(design.Polygons);
-        report.RoutePolygonCount += design.Polygons.Count(p => p.Layer != NativeGdsLayers.DieFrame);
 
         library.Cells.Add(top);
         GdsLayoutSanitizer.Sanitize(library, report.Warnings);
@@ -70,22 +73,32 @@ public static class NativeGdsLayoutBuilder
         return library;
     }
 
-    private static void AddRoutes(GdsLayoutCell top, NativeGdsCapturedDesign design, NativeGdsExportReport report, CancellationToken cancellationToken)
+    /// <summary>Places the components of one die (or of the whole single-die design) and draws its routes.</summary>
+    private static void Fill(
+        GdsLayoutCell cell, NativeGdsCapturedDesign design, int? dieIndex, IReadOnlyList<LayoutConnectionPlan> routes,
+        NativeGdsComponentCells cells, IReadOnlyDictionary<GdsCellSource, EmbeddedGdsCell>? embedded,
+        NativeGdsRouteEmitter emitter, NativeGdsExportReport report, CancellationToken cancellationToken)
     {
-        foreach (var route in design.Routes)
+        foreach (var component in design.Components.Where(c => c.DieIndex == dieIndex))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var polygons =
-                from segment in route.Segments
-                from band in route.Bands
-                where band.Width > 0 && double.IsFinite(band.Width)
-                from ring in WaveguidePolygonizer.Polygonize(segment, band.Width, design.ArcToleranceMicrometers)
-                select new GdsBoundaryElement(band.Layer, ring);
-            foreach (var polygon in polygons)
+            EmbeddedGdsCell? embeddedCell = null;
+            if (component.Source is { } source)
+                embedded?.TryGetValue(source, out embeddedCell);
+            cell.Elements.Add(cells.Place(component, embeddedCell));
+            cell.Elements.AddRange(component.TopLabels);
+            report.ComponentCount++;
+        }
+        foreach (var route in routes)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var polygon in emitter.Emit(route))
             {
-                top.Elements.Add(polygon);
+                cell.Elements.Add(polygon);
                 report.RoutePolygonCount++;
             }
         }
+        if (dieIndex == null && design.Layout.DrawsBridgeMarkers)
+            cell.Elements.AddRange(routes.SelectMany(emitter.BridgeMarkers));
     }
 }

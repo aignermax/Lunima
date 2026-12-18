@@ -47,6 +47,12 @@ public class VerticalSliceConventionTests
                 Path.Combine("CAP.Avalonia", "ViewModels", "Export", "NativeGds"),
                 Path.Combine("UnitTests", "Export", "NativeGds"),
             },
+            ["LayoutPlan"] = new[]
+            {
+                Path.Combine("Connect-A-Pic-Core", "Export", "LayoutPlan"),
+                Path.Combine("CAP.Avalonia", "Services", "LayoutPlan"),
+                Path.Combine("UnitTests", "Export", "LayoutPlan"),
+            },
             ["AgentBridge"] = new[]
             {
                 Path.Combine("CAP.Avalonia", "Services", "AgentBridge"),
@@ -76,6 +82,11 @@ public class VerticalSliceConventionTests
                 "CAP.Avalonia.Services.NativeGdsExport",
                 "CAP.Avalonia.ViewModels.Export.NativeGds",
             },
+            ["LayoutPlan"] = new[]
+            {
+                "CAP_Core.Export.LayoutPlan",
+                "CAP.Avalonia.Services.LayoutPlan",
+            },
             ["AgentBridge"] = new[]
             {
                 "CAP.Avalonia.Services.AgentBridge",
@@ -97,8 +108,11 @@ public class VerticalSliceConventionTests
         new Dictionary<string, string[]>
         {
             ["AgentBridge"] = new[] { "Analysis", "Export", "NativeGds" },
-            // The native GDS export reuses the Export feature's coordinate mapper and menu contract.
-            ["NativeGds"] = new[] { "Export" },
+            // The native GDS export reuses the Export feature's coordinate mapper and menu contract,
+            // and draws exactly what the shared layout export plan decides.
+            ["NativeGds"] = new[] { "Export", "LayoutPlan" },
+            // The layout plan carries the Export feature's styled-curve and as-drawn geometry records.
+            ["LayoutPlan"] = new[] { "Export" },
         };
 
     private static readonly string[] SharedKernelPrefixes = new[]
@@ -138,6 +152,7 @@ public class VerticalSliceConventionTests
     [InlineData("Export")]
     [InlineData("ComponentRegistry")]
     [InlineData("NativeGds")]
+    [InlineData("LayoutPlan")]
     [InlineData("AgentBridge")]
     public void Feature_OnlyReferencesItsOwnNamespaceOrSharedKernel(string featureName)
     {

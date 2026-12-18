@@ -1,4 +1,6 @@
+using CAP_Core.Routing.MetalRouting;
 using CAP_Core.Components.Core;
+using CAP_Core.Routing.InterconnectRouting;
 
 namespace CAP_Core.Export.LayoutPlan;
 
@@ -86,6 +88,9 @@ public sealed record LayoutExportPlan
     /// </summary>
     public LayoutLayer? DefaultCoreLayer { get; init; }
 
+    /// <summary>Global interconnect waveguide width, µm (the core width where neither pin nor route names one).</summary>
+    public double DefaultCoreWidthMicrometers { get; init; } = InterconnectSettings.DefaultWidthMicrometers;
+
     /// <summary>Metal trace width, µm.</summary>
     public required double MetalWidthMicrometers { get; init; }
 
@@ -106,4 +111,16 @@ public sealed record LayoutExportPlan
 
     /// <summary>Routes a backend draws for the top level (single-die) design.</summary>
     public IEnumerable<LayoutConnectionPlan> DrawnConnections => Connections.Where(c => c.IsDrawn);
+
+    /// <summary>A plan with nothing in it (default metal and bridge layers).</summary>
+    public static LayoutExportPlan Empty { get; } = new()
+    {
+        Components = Array.Empty<LayoutComponentPlan>(),
+        Connections = Array.Empty<LayoutConnectionPlan>(),
+        MetalWidthMicrometers = MetalRoutingSpec.Default.TraceWidthMicrometers,
+        MetalLayer = new LayoutLayer(MetalRoutingSpec.Default.MetalGdsLayer, MetalRoutingSpec.Default.MetalGdsDatatype),
+        BridgeLayer = new LayoutLayer(MetalRoutingSpec.Default.BridgeGdsLayer, 0),
+        SkippedConnections = Array.Empty<string>(),
+        UnresolvedCrossings = Array.Empty<string>(),
+    };
 }

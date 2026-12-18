@@ -1,3 +1,4 @@
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Export.NativeGds;
 using CAP_Core.Export.NativeGds.Gdsii;
 using CAP_DataAccess.Import.Gds;
@@ -19,9 +20,8 @@ public class GdsLayoutSanitizerTests
         TopCellName = "TOP",
         ArcToleranceMicrometers = WaveguidePolygonizer.DefaultArcToleranceMicrometers,
         Components = Array.Empty<CapturedComponent>(),
-        Routes = Array.Empty<CapturedRoute>(),
+        Layout = LayoutExportPlan.Empty,
         Polygons = polygons,
-        SkippedConnections = Array.Empty<string>(),
         Warnings = Array.Empty<string>(),
     };
 

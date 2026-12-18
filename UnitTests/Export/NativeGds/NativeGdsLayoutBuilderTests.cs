@@ -101,11 +101,16 @@ public class NativeGdsLayoutBuilderTests
     }
 
     [Fact]
-    public async Task StraightConnection_HitsBothPins_WithCompanionBand()
+    public async Task RoutedStraight_HitsBothPins_WithCompanionBand()
     {
         var a = Straight(0, 0);
         var b = Straight(400, 25);
         var connection = new WaveguideConnection { StartPin = a.PhysicalPins[1], EndPin = b.PhysicalPins[0] };
+        var (startX, startY) = connection.StartPin.GetAbsolutePosition();
+        var (endX, endY) = connection.EndPin.GetAbsolutePosition();
+        var path = new CAP_Core.Routing.RoutedPath();
+        path.Segments.Add(new CAP_Core.Routing.StraightSegment(startX, startY, endX, endY, 0));
+        connection.RestoreCachedPath(path);
         var band = new CAP_Core.Routing.WaveguideCompanions.WaveguideCompanionSpec(new[]
         {
             new CAP_Core.Routing.WaveguideCompanions.WaveguideCompanionLayer(
@@ -123,10 +128,11 @@ public class NativeGdsLayoutBuilderTests
         var (ex, _) = NazcaCoordinateMapper.GetPinNazcaPosition(connection.EndPin);
         core.Points.Min(p => p.X).ShouldBe(sx, Nm);
         core.Points.Max(p => p.X).ShouldBe(ex, Nm);
-        (core.Points.Max(p => p.Y) - core.Points.Min(p => p.Y)).ShouldBe(connection.WidthMicrometers, Nm);
+        var coreWidth = new CAP_Core.Routing.InterconnectRouting.InterconnectSettings().WidthMicrometers;
+        (core.Points.Max(p => p.Y) - core.Points.Min(p => p.Y)).ShouldBe(coreWidth, Nm, "unstamped pins: the interconnect width, as the Nazca header's WG_WIDTH");
         ((core.Points.Max(p => p.Y) + core.Points.Min(p => p.Y)) / 2).ShouldBe(sy, Nm);
         var trench = top.Polygons.Single(p => p.Layer == 2);
-        (trench.Points.Max(p => p.Y) - trench.Points.Min(p => p.Y)).ShouldBe(connection.WidthMicrometers + 16, Nm);
+        (trench.Points.Max(p => p.Y) - trench.Points.Min(p => p.Y)).ShouldBe(coreWidth + 16, Nm);
     }
 
     [Fact]

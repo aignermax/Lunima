@@ -34,6 +34,7 @@ public static class LayoutExportPlanBuilder
             UsesPerProcessCrossSections = policy.UsesPerProcessCrossSections,
             InterconnectGdsLayer = input.Interconnect.GdsLayer,
             DefaultCoreLayer = input.Interconnect.GdsLayer is int layer ? new LayoutLayer(layer, 0) : input.ProcessCoreLayer,
+            DefaultCoreWidthMicrometers = input.Interconnect.WidthMicrometers,
             MetalWidthMicrometers = input.Metal.TraceWidthMicrometers,
             MetalLayer = new LayoutLayer(input.Metal.MetalGdsLayer, input.Metal.MetalGdsDatatype),
             BridgeLayer = new LayoutLayer(input.Metal.BridgeGdsLayer, 0),

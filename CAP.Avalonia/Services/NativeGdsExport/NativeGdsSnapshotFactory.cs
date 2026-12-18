@@ -1,10 +1,11 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using CAP.Avalonia.Services.GdsFactoryExport.MixedBackend;
+using CAP.Avalonia.Services.LayoutPlan;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Components.Core;
-using CAP_Core.Components.Dies;
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Export.NativeGds;
 using CAP_Core.Routing.InterconnectRouting;
 using CAP_Core.Routing.MetalRouting;
@@ -38,14 +39,22 @@ public static class NativeGdsSnapshotFactory
     /// <param name="library">Loaded component templates (raw-code lookup); null exports every component as a placeholder.</param>
     /// <param name="interconnect">Global interconnect settings; null uses the defaults.</param>
     /// <param name="metal">Process metal routing spec; null uses <see cref="MetalRoutingSpec.Default"/>.</param>
+    /// <param name="processCoreLayer">The active process' waveguide core layer (default core of unstamped routes), or null.</param>
     public static NativeGdsSnapshot Capture(
         DesignCanvasViewModel canvas, IEnumerable<ComponentTemplate>? library,
-        InterconnectSettings? interconnect, MetalRoutingSpec? metal)
+        InterconnectSettings? interconnect, MetalRoutingSpec? metal, (int Layer, int DataType)? processCoreLayer = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         var components = canvas.Components.Select(vm => vm.Component).ToList();
+        var cellSources = ResolveCellSources(components, library);
+        var coreLayer = processCoreLayer is { } l ? new LayoutLayer(l.Layer, l.DataType) : (LayoutLayer?)null;
+        var layout = LayoutExportPlanFactory.Build(canvas, new LayoutExportPlanFactory.Options(
+            interconnect, metal,
+            GdsCellSources: cellSources.ToDictionary(kv => kv.Key, kv => (kv.Value.GdsPath, kv.Value.CellName)),
+            ProcessCoreLayer: coreLayer));
         var input = new NativeGdsDesignInput
         {
+            Layout = layout,
             Components = components,
             Connections = canvas.Connections.Select(vm => vm.Connection).ToList(),
             CanvasFrozenPaths = canvas.CanvasFrozenPaths.Select(vm => vm.Path).ToList(),
@@ -53,7 +62,7 @@ public static class NativeGdsSnapshotFactory
             Metal = metal ?? MetalRoutingSpec.Default,
             DieOutlines = DieOutlines(canvas, components),
             CompanionProvider = canvas.WaveguideCompanionSpecProvider,
-            CellSources = ResolveCellSources(components, library),
+            CellSources = cellSources,
         };
         return new NativeGdsSnapshot(NativeGdsDesignCapture.Capture(input));
     }
@@ -95,17 +104,12 @@ public static class NativeGdsSnapshotFactory
     }
 
     /// <summary>
-    /// Die outlines of an assembly, or the chip rectangle of a single-die design.
+    /// The chip rectangle of a single-die design (an assembly's die outlines come from the layout plan).
     /// </summary>
     private static IReadOnlyList<NativeGdsRectangle> DieOutlines(DesignCanvasViewModel canvas, IReadOnlyList<Component> components)
     {
-        if (DieAssembly.IsAssembly(components))
-        {
-            return DieAssembly.DiesOf(components)
-                .Select(DieAssembly.OutlineOf)
-                .Select(o => new NativeGdsRectangle(o.X, o.Y, o.Width, o.Height))
-                .ToList();
-        }
+        if (canvas.Dies.IsAssemblyRoot)
+            return Array.Empty<NativeGdsRectangle>();
         var width = canvas.ChipMaxX - canvas.ChipMinX;
         var height = canvas.ChipMaxY - canvas.ChipMinY;
         return width > 0 && height > 0

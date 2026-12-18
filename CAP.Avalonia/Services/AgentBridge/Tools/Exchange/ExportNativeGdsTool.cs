@@ -64,7 +64,8 @@ public sealed class ExportNativeGdsTool : IAgentBridgeTool
         var snapshot = NativeGdsSnapshotFactory.Capture(
             _session.Canvas, _session.Templates,
             _nazcaExporter.SettingsSource?.Invoke() ?? new InterconnectSettings(),
-            _session.FileOperations?.MetalRoutingSpecProvider?.Invoke());
+            _session.FileOperations?.MetalRoutingSpecProvider?.Invoke(),
+            _session.FileOperations?.WaveguideCoreLayerProvider?.Invoke());
         var result = await _service.ExportAsync(snapshot, Path.GetFullPath(path), context?.CancellationToken ?? default);
         var report = result.Report;
         return AgentToolResult.Json(new
