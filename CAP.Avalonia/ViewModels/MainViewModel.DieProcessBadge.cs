@@ -1,4 +1,5 @@
 using CAP.Avalonia.ViewModels.Process.DieProcessBadge;
+using CAP.Avalonia.ViewModels.Canvas;
 
 namespace CAP.Avalonia.ViewModels;
 
@@ -20,6 +21,26 @@ public partial class MainViewModel
         badge.PendingWithoutDie = _projectProcess.CancelPendingChoice;
         badge.ResumeRequested = _projectProcess.TryResumeChoice;
         CanvasInteraction.PlacementRefused = badge.ShowRefusalHint;
+    }
+
+    /// <summary>
+    /// A part dragged from its die and released over a die that waits for its process is
+    /// refused like a placement there: the hint shows at that die and in the status bar.
+    /// </summary>
+    /// <param name="dragged">The dragged part.</param>
+    /// <param name="x">Where the part was released (top-left, µm).</param>
+    /// <param name="y">Where the part was released (top-left, µm).</param>
+    public void ExplainRefusedDrop(ComponentViewModel dragged, double x, double y)
+    {
+        if (Canvas.Surface.DieOf(dragged) is not { } ownDie)
+            return;
+        var (footX, footY, width, height) = CAP_Core.Components.Dies.DiePlacement.FootprintOf(dragged.Component);
+        var target = CAP_Core.Components.Dies.DieAssembly.DieAt(Canvas.Components.Select(c => c.Component),
+            footX + x - dragged.X + width / 2, footY + y - dragged.Y + height / 2);
+        if (target == null || ReferenceEquals(target, ownDie) || DieProcessBadge.Dies.LockReason(target) is not { } reason)
+            return;
+        UpdateStatusText(reason);
+        DieProcessBadge.ShowRefusalHint(reason);
     }
 
     private void UnwireDieProcessBadge()

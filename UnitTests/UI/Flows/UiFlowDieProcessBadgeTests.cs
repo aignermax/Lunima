@@ -127,6 +127,34 @@ public class UiFlowDieProcessBadgeTests
         DieFlowShots.Capture(win, shots, "06-other-die-selected.png");
     }
 
+    [AvaloniaFact]
+    public async Task DraggingAPartFromDie2OntoTheWaitingDie1_IsRefusedWithTheHint()
+    {
+        using var host = new UiFlowTestHost();
+        var (vm, win) = (host.Vm, host.Window);
+        await NewDesignAsync(vm);
+        vm.WorkspaceSwitch.Current = Workspace.Layout;
+        var (die1, die2) = AddDemoDie(vm);
+        var o2 = DieAssembly.OutlineOf(die2);
+        vm.CanvasInteraction.DropComponentTemplateAt(Template(vm), o2.CenterX, o2.CenterY);
+        var part = die2.ChildComponents.ShouldHaveSingleItem();
+        DieFlowShots.Fit(win, vm, die1, die2);
+        Settle();
+        Hint(win).IsEffectivelyVisible.ShouldBeFalse();
+
+        var o1 = DieAssembly.OutlineOf(die1);
+        var (px, py, pw, ph) = DiePlacement.FootprintOf(part);
+        var from = DieFlowShots.CanvasPoint(win, vm, px + pw / 2, py + ph / 2);
+        var to = DieFlowShots.CanvasPoint(win, vm, o1.CenterX, o1.CenterY);
+        UiInput.DragMouse(win, from, to);
+        Settle();
+
+        part.ParentGroup.ShouldBeSameAs(die2, "a part cannot move onto the die that waits for its process");
+        die1.ChildComponents.ShouldBeEmpty();
+        Hint(win).IsEffectivelyVisible.ShouldBeTrue("the refused move is explained at the waiting die");
+        vm.StatusText.ShouldBe(vm.ProcessPrompt.PlacementBlockReason);
+    }
+
     private static async Task NewDesignAsync(MainViewModel vm)
     {
         vm.UseInlineProcessPrompt = true;

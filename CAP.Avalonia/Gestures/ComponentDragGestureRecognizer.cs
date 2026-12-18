@@ -277,7 +277,12 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
         double dx = fx - _state.DraggingComponent.X, dy = fy - _state.DraggingComponent.Y;
         bool ok = isGroup ? canvas.Selection.CanMoveGroup(canvas, dx, dy) : canvas.CanMoveComponentTo(_state.DraggingComponent, fx, fy);
         if (ok) ApplyMove(dx, dy, canvas, isGroup);
-        else RevertDrag(canvas, isGroup, mainVm);
+        else
+        {
+            var (releasedX, releasedY) = (_state.DragPreviewPosition.X, _state.DragPreviewPosition.Y);
+            RevertDrag(canvas, isGroup, mainVm);
+            mainVm?.ExplainRefusedDrop(_state.DraggingComponent, releasedX, releasedY);
+        }
         _state.ShowDragPreview = false;
         canvas.AlignmentGuide.ClearAlignments();
         canvas.AlignmentGuide.ResetSnapState();
