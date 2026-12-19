@@ -116,15 +116,6 @@ public class ComponentGroup : Component, INotifyPropertyChanged
     public bool IsDie => _die != null;
 
     /// <summary>
-    /// Pin-role assignment the Truth Table panel last successfully extracted with for
-    /// this group (issue #981). Null while the panel never extracted the group — nothing
-    /// is persisted in that case, keeping the .lun format free of unused blocks.
-    /// Persisted in .lun files for top-level groups since issue #981.
-    /// </summary>
-    [JsonIgnore]
-    public TruthTablePinAssignment? TruthTablePinAssignment { get; set; }
-
-    /// <summary>
     /// Reference to parent group if this group is nested within another group.
     /// Null if this is a top-level group.
     /// </summary>
@@ -693,9 +684,6 @@ public class ComponentGroup : Component, INotifyPropertyChanged
             WidthMicrometers = WidthMicrometers,
             HeightMicrometers = HeightMicrometers,
             Rotation90CounterClock = Rotation90CounterClock,
-            // A copy of a gate is a gate: the pin roles travel with the copy (copied,
-            // not shared — the assignment and its lists are mutable).
-            TruthTablePinAssignment = TruthTablePinAssignment?.Copy(),
             // Immutable record — sharing the reference is safe.
             ProcessBinding = ProcessBinding,
             // Immutable record — sharing the reference is safe.
@@ -794,7 +782,7 @@ public class ComponentGroup : Component, INotifyPropertyChanged
 
         // A group's pins are materialised from its external pins (normally by ComputeSMatrix).
         // An enclosing group's copy resolves its own exposed pins into this copy by name, so
-        // the copy must carry them now — otherwise a cell exposing a nested gate's pin
+        // the copy must carry them now — otherwise a cell exposing a nested group's pin
         // cannot be copied or instantiated from the library.
         newGroup.SyncPhysicalPinsFromExternalPins();
         return newGroup;

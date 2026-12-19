@@ -29,6 +29,18 @@ public sealed class BundledPdkCatalogTests : IDisposable
     }
 
     [Fact]
+    public void Inventory_ListsFilesInNameOrder_IndependentOfTheFileSystem()
+    {
+        Directory.CreateDirectory(Repo);
+        foreach (var name in new[] { "siepic.json", "Cornerstone.json", "zz-last.json", "demo.json", "a-first.json" })
+            File.WriteAllText(Path.Combine(Repo, name), "{}");
+        var inventory = new BundledPdkCatalog(Base).ReadInventory();
+        inventory.ShouldNotBeNull();
+        inventory.Files.Select(Path.GetFileName).ShouldBe(
+            new[] { "a-first.json", "Cornerstone.json", "demo.json", "siepic.json", "zz-last.json" });
+    }
+
+    [Fact]
     public void Inventory_DistinguishesMissingAndEmptyShippedDirectory_AndIgnoresEmptyRepo()
     {
         Directory.CreateDirectory(Base);

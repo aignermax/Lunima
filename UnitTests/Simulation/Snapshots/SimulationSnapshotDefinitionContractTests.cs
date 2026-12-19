@@ -36,8 +36,8 @@ public sealed class SimulationSnapshotDefinitionContractTests
         var input = component.PhysicalPins[0].LogicalPin;
         var output = component.PhysicalPins[1].LogicalPin;
         var invoked = false;
-        component.WaveLengthToSMatrixMap[1550].NonLinearConnections[(input.IDInFlow, output.IDOutFlow)] =
-            new ConnectionFunction(_ => { invoked = true; return Complex.One; }, expression, [], false);
+        component.WaveLengthToSMatrixMap[1550].FormulaConnections[(input.IDInFlow, output.IDOutFlow)] =
+            new ConnectionFunction(_ => { invoked = true; return Complex.One; }, expression, []);
         var snapshot = SimulationSnapshotCapture.Capture([component], [], [new(input.IDInFlow, 1550, Complex.One)], false);
 
         var error = await Record.ExceptionAsync(() => SimulationSnapshotSolver.RunAsync(snapshot)

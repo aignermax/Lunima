@@ -1,0 +1,64 @@
+import os
+import gdsfactory as gf
+gf.gpdk.PDK.activate()
+
+WG_WIDTH = 0.45  # waveguide width in um
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # metal trace width in um
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+def stub_demo_io() -> gf.Component:
+    """Stub for demo.io (100x19 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -9.50), (100.00, -9.50), (100.00, 9.50), (0.00, 9.50)], layer=(1, 0))
+    comp.add_port(name='fiber', center=(0.00, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='waveguide', center=(100.00, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_demo_shallow_strt(length=100, width=WG_WIDTH) -> gf.Component:
+    """Parametric straight stub for demo.shallow.strt."""
+    comp = gf.Component()
+    seg = comp.add_ref(gf.components.straight(length=length, width=width))
+    seg.move((0, 0.00))
+    comp.add_port(name='a0', center=(0, 0.00), orientation=-180, width=width, layer=(1, 0))
+    comp.add_port(name='b0', center=(length, 0.00), orientation=0, width=width, layer=(1, 0))
+    return comp
+
+c = gf.Component('ConnectAPIC_Design')
+
+# Components
+ref_0 = c.add_ref(stub_demo_io())  # a_gc
+ref_0.rotate(0)
+ref_0.move((0.00, -9.50))
+ref_1 = c.add_ref(stub_demo_shallow_strt(length=100))  # a_wg
+ref_1.rotate(0)
+ref_1.move((105.00, -9.50))
+ref_2 = c.add_ref(stub_demo_io())  # a_ec
+ref_2.rotate(-180)
+ref_2.move((310.00, -9.50))
+ref_3 = c.add_ref(stub_demo_io())  # b_ec
+ref_3.rotate(0)
+ref_3.move((310.00, -9.50))
+ref_4 = c.add_ref(stub_demo_shallow_strt(length=100))  # b_wg
+ref_4.rotate(0)
+ref_4.move((415.00, -9.50))
+
+# Waveguide connections
+# Cross-chiplet facet link (free-space edge coupling) - no waveguide exported
+_seg = c.add_ref(gf.components.straight(length=5.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((100.00, -9.50))
+_seg = c.add_ref(gf.components.straight(length=5.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((205.00, -9.50))
+_seg = c.add_ref(gf.components.straight(length=5.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((410.00, -9.50))
+
+# Export GDS with filename matching this script
+gds_path = os.path.splitext(os.path.abspath(__file__))[0] + '.gds'
+c.write_gds(gds_path)
+print(f'GDS exported to: {gds_path}')
+# --- report ---

@@ -94,6 +94,14 @@ internal static class ExportFeatureExtensions
 
         services.AddSingleton<SaxExporter>();
 
+        // Experimental native GDS export (no Python, #1862): reuses the GDS import's source reader.
+        services.AddSingleton(sp => new CAP.Avalonia.Services.NativeGdsExport.NativeGdsExportService(
+            sp.GetRequiredService<CAP_DataAccess.Import.Gds.IGdsSourceReader>()));
+        services.AddSingleton(sp => new CAP.Avalonia.ViewModels.Export.NativeGds.NativeGdsExportViewModel(
+            sp.GetRequiredService<CAP.Avalonia.Services.NativeGdsExport.NativeGdsExportService>(),
+            sp.GetRequiredService<CAP.Avalonia.ViewModels.Canvas.DesignCanvasViewModel>(),
+            sp.GetService<CAP_Core.ErrorConsoleService>()));
+
         // openEBL submission checker (headless core service, #1355)
         services.AddSingleton<CAP_Core.Export.OpenEbl.OpenEblSubmissionChecker>();
         services.AddSingleton<IOpenEblSubmissionChecker>(sp =>

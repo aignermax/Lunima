@@ -23,7 +23,8 @@ internal static class ShellPanelResizing
         WireSplitter(rightGrid, columnIndex: 1, direction: -1, rightPanel, width => vm.RightPanel.RightPanelWidth = width);
     }
 
-    private static void WireSplitter(Grid grid, int columnIndex, int direction, Layoutable panel, Action<GridLength> saveWidth)
+    /// <summary>Wires a panel grid's splitter to resize the given pixel column and save its width.</summary>
+    internal static void WireSplitter(Grid grid, int columnIndex, int direction, Layoutable panel, Action<GridLength> saveWidth)
     {
         if (grid.ColumnDefinitions.Count <= columnIndex)
             return;

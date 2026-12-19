@@ -33,8 +33,6 @@ internal sealed class SelectionPanelCoordinator : IDisposable
     {
         _imported.ConfigureForSelection(component);
         _right.Sweep.ConfigureForComponent(component, _canvas);
-        _right.TruthTable.ConfigureForSelection(component, _canvas);
-        _right.MakeGate.ConfigureForSelection(component, _canvas);
         _bottom.Analysis.Optimization.RefreshFromCanvas();
         _left.HierarchyPanel.SyncSelectionFromCanvas(component);
     }

@@ -1,7 +1,7 @@
 {
   "name": "lunima",
   "version": "0.1.0",
-  "description": "Lunima's photonic design engine for Claude Code: headless MCP server (circuits, routing, S-matrix simulation, sweeps, DRC, GDS import/export, netlists, chiplets, logic gates, 4-bit ISA) plus workflow skills.",
+  "description": "Lunima's photonic design engine for Claude Code: headless MCP server (circuits, routing, S-matrix simulation, sweeps, DRC, GDS import/export, netlists, chiplets) plus workflow skills.",
   "author": {
     "name": "Lunima"
   },

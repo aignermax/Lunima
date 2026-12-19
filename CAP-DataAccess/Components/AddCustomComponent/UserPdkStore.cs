@@ -51,7 +51,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
     public IReadOnlyList<string> GetPdkFilePaths(string? directory = null)
     {
         var source = directory ?? _root;
-        return Directory.Exists(source) ? Directory.GetFiles(source, "*.json") : Array.Empty<string>();
+        return Directory.Exists(source) ? PdkFileOrder.Sorted(Directory.GetFiles(source, "*.json")) : Array.Empty<string>();
     }
 
     public string ForkBundledPdk(string bundledFilePath, string pdkName)
@@ -189,7 +189,7 @@ public sealed class UserPdkStore : IUserPdkLibrary
             return result;
         }
 
-        foreach (var path in Directory.GetFiles(_root, "*.json"))
+        foreach (var path in PdkFileOrder.Sorted(Directory.GetFiles(_root, "*.json")))
         {
             try
             {

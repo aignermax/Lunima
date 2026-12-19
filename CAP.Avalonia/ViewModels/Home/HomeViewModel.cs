@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CAP.Avalonia.Services;
+using CAP.Avalonia.Services.Localization;
 using CAP_Core.Preferences;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -67,6 +69,13 @@ public partial class HomeViewModel : ObservableObject
     /// </summary>
     public ObservableCollection<HomeTourEntry> TourEntries { get; } = new();
 
+    /// <summary>
+    /// Header of the chapter list. The count is the number of <see cref="TourEntries"/>, so it can
+    /// never drift from the list the way a number written into the translation did.
+    /// </summary>
+    public string AllChaptersText =>
+        string.Format(LocalizationService.Instance.Translate("LearningPath.AllChapters"), TourEntries.Count);
+
     public Onboarding.LearningPath.LearningPathViewModel? LearningPath { get; set; }
     [ObservableProperty] private bool _isLearningExampleMissing;
     public Func<Task>? ManufacturingTourRequested { get; set; }
@@ -105,34 +114,6 @@ public partial class HomeViewModel : ObservableObject
     public Action? ContinueWithoutProjectRequested { get; set; }
 
     /// <summary>
-    /// Callback to start the "Watch it compute" guided tour (issue #1143):
-    /// opens the shipped Counter example as an untitled copy and activates the
-    /// tour only when that succeeds.
-    /// </summary>
-    public Func<Task>? WatchComputeTourRequested { get; set; }
-
-    /// <summary>
-    /// Callback to start the "Your first gate" guided tour: opens the shipped
-    /// gate-kit example as an untitled copy and activates the tour only when
-    /// that succeeds.
-    /// </summary>
-    public Func<Task>? FirstGateTourRequested { get; set; }
-
-    /// <summary>
-    /// Callback to start the "Store a number in light" guided tour (issue #1422):
-    /// opens the shipped RAM 2x4 example as an untitled copy and activates the
-    /// tour only when that succeeds.
-    /// </summary>
-    public Func<Task>? StoreNumberTourRequested { get; set; }
-
-    /// <summary>
-    /// Callback to start the "Run a program on your chip" guided tour
-    /// (issue #1267): opens the shipped 4-bit adder example as an untitled copy
-    /// and activates the tour only when that succeeds.
-    /// </summary>
-    public Func<Task>? RunProgramTourRequested { get; set; }
-
-    /// <summary>
     /// Callback to start the "Connect two chiplets" guided tour (issue #1288):
     /// opens the shipped Two-Chiplets edge-coupler example as an untitled copy
     /// and activates the tour only when that succeeds.
@@ -152,6 +133,15 @@ public partial class HomeViewModel : ObservableObject
         RefreshRecentProjects();
         RefreshExamples();
         RefreshTourEntries();
+        LocalizationWeakSubscription.Subscribe(this, static (self, _) => self.OnLanguageChanged());
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+            OnPropertyChanged(nameof(AllChaptersText));
+        else
+            Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(AllChaptersText)));
     }
 
     /// <summary>
@@ -165,24 +155,13 @@ public partial class HomeViewModel : ObservableObject
         TourEntries.Add(new HomeTourEntry(1, "Icon.GraduationCap",
             "Home.Learn.FirstSteps", "Home.Learn.FirstStepsDescription",
             "Home.LearnTutorialTip", LearnTutorialCommand));
-        TourEntries.Add(new HomeTourEntry(2, "Icon.Binary",
-            "Home.FirstGateTour", "Home.Learn.FirstGateDescription",
-            "Home.FirstGateTourTip", FirstGateTourCommand));
-        TourEntries.Add(new HomeTourEntry(3, "Icon.Clock",
-            "Home.WatchComputeTour", "Home.Learn.WatchComputeDescription",
-            "Home.WatchComputeTourTip", WatchComputeTourCommand));
-        TourEntries.Add(new HomeTourEntry(4, "Icon.Save",
-            "Home.StoreNumberTour", "Home.Learn.StoreNumberDescription",
-            "Home.StoreNumberTourTip", StoreNumberTourCommand));
-        TourEntries.Add(new HomeTourEntry(5, "Icon.Calculator",
-            "Home.RunProgramTour", "Home.Learn.RunProgramDescription",
-            "Home.RunProgramTourTip", RunProgramTourCommand));
-        TourEntries.Add(new HomeTourEntry(6, "Icon.Link",
+        TourEntries.Add(new HomeTourEntry(2, "Icon.Link",
             "Home.ConnectChipletsTour", "Home.Learn.ConnectChipletsDescription",
             "Home.ConnectChipletsTourTip", ConnectChipletsTourCommand));
-        TourEntries.Add(new HomeTourEntry(7, "Icon.Save",
+        TourEntries.Add(new HomeTourEntry(3, "Icon.Save",
             "LearningPath.Manufacturing", "LearningPath.ManufacturingDescription",
             "LearningPath.ManufacturingDescription", ManufacturingTourCommand));
+        OnPropertyChanged(nameof(AllChaptersText));
     }
 
     /// <summary>
@@ -359,34 +338,6 @@ public partial class HomeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task FirstGateTour()
-    {
-        if (FirstGateTourRequested != null)
-            await FirstGateTourRequested();
-    }
-
-    [RelayCommand]
-    private async Task WatchComputeTour()
-    {
-        if (WatchComputeTourRequested != null)
-            await WatchComputeTourRequested();
-    }
-
-    [RelayCommand]
-    private async Task StoreNumberTour()
-    {
-        if (StoreNumberTourRequested != null)
-            await StoreNumberTourRequested();
-    }
-
-    [RelayCommand]
-    private async Task RunProgramTour()
-    {
-        if (RunProgramTourRequested != null)
-            await RunProgramTourRequested();
-    }
-
-    [RelayCommand]
     private async Task ConnectChipletsTour()
     {
         if (ConnectChipletsTourRequested != null)
@@ -418,6 +369,16 @@ public partial class HomeViewModel : ObservableObject
     {
         _recentProjectsService.ClearAll();
         RefreshRecentProjects();
+    }
+
+    /// <summary>
+    /// Closes the Home screen like Continue without a project — the path of Esc and of a click on
+    /// the dimmed editor. Ignored while the startup project loads, as the disabled card is.
+    /// </summary>
+    public void Dismiss()
+    {
+        if (IsHomeVisible && !IsStartupLoadInProgress)
+            ContinueWithoutProject();
     }
 
     [RelayCommand]

@@ -28,8 +28,6 @@ public enum AnalysisDockTab
     /// <summary>DRC-lite design checks.</summary>
     Checks = 6,
 
-    /// <summary>Logic network: build, toggle, clock.</summary>
-    Logic = 7,
-    /// <summary>Passive cascade feasibility report.</summary>
-    FabCheck = 8,
+    /// <summary>Optical interconnect link: budget, BER, required launch power and energy per bit.</summary>
+    Link = 7,
 }

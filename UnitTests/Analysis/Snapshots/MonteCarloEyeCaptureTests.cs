@@ -39,7 +39,7 @@ public sealed class MonteCarloEyeCaptureTests
             outputPeak.ShouldBeLessThan(0.0007,
                 "the separate attenuator must distinguish the off-output candidates from the upstream source trace");
         }
-        var barrier = new LogicSnapshotFixture.WorkerBarrier();
+        var barrier = new SnapshotWorkerBarrier();
         var running = Task.Run(async () =>
         {
             await barrier.WaitAsync();

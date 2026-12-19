@@ -70,8 +70,7 @@ given.
 
 The repository is a Claude Code plugin marketplace (`.claude-plugin/marketplace.json` →
 `claude-plugin/lunima/`). The plugin bundles the headless MCP server (started as `lunima mcp`)
-and four workflow skills: `photonic-circuit-design`, `gds-layout`, `logic-and-cpu` and
-`chiplet-assembly`.
+and three workflow skills: `photonic-circuit-design`, `gds-layout` and `chiplet-assembly`.
 
 ```bash
 CAP.Desktop agent install            # writes the `lunima` launcher (~/.local/bin, or %LOCALAPPDATA%\Lunima\bin)
@@ -137,7 +136,7 @@ The bridge's own tools:
 | `undo` / `redo` | Undo the most recent step of the shared history (the same step Ctrl+Z would undo), or redo it |
 | `get_routing_timings` | Phase timings of the last routing pass (`LastRoutingPassTimings`) |
 | `screenshot` | PNG of the whole design, or of a µm region (`x`, `y`, `width`, `height`), returned as MCP image content; `width_px` up to 4096 |
-| `load_example` | Open a shipped example (e.g. `Logic Gate Counter 2-bit.lun`) as an untitled copy; without a name it lists the examples. Lunima still asks you about unsaved changes |
+| `load_example` | Open a shipped example (e.g. `Mach-Zehnder Interferometer.lun`) as an untitled copy; without a name it lists the examples. Lunima still asks you about unsaved changes |
 | `save_design` | Save the open design: to its current file, an absolute `path`, or a bare file name into the examples folder (how repaired examples are persisted). Replacing an existing file outside the examples folder needs `overwrite=true` |
 | `get_connection_geometry` | One connection's segments (straights with `straight_index`/`shiftable`, arcs with centre/radius/sweep), pins (position, facing), blocked state, and the components and wires within `radius_um` |
 | `list_cut_candidates` | Where a crossing can be inserted: `wire_intersection` (two wires cross; a blocked wire's placeholder line counts) and `pin_guide` (the Cut tool's pin guide lines), with the wire to cut, the wire that would pass through, and whether a crossing fits |
@@ -194,7 +193,7 @@ Authoring — build a design from nothing (all undoable):
 | `list_component_types` | The loaded PDK libraries: type name, PDK, category, footprint, pins (local offset from the top-left corner, facing angle, domain), tunable parameters, and whether the active process allows it. Filters: `filter`, `pdk`, `category` |
 | `place_component` | Place a type with its top-left corner exactly at `x`,`y`, rotated `rotation_deg` counter-clockwise; refuses an occupied spot unless `nudge=true`; optional display `name` (usable as id). Returns the component with absolute pin positions. Supersedes the assistant's centred variant |
 | `create_connection` | Wire `from_component`[`.from_pin`] to `to_component`[`.to_pin`]; without pin names the closest free facing pair is used. Waits for routing; returns length, loss, blocked + reason. Supersedes the assistant's variant |
-| `get_component` | One component: type, PDK, pose, every pin's absolute position / facing / wired-to pin, parameters, light-source settings. For a cell, each pin also names the inner gate pin and the logic `signal` it carries; `pins=signals|connected|free` filters large cells |
+| `get_component` | One component: type, PDK, pose, every pin's absolute position / facing / wired-to pin, parameters, light-source settings. For a cell, each pin also names the inner pin it exposes; `pins=connected|free` filters large cells |
 | `rotate_component` | Rotate by 90/180/270° counter-clockwise; refused when locked or the rotated footprint collides |
 | `set_parameter` | Set a tunable parameter by name (e.g. `splitting_ratio`) or slider number, clamped to its range |
 | `set_light_source` | Laser on (input) / off (output), `wavelength_nm`, `power` (normalized 0..1), `power_mw` (absolute laser output power in mW, default 1 mW = 0 dBm; the source emits `power` × `power_mw`); `mark_as_source` turns any optical part into a source |
@@ -218,75 +217,8 @@ Analysis — structured results instead of a canvas overlay:
 | `sweep_spectrum` | Wavelength sweep `start_nm`..`end_nm`: per output the transmission (dB) per sample, maximum/minimum with wavelength, extinction ratio and free spectral range |
 | `validate_design` | The Checks tab: DRC-lite per PDK process (width, spacing, bend radius), overlaps, unconnected pins, chip bounds, PDK/process compatibility, chiplet interfaces, die assembly. Each finding with severity (`problem`/`hint`), kind, position and wire; `min_severity=problem` skips hints |
 | `power_budget` | Read-only source-to-receiver path margins, itemized component/waveguide/chiplet losses and model provenance. `required_margin_db` defaults to 3; `minimum_transmission` defaults to 1e-8. See the response schema below |
-| `cascade_check` | Read-only stage-2 passive logic verdict: failure depth, weakest output, compact per-gate margins, causes, coverage and explicit launch/bias/reference assumptions. See below. |
+| `link_analysis` | The Link tab: per receiver the launch power, link loss, received power (coherent CW simulation as mark level; space level = mark / extinction ratio, no ISI; `extinction_penalty_db` is its cost against a zero space level), sensitivity and target-BER margins, Q and BER on the shot/thermal/dark/RIN noise budget, the received and launch power required for `target_ber`, energy per bit (laser launch / wall-plug efficiency + modulator drive + receiver power, per bit) with each contribution, laser datasheets and itemized simple-path losses. Optional `bit_rate_hz` (25e9), `target_ber` (1e-12), `required_margin_db` (3), `laser_wall_plug_efficiency` (0.1), `modulator_energy_per_bit_j` (1e-12), `receiver_power_w` (0.02), `extinction_ratio_db` (6); energy and extinction values are labelled `generic` unless given (`custom`). Thermal noise is the 50 Ω Johnson floor (optimistic against a real TIA); energy is per receiver and charges one assumed modulator driver; BER is floored at 1e-300. Values that do not exist are `null` |
 | `optimize` | Tune parameters (`[{id, parameter, min, max}]`) server-side for `{maximize: out}`, `{minimize: out}` or `{maximize_ratio: [a, b]}` — coarse scan plus golden-section per parameter, repeated `rounds` times; the best values are applied as one undo step |
-
-### `cascade_check` stage-2 verdict
-
-Runs `PassiveLogicReportSnapshot` on the open design, without changing its gates,
-routes or normalized simulation. Capture occurs on the document owner; evaluation
-runs off-thread with document cancellation. Requires passive linear models and
-feed-forward **logic**; the core solves optical feedback exactly. Registers,
-nonlinear models, invalid topology, and empty designs return `isError: true` with
-an explanation, never a successful partial verdict. Document retirement returns
-a cancellation tool error. Request/transport cancellation retains the bridge's
-existing cancellation contract: the request is cancelled and no verdict is published.
-
-All inputs are optional. `wavelength_nm` is a positive integer (default 1550).
-`input_power_mw` is the high-state power independently launched at **each physical
-primary port** (default 1); low-state power is 0. `bias_power_mw` applies independently
-to every bias (default 1). All fields have zero phase. Named-signal copies share a
-Boolean bit, not a split power budget. These explicit experiment settings do not
-inherit canvas laser settings. `reference_power_mw` (positive, default 1) scales
-the stored normalized thresholds; it is **not measured receiver sensitivity**.
-Receiver selection and dBm inputs are not supported in this slice.
-
-Optional `primary_inputs` entries override high-state power by exact
-`gate_id`, `pin_name`, and `power_mw`; unspecified ports retain `input_power_mw`.
-Names are those returned in `primary_inputs[].pin` (nested gate IDs use `/`).
-Negative/nonfinite powers, unknown ports, duplicate overrides and unknown arguments
-are errors. At most 512 overrides are accepted.
-
-The operational bound is 64 exhaustive named-signal combinations. Larger experiments
-are rejected, not sampled. The reply reports `evaluated_combinations`,
-`possible_combinations` (decimal string to preserve arbitrary integer precision),
-`exhaustive`, `sampling`, defaults and every resolved primary/bias field and power.
-`outputs` has one compact entry per gate output: pin, depth, normalized/absolute
-threshold, expected-zero/one power ranges, worst margins and `dominant_cause`.
-Causes come directly from core controls; `unknown/mixed` is preserved.
-Per-vector details and coefficient lists are omitted, not sampled.
-Responses exceeding 512000 characters return a tool error instead of truncation.
-These are adapter resource limits, not physical thresholds.
-
-All model quantities carry `source` and `assumption`; currently these experiments
-use `generic` models, with no foundry qualification. Margins use
-`{value, state, source, assumption}`: finite values are JSON numbers, while
-`positive_infinity`, `negative_infinity` and `undefined` have `value: null`.
-A missing expected class is a null `zero` or `one`, never a fabricated margin.
-`first_failure_depth: null` means no failure in evaluated coverage, not hardware
-signoff. There is no gain or level restoration.
-
-Example call for the unchanged shipped **Logic Gate Full Adder**:
-
-```json
-{"name":"cascade_check","arguments":{"wavelength_nm":1550,"input_power_mw":0.25,"bias_power_mw":1,"reference_power_mw":2}}
-```
-
-For a synthetic unit-transmission gate `G` with input `X`, output `Y` and stored
-threshold 0.5, this call puts the high output exactly on its 1 mW threshold:
-
-```json
-{"name":"cascade_check","arguments":{"input_power_mw":0,"reference_power_mw":2,"primary_inputs":[{"gate_id":"G","pin_name":"X","power_mw":1}]}}
-```
-
-Response excerpt (remaining fields described above are also present):
-
-```json
-{"source":"generic","exhaustive":true,"sampling":"none","weakest_output":{"gate_id":"G","pin_name":"Y"},"weakest_margin_db":{"value":0,"state":"finite","source":"generic","assumption":"10 log10(P/T) for expected one; 10 log10(T/P) for expected zero. Exact zero retains infinity."},"first_failure_depth":null}
-```
-
-The equality fixture and Full Adder registry integration test compare against the
-core API. Equality passes an expected one; an expected zero at equality fails.
 
 ### `power_budget` response schema
 
@@ -350,18 +282,12 @@ Exchange — GDS, layout scripts and netlists:
 | `check_foundry_drc` | Sign-off DRC: a foundry KLayout deck (`deck`: a shipped name from `scripts/drc`, e.g. `cornerstone_sin300_drc`, or a `.lydrc` path) on `gds_path` or on the open design (exported first). Every rule with its count, plus markers in the canvas frame with the component they lie on. Needs KLayout (`$KLAYOUT` or on `PATH`) |
 | `compare_netlist` | LVS-style: the open design (e.g. after `import_gds`) against a reference netlist (gdsfactory YAML or Lunima design JSON) — component counts per type, wires missing or extra as `Type.pin — Type.pin`, and per-instance wire differences when names match |
 
-Hierarchy and logic — from optical gates to a processor:
+Hierarchy — from parts to reusable cells:
 
 | Tool | What it does |
 |---|---|
 | `create_group` / `ungroup` | Group components into a cell (internal wires move inside; open pins and leaving wires become external pins), or dissolve one level. Undoable |
-| `make_gate` | Make a group a logic gate: name external pins as `inputs` (≤ 4), `outputs`, `bias`; the optical truth table is simulated and returned with output powers. Without `threshold` it is put into the widest gap between the output powers (reported with its noise margin). `register=true` for clocked registers. Undoable |
-| `rename_signals` | Rename logic signals inside one placed cell (recursively), e.g. `{"S": "S1", "A": "A1"}` — so several instances of one library cell form one network (output names must be unique; same-named inputs merge). Undoable |
-| `save_as_prefab` / `delete_prefab` | Store a group or gate in the user's component library (refuses an existing name unless `replace=true`), or remove it. `list_component_types` lists library groups under `groups`; `place_component` places them by name |
-| `logic_build` | Build the logic network from the gates and the wires between them (Logic panel → Build): network inputs/outputs, gates, registers, critical-path delay, fan-out warnings |
-| `logic_evaluate` / `logic_truth_table` | One input combination, or all 2ⁿ (n ≤ 12 free inputs) as compact bit strings — by default over the named primary outputs; `fixed` holds inputs constant (e.g. `{"Cin": 0}`) |
-| `logic_step` | One clock cycle: settle, commit every register, settle again; `reset=true` clears the registers first |
-| `isa_run` | Assemble and run a program for the 4-bit learning ISA (docs/ISA.md) in the ISA playground: final ACC/PC/RAM, halt state and a step trace. `photonic=true` executes the operations the built network implements (e.g. ADD on the 4-bit adder chip), with the light's propagation time |
+| `save_as_prefab` / `delete_prefab` | Store a group in the user's component library (refuses an existing name unless `replace=true`), or remove it. `list_component_types` lists library groups under `groups`; `place_component` places them by name |
 
 Floorplan and chiplets:
 
@@ -430,7 +356,7 @@ and customer acceptance has not been claimed.
 
 ## Repairing blocked wires
 
-Most red wires in the dense logic examples end at a gate input whose neighbour pin is only
+Most red wires in dense designs end at a component input whose neighbour pin is only
 8 µm away (the two inputs of a 2×2 MMI), often coming from 4 µm-pitch splitter outputs:
 whichever wire was routed first bent around the other pin and sealed it in
 (`failure_reason: contention`). A person fixes that by letting two wires swap order through a
@@ -456,13 +382,13 @@ The agent gets the same moves:
    - `nudge_component`: the component (group) at either end moved ±10 / ±20 µm across its pin
      direction, where it does not overlap anything.
 
-   Each trial costs two to three routing passes (≈ 40–60 s on *Logic Gate Counter 2-bit*), so
+   Each trial costs two to three routing passes (≈ 40–60 s on a design with a few hundred wires), so
    the call is bounded by `time_budget_s` (default 240, max 1800) and lists what it did not get
    to (`not_tried`). Every suggestion carries `equivalent` — the direct tool call — so the agent
    can replay or vary it (e.g. a different offset).
 4. `apply_suggestion` with `s1` (or your own edit with the direct tools); `undo` reverts it.
-5. Repeat for the next blocked wire, then `save_design` with the example's file name (e.g.
-   `"Logic Gate Counter 2-bit.lun"`) to persist the repaired example.
+5. Repeat for the next blocked wire, then `save_design` with the design's file name (e.g.
+   `"Mach-Zehnder Interferometer.lun"`) to persist the repaired design.
 
 Notes:
 

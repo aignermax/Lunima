@@ -1,0 +1,899 @@
+{
+  "FormatVersion": "2.0",
+  "Components": [],
+  "Connections": [
+    {
+      "StartComponentIndex": 0,
+      "StartPinName": "OUT1",
+      "EndComponentIndex": 1,
+      "EndPinName": "IN1",
+      "StartComponentId": "group_2466259f95184d478d04e677136ec1e6",
+      "EndComponentId": "group_e8876c4484634937b0c3177ac3121616",
+      "CachedSegments": [
+        {
+          "Type": "Straight",
+          "StartX": 1130,
+          "StartY": 100,
+          "EndX": 1130,
+          "EndY": 100,
+          "StartAngleDegrees": 0,
+          "EndAngleDegrees": 0
+        }
+      ],
+      "IsPlaceholderGeometry": false,
+      "WidthMicrometers": 0.5,
+      "BendRadiusMicrometers": 10,
+      "IsRouteFrozen": true
+    }
+  ],
+  "Groups": [
+    {
+      "GroupDto": {
+        "GroupName": "Transmitter Chiplet",
+        "Description": "Group of 7 components",
+        "Identifier": "group_2466259f95184d478d04e677136ec1e6",
+        "IdGuid": "5ecfeb95-317b-4835-9a5e-6bc23682831d",
+        "ChildComponentGuids": [
+          "82659dec-6332-4616-a009-180eae99b871",
+          "ed30cb78-ab82-411d-8e67-800878f5114d",
+          "22082be4-6b93-4e30-82c1-e427eb8fe31d",
+          "195b6638-12b8-4f05-b1db-8a9000b8b729",
+          "7dbe42e6-f9dd-44c7-a017-b85d83f6006d",
+          "98b15c80-a0be-4e4c-ab7f-836ac09295cc",
+          "54d71bb2-431e-473a-9b8d-75eb78a0703f"
+        ],
+        "GridX": 0,
+        "GridY": 0,
+        "PhysicalX": 0,
+        "PhysicalY": 30,
+        "Rotation90CounterClock": 0,
+        "ChildComponentIds": [
+          "tx_laser",
+          "tx_mzm_split",
+          "tx_mzm_arm_a",
+          "tx_mzm_arm_b",
+          "tx_mzm_combine",
+          "tx_wg",
+          "tx_ec"
+        ],
+        "InternalPaths": [
+          {
+            "PathId": "75e508d2-bc55-4e0a-9562-3bca434d2663",
+            "StartComponentId": "tx_laser",
+            "StartComponentGuid": "82659dec-6332-4616-a009-180eae99b871",
+            "StartPinName": "waveguide",
+            "EndComponentId": "tx_mzm_split",
+            "EndComponentGuid": "ed30cb78-ab82-411d-8e67-800878f5114d",
+            "EndPinName": "in",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 100,
+                "StartY": 100,
+                "EndX": 110,
+                "EndY": 100,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "62dead47-8d40-4d96-a8db-48c9b3bd5419",
+            "StartComponentId": "tx_mzm_split",
+            "StartComponentGuid": "ed30cb78-ab82-411d-8e67-800878f5114d",
+            "StartPinName": "out1",
+            "EndComponentId": "tx_mzm_arm_a",
+            "EndComponentGuid": "22082be4-6b93-4e30-82c1-e427eb8fe31d",
+            "EndPinName": "in",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 190,
+                "StartY": 98,
+                "EndX": 204,
+                "EndY": 98,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              },
+              {
+                "Type": "arc",
+                "StartX": 204,
+                "StartY": 98,
+                "EndX": 222.7112787014295,
+                "EndY": 85.06314726998032,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": -69.31944436399353,
+                "CenterX": 204,
+                "CenterY": 78,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": -69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 222.7112787014295,
+                "StartY": 85.06314726998032,
+                "EndX": 227.2887212985705,
+                "EndY": 72.93685273001968,
+                "StartAngleDegrees": -69.31944436399353,
+                "EndAngleDegrees": -69.31944436399353
+              },
+              {
+                "Type": "arc",
+                "StartX": 227.2887212985705,
+                "StartY": 72.93685273001968,
+                "EndX": 246,
+                "EndY": 60,
+                "StartAngleDegrees": -69.31944436399353,
+                "EndAngleDegrees": 0,
+                "CenterX": 246,
+                "CenterY": 80,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": 69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 246,
+                "StartY": 60,
+                "EndX": 260,
+                "EndY": 60,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "8e287e12-8eed-45a1-9f32-20c77cdcc526",
+            "StartComponentId": "tx_mzm_split",
+            "StartComponentGuid": "ed30cb78-ab82-411d-8e67-800878f5114d",
+            "StartPinName": "out2",
+            "EndComponentId": "tx_mzm_arm_b",
+            "EndComponentGuid": "195b6638-12b8-4f05-b1db-8a9000b8b729",
+            "EndPinName": "in",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 190,
+                "StartY": 102,
+                "EndX": 204,
+                "EndY": 102,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              },
+              {
+                "Type": "arc",
+                "StartX": 204,
+                "StartY": 102,
+                "EndX": 222.7112787014295,
+                "EndY": 114.93685273001968,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 69.31944436399353,
+                "CenterX": 204,
+                "CenterY": 122,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": 69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 222.7112787014295,
+                "StartY": 114.93685273001968,
+                "EndX": 227.2887212985705,
+                "EndY": 127.06314726998032,
+                "StartAngleDegrees": 69.31944436399353,
+                "EndAngleDegrees": 69.31944436399353
+              },
+              {
+                "Type": "arc",
+                "StartX": 227.2887212985705,
+                "StartY": 127.06314726998032,
+                "EndX": 246,
+                "EndY": 140,
+                "StartAngleDegrees": 69.31944436399353,
+                "EndAngleDegrees": 0,
+                "CenterX": 246,
+                "CenterY": 120,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": -69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 246,
+                "StartY": 140,
+                "EndX": 260,
+                "EndY": 140,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "3587c355-6e77-4c3c-a955-ec5124f0a91d",
+            "StartComponentId": "tx_mzm_arm_a",
+            "StartComponentGuid": "22082be4-6b93-4e30-82c1-e427eb8fe31d",
+            "StartPinName": "out",
+            "EndComponentId": "tx_mzm_combine",
+            "EndComponentGuid": "7dbe42e6-f9dd-44c7-a017-b85d83f6006d",
+            "EndPinName": "out2",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 760,
+                "StartY": 60,
+                "EndX": 774,
+                "EndY": 60,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              },
+              {
+                "Type": "arc",
+                "StartX": 774,
+                "StartY": 60,
+                "EndX": 792.7112787014295,
+                "EndY": 72.93685273001968,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 69.31944436399353,
+                "CenterX": 774,
+                "CenterY": 80,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": 69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 792.7112787014295,
+                "StartY": 72.93685273001968,
+                "EndX": 797.2887212985704,
+                "EndY": 85.06314726998032,
+                "StartAngleDegrees": 69.31944436399353,
+                "EndAngleDegrees": 69.31944436399353
+              },
+              {
+                "Type": "arc",
+                "StartX": 797.2887212985704,
+                "StartY": 85.06314726998032,
+                "EndX": 815.9999999999999,
+                "EndY": 98,
+                "StartAngleDegrees": 69.31944436399353,
+                "EndAngleDegrees": 0,
+                "CenterX": 815.9999999999999,
+                "CenterY": 78,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": -69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 815.9999999999999,
+                "StartY": 98,
+                "EndX": 829.9999999999999,
+                "EndY": 98,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "7957e843-3746-41b9-b4e8-36747a4944a8",
+            "StartComponentId": "tx_mzm_arm_b",
+            "StartComponentGuid": "195b6638-12b8-4f05-b1db-8a9000b8b729",
+            "StartPinName": "out",
+            "EndComponentId": "tx_mzm_combine",
+            "EndComponentGuid": "7dbe42e6-f9dd-44c7-a017-b85d83f6006d",
+            "EndPinName": "out1",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 760,
+                "StartY": 140,
+                "EndX": 774,
+                "EndY": 140,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              },
+              {
+                "Type": "arc",
+                "StartX": 774,
+                "StartY": 140,
+                "EndX": 792.7112787014295,
+                "EndY": 127.06314726998032,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": -69.31944436399353,
+                "CenterX": 774,
+                "CenterY": 120,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": -69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 792.7112787014295,
+                "StartY": 127.06314726998032,
+                "EndX": 797.2887212985704,
+                "EndY": 114.93685273001968,
+                "StartAngleDegrees": -69.31944436399353,
+                "EndAngleDegrees": -69.31944436399353
+              },
+              {
+                "Type": "arc",
+                "StartX": 797.2887212985704,
+                "StartY": 114.93685273001968,
+                "EndX": 815.9999999999999,
+                "EndY": 102,
+                "StartAngleDegrees": -69.31944436399353,
+                "EndAngleDegrees": 0,
+                "CenterX": 815.9999999999999,
+                "CenterY": 122,
+                "RadiusMicrometers": 20,
+                "SweepAngleDegrees": 69.31944436399353
+              },
+              {
+                "Type": "straight",
+                "StartX": 815.9999999999999,
+                "StartY": 102,
+                "EndX": 829.9999999999999,
+                "EndY": 102,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "0afcc40c-4e2e-47c5-a67a-cc4bcc0c2652",
+            "StartComponentId": "tx_mzm_combine",
+            "StartComponentGuid": "7dbe42e6-f9dd-44c7-a017-b85d83f6006d",
+            "StartPinName": "in",
+            "EndComponentId": "tx_wg",
+            "EndComponentGuid": "98b15c80-a0be-4e4c-ab7f-836ac09295cc",
+            "EndPinName": "a0",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 910,
+                "StartY": 100,
+                "EndX": 920,
+                "EndY": 100,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "011c4a42-3f2f-4483-b256-f265dba6902e",
+            "StartComponentId": "tx_wg",
+            "StartComponentGuid": "98b15c80-a0be-4e4c-ab7f-836ac09295cc",
+            "StartPinName": "b0",
+            "EndComponentId": "tx_ec",
+            "EndComponentGuid": "54d71bb2-431e-473a-9b8d-75eb78a0703f",
+            "EndPinName": "waveguide",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 1020,
+                "StartY": 100,
+                "EndX": 1030,
+                "EndY": 100,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          }
+        ],
+        "ExternalPins": [
+          {
+            "PinId": "19aab115-438f-45a3-b508-977c670ad03e",
+            "Name": "IN1",
+            "InternalComponentId": "tx_laser",
+            "InternalComponentGuid": "82659dec-6332-4616-a009-180eae99b871",
+            "InternalPinName": "fiber",
+            "RelativeX": 0,
+            "RelativeY": 70,
+            "AngleDegrees": 180
+          },
+          {
+            "PinId": "54548f59-7792-455b-b1ba-6e0edf630581",
+            "Name": "E1",
+            "InternalComponentId": "tx_mzm_arm_a",
+            "InternalComponentGuid": "22082be4-6b93-4e30-82c1-e427eb8fe31d",
+            "InternalPinName": "elec1",
+            "RelativeX": 460,
+            "RelativeY": 0,
+            "AngleDegrees": 270
+          },
+          {
+            "PinId": "4af1240d-92f7-44ac-85f7-3691fe24672c",
+            "Name": "E3",
+            "InternalComponentId": "tx_mzm_arm_a",
+            "InternalComponentGuid": "22082be4-6b93-4e30-82c1-e427eb8fe31d",
+            "InternalPinName": "elec2",
+            "RelativeX": 560,
+            "RelativeY": 0,
+            "AngleDegrees": 270
+          },
+          {
+            "PinId": "f99bfd15-9636-41ef-a923-39e4d25c9e96",
+            "Name": "E2",
+            "InternalComponentId": "tx_mzm_arm_b",
+            "InternalComponentGuid": "195b6638-12b8-4f05-b1db-8a9000b8b729",
+            "InternalPinName": "elec1",
+            "RelativeX": 460,
+            "RelativeY": 80,
+            "AngleDegrees": 270
+          },
+          {
+            "PinId": "6510c995-9e56-4c9a-b161-ea3f7b8333ad",
+            "Name": "E4",
+            "InternalComponentId": "tx_mzm_arm_b",
+            "InternalComponentGuid": "195b6638-12b8-4f05-b1db-8a9000b8b729",
+            "InternalPinName": "elec2",
+            "RelativeX": 560,
+            "RelativeY": 80,
+            "AngleDegrees": 270
+          },
+          {
+            "PinId": "b6632a04-d5af-4ef8-a4c3-31796c321746",
+            "Name": "OUT1",
+            "InternalComponentId": "tx_ec",
+            "InternalComponentGuid": "54d71bb2-431e-473a-9b8d-75eb78a0703f",
+            "InternalPinName": "fiber",
+            "RelativeX": 1130,
+            "RelativeY": 70,
+            "AngleDegrees": 0
+          }
+        ]
+      },
+      "ChildComponents": [
+        {
+          "Identifier": "tx_laser",
+          "ComponentGuid": "82659dec-6332-4616-a009-180eae99b871",
+          "TemplateName": "Grating Coupler",
+          "PdkSource": "Demo PDK",
+          "X": 0,
+          "Y": 90.5,
+          "Rotation": 0,
+          "LaserOutputPowerMw": 2,
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Grating Coupler"
+        },
+        {
+          "Identifier": "tx_mzm_split",
+          "ComponentGuid": "ed30cb78-ab82-411d-8e67-800878f5114d",
+          "TemplateName": "1x2 MMI Splitter",
+          "PdkSource": "Demo PDK",
+          "X": 110,
+          "Y": 72.5,
+          "Rotation": 0,
+          "SliderValue": 0.3,
+          "SliderValues": {
+            "0": 0.3,
+            "1": 50
+          },
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "1x2 MMI Splitter"
+        },
+        {
+          "Identifier": "tx_mzm_arm_a",
+          "ComponentGuid": "22082be4-6b93-4e30-82c1-e427eb8fe31d",
+          "TemplateName": "Phase Shifter",
+          "PdkSource": "Demo PDK",
+          "X": 260,
+          "Y": 30,
+          "Rotation": 0,
+          "SliderValue": 0,
+          "SliderValues": {
+            "0": 0
+          },
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Phase Shifter"
+        },
+        {
+          "Identifier": "tx_mzm_arm_b",
+          "ComponentGuid": "195b6638-12b8-4f05-b1db-8a9000b8b729",
+          "TemplateName": "Phase Shifter",
+          "PdkSource": "Demo PDK",
+          "X": 260,
+          "Y": 110,
+          "Rotation": 0,
+          "SliderValue": 0,
+          "SliderValues": {
+            "0": 0
+          },
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Phase Shifter"
+        },
+        {
+          "Identifier": "tx_mzm_combine",
+          "ComponentGuid": "7dbe42e6-f9dd-44c7-a017-b85d83f6006d",
+          "TemplateName": "1x2 MMI Splitter",
+          "PdkSource": "Demo PDK",
+          "X": 830,
+          "Y": 72.5,
+          "Rotation": 2,
+          "SliderValue": 0.3,
+          "SliderValues": {
+            "0": 0.3,
+            "1": 50
+          },
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "1x2 MMI Splitter"
+        },
+        {
+          "Identifier": "tx_wg",
+          "ComponentGuid": "98b15c80-a0be-4e4c-ab7f-836ac09295cc",
+          "TemplateName": "Straight Waveguide 100\u00B5m",
+          "PdkSource": "Demo PDK",
+          "X": 920,
+          "Y": 95,
+          "Rotation": 0,
+          "SliderValue": 0.087,
+          "SliderValues": {
+            "0": 0.087
+          },
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Straight Waveguide 100\u00B5m"
+        },
+        {
+          "Identifier": "tx_ec",
+          "ComponentGuid": "54d71bb2-431e-473a-9b8d-75eb78a0703f",
+          "TemplateName": "Edge Coupler",
+          "PdkSource": "Demo PDK",
+          "X": 1030,
+          "Y": 90.5,
+          "Rotation": 2,
+          "LaserEnabled": false,
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Edge Coupler"
+        }
+      ],
+      "CanvasX": 0,
+      "CanvasY": 30,
+      "ProcessBinding": {
+        "DisplayName": "Demo SOI 220nm",
+        "IsPlayground": false,
+        "CoreMaterial": "Si",
+        "CoreThicknessNm": 220,
+        "Cladding": "SiO2",
+        "DesignWavelengthNm": 1550,
+        "ProcessName": "Demo SOI 220nm",
+        "MemberPdkNames": [
+          "Demo PDK"
+        ]
+      }
+    },
+    {
+      "GroupDto": {
+        "GroupName": "Receiver Chiplet",
+        "Description": "Group of 3 components",
+        "Identifier": "group_e8876c4484634937b0c3177ac3121616",
+        "IdGuid": "f01dd327-2141-4b5b-af3a-a5d45d57b107",
+        "ChildComponentGuids": [
+          "ab6db0e2-46b9-4725-a730-2fd247540d24",
+          "ecb2b3e0-389d-44a6-8d2c-ae262a54370d",
+          "e779a483-789e-4066-8ad9-09304cc08c9e"
+        ],
+        "GridX": 0,
+        "GridY": 0,
+        "PhysicalX": 1130,
+        "PhysicalY": 72.5,
+        "Rotation90CounterClock": 0,
+        "ChildComponentIds": [
+          "rx_ec",
+          "rx_wg",
+          "rx_pd"
+        ],
+        "InternalPaths": [
+          {
+            "PathId": "b32f95e5-ef35-4ea7-8a68-01c690a881be",
+            "StartComponentId": "rx_ec",
+            "StartComponentGuid": "ab6db0e2-46b9-4725-a730-2fd247540d24",
+            "StartPinName": "waveguide",
+            "EndComponentId": "rx_wg",
+            "EndComponentGuid": "ecb2b3e0-389d-44a6-8d2c-ae262a54370d",
+            "EndPinName": "a0",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 1230,
+                "StartY": 100,
+                "EndX": 1240,
+                "EndY": 100,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          },
+          {
+            "PathId": "3cf2081b-2231-4ce3-8b60-a6a2186452ee",
+            "StartComponentId": "rx_wg",
+            "StartComponentGuid": "ecb2b3e0-389d-44a6-8d2c-ae262a54370d",
+            "StartPinName": "b0",
+            "EndComponentId": "rx_pd",
+            "EndComponentGuid": "e779a483-789e-4066-8ad9-09304cc08c9e",
+            "EndPinName": "in",
+            "Segments": [
+              {
+                "Type": "straight",
+                "StartX": 1340,
+                "StartY": 100,
+                "EndX": 1350,
+                "EndY": 100,
+                "StartAngleDegrees": 0,
+                "EndAngleDegrees": 0
+              }
+            ],
+            "IsBlockedFallback": false,
+            "IsInvalidGeometry": false,
+            "IsPlaceholderGeometry": false,
+            "ConnectionType": "Auto",
+            "BendRadiusMicrometers": 10,
+            "WidthMicrometers": 0.5,
+            "IsRouteFrozen": true,
+            "PropagationLossDbPerCm": 0.5,
+            "BendRadiusOverrides": {},
+            "StraightShiftOffsets": {}
+          }
+        ],
+        "ExternalPins": [
+          {
+            "PinId": "aa5bc3f8-27c0-4d42-bb82-c3e7c7718cd8",
+            "Name": "IN1",
+            "InternalComponentId": "rx_ec",
+            "InternalComponentGuid": "ab6db0e2-46b9-4725-a730-2fd247540d24",
+            "InternalPinName": "fiber",
+            "RelativeX": 0,
+            "RelativeY": 27.5,
+            "AngleDegrees": 180
+          },
+          {
+            "PinId": "e5f84e9f-9ea0-4666-b892-726f7ce53d5c",
+            "Name": "E1",
+            "InternalComponentId": "rx_pd",
+            "InternalComponentGuid": "e779a483-789e-4066-8ad9-09304cc08c9e",
+            "InternalPinName": "anode",
+            "RelativeX": 265,
+            "RelativeY": 0,
+            "AngleDegrees": 270
+          },
+          {
+            "PinId": "ee0c2988-28e1-4ab6-a2e6-9a25f1d95163",
+            "Name": "E2",
+            "InternalComponentId": "rx_pd",
+            "InternalComponentGuid": "e779a483-789e-4066-8ad9-09304cc08c9e",
+            "InternalPinName": "cathode",
+            "RelativeX": 265,
+            "RelativeY": 55,
+            "AngleDegrees": 90
+          }
+        ]
+      },
+      "ChildComponents": [
+        {
+          "Identifier": "rx_ec",
+          "ComponentGuid": "ab6db0e2-46b9-4725-a730-2fd247540d24",
+          "TemplateName": "Edge Coupler",
+          "PdkSource": "Demo PDK",
+          "X": 1130,
+          "Y": 90.5,
+          "Rotation": 0,
+          "LaserEnabled": false,
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Edge Coupler"
+        },
+        {
+          "Identifier": "rx_wg",
+          "ComponentGuid": "ecb2b3e0-389d-44a6-8d2c-ae262a54370d",
+          "TemplateName": "Straight Waveguide 100\u00B5m",
+          "PdkSource": "Demo PDK",
+          "X": 1240,
+          "Y": 95,
+          "Rotation": 0,
+          "SliderValue": 0.087,
+          "SliderValues": {
+            "0": 0.087
+          },
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Straight Waveguide 100\u00B5m"
+        },
+        {
+          "Identifier": "rx_pd",
+          "ComponentGuid": "e779a483-789e-4066-8ad9-09304cc08c9e",
+          "TemplateName": "Photodetector",
+          "PdkSource": "Demo PDK",
+          "X": 1350,
+          "Y": 72.5,
+          "Rotation": 0,
+          "Photodetector": {
+            "responsivityAmpsPerWatt": 1,
+            "darkCurrentNa": 6,
+            "sensitivityDbm": -20,
+            "bitRateHz": 10000000000,
+            "ber": 1E-12,
+            "wavelengthNm": 1550,
+            "provenance": "generic",
+            "source": "Ge wrap-around PD (2015): R rounded from 0.95 A/W, dark current 6 nA; Joo et al., doi:10.1364/OE.18.016474: -18.5 dBm at 10 Gb/s, BER 1e-12; -20 dBm is an illustrative receiver assumption, not a measured specification."
+          },
+          "HumanReadableName": "Photodetector"
+        }
+      ],
+      "CanvasX": 1130,
+      "CanvasY": 72.5,
+      "ProcessBinding": {
+        "DisplayName": "Demo SOI 220nm",
+        "IsPlayground": false,
+        "CoreMaterial": "Si",
+        "CoreThicknessNm": 220,
+        "Cladding": "SiO2",
+        "DesignWavelengthNm": 1550,
+        "ProcessName": "Demo SOI 220nm",
+        "MemberPdkNames": [
+          "Demo PDK"
+        ]
+      }
+    }
+  ],
+  "Metadata": {
+    "PdkVersions": {},
+    "Authorship": {
+      "Created": "2026-12-16",
+      "Modified": "2026-12-16T14:16:54.9523235Z"
+    }
+  },
+  "ChipWidthMicrometers": 5000,
+  "ChipHeightMicrometers": 5000
+}

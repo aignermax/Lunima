@@ -36,7 +36,7 @@ public class ConnectionGestureRecognizer : IGestureRecognizer
     /// <inheritdoc/>
     public bool TryRecognize(PointerPressedEventArgs e, Point canvasPoint, DesignCanvasViewModel canvas, MainViewModel? mainVm)
     {
-        if (mainVm?.GateView.IsShown == true || mainVm?.CanvasInteraction.CurrentMode != InteractionMode.Connect) return false;
+        if (mainVm?.CanvasInteraction.CurrentMode != InteractionMode.Connect) return false;
         if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return false;
 
         // The press position is authoritative: the hover highlight can be stale when no
@@ -71,7 +71,7 @@ public class ConnectionGestureRecognizer : IGestureRecognizer
     /// <inheritdoc/>
     public void UpdatePassiveState(Point canvasPoint, DesignCanvasViewModel canvas, MainViewModel? mainVm)
     {
-        if (mainVm?.GateView.IsShown == true || mainVm?.CanvasInteraction.CurrentMode != InteractionMode.Connect) return;
+        if (mainVm?.CanvasInteraction.CurrentMode != InteractionMode.Connect) return;
 
         // The highlight distance is screen-space capped the same way the hit radius and the
         // pin glyph itself are — otherwise a hover ring drawn at the capped (small) glyph size
@@ -184,6 +184,9 @@ public class ConnectionGestureRecognizer : IGestureRecognizer
         _state.ConnectionDragStartPin = null;
         _invalidate();
     }
+
+    /// <inheritdoc/>
+    public bool CancelsOnEscape => true;
 
     /// <inheritdoc/>
     public void Cancel()

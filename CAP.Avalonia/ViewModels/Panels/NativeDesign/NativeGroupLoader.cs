@@ -88,6 +88,9 @@ public sealed class NativeGroupLoader
                     child.IsLocked = true;
                 if (childData.LaserOutputPowerMw.HasValue)
                     child.LaserOutputPowerMw = childData.LaserOutputPowerMw.Value;
+                // A coupler inside a chiplet that only passes light on (laser off) must stay off.
+                if (childData.LaserEnabled == false)
+                    child.LaserEnabled = false;
 
                 // Index by saved Guid (primary) and by name (fallback for old files)
                 if (hasGuid)
@@ -123,11 +126,6 @@ public sealed class NativeGroupLoader
                 guidLookup[groupGuid] = group;
             }
             nameFallback[group.Identifier] = group;
-
-            // Truth Table pin roles: restore as persisted on every group — a gate
-            // nested inside a cell instance keeps its roles; the panel silently
-            // skips pin names that no longer match a real external pin.
-            group.TruthTablePinAssignment = groupData.TruthTablePinAssignment;
 
             // Only add top-level groups (groups without a parent) to the canvas
             if (groupData.GroupDto.ParentGroupId == null)

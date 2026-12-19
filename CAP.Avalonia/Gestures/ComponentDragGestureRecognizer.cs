@@ -18,12 +18,14 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
     private readonly CanvasInteractionState _state;
     private readonly Action _invalidate;
     private readonly Func<double> _getZoom;
-    private readonly Action<Cursor> _setCursor;
+    private readonly Action<StandardCursorType> _setCursor;
     private bool _snapSuppressed;
     private readonly DieLinkDragSnap _dieSnap = new();
 
     /// <summary>Initializes a new instance of <see cref="ComponentDragGestureRecognizer"/>.</summary>
-    public ComponentDragGestureRecognizer(CanvasInteractionState state, Action invalidate, Func<double> getZoom, Action<Cursor> setCursor)
+    /// <param name="setCursor">Hover cursor request; <see cref="StandardCursorType.Arrow"/> means "nothing special here".
+    /// The canvas maps it to its cached cursor objects, so hovering never allocates one per move.</param>
+    public ComponentDragGestureRecognizer(CanvasInteractionState state, Action invalidate, Func<double> getZoom, Action<StandardCursorType> setCursor)
     {
         _state = state;
         _invalidate = invalidate;
@@ -37,8 +39,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
         if (mainVm?.CanvasInteraction.CurrentMode != InteractionMode.Select) return false;
         if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return false;
 
-        var gateView = mainVm.GateView.IsShown;
-        var laserComp = gateView ? null : DesignCanvasHitTesting.HitTestLaserIcon(canvasPoint, canvas);
+        var laserComp = DesignCanvasHitTesting.HitTestLaserIcon(canvasPoint, canvas);
         if (laserComp?.LaserConfig != null)
         {
             // Single-click direct manipulation (#690): toggle this coupler's laser.
@@ -51,7 +52,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
             return true;
         }
 
-        var lockGroup = gateView ? null : DesignCanvasHitTesting.HitTestGroupLockIcon(canvasPoint, canvas);
+        var lockGroup = DesignCanvasHitTesting.HitTestGroupLockIcon(canvasPoint, canvas);
         if (lockGroup != null)
         {
             var cmd = new ToggleGroupLockCommand(lockGroup);
@@ -61,7 +62,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
             return true;
         }
 
-        var labelGroup = gateView ? null : DesignCanvasHitTesting.HitTestGroupLabel(canvasPoint, canvas);
+        var labelGroup = DesignCanvasHitTesting.HitTestGroupLabel(canvasPoint, canvas);
         var hit = labelGroup != null
             ? canvas.Components.FirstOrDefault(c => c.Component == labelGroup)
             : DesignCanvasHitTesting.HitTestComponent(canvasPoint, canvas);
@@ -74,14 +75,6 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
         // first click (selecting a die re-scopes the library) cannot break the double-click.
         bool sameAsLastClick = _state.LastClickedComponent == _state.DraggingComponent;
         bool isDoubleClick = IsDoubleClick(_state.DraggingComponent, e.Timestamp) | (e.ClickCount >= 2 && sameAsLastClick);
-        if (isDoubleClick && mainVm.GateView.IsShown)
-        {
-            // Gate view: a double-click opens the gate's physical layout, not its internals.
-            mainVm.GateView.ShowInLayoutCommand.Execute(_state.DraggingComponent);
-            _state.DraggingComponent = null;
-            _invalidate();
-            return true;
-        }
         if (isDoubleClick && _state.DraggingComponent.Component is ComponentGroup { IsDie: true } die)
         {
             // A die is a work surface, never entered: double-click frames it instead.
@@ -178,7 +171,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
         var prev = _state.HoveredLaserIconComponent;
         var comp = DesignCanvasHitTesting.HitTestLaserIcon(canvasPoint, canvas);
         _state.HoveredLaserIconComponent = comp;
-        if (comp != null) _setCursor(new Cursor(StandardCursorType.Hand));
+        if (comp != null) _setCursor(StandardCursorType.Hand);
         if (comp != prev) _invalidate();
     }
 
@@ -202,7 +195,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
             _state.HoveredGroup = lockIcon;
             _state.HoveredGroupLabel = null;
             _state.HoveredComponent = null;
-            _setCursor(new Cursor(StandardCursorType.Hand));
+            _setCursor(StandardCursorType.Hand);
         }
         else
         {
@@ -212,7 +205,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
             {
                 _state.HoveredGroup = label;
                 _state.HoveredComponent = null;
-                _setCursor(new Cursor(StandardCursorType.Hand));
+                _setCursor(StandardCursorType.Hand);
             }
             else
             {
@@ -224,7 +217,7 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
                 // Only a plain (non-group) component claims name-label hover priority; a group
                 // hit is tracked separately above and its label uses its own hover state.
                 _state.HoveredComponent = comp?.Component is ComponentGroup ? null : comp;
-                _setCursor(Cursor.Default);
+                _setCursor(StandardCursorType.Arrow);
             }
         }
 
@@ -286,7 +279,12 @@ public class ComponentDragGestureRecognizer : IGestureRecognizer
         double dx = fx - _state.DraggingComponent.X, dy = fy - _state.DraggingComponent.Y;
         bool ok = isGroup ? canvas.Selection.CanMoveGroup(canvas, dx, dy) : canvas.CanMoveComponentTo(_state.DraggingComponent, fx, fy);
         if (ok) ApplyMove(dx, dy, canvas, isGroup);
-        else RevertDrag(canvas, isGroup, mainVm);
+        else
+        {
+            var (releasedX, releasedY) = (_state.DragPreviewPosition.X, _state.DragPreviewPosition.Y);
+            RevertDrag(canvas, isGroup, mainVm);
+            mainVm?.ExplainRefusedDrop(_state.DraggingComponent, releasedX, releasedY);
+        }
         _state.ShowDragPreview = false;
         canvas.AlignmentGuide.ClearAlignments();
         canvas.AlignmentGuide.ResetSnapState();

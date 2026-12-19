@@ -32,7 +32,7 @@ and uploads the published site as the `lunima-web` artifact.
 | Example designs | `CompressWebExamples` (project file) → `CAP.Browser/BrowserExamples` | Publish writes the examples gzipped to `wwwroot/examples` (36 MB → 2.7 MB) with an index, smallest first. After the shell is up they are fetched into `examples/`, where the shared catalog finds them; the Home card and learning path then list them. |
 | Preferences | `CAP.Browser/BrowserPreferences` | The preferences file (language, grid, chip size, routing) is restored from the browser's local storage before the app starts and copied back whenever it changes. |
 | CJK font | `CAP.Browser/Assets/Fonts`, `scripts/web/build_cjk_font.py` | The browser has no system fonts. A 542 KiB subset of Noto Sans CJK JP (SIL OFL 1.1) with exactly the UI's Japanese and Chinese characters is the fallback font; `CjkWebFontCoverageTests` fails when a translation needs a character it lacks. |
-| Share links | `CAP.Avalonia/Services/DesignShareLink`, `ViewModels/Sharing/ShareLinkViewModel` → `CAP.Browser/BrowserShareLink` | The toolbar's link button copies a link carrying the whole design: compact JSON, gzip, base64url, in the fragment (`#design=…`). Browsers never send the fragment to a server, so nothing is uploaded or stored. The web app opens such a link as an unsaved copy at start; a damaged or cut-off link says so in the error console. Links made on the desktop point at `https://lunima.org/app/`. Links stop at 64 KB and designs at 1 MiB of JSON (the 4-bit adder is refused with a hint to send the `.lun`); serializing and compressing run off the UI thread. |
+| Share links | `CAP.Avalonia/Services/DesignShareLink`, `ViewModels/Sharing/ShareLinkViewModel` → `CAP.Browser/BrowserShareLink` | The toolbar's link button copies a link carrying the whole design: compact JSON, gzip, base64url, in the fragment (`#design=…`). Browsers never send the fragment to a server, so nothing is uploaded or stored. The web app opens such a link as an unsaved copy at start; a damaged or cut-off link says so in the error console. Links made on the desktop point at `https://lunima.org/app/`. Links stop at 64 KB and designs at 1 MiB of JSON (a larger design is refused with a hint to send the `.lun`); serializing and compressing run off the UI thread. |
 
 ## Publishing on lunima.org
 
@@ -61,6 +61,6 @@ is deployed there.
 Everything that launches an external tool or opens its own window stays desktop-only and says so
 with a "Download Lunima / Download design (.lun)" prompt: Nazca/gdsfactory GDS export and
 previews, the mode solver, Docker/Meep and Tidy3D FDTD, PDK import and editing, the component
-editor, openEBL and PDK checks, the ONA window, the AI assistant, the ISA playground and the agent
+editor, openEBL and PDK checks, the ONA window, the AI assistant and the agent
 bridge. Settings open in-page with the pages that work there (grid, routing, chip size,
 interconnects, language). Progress is tracked in #1679.

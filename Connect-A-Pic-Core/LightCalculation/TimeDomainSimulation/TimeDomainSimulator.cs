@@ -5,9 +5,8 @@ namespace CAP_Core.LightCalculation.TimeDomainSimulation;
 
 /// <summary>
 /// Orchestrates circuit-level time-domain simulation via IFFT of S-parameters.
-/// Phase 1: linear circuits only. Parameter-only (slider-driven) formula connections are
-/// evaluated once into the linear matrix; only field-dependent (truly nonlinear)
-/// connections cause an exception.
+/// Linear circuits only: formula (slider-driven) connections are evaluated once into the
+/// linear matrix.
 /// Implements <see cref="ILightCalculator"/> for polymorphic registration alongside
 /// <see cref="GridLightCalculator"/>; steady-state field propagation is not applicable
 /// for time-domain mode — use <see cref="Run"/> instead.
@@ -79,7 +78,7 @@ public class TimeDomainSimulator : ILightCalculator
         if (inputSignals == null) throw new ArgumentNullException(nameof(inputSignals));
         if (timeDef == null) throw new ArgumentNullException(nameof(timeDef));
 
-        // Build impulse responses (also validates: no nonlinear connections). The active
+        // Build impulse responses. The active
         // inputs restrict the multi-hop closure to the reachable subgraph — exactly the
         // (source → output) pairs convolved below.
         var impulseResponses = _irBuilder.Build(

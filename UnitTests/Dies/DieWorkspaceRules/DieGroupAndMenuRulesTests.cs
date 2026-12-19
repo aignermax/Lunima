@@ -7,7 +7,7 @@ namespace UnitTests.Dies.DieWorkspaceRules;
 
 /// <summary>
 /// Dies are the top level of an assembly: they are never grouped, and the group-only and
-/// component-only actions (Ungroup, Rename group, Make gate, Edit component — a die has no
+/// component-only actions (Ungroup, Rename group, Edit component — a die has no
 /// S-matrix) are unavailable on a die, each refusal with a short reason.
 /// </summary>
 [Collection("LocalizationSingleton")]
@@ -35,7 +35,7 @@ public class DieGroupAndMenuRulesTests
     }
 
     [Fact]
-    public void Die_OffersNoUngroupRenameEditComponentOrMakeGate()
+    public void Die_OffersNoUngroupRenameOrEditComponent()
     {
         var f = new DieWorkspaceFixture();
         f.Vm.WorkspaceSwitch.Current = Workspace.System;
@@ -49,8 +49,6 @@ public class DieGroupAndMenuRulesTests
 
         f.Vm.UngroupCommand.Execute(null);
         f.Canvas.Dies.RootDies.ShouldContain(f.Die2, "a die is never dissolved like a group");
-        f.Vm.MakeGateCommand.Execute(null);
-        f.Vm.RightPanel.MakeGate.CanMakeGate.ShouldBeFalse();
     }
 
     [Fact]

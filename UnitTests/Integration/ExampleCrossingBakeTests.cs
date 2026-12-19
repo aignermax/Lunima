@@ -35,7 +35,7 @@ public class ExampleCrossingBakeTests
     private const string BakeSkipVariable = "CAP_BAKE_SKIP";
     private const string BakeSourceDirectoryVariable = "CAP_BAKE_SOURCE_DIR";
 
-    /// <summary>The two-pin straight used as a group feed-through (transparent to the logic network).</summary>
+    /// <summary>The two-pin straight used as a group feed-through (optically transparent).</summary>
     private const string FeedThroughPdk = "Demo PDK";
     private const string FeedThroughFunction = "demo.shallow.strt";
 

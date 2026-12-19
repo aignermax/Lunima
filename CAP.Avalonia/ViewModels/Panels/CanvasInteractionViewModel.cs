@@ -37,6 +37,10 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _modeShortcutHints = "";
 
+    /// <summary>Label next to the cursor naming the active tool ("Inspect modes · Esc"); empty in Select.</summary>
+    [ObservableProperty]
+    private string _activeToolText = "";
+
     [ObservableProperty]
     private ComponentTemplate? _selectedTemplate;
 
@@ -92,6 +96,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     private readonly GroupLibraryActions _groupLibraryActions;
     private readonly CanvasDieInteractionRules _dieRules;
     private readonly CanvasGroupingActions _grouping;
+    private readonly CanvasEscapeSequence _escape;
 
     public bool IsDieSelected => IsDie(SelectedComponent);
     public bool SelectionHasDie => _dieRules.SelectionHasDie(SelectedComponent);
@@ -174,11 +179,18 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         set => _placementActions.ComponentPlacementRefusal = value;
     }
 
-    /// <summary>The group-template twin of <see cref="ComponentPlacementRefusal"/> (saved groups, PDK macros, gates).</summary>
+    /// <summary>The group-template twin of <see cref="ComponentPlacementRefusal"/> (saved groups, PDK macros).</summary>
     public Func<GroupTemplate, string?>? GroupPlacementRefusal
     {
         get => _placementActions.GroupPlacementRefusal;
         set => _placementActions.GroupPlacementRefusal = value;
+    }
+
+    /// <summary>Receives the reason of every placement or paste the process policy refused.</summary>
+    public Action<string>? PlacementRefused
+    {
+        get => _placementActions.PlacementRefused;
+        set => _placementActions.PlacementRefused = value;
     }
 
     /// <summary>
@@ -215,6 +227,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         _grouping = new(canvas, commandManager, _dieRules, libraryViewModel != null, message => UpdateStatus?.Invoke(message));
         _groupLibraryActions = new(commandManager, libraryViewModel, previewGenerator, inputDialogService,
             message => UpdateStatus?.Invoke(message));
+        _escape = new(_connectionGesture, canvas, () => CurrentMode, SetSelectMode, ShowModeStatus);
 
         // Hierarchy → right panel: when canvas.SelectedComponent changes externally
         // (e.g. from the hierarchy panel), mirror it so the right-panel property editor updates.
@@ -257,9 +270,17 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
     /// mode change and, via <c>MainViewModel</c>, on a live UI-language switch so the
     /// status-bar hint stays in the active language.
     /// </summary>
-    public void RefreshModeShortcutHints() =>
-        ModeShortcutHints = Services.Localization.LocalizationService.Instance
-            .Translate(StatusBarShortcutHints.KeyForMode(CurrentMode));
+    public void RefreshModeShortcutHints()
+    {
+        ModeShortcutHints = Services.Localization.LocalizationService.Instance.Translate(StatusBarShortcutHints.KeyForMode(CurrentMode));
+        ActiveToolText = ActiveToolLabel.Text(CurrentMode);
+    }
+
+    /// <summary>One Escape step on the canvas (see <see cref="CanvasEscapeSequence"/>); false when there was nothing to undo.</summary>
+    public bool EscapeToSelect() => _escape.Run();
+
+    /// <summary>Shows the active tool's status prompt, e.g. after Escape aborted one of its gestures.</summary>
+    public void ShowModeStatus() => UpdateStatus?.Invoke(CanvasModeStatus.For(CurrentMode, SelectedTemplate, SelectedGroupTemplate));
 
     /// <summary>
     /// Keeps <see cref="SelectedComponent"/> in sync when
@@ -328,24 +349,7 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
             SelectedComponent = null;
         }
 
-        var statusText = value switch
-        {
-            InteractionMode.Select => "Select mode: Click to select, drag to move",
-            InteractionMode.PlaceComponent when SelectedTemplate != null => $"Place mode: Click to place {SelectedTemplate.Name}",
-            InteractionMode.PlaceComponent => "Place mode: Select a component from the library",
-            InteractionMode.PlaceGroupTemplate when SelectedGroupTemplate != null => $"Place mode: Click to place group {SelectedGroupTemplate.Name}",
-            InteractionMode.PlaceGroupTemplate => "Place mode: Select a group from Saved Groups",
-            InteractionMode.Connect => "Connect mode: Move near a pin to start connection",
-            InteractionMode.Delete => "Delete mode: Click on component or connection to delete",
-            InteractionMode.Probe => "Probe mode: Click a waveguide or coupler to inspect its mode slice",
-            InteractionMode.PickAnalysisOutput =>
-                Services.Localization.LocalizationService.Instance.Translate("Analysis.Output.PickPrompt"),
-            InteractionMode.Cut =>
-                Services.Localization.LocalizationService.Instance.Translate("Status.CutModePrompt"),
-            _ => "Ready"
-        };
-
-        UpdateStatus?.Invoke(statusText);
+        ShowModeStatus();
         RefreshModeShortcutHints();
     }
 
@@ -848,6 +852,16 @@ public partial class CanvasInteractionViewModel : ObservableObject, IDisposable
         // Per entry (issue #935): a copied group whose children uniformly belong to one
         // other catalog process pastes as its own chiplet; loose foreign components
         // stay blocked by the canvas lock.
+        // At the assembly root each pasted part lands on the die under it: check those dies too.
+        var locked = PlacementContext.LockReasonAt(null) ?? (_canvas.Surface.IsActive
+            ? _dieRules.PasteTargetDies(targetX, targetY).Select(PlacementContext.LockReasonAt).FirstOrDefault(r => r != null)
+            : null);
+        if (locked != null)
+        {
+            UpdateStatus?.Invoke(locked);
+            PlacementRefused?.Invoke(locked);
+            return;
+        }
         var blockedCount = _canvas.Clipboard.PeekEntryPdkSources()
             .Count(entry => !PlacementContext.IsPasteEntryAllowed(entry.IsGroup, entry.Sources));
         if (blockedCount > 0)

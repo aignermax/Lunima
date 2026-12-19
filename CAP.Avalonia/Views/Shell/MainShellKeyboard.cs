@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
+using CAP.Avalonia.Behaviors;
 using CAP.Avalonia.Controls;
 using CAP.Avalonia.ViewModels;
 
@@ -35,7 +36,9 @@ internal sealed class MainShellKeyboard
     {
         Detach();
         _topLevel = topLevel;
+        OpenLightDismissPopups.EnsureTracking();
         topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut, RoutingStrategies.Tunnel);
+        topLevel.AddHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape, RoutingStrategies.Tunnel);
         topLevel.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
         _movedBindings.AddRange(_shell.KeyBindings);
         _shell.KeyBindings.Clear();
@@ -48,6 +51,7 @@ internal sealed class MainShellKeyboard
         if (_topLevel is not { } topLevel)
             return;
         topLevel.RemoveHandler(InputElement.KeyDownEvent, OnPreviewHistoryShortcut);
+        topLevel.RemoveHandler(InputElement.KeyDownEvent, OnPreviewHomeEscape);
         topLevel.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
         foreach (var binding in _movedBindings)
             topLevel.KeyBindings.Remove(binding);
@@ -69,35 +73,115 @@ internal sealed class MainShellKeyboard
     {
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || ViewModel is not { } mainVm)
             return;
-        if (FocusedElement is not TextBox textBox || textBox.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+        if (TextHistoryOf(FocusedElement, mainVm) is not var (canUndo, canRedo))
             return;
-        if (e.Key == Key.Z && !textBox.CanUndo)
+        if (e.Key == Key.Z && !canUndo)
             mainVm.UndoCommand.Execute(null);
-        else if (e.Key == Key.Y && !textBox.CanRedo)
+        else if (e.Key == Key.Y && !canRedo)
             mainVm.RedoCommand.Execute(null);
         else
             return;
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Whether the focused text field has its own undo/redo, or null when it is no text field of
+    /// the shell. The design-text editor defers to the design history while its text equals the
+    /// design (right after Ctrl+Enter): undoing the text there would only diverge from the canvas.
+    /// </summary>
+    private static (bool CanUndo, bool CanRedo)? TextHistoryOf(IInputElement? focused, MainViewModel mainVm)
+    {
+        if (focused is not Control control || control.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+            return null;
+        if (control is TextBox textBox)
+            return (textBox.CanUndo, textBox.CanRedo);
+        if (control is not AvaloniaEdit.Editing.TextArea { Document: { } document } textArea)
+            return null;
+        if (textArea.FindAncestorOfType<Panels.DesignTextPanel>() != null && !mainVm.DesignText.HasUnappliedEdits)
+            return (false, false);
+        return (document.UndoStack.CanUndo, document.UndoStack.CanRedo);
+    }
+
+    private static bool IsSaveOrHistory(KeyEventArgs e) =>
+        e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key is Key.S or Key.Z or Key.Y;
+
+    /// <summary>
+    /// The shell shortcuts that still apply while the code pane is in its own window, where the
+    /// shell's top-level handlers do not see the keys: Ctrl+Z/Ctrl+Y (to the design history on the
+    /// same terms as docked), Ctrl+S and Ctrl+Shift+Y. Returns true when the key was handled.
+    /// </summary>
+    internal static bool HandleCodeWindowShortcut(MainViewModel mainVm, IInputElement? focused, KeyEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            return false;
+        if (e.Key == Key.Y && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            mainVm.DesignText.ToggleCommand.Execute(null);
+        else if (e.Key == Key.S)
+            mainVm.SaveDesignCommand.Execute(null);
+        else if (e.Key is Key.Z or Key.Y)
+            return RouteHistory(mainVm, e.Key, TextHistoryOf(focused, mainVm) ?? (false, false));
+        else
+            return false;
+        return true;
+    }
+
+    /// <summary>Undo/redo the text field cannot do itself goes to the design history.</summary>
+    private static bool RouteHistory(MainViewModel mainVm, Key key, (bool CanUndo, bool CanRedo) text)
+    {
+        if (key == Key.Z && !text.CanUndo)
+            mainVm.UndoCommand.Execute(null);
+        else if (key == Key.Y && !text.CanRedo)
+            mainVm.RedoCommand.Execute(null);
+        else
+            return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Esc closes the Home screen on the way down, before the focused control sees it: the canvas
+    /// under the dim keeps focus at startup and marks every Esc handled for its own tool reset.
+    /// A dialog open in the page above Home and an open menu or flyout keep their own Esc.
+    /// </summary>
+    private void OnPreviewHomeEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || ViewModel is not { Home.IsHomeVisible: true } mainVm)
+            return;
+        if (FocusedElement is global::Avalonia.Visual focused && focused.FindAncestorOfType<Hosting.InPageWindowFrame>(includeSelf: true) != null)
+            return;
+        if (OpenLightDismissPopups.AnyOpenOver(_shell))
+            return;
+        mainVm.Home.Dismiss();
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Window-wide shortcuts. When several meanings of Esc apply, the first match wins:
+    /// 1. Home overlay open → <see cref="OnPreviewHomeEscape"/> (tunnel) closes it, unless a
+    ///    light-dismiss popup or an in-page dialog keeps its own Esc;
+    /// 2. code pane full screen → Esc leaves full screen (the active tool stays);
+    /// 3. the canvas sequence: cancel a gesture → drop a pending pin → back to Select → leave group edit.
+    /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || ViewModel is not { } mainVm)
             return;
 
-        // While the Home screen overlay is shown, canvas shortcuts don't apply. Escape dismisses
-        // it — checked BEFORE the TextBox guard so it also works from the recents search box.
+        // While the Home screen overlay is shown, canvas shortcuts don't apply.
         if (mainVm.Home.IsHomeVisible)
+            return;
+
+        // The full-screen code pane hides the canvas; Esc brings the canvas back from anywhere.
+        if (e.Key == Key.Escape && mainVm.DesignText.ExitFullScreen())
         {
-            if (e.Key == Key.Escape)
-            {
-                mainVm.Home.ContinueWithoutProjectCommand.Execute(null);
-                e.Handled = true;
-            }
+            e.Handled = true;
             return;
         }
+        // The canvas is hidden in full screen: its tools must not act on a design the user cannot see.
+        if (mainVm.DesignText.IsFullScreen && !IsSaveOrHistory(e))
+            return;
 
-        if (FocusedElement is TextBox)
+        // Typing in a code editor (AvaloniaEdit's TextArea is no TextBox) must not trigger canvas tools.
+        if (FocusedElement is TextBox or AvaloniaEdit.Editing.TextArea)
             return;
         if (!TryHandleShortcut(mainVm, e))
             return;
@@ -133,8 +217,6 @@ internal sealed class MainShellKeyboard
             case Key.V:
                 if (ctrlPressed)
                     mainVm.PasteSelected(_canvas.LastCanvasPosition.X, _canvas.LastCanvasPosition.Y);
-                else
-                    mainVm.GateView.ToggleCommand.Execute(null);
                 break;
             case Key.D:
                 if (!ctrlPressed)
@@ -145,7 +227,8 @@ internal sealed class MainShellKeyboard
                 mainVm.DeleteSelectedCommand.Execute(null);
                 break;
             case Key.Escape:
-                HandleEscape(mainVm);
+                if (!_canvas.TryCancelActiveGesture())
+                    HandleEscape(mainVm);
                 break;
             case Key.Z:
                 if (ctrlPressed)
@@ -184,14 +267,14 @@ internal sealed class MainShellKeyboard
         return true;
     }
 
-    /// <summary>Escape leaves group edit mode first (through the command, for undo); otherwise selects.</summary>
+    /// <summary>
+    /// Escape after the canvas found no gesture to cancel: a pending connection is dropped, then the
+    /// tool returns to Select; only in Select does it leave group edit mode (through the command, for undo).
+    /// </summary>
     private static void HandleEscape(MainViewModel mainVm)
     {
-        if (!mainVm.Canvas.IsInGroupEditMode)
-        {
-            mainVm.SetSelectModeCommand.Execute(null);
+        if (mainVm.CanvasInteraction.EscapeToSelect() || !mainVm.Canvas.IsInGroupEditMode)
             return;
-        }
 
         if (mainVm.Canvas.CurrentEditGroup != null)
             mainVm.CommandManager.ExecuteCommand(

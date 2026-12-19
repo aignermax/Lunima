@@ -26,7 +26,7 @@ public class LearningPathFlowTests
         UiInput.Click(host.Window, start); UiInput.RunJobs();
         Assert.True(host.Vm.Tutorial.IsActive);
         Assert.True(host.Vm.LearningPath.IsVisible);
-        Assert.Equal(7, host.Vm.LearningPath.Chapters.Count);
+        Assert.Equal(3, host.Vm.LearningPath.Chapters.Count);
         var panel = UiInput.Descendants<LearningPathPanel>(host.Window).Single();
         Assert.True(panel.IsEffectivelyVisible);
         Assert.Equal(244, panel.Bounds.Width);

@@ -33,17 +33,15 @@ public class WorkspaceDefaultsTests
     }
 
     [Fact]
-    public void NestedGateGroup_OpensInLogic()
+    public void NestedGroupWithALightSource_OpensInOptics()
     {
-        var gate = TestComponentFactory.CreateComponentGroup("NAND", addChildren: true);
-        gate.TruthTablePinAssignment = new TruthTablePinAssignment();
+        var inner = TestComponentFactory.CreateComponentGroup("Splitter", addChildren: true);
         var cell = TestComponentFactory.CreateComponentGroup("Cell");
-        cell.AddChild(gate);
+        cell.AddChild(inner);
         var source = TestComponentFactory.CreateBasicComponent();
         source.IsUserMarkedLightSource = true;
 
-        WorkspaceDefaults.ChooseFor([cell, source], NoConnections)
-            .ShouldBe(Workspace.Logic, "a gate beats a light source: logic designs carry couplers too");
+        WorkspaceDefaults.ChooseFor([cell, source], NoConnections).ShouldBe(Workspace.Optics);
     }
 
     [Fact]
@@ -53,10 +51,8 @@ public class WorkspaceDefaultsTests
         var b = TestComponentFactory.CreateComponentGroup("Die B", addChildren: true);
         a.ProcessBinding = Process("SiN");
         b.ProcessBinding = Process("InP");
-        b.TruthTablePinAssignment = new TruthTablePinAssignment();
 
-        WorkspaceDefaults.ChooseFor([a, b], NoConnections)
-            .ShouldBe(Workspace.System, "a multi-chiplet assembly beats logic: logic across chiplets is a system");
+        WorkspaceDefaults.ChooseFor([a, b], NoConnections).ShouldBe(Workspace.System);
     }
 
     [Fact]
@@ -70,11 +66,9 @@ public class WorkspaceDefaultsTests
 
     [Theory]
     [InlineData("Two Chiplets - Edge-Coupler Link.lun", Workspace.System)]
-    [InlineData("Logic Gate Across Two Chiplets.lun", Workspace.System)]
     [InlineData("EBeam Add-Drop Ring.lun", Workspace.Optics)]
     [InlineData("Mach-Zehnder Interferometer.lun", Workspace.Optics)]
     [InlineData("EBeam Mach-Zehnder Interferometer.lun", Workspace.Optics)]
-    [InlineData("Logic Gate NOT-NAND.lun", Workspace.Logic)]
     public async Task ShippedExample_OpensInItsWorkspace(string fileName, Workspace expected)
     {
         var vm = MainViewModelTestHelper.CreateMainViewModel();

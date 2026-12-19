@@ -67,15 +67,15 @@ public class PhaseShifterSimulationTests
     }
 
     [Fact]
-    public void CreateFromTemplate_PhaseShifter_HasNonLinearConnections()
+    public void CreateFromTemplate_PhaseShifter_HasFormulaConnections()
     {
         var draft = CreatePhaseShifterDraft();
         var template = PdkTemplateConverter.ConvertToTemplate(draft, "Test PDK", null);
         var component = ComponentTemplates.CreateFromTemplate(template, 0, 0);
 
         var sMatrix = component.WaveLengthToSMatrixMap[1550];
-        sMatrix.NonLinearConnections.Count.ShouldBeGreaterThan(0,
-            "Phase Shifter should have NonLinear connections for dynamic phase");
+        sMatrix.FormulaConnections.Count.ShouldBeGreaterThan(0,
+            "Phase Shifter should have formula connections for dynamic phase");
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public class PhaseShifterSimulationTests
     [InlineData(90.0, 1.0, 90.0)]
     [InlineData(180.0, 1.0, 180.0)]
     [InlineData(270.0, 1.0, 270.0)]
-    public void PhaseShifterNonLinearConnection_AtSliderDegrees_ReturnsCorrectComplex(
+    public void PhaseShifterFormulaConnection_AtSliderDegrees_ReturnsCorrectComplex(
         double sliderDegrees, double expectedMagnitude, double expectedPhaseDeg)
     {
         var draft = CreatePhaseShifterDraft();
@@ -91,10 +91,10 @@ public class PhaseShifterSimulationTests
         var component = ComponentTemplates.CreateFromTemplate(template, 0, 0);
 
         var sMatrix = component.WaveLengthToSMatrixMap[1550];
-        sMatrix.NonLinearConnections.Count.ShouldBeGreaterThan(0);
+        sMatrix.FormulaConnections.Count.ShouldBeGreaterThan(0);
 
-        // Take any NonLinear connection and call it with the slider value
-        var connFn = sMatrix.NonLinearConnections.First().Value;
+        // Take any formula connection and call it with the slider value
+        var connFn = sMatrix.FormulaConnections.First().Value;
         var parameters = new List<object> { sliderDegrees };
 
         var result = connFn.CalcConnectionWeightAsync(parameters);
@@ -154,9 +154,9 @@ public class PhaseShifterSimulationTests
         var component = ComponentTemplates.CreateFromTemplate(template, 0, 0);
 
         var sMatrix = component.WaveLengthToSMatrixMap[1550];
-        sMatrix.NonLinearConnections.Count.ShouldBeGreaterThan(0);
+        sMatrix.FormulaConnections.Count.ShouldBeGreaterThan(0);
 
-        var connFn = sMatrix.NonLinearConnections.First().Value;
+        var connFn = sMatrix.FormulaConnections.First().Value;
 
         // Phase at 0°: should be 1+0i
         var at0 = connFn.CalcConnectionWeightAsync(new List<object> { 0.0 });
@@ -186,10 +186,10 @@ public class PhaseShifterSimulationTests
         var clone = (CAP_Core.Components.Core.Component)original.Clone();
 
         var sMatrix = clone.WaveLengthToSMatrixMap[1550];
-        sMatrix.NonLinearConnections.Count.ShouldBeGreaterThan(0,
+        sMatrix.FormulaConnections.Count.ShouldBeGreaterThan(0,
             "Cloned component must retain parametric connections");
 
-        var connFn = sMatrix.NonLinearConnections.First().Value;
+        var connFn = sMatrix.FormulaConnections.First().Value;
         var at90 = connFn.CalcConnectionWeightAsync(new List<object> { 90.0 });
         at90.Magnitude.ShouldBe(1.0, Tolerance);
         at90.Imaginary.ShouldBe(1.0, Tolerance); // phase=90° → (0, 1)
@@ -209,8 +209,8 @@ public class PhaseShifterSimulationTests
 
         // Call A's connection function at 180° and B's at 0°. If state were
         // shared, B's evaluation would pick up the 180° A just set.
-        var aFn = a.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
-        var bFn = b.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
+        var aFn = a.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
+        var bFn = b.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
 
         var aAt180 = aFn.CalcConnectionWeightAsync(new List<object> { 180.0 });
         var bAt0   = bFn.CalcConnectionWeightAsync(new List<object> { 0.0 });
@@ -332,7 +332,7 @@ public class PhaseShifterSimulationTests
         var firstClone = (CAP_Core.Components.Core.Component)original.Clone();
         var secondClone = (CAP_Core.Components.Core.Component)firstClone.Clone();
 
-        var connFn = secondClone.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
+        var connFn = secondClone.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
         var at90 = connFn.CalcConnectionWeightAsync(new List<object> { 90.0 });
 
         at90.Magnitude.ShouldBe(1.0, Tolerance);
@@ -350,7 +350,7 @@ public class PhaseShifterSimulationTests
         var draft = CreatePhaseShifterDraft();
         var template = PdkTemplateConverter.ConvertToTemplate(draft, "Test PDK", null);
         var component = ComponentTemplates.CreateFromTemplate(template, 0, 0);
-        var connFn = component.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
+        var connFn = component.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
 
         double lastPhase = 0;
         double accumulated = 0;
@@ -383,8 +383,8 @@ public class PhaseShifterSimulationTests
         var a = ComponentTemplates.CreateFromTemplate(template, 0, 0);
         var b = ComponentTemplates.CreateFromTemplate(template, 0, 0);
 
-        var aFn = a.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
-        var bFn = b.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
+        var aFn = a.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
+        var bFn = b.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
 
         var c1 = aFn.CalcConnectionWeightAsync(new List<object> { 60.0 });
         var c2 = bFn.CalcConnectionWeightAsync(new List<object> { 120.0 });
@@ -448,7 +448,7 @@ public class PhaseShifterSimulationTests
         var draft = CreatePhaseShifterDraft();
         var template = PdkTemplateConverter.ConvertToTemplate(draft, "Test PDK", null);
         var component = ComponentTemplates.CreateFromTemplate(template, 0, 0);
-        var connFn = component.WaveLengthToSMatrixMap[1550].NonLinearConnections.First().Value;
+        var connFn = component.WaveLengthToSMatrixMap[1550].FormulaConnections.First().Value;
 
         var at0 = connFn.CalcConnectionWeightAsync(new List<object> { 0.0 });
         var at360 = connFn.CalcConnectionWeightAsync(new List<object> { 360.0 });

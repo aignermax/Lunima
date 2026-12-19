@@ -30,20 +30,12 @@ public class FirstUseGuidanceTests
         vm.FileOperations.SetActiveProcess(CAP_Core.Components.Process.ActiveProcessSelection.ForGroup(
             vm.FileOperations.ProcessCatalogProvider!().Single(g => g.MemberPdkNames.Contains("Demo PDK"))), markDirty: false);
         vm.Canvas.AddComponent(TestComponentFactory.CreateStraightWaveGuideWithPhysicalPins());
-        vm.FirstGateTour.Start();
-        vm.WatchTour.Start();
-        vm.RunProgramTour.Start();
         vm.ConnectChipletsTour.Start();
-        vm.StoreNumberTour.Start();
         vm.FileOperations.ProjectOpened!();
-        Assert.False(vm.FirstGateTour.IsActive);
-        Assert.False(vm.WatchTour.IsActive);
-        Assert.False(vm.RunProgramTour.IsActive);
         Assert.False(vm.ConnectChipletsTour.IsActive);
-        Assert.False(vm.StoreNumberTour.IsActive);
-        vm.FirstGateTour.Start();
+        vm.ConnectChipletsTour.Start();
         await vm.Home.LearnTutorialCommand.ExecuteAsync(null);
-        Assert.False(vm.FirstGateTour.IsActive);
+        Assert.False(vm.ConnectChipletsTour.IsActive);
         Assert.True(vm.Tutorial.IsActive);
     }
 

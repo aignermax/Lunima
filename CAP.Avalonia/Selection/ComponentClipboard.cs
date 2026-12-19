@@ -1,5 +1,4 @@
 using System.Linq;
-using CAP_Core.Analysis.LogicAnalysis;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP.Avalonia.ViewModels.Library;
 using CAP_Core.Components;
@@ -67,6 +66,28 @@ public class ComponentClipboard
                     .ToList())
                 : (false, (IReadOnlyList<string?>)new[] { e.PdkSource ?? PdkSourceResolver?.Invoke(e.OriginalComponent) }))
             .ToList();
+
+    /// <summary>
+    /// Where each copied top-level component would land for a paste at the target: the copied
+    /// original and the shift (µm) from its current position to the pasted copy's position.
+    /// Lets callers check the drop targets (e.g. a die that is closed for placement) first.
+    /// </summary>
+    public IReadOnlyList<(Component Original, double DeltaX, double DeltaY)> PeekPasteShifts(
+        double? targetX = null, double? targetY = null)
+    {
+        if (!HasContent)
+            return Array.Empty<(Component, double, double)>();
+        var (offsetX, offsetY) = PasteOffset(targetX, targetY);
+        return _entries.Select(e => (e.OriginalComponent,
+            e.OriginalX + offsetX - e.OriginalComponent.PhysicalX,
+            e.OriginalY + offsetY - e.OriginalComponent.PhysicalY)).ToList();
+    }
+
+    private (double X, double Y) PasteOffset(double? targetX, double? targetY) =>
+        targetX.HasValue && targetY.HasValue
+            // Paste at cursor: offset from the first component's original position.
+            ? (targetX.Value - _entries[0].OriginalX, targetY.Value - _entries[0].OriginalY)
+            : (PasteOffsetMicrometers, PasteOffsetMicrometers);
 
     /// <summary>
     /// Copies the given components and their internal connections.
@@ -149,24 +170,8 @@ public class ComponentClipboard
             .OfType<ComponentGroup>()
             .Select(g => g.GroupName)
             .ToList();
-        var takenSignalNames = PastedGateSignalRenamer.SignalNamesOf(canvas.Components.Select(c => c.Component));
-        var signalRenames = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        // Calculate offset: either from cursor position or fixed offset
-        double offsetX, offsetY;
-        if (targetX.HasValue && targetY.HasValue)
-        {
-            // Paste at cursor - calculate offset from first component's original position
-            var firstEntry = _entries[0];
-            offsetX = targetX.Value - firstEntry.OriginalX;
-            offsetY = targetY.Value - firstEntry.OriginalY;
-        }
-        else
-        {
-            // Paste with fixed offset
-            offsetX = PasteOffsetMicrometers;
-            offsetY = PasteOffsetMicrometers;
-        }
+        var (offsetX, offsetY) = PasteOffset(targetX, targetY);
 
         foreach (var entry in _entries)
         {
@@ -184,11 +189,9 @@ public class ComponentClipboard
                 // Also set HumanReadableName for UI display
                 group.HumanReadableName = newGroupIdentifier;
 
-                // A copy must read differently from its original ("NAND Gate 2") and be a circuit
-                // of its own: its gates get free signal names, so Logic runs with both.
+                // A copy must read differently from its original ("Ring 2").
                 group.GroupName = ComponentNameGenerator.GenerateDisplayName(group.GroupName, takenGroupNames);
                 takenGroupNames.Add(group.GroupName);
-                PastedGateSignalRenamer.Rename(group, takenSignalNames, signalRenames);
 
                 // Recursively rename child components to have readable names
                 // This creates a mapping of old -> new identifiers

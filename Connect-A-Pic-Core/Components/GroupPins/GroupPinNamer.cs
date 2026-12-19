@@ -19,15 +19,15 @@ public readonly record struct GroupPinCandidate(
 /// <c>IN1, IN2…</c> (top to bottom), east <c>OUT1…</c> (top to bottom), north
 /// <c>N1…</c> and south <c>S1…</c> (left to right); electrical pins become
 /// <c>E1…</c> (left to right). Light enters a photonic circuit drawn left-to-right
-/// from the west, so the names read like a gate's interface. Deterministic: equal
+/// from the west, so the names read like a cell's interface. Deterministic: equal
 /// positions keep the input order, so the same pins always get the same names.
 /// </summary>
 public sealed class GroupPinNamer
 {
-    /// <summary>Prefix of light pins pointing west (gate inputs by convention).</summary>
+    /// <summary>Prefix of light pins pointing west (cell inputs by convention).</summary>
     public const string WestPrefix = "IN";
 
-    /// <summary>Prefix of light pins pointing east (gate outputs by convention).</summary>
+    /// <summary>Prefix of light pins pointing east (cell outputs by convention).</summary>
     public const string EastPrefix = "OUT";
 
     /// <summary>Prefix of light pins pointing north.</summary>

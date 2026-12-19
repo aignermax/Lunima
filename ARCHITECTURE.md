@@ -13,7 +13,7 @@ for the required end state and verification criteria.
 | Project | Current responsibility |
 |---|---|
 | `CAP_Contracts` | Shared data-access and resource contracts |
-| `Connect-A-Pic-Core` (`CAP_Core`) | Components, geometry, groups, routing, optical calculation, logic, analysis and export support |
+| `Connect-A-Pic-Core` (`CAP_Core`) | Components, geometry, groups, routing, optical calculation, analysis and export support |
 | `CAP-DataAccess` (`CAP_DataAccess`) | JSON access, PDKs, persistence helpers and PIR data structures |
 | `CAP.Avalonia` | Shared Avalonia UI, CommunityToolkit.Mvvm viewmodels, application workflows and platform integrations |
 | `CAP.Desktop` | Desktop host and Windows/Linux/macOS packaging |
@@ -50,7 +50,7 @@ access in UI code is implementation debt, not a pattern to extend into domain co
 
 Viewmodels use CommunityToolkit.Mvvm observable properties and commands. Views
 bind presentation state, while `Controls/` contains canvas interaction/rendering.
-The Layout, Optics, Logic and System workspaces share a design and choose different
+The Layout, Optics and System workspaces share a design and choose different
 tools, run actions, analysis surfaces and visual emphasis. Their presentation lives
 in `ViewModels/Workspaces/`, with shell integration in `MainViewModel.Workspaces.cs`
 and the related workspace partials. This describes existing files, not permission
@@ -58,7 +58,7 @@ to split new responsibilities into more partials.
 
 The right sidebar contains **properties of the current selection only**. Put
 whole-design analysis in the analysis dock and choose windows, dialogs, flyouts
-or canvas overlays for other workflows according to [CLAUDE.md §5](CLAUDE.md).
+or canvas overlays for other workflows according to [AGENTS.md §5](AGENTS.md).
 
 ## Design state and persistence
 
@@ -98,14 +98,13 @@ Physical positions and dimensions use micrometres. Physical pins hold local offs
 and orientations; routing must account for component translation and rotation.
 `Connect-A-Pic-Core/Routing/` provides route calculation and geometry.
 `LightCalculation/` contains optical propagation and time-domain calculations;
-`Analysis/` contains sweeps and other analysis; `Logic/` contains photonic logic.
+`Analysis/` contains sweeps and other analysis.
 `CAP.Avalonia/Services/SimulationService.cs` coordinates presentation-facing
 simulation. The main simulation captures immutable matrices, sources and transfers
 under `LightCalculation/Snapshots/` before worker execution. Routing captures a
 private hierarchy, graph, constraints and crossing physics under `Routing/Snapshots/`;
 progress and final results are admitted against the document revision. Wavelength analyzer/spectrum runs also capture matrices, sources, material
-models, propagation and facet coupling before scheduling. Truth-table and logic
-network extraction also use captured physics. Parameter trials and circuit
+models, propagation and facet coupling before scheduling. Parameter trials and circuit
 optimization run against private matrices; layout compression uses captured bodies
 and publishes positions through a revision lease. Their compatibility facades and
 new workers share the same numerical kernels. Transient simulations capture the
@@ -128,7 +127,7 @@ components and fabrication settings. Python-backed previews and exports support
 gdsfactory and Nazca, alongside circuit/netlist exporters. Export coordinates
 must preserve the editor's Y-down to fabrication Y-up conversion, component
 rotations and PDK origin offsets. Consult the coordinate regression tools listed
-in CLAUDE.md before changing those transformations.
+in AGENTS.md before changing those transformations.
 
 `SimpleNazcaExporter` retains export orchestration and its public facade. Focused
 writers in `Services/NazcaExport/` own component stubs/placements, routed and frozen
@@ -172,8 +171,7 @@ work retains its owning operation until cleanup and rechecks captured revisions.
 
 `Services/Lifetime/ApplicationWorkCoordinator` drains registered feature owners
 before application disposal. `ShellWorkScope` closes admission and waits for actual
-jobs and asynchronous cancellation callbacks. Shell-owned spectrum/ONA, logic and
-truth-table extraction, GateView/MakeGate, parameter sweep, compression, optimization,
+jobs and asynchronous cancellation callbacks. Shell-owned spectrum/ONA, parameter sweep, compression, optimization,
 transient/eye and Monte Carlo jobs are drained by `MainViewModel.StopAsync`.
 Python, solver, editor and registry feature owners also participate in retirement.
 GDS export, interpreter discovery/settings, gdsfactory and coordinate diagnostics
@@ -194,9 +192,7 @@ alive until a deferred display action has actually completed.
 `PersistentAnalysisDocumentBinding` reconnects the shell-owned analysis panels after
 an accepted New/Load; cancelled replacements preserve their current operation.
 Independent panel configurations complete even if another notification observer
-throws, and shell retirement prevents further presentation changes. The selection
-truth-table panel owns extraction and publishes only to the captured, still-current
-group; shell shutdown also drains that work.
+throws, and shell retirement prevents further presentation changes.
 
 ## Build, tests and contribution rules
 

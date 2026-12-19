@@ -4,7 +4,7 @@ using CAP.Avalonia.Services;
 using CAP_Core.Components.Core;
 using CAP_Core.Export;
 using CAP_Core.Routing;
-using CAP_Core.Routing.InterconnectRouting;
+using CAP_Core.Export.LayoutPlan;
 using static CAP.Avalonia.Services.NazcaExport.NazcaSegmentStyle;
 
 namespace CAP.Avalonia.Services.NazcaExport;
@@ -47,9 +47,9 @@ internal static class NazcaSegmentWriter
     /// </param>
     internal static void AppendSegmentExport(
         StringBuilder sb, IReadOnlyList<PathSegment> segments,
-        PhysicalPin? startPin = null, PhysicalPin? endPin = null,
+        LayoutEndpoint? startPin = null, LayoutEndpoint? endPin = null,
         MetalTraceStyle? metal = null, (int Layer, int DataType)? sourceLayer = null,
-        ProcessCrossSection crossSection = default, string? companionXsection = null)
+        LayoutCrossSection crossSection = default, string? companionXsection = null)
     {
         var companionKwargs = companionXsection == null || metal != null
             ? null
@@ -85,7 +85,7 @@ internal static class NazcaSegmentWriter
     private static string FormatSegmentAbsolute(
         PathSegment segment, double nazcaStartX, double nazcaStartY,
         double nazcaEndX, double nazcaEndY, MetalTraceStyle? metal = null,
-        (int Layer, int DataType)? sourceLayer = null, ProcessCrossSection crossSection = default,
+        (int Layer, int DataType)? sourceLayer = null, LayoutCrossSection crossSection = default,
         string? kwargsOverride = null)
     {
         var ci = CultureInfo.InvariantCulture;
@@ -141,13 +141,13 @@ internal static class NazcaSegmentWriter
     /// ensuring the waveguide reaches both pins exactly.
     /// </summary>
     internal static string FormatStraightSegmentFromPins(
-        PhysicalPin startPin, PhysicalPin endPin, MetalTraceStyle? metal = null,
-        (int Layer, int DataType)? sourceLayer = null, ProcessCrossSection crossSection = default,
+        LayoutEndpoint startPin, LayoutEndpoint endPin, MetalTraceStyle? metal = null,
+        (int Layer, int DataType)? sourceLayer = null, LayoutCrossSection crossSection = default,
         string? kwargsOverride = null)
     {
         var ci = CultureInfo.InvariantCulture;
-        var (sx, sy) = NazcaCoordinateMapper.GetPinNazcaPosition(startPin);
-        var (ex, ey) = NazcaCoordinateMapper.GetPinNazcaPosition(endPin);
+        var (sx, sy) = (startPin.NazcaX, startPin.NazcaY);
+        var (ex, ey) = (endPin.NazcaX, endPin.NazcaY);
 
         double dx = ex - sx;
         double dy = ey - sy;

@@ -13,7 +13,7 @@ namespace UnitTests.Integration;
 /// pin breakouts included, orphaned crossing cells removed), the design is saved and reloaded
 /// (top-level wires the new interiors invalidate re-route on load), and the example is written
 /// back only when the Design Checks report fewer problems than for the shipped file. This is
-/// how broken wires inside word cells and RAM blocks are resolved after router improvements.
+/// how broken wires inside nested groups are resolved after router improvements.
 /// <para>
 /// Gated by <c>CAP_BAKE_GROUPS=1</c> (unset, the theory is a no-op) and <c>Category=Slow</c>;
 /// <c>CAP_BAKE_ONLY</c> restricts it to examples whose file name contains one of its

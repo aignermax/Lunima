@@ -22,7 +22,22 @@ public sealed class ProcessRoutingContext
         _canvas = canvas;
         _library = library;
         _designProcess = designProcess;
-        Placement = new PlacementPolicyContext(
+        Placement = CreatePlacement(canvas, library, designProcess);
+        AgentPlacement = CreatePlacement(canvas, library, designProcess);
+        CompanionLayers = new WaveguideCompanionLayerProvider(
+            () => library.AllTemplates, library.GetLoadedPdkDrafts,
+            () => WaveguideCompanionSpecResolver.FromActiveProcess(
+                designProcess(), library.GetLoadedPdkDrafts(), LiveMemberPdkNames()));
+    }
+
+    /// <summary>
+    /// The same process rules as <see cref="Placement"/> without its interactive placement lock:
+    /// external agents set the process through their own tools and never see the canvas card.
+    /// </summary>
+    public PlacementPolicyContext AgentPlacement { get; }
+
+    private PlacementPolicyContext CreatePlacement(DesignCanvasViewModel canvas, LeftPanelViewModel library,
+        Func<ActiveProcessSelection?> designProcess) => new(
             getActiveProcess: () => canvas.Dies.ActiveDie?.ProcessBinding ?? designProcess(),
             getProcessAgnosticPdkNames: library.GetProcessAgnosticPdkNames,
             resolveComponentPdkSource: component => ComponentPdkSourceResolver.Resolve(component, library.AllTemplates),
@@ -30,11 +45,6 @@ public sealed class ProcessRoutingContext
                 ? library.DieScopePdkNames(process, die.Die?.EnabledPdkNames)
                 : designProcess() is { } active ? library.ResolveLiveMemberPdkNames(active) : null,
             getProcessCatalog: BuildCatalog);
-        CompanionLayers = new WaveguideCompanionLayerProvider(
-            () => library.AllTemplates, library.GetLoadedPdkDrafts,
-            () => WaveguideCompanionSpecResolver.FromActiveProcess(
-                designProcess(), library.GetLoadedPdkDrafts(), LiveMemberPdkNames()));
-    }
 
     // Assembly roots have no canvas-wide routing/check process. Placement still uses the
     // design process there; this distinction is intentional and must not be flattened.
@@ -48,6 +58,9 @@ public sealed class ProcessRoutingContext
     public IReadOnlyCollection<string>? LiveMemberPdkNames() =>
         CanvasScopeProcess is { } process ? _library.ResolveLiveMemberPdkNames(process) : null;
     public MetalRoutingSpec MetalSpec() => MetalRoutingSpecFactory.FromActiveProcess(
+        CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
+    /// <summary>The GDS layer the canvas-scope process draws its waveguide core on, or null.</summary>
+    public (int Layer, int DataType)? WaveguideCoreLayer() => WaveguideCoreLayerResolver.FromActiveProcess(
         CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
     public double MinBendRadius() => WaveguideBendRadiusResolver.Resolve(
         CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());

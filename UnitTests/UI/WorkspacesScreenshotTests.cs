@@ -16,7 +16,7 @@ namespace UnitTests.UI;
 
 /// <summary>
 /// Visual documentation of the workspace switch: the toolbar (switch, Run label and its
-/// pressed "Simulation on" state) and the analysis dock in each of Layout / Optics / Logic / System, the System
+/// pressed "Simulation on" state) and the analysis dock in each of Layout / Optics / System, the System
 /// chiplet strip, the self-explaining empty tabs and the "show all tabs" override.
 /// Opt-in (UI_SHOT_DIR); PNGs land in <c>docs/pr-media/workspaces/</c> with
 /// <c>CAP_UPDATE_PR_MEDIA=1</c>, otherwise in a temp directory.
@@ -42,11 +42,10 @@ public class WorkspacesScreenshotTests
 
         await CaptureExample(outputDir, "EBeam Mach-Zehnder Interferometer.lun", Workspace.Layout, "01-layout-run-checks.png");
         await CaptureExample(outputDir, "EBeam Mach-Zehnder Interferometer.lun", Workspace.Optics, "02-optics-simulate.png");
-        await CaptureExample(outputDir, "Logic Gate NOT-NAND.lun", Workspace.Logic, "03-logic-run.png");
-        await CaptureExample(outputDir, "Two Chiplets - Edge-Coupler Link.lun", Workspace.System, "04-system-chiplets.png");
+        await CaptureExample(outputDir, "Two Chiplets - Edge-Coupler Link.lun", Workspace.System, "03-system-chiplets.png");
         CaptureEmptyStates(outputDir);
 
-        Directory.GetFiles(outputDir, "*.png").Length.ShouldBeGreaterThanOrEqualTo(7);
+        Directory.GetFiles(outputDir, "*.png").Length.ShouldBeGreaterThanOrEqualTo(6);
     }
 
     private static async Task CaptureExample(string outputDir, string fileName, Workspace workspace, string pngName)
@@ -88,7 +87,7 @@ public class WorkspacesScreenshotTests
             vm.WorkspaceSwitch.Current = Workspace.Optics;
             vm.BottomPanel.Analysis.SetDockHeight(DockHeight);
             vm.BottomPanel.Analysis.Open(AnalysisDockTab.Spectrum);
-            Capture(window, Path.Combine(outputDir, "05-empty-no-light-source.png"));
+            Capture(window, Path.Combine(outputDir, "04-empty-no-light-source.png"));
 
             var source = TestComponentFactory.CreateBasicComponent();
             source.IsUserMarkedLightSource = true;
@@ -96,10 +95,10 @@ public class WorkspacesScreenshotTests
             source.PhysicalY = 200;
             vm.Canvas.AddComponent(source);
             vm.BottomPanel.Analysis.Open(AnalysisDockTab.Transient);
-            Capture(window, Path.Combine(outputDir, "06-empty-pick-output.png"));
+            Capture(window, Path.Combine(outputDir, "05-empty-pick-output.png"));
 
             vm.BottomPanel.Analysis.ShowAllTabs = true;
-            Capture(window, Path.Combine(outputDir, "07-show-all-tabs.png"));
+            Capture(window, Path.Combine(outputDir, "06-show-all-tabs.png"));
         }
         finally
         {

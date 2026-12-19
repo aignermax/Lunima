@@ -26,7 +26,7 @@ public class CrossingAwareRoutingTests
     /// <summary>Blocked corridor width of a routed wire (core plus clearance), as the app registers it.</summary>
     private const double ObstacleWidth = 6;
 
-    /// <summary>Pitch of a wire bundle in the logic examples' routing channels (µm).</summary>
+    /// <summary>Pitch of a wire bundle in dense routing channels (µm).</summary>
     private const double BundlePitch = 12;
     private static readonly CrossingRouteSettings Crossings = new(CrossingEdge, Clearance, Penalty);
 

@@ -5,7 +5,7 @@ namespace CAP_Core.Routing.CrossingInsertion;
 /// <summary>
 /// The 4-port waveguide crossings Lunima places and recognises. Light entering a crossing
 /// leaves through the opposite port, straight on — the other axis is a separate path — so
-/// layers that trace a signal along wires (the logic network) can follow it through.
+/// layers that trace a signal along wires (netlist and routing analyses) can follow it through.
 /// </summary>
 public static class CrossingComponentCatalog
 {

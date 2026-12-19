@@ -65,10 +65,10 @@ public class AgentLayoutToolsTests
     {
         await using var session = HeadlessAgentSession.Create(TextWriter.Null);
         var examples = new ExampleDesignsService(new FileExampleCatalog()).FindExamplesDirectory()!;
-        await session.OpenDesignAsync(Path.Combine(examples, "Logic Gate Across Two Chiplets.lun"));
+        await session.OpenDesignAsync(Path.Combine(examples, "Two Dies - SOI and SiN Edge-Coupler Link.lun"));
         var before = (await Ok(session, "list_dies")).GetProperty("dies").GetArrayLength();
 
-        await Ok(session, "delete_die", """{"die":"Chiplet B"}""");
+        await Ok(session, "delete_die", """{"die":"SiN die"}""");
 
         (await Ok(session, "list_dies")).GetProperty("dies").GetArrayLength().ShouldBe(before - 1);
         await Ok(session, "undo");

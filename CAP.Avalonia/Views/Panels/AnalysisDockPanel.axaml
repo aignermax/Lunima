@@ -10,7 +10,7 @@
              x:DataType="vm:MainViewModel">
 
     <!-- Analysis dock (collapsible, above the Error Console): the whole-design analyses,
-         sweeps, checks and logic tabs. -->
+         sweeps and checks tabs. -->
     <Border Classes="dockFrame">
         <StackPanel>
             <!-- Resize grip on the top edge: drag to change the dock height. -->
@@ -319,17 +319,21 @@
                                 <panels:DesignChecksPanel/>
                             </ScrollViewer>
                         </TabItem>
-                        <!-- Logic: whole-design build, toggle, step/run clock, timeline. Its columns scroll
-                             on their own, so the page itself does not scroll vertically. -->
-                        <TabItem Header="{loc:Localize AnalysisDock.TabLogic}"
-                                 IsVisible="{Binding BottomPanel.Analysis.Tabs.Logic}">
-                            <ScrollViewer Classes="tabPage" VerticalScrollBarVisibility="Disabled">
-                                <panels:LogicPanel/>
+                        <!-- Whole-link verdict (budget, BER, required launch, pJ/bit): a whole-design
+                             analysis, so it lives in the dock, not the selection sidebar. -->
+                        <TabItem x:Name="LinkTab" Header="{loc:Localize AnalysisDock.TabLink}"
+                                 IsVisible="{Binding BottomPanel.Analysis.Tabs.Link}">
+                            <ScrollViewer Classes="tabPage">
+                                <StackPanel>
+                                    <controls:EmptyStateHint IsVisible="{Binding BottomPanel.Analysis.Readiness.NeedsLightSource}"
+                                                             IconData="{StaticResource Icon.Lightbulb}"
+                                                             Message="{loc:Localize Readiness.NoLightSource}"
+                                                             ActionText="{loc:Localize Readiness.PlaceLightSource}"
+                                                             ActionIconData="{StaticResource Icon.Plus}"
+                                                             ActionCommand="{Binding BottomPanel.Analysis.Readiness.PlaceLightSourceCommand}"/>
+                                    <panels:LinkAnalysisPanel/>
+                                </StackPanel>
                             </ScrollViewer>
-                        </TabItem>
-                        <TabItem Header="{loc:Localize FabCheck.Title}"
-                                 IsVisible="{Binding BottomPanel.Analysis.Tabs.FabCheck}">
-                            <panels:FabCheckPanel DataContext="{Binding BottomPanel.Analysis.FabCheck}"/>
                         </TabItem>
                     </TabControl>
                 </StackPanel>

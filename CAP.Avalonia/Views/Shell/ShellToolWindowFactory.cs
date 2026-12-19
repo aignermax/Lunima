@@ -4,8 +4,6 @@ using CAP.Avalonia.ViewModels.Analysis.OnaAnalysis;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Components.Core;
 using CAP.Avalonia.ViewModels.Export.OpenEbl;
-using CAP.Avalonia.ViewModels.Logic.IsaPlayground;
-using CAP.Avalonia.ViewModels.Onboarding.FirstStepsTutorial;
 using CAP.Avalonia.ViewModels.PdkResolution;
 using CAP.Avalonia.ViewModels.Settings;
 using CAP.Avalonia.ViewModels.Solvers;
@@ -17,8 +15,6 @@ namespace CAP.Avalonia.Views.Shell;
 internal sealed class ShellToolWindowFactory(
     Func<SettingsWindowViewModel>? settings = null,
     Func<Window, Task>? modes = null,
-    Func<IsaPlaygroundViewModel?>? playground = null,
-    Func<RunProgramTourViewModel?>? programTour = null,
     Func<PdkResolutionCheckViewModel?>? pdkCheck = null,
     Func<OpenEblCheckViewModel?>? openEbl = null,
     Func<OnaSweepViewModel>? ona = null)
@@ -49,9 +45,6 @@ internal sealed class ShellToolWindowFactory(
             throw;
         }
     }
-
-    public IsaPlaygroundWindow? CreatePlayground() => playground?.Invoke() is { } model
-        ? new IsaPlaygroundWindow { DataContext = model, Tour = programTour?.Invoke() } : null;
 
     public void ShowPdkCheck(Window owner)
     {

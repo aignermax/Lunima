@@ -23,20 +23,14 @@ namespace UnitTests.Regression;
 /// every connection, asserts the design is clean (no red routes, no DRC violations,
 /// no unintended unconnected pins, in-bounds, no overlaps), then runs the CW
 /// wavelength sweep from the manifest setup and measures the declared outputs.
-/// Truth-table rows come from authored expectations in the golden JSON — they are
-/// evaluated here but never auto-generated.
 /// </summary>
 public static class GoldenGate
 {
-    /// <summary>Span used for the two-point probe sweep of a truth row; only the first point is read.</summary>
-    private const int TruthProbeSpanNm = 2;
-
     /// <summary>Runs the full gate for one manifest entry.</summary>
     /// <param name="entry">Manifest entry (sweep setup + declared inputs/outputs).</param>
     /// <param name="repositoryRoot">Repository root from <see cref="GoldenManifest.LocateRepositoryRoot"/>.</param>
-    /// <param name="existing">Previously pinned golden (truth rows are re-evaluated), or null.</param>
     public static async Task<GoldenGateResult> RunAsync(
-        GoldenManifestEntry entry, string repositoryRoot, GoldenReference? existing)
+        GoldenManifestEntry entry, string repositoryRoot)
     {
         var result = new GoldenGateResult();
         var canvas = await LoadDesignAsync(entry, repositoryRoot);
@@ -57,8 +51,6 @@ public static class GoldenGate
 
         var tileManager = BuildTileManager(canvas);
         await RunSpectrumAsync(entry, canvas, tileManager, inputs, outputs, result);
-        if (existing is { TruthTable.Count: > 0 })
-            await ProbeTruthRowsAsync(existing, canvas, tileManager, allComponents, result);
         return result;
     }
 
@@ -167,39 +159,6 @@ public static class GoldenGate
                 .GetInsertionLossSeriesForPin(output.Pin.LogicalPin!.IDInFlow)
                 .Select(TransmissionSpectrumBuilder.DbToLinear)
                 .ToArray();
-        }
-    }
-
-    private static async Task ProbeTruthRowsAsync(
-        GoldenReference existing,
-        DesignCanvasViewModel canvas,
-        ComponentListTileManager tileManager,
-        List<Component> allComponents,
-        GoldenGateResult result)
-    {
-        foreach (var row in existing.TruthTable)
-        {
-            var rowInputs = GoldenPinResolver.ResolveInputs(row.Inputs, allComponents, result);
-            var rowOutputs = GoldenPinResolver.ResolveOutputs(row.Expected.Keys, allComponents, result);
-            if (result.Violations.Count > 0) return;
-
-            var portManager = new PhysicalExternalPortManager();
-            GoldenPinResolver.AttachInputs(portManager, rowInputs);
-            var grid = GridManager.CreateForSimulation(tileManager, canvas.ConnectionManager, portManager);
-            // Two-point sweep; the first sample lands exactly on the row's wavelength.
-            var config = new WavelengthSweepConfiguration(
-                row.WavelengthNm, row.WavelengthNm + TruthProbeSpanNm, 2);
-            var sweeper = new WavelengthSweeper(new SystemMatrixBuilder(grid), portManager);
-            var sweep = await sweeper.RunSweepAsync(config, grid);
-
-            var probe = sweep.DataPoints[0];
-            var actuals = new Dictionary<string, double>();
-            foreach (var output in rowOutputs)
-            {
-                probe.InsertionLossDb.TryGetValue(output.Pin.LogicalPin!.IDInFlow, out var lossDb);
-                actuals[output.Reference] = TransmissionSpectrumBuilder.DbToLinear(lossDb);
-            }
-            result.TruthActuals.Add(actuals);
         }
     }
 }

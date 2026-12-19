@@ -1,0 +1,232 @@
+import nazca as nd
+import nazca.demofab as demo
+from nazca.interconnects import Interconnect
+
+# PDK Configuration
+WG_WIDTH = 0.45  # Waveguide width in µm
+BEND_RADIUS = 50  # Minimum bend radius in µm
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # Metal trace width in µm
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+# Create interconnect for waveguide routing
+ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS)
+
+# Waveguide companion layers (process cladding / trench / keep-out bands):
+# Nazca xsections whose layers grow beyond the core by growx µm on each side.
+nd.add_xsection('LUNIMA_WG_COMPANIONS_1')
+nd.add_layer2xsection(xsection='LUNIMA_WG_COMPANIONS_1', layer=(2, 0), growx=8.0)
+
+with nd.Cell(name='demo.io') as _demo_io_cell:
+    """Auto-generated stub for demo.io (100x19 µm)."""
+    nd.Polygon(points=[(0.00,-9.50),(100.00,-9.50),(100.00,9.50),(0.00,9.50)], layer=1).put(0, 0)
+    nd.Pin('fiber').put(0.00, 0.00, -180)
+    nd.Annotation(text='fiber', layer=(1, 10)).put(0.00, 0.00)
+    nd.Pin('waveguide').put(100.00, 0.00, 0)
+    nd.Annotation(text='waveguide', layer=(1, 10)).put(100.00, 0.00)
+
+def demo_io(**kwargs):
+    return _demo_io_cell
+
+with nd.Cell(name='demo.mmi1x2_sh') as _demo_mmi1x2_sh_cell:
+    """Auto-generated stub for demo.mmi1x2_sh (80x55 µm)."""
+    nd.Polygon(points=[(0.00,-27.50),(80.00,-27.50),(80.00,27.50),(0.00,27.50)], layer=1).put(0, 0)
+    nd.Pin('in').put(0.00, 0.00, -180)
+    nd.Annotation(text='in', layer=(1, 10)).put(0.00, 0.00)
+    nd.Pin('out1').put(80.00, 2.00, 0)
+    nd.Annotation(text='out1', layer=(1, 10)).put(80.00, 2.00)
+    nd.Pin('out2').put(80.00, -2.00, 0)
+    nd.Annotation(text='out2', layer=(1, 10)).put(80.00, -2.00)
+
+def demo_mmi1x2_sh(**kwargs):
+    return _demo_mmi1x2_sh_cell
+
+def demo_shallow_strt(length=100, **kwargs):
+    """Auto-generated parametric straight waveguide stub for demo.shallow.strt."""
+    with nd.Cell(name=f'demo.shallow.strt_{length}') as cell:
+        # Use nd.strt() for proper waveguide with specified length
+        nd.strt(length=length, width=0.45, layer=1).put(0, 0.00)
+        nd.Polygon(points=[(0.00,-5.00),(100.00,-5.00),(100.00,5.00),(0.00,5.00)], layer=(1003, 0)).put(0, 0)  # bb_body frame (documentation layer)
+        nd.Pin('a0').put(0, 0.00, -180)
+        nd.Annotation(text='a0', layer=(1, 10)).put(0, 0.00)
+        nd.Pin('b0').put(length, 0.00, 0)
+        nd.Annotation(text='b0', layer=(1, 10)).put(length, 0.00)
+    return cell
+
+with nd.Cell(name='Phase_Shifter') as _lunima_pinwrap_Phase_Shifter_cell:
+    """Pin-label wrapper around demo.eopm_dc(length=500) (500x60 µm)."""
+    demo.eopm_dc(length=500).put('org', 0, 0, 0)
+    nd.Annotation(text='in', layer=(1, 10)).put(0.00, 0.00)
+    nd.Annotation(text='out', layer=(1, 10)).put(500.00, 0.00)
+    nd.Annotation(text='elec1', layer=(1, 10)).put(200.00, 30.00)
+    nd.Annotation(text='elec2', layer=(1, 10)).put(300.00, 30.00)
+
+def lunima_pinwrap_Phase_Shifter(**kwargs):
+    return _lunima_pinwrap_Phase_Shifter_cell
+
+with nd.Cell(name='Photodetector') as _lunima_pinwrap_Photodetector_cell:
+    """Pin-label wrapper around demo.pd() (70x55 µm)."""
+    demo.pd().put('org', 0, 0, 0)
+    nd.Annotation(text='in', layer=(1, 10)).put(0.00, 0.00)
+    nd.Annotation(text='anode', layer=(1, 10)).put(45.00, 27.50)
+    nd.Annotation(text='cathode', layer=(1, 10)).put(45.00, -27.50)
+
+def lunima_pinwrap_Photodetector(**kwargs):
+    return _lunima_pinwrap_Photodetector_cell
+
+# Die 'Transmitter Chiplet' (Demo SOI 220nm)
+def create_die_0_content():
+    with nd.Cell(name='Transmitter_Chiplet_content') as design:
+
+        # Components
+        # COORD: tx_laser editor=(0.00,90.50) originOffset=(0.00,9.50) nazca=(0.00,-100.00) rot=0
+        # PIN: fiber expected_nazca=(0.00,-100.00)
+        # PIN: waveguide expected_nazca=(100.00,-100.00)
+        comp_0 = demo.io().put('org', 0.00, -100.00, 0)  # tx_laser
+        nd.Annotation(text='tx_laser_fiber', layer=(1, 10)).put(0.00, -100.00)
+        nd.Annotation(text='tx_laser_waveguide', layer=(1, 10)).put(100.00, -100.00)
+        # COORD: tx_mzm_split editor=(110.00,72.50) originOffset=(0.00,27.50) nazca=(110.00,-100.00) rot=0
+        # PIN: in expected_nazca=(110.00,-100.00)
+        # PIN: out1 expected_nazca=(190.00,-98.00)
+        # PIN: out2 expected_nazca=(190.00,-102.00)
+        comp_1 = demo.mmi1x2_sh().put('org', 110.00, -100.00, 0)  # tx_mzm_split
+        # COORD: tx_mzm_arm_a editor=(260.00,30.00) originOffset=(0.00,30.00) nazca=(260.00,-60.00) rot=0
+        # PIN: in expected_nazca=(260.00,-60.00)
+        # PIN: out expected_nazca=(760.00,-60.00)
+        # PIN: elec1 expected_nazca=(460.00,-30.00)
+        # PIN: elec2 expected_nazca=(560.00,-30.00)
+        comp_2 = lunima_pinwrap_Phase_Shifter().put('org', 260.00, -60.00, 0)  # tx_mzm_arm_a
+        # COORD: tx_mzm_arm_b editor=(260.00,110.00) originOffset=(0.00,30.00) nazca=(260.00,-140.00) rot=0
+        # PIN: in expected_nazca=(260.00,-140.00)
+        # PIN: out expected_nazca=(760.00,-140.00)
+        # PIN: elec1 expected_nazca=(460.00,-110.00)
+        # PIN: elec2 expected_nazca=(560.00,-110.00)
+        comp_3 = lunima_pinwrap_Phase_Shifter().put('org', 260.00, -140.00, 0)  # tx_mzm_arm_b
+        # COORD: tx_mzm_combine editor=(830.00,72.50) originOffset=(80.00,27.50) nazca=(910.00,-100.00) rot=-180
+        # PIN: in expected_nazca=(910.00,-100.00)
+        # PIN: out1 expected_nazca=(830.00,-102.00)
+        # PIN: out2 expected_nazca=(830.00,-98.00)
+        comp_4 = demo.mmi1x2_sh().put('org', 910.00, -100.00, -180)  # tx_mzm_combine
+        # COORD: tx_wg editor=(920.00,95.00) originOffset=(0.00,5.00) nazca=(920.00,-100.00) rot=0
+        # PIN: a0 expected_nazca=(920.00,-100.00)
+        # PIN: b0 expected_nazca=(1020.00,-100.00)
+        comp_5 = demo_shallow_strt(length=100).put('org', 920.00, -100.00, 0)  # tx_wg
+        # COORD: tx_ec editor=(1030.00,90.50) originOffset=(100.00,9.50) nazca=(1130.00,-100.00) rot=-180
+        # PIN: fiber expected_nazca=(1130.00,-100.00)
+        # PIN: waveguide expected_nazca=(1030.00,-100.00)
+        comp_6 = demo.io().put('org', 1130.00, -100.00, -180)  # tx_ec
+        nd.Annotation(text='tx_ec_fiber', layer=(1, 10)).put(1130.00, -100.00)
+        nd.Annotation(text='tx_ec_waveguide', layer=(1, 10)).put(1030.00, -100.00)
+
+        nd.strt(length=10.00).put(100.00, -100.00, 0.00)
+        nd.strt(length=10.00, xs='LUNIMA_WG_COMPANIONS_1').put(100.00, -100.00, 0.00)
+        nd.strt(length=14.00).put(190.00, -98.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(190.00, -98.00, 0.00)
+        nd.bend(radius=20.00, angle=69.32).put(204.00, -98.00, 0.00)
+        nd.bend(radius=20.00, angle=69.32, xs='LUNIMA_WG_COMPANIONS_1').put(204.00, -98.00, 0.00)
+        nd.strt(length=12.96).put(222.71, -85.06, 69.32)
+        nd.strt(length=12.96, xs='LUNIMA_WG_COMPANIONS_1').put(222.71, -85.06, 69.32)
+        nd.bend(radius=20.00, angle=-69.32).put(227.29, -72.94, 69.32)
+        nd.bend(radius=20.00, angle=-69.32, xs='LUNIMA_WG_COMPANIONS_1').put(227.29, -72.94, 69.32)
+        nd.strt(length=14.00).put(246.00, -60.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(246.00, -60.00, 0.00)
+        nd.strt(length=14.00).put(190.00, -102.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(190.00, -102.00, 0.00)
+        nd.bend(radius=20.00, angle=-69.32).put(204.00, -102.00, 0.00)
+        nd.bend(radius=20.00, angle=-69.32, xs='LUNIMA_WG_COMPANIONS_1').put(204.00, -102.00, 0.00)
+        nd.strt(length=12.96).put(222.71, -114.94, -69.32)
+        nd.strt(length=12.96, xs='LUNIMA_WG_COMPANIONS_1').put(222.71, -114.94, -69.32)
+        nd.bend(radius=20.00, angle=69.32).put(227.29, -127.06, -69.32)
+        nd.bend(radius=20.00, angle=69.32, xs='LUNIMA_WG_COMPANIONS_1').put(227.29, -127.06, -69.32)
+        nd.strt(length=14.00).put(246.00, -140.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(246.00, -140.00, 0.00)
+        nd.strt(length=14.00).put(760.00, -60.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(760.00, -60.00, 0.00)
+        nd.bend(radius=20.00, angle=-69.32).put(774.00, -60.00, 0.00)
+        nd.bend(radius=20.00, angle=-69.32, xs='LUNIMA_WG_COMPANIONS_1').put(774.00, -60.00, 0.00)
+        nd.strt(length=12.96).put(792.71, -72.94, -69.32)
+        nd.strt(length=12.96, xs='LUNIMA_WG_COMPANIONS_1').put(792.71, -72.94, -69.32)
+        nd.bend(radius=20.00, angle=69.32).put(797.29, -85.06, -69.32)
+        nd.bend(radius=20.00, angle=69.32, xs='LUNIMA_WG_COMPANIONS_1').put(797.29, -85.06, -69.32)
+        nd.strt(length=14.00).put(816.00, -98.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(816.00, -98.00, 0.00)
+        nd.strt(length=14.00).put(760.00, -140.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(760.00, -140.00, 0.00)
+        nd.bend(radius=20.00, angle=69.32).put(774.00, -140.00, 0.00)
+        nd.bend(radius=20.00, angle=69.32, xs='LUNIMA_WG_COMPANIONS_1').put(774.00, -140.00, 0.00)
+        nd.strt(length=12.96).put(792.71, -127.06, 69.32)
+        nd.strt(length=12.96, xs='LUNIMA_WG_COMPANIONS_1').put(792.71, -127.06, 69.32)
+        nd.bend(radius=20.00, angle=-69.32).put(797.29, -114.94, 69.32)
+        nd.bend(radius=20.00, angle=-69.32, xs='LUNIMA_WG_COMPANIONS_1').put(797.29, -114.94, 69.32)
+        nd.strt(length=14.00).put(816.00, -102.00, 0.00)
+        nd.strt(length=14.00, xs='LUNIMA_WG_COMPANIONS_1').put(816.00, -102.00, 0.00)
+        nd.strt(length=10.00).put(910.00, -100.00, 0.00)
+        nd.strt(length=10.00, xs='LUNIMA_WG_COMPANIONS_1').put(910.00, -100.00, 0.00)
+        nd.strt(length=10.00).put(1020.00, -100.00, 0.00)
+        nd.strt(length=10.00, xs='LUNIMA_WG_COMPANIONS_1').put(1020.00, -100.00, 0.00)
+    return design
+
+def create_die_0():
+    content = create_die_0_content()
+    with nd.Cell(name='Transmitter_Chiplet') as die:
+        # Die-local coordinates: the die's lower-left corner is the cell origin.
+        content.put(25.000, 195.000, 0)
+        nd.Polygon(points=[(0, 0), (1155.000, 0), (1155.000, 190.000), (0, 190.000)], layer=(999, 0)).put(0, 0)
+    return die
+
+# Die 'Receiver Chiplet' (Demo SOI 220nm)
+def create_die_1_content():
+    with nd.Cell(name='Receiver_Chiplet_content') as design:
+
+        # Components
+        # COORD: rx_ec editor=(1130.00,90.50) originOffset=(0.00,9.50) nazca=(1130.00,-100.00) rot=0
+        # PIN: fiber expected_nazca=(1130.00,-100.00)
+        # PIN: waveguide expected_nazca=(1230.00,-100.00)
+        comp_0 = demo.io().put('org', 1130.00, -100.00, 0)  # rx_ec
+        nd.Annotation(text='rx_ec_fiber', layer=(1, 10)).put(1130.00, -100.00)
+        nd.Annotation(text='rx_ec_waveguide', layer=(1, 10)).put(1230.00, -100.00)
+        # COORD: rx_wg editor=(1240.00,95.00) originOffset=(0.00,5.00) nazca=(1240.00,-100.00) rot=0
+        # PIN: a0 expected_nazca=(1240.00,-100.00)
+        # PIN: b0 expected_nazca=(1340.00,-100.00)
+        comp_1 = demo_shallow_strt(length=100).put('org', 1240.00, -100.00, 0)  # rx_wg
+        # COORD: rx_pd editor=(1350.00,72.50) originOffset=(0.00,27.50) nazca=(1350.00,-100.00) rot=0
+        # PIN: in expected_nazca=(1350.00,-100.00)
+        # PIN: anode expected_nazca=(1395.00,-72.50)
+        # PIN: cathode expected_nazca=(1395.00,-127.50)
+        comp_2 = lunima_pinwrap_Photodetector().put('org', 1350.00, -100.00, 0)  # rx_pd
+
+        nd.strt(length=10.00).put(1230.00, -100.00, 0.00)
+        nd.strt(length=10.00, xs='LUNIMA_WG_COMPANIONS_1').put(1230.00, -100.00, 0.00)
+        nd.strt(length=10.00).put(1340.00, -100.00, 0.00)
+        nd.strt(length=10.00, xs='LUNIMA_WG_COMPANIONS_1').put(1340.00, -100.00, 0.00)
+    return design
+
+def create_die_1():
+    content = create_die_1_content()
+    with nd.Cell(name='Receiver_Chiplet') as die:
+        # Die-local coordinates: the die's lower-left corner is the cell origin.
+        content.put(-1130.000, 152.500, 0)
+        nd.Polygon(points=[(0, 0), (315.000, 0), (315.000, 105.000), (0, 105.000)], layer=(999, 0)).put(0, 0)
+    return die
+
+def create_design():
+    with nd.Cell(name='ConnectAPIC_Design') as design:
+        # Assembly: every die placed where it sits on the carrier
+        create_die_0().put(-25.000, -195.000, 0)
+        create_die_1().put(1130.000, -152.500, 0)
+        # Cross-chiplet facet link (free-space edge coupling) - no waveguide exported
+    return design
+
+# Create and export the design
+design = create_design()
+
+# Export GDS with filename matching this script
+import os
+import sys
+script_path = os.path.abspath(__file__)
+gds_filename = os.path.splitext(script_path)[0] + '.gds'
+nd.export_gds(topcells=[design], filename=gds_filename)
+print(f'GDS exported to: {gds_filename}')
+# --- report ---

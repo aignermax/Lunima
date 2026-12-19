@@ -17,7 +17,7 @@ namespace UnitTests.ViewModels.DesignModels;
 public class ComponentTemplateLookupTests
 {
     [Theory]
-    [InlineData("Logic Gate 4-Bit Adder.lun")]
+    [InlineData("Length Matching - Fiber Array Fan-In.lun")]
     [InlineData("Mach-Zehnder Interferometer.lun")]
     [InlineData("Two Chiplets - Edge-Coupler Link.lun")]
     public async Task Snapshot_OnExampleDesign_MatchesTheResolverForEveryComponent(string example)

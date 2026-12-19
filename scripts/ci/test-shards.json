@@ -8,13 +8,13 @@
       "simulationTools": false
     },
     {
-      "name": "fast-integration-examples-logic",
-      "filter": "Category!=Slow&(FullyQualifiedName~UnitTests.Integration.Example|FullyQualifiedName~UnitTests.Integration.Logic)",
+      "name": "fast-integration-examples",
+      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.Integration.Example",
       "simulationTools": false
     },
     {
       "name": "fast-integration",
-      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.Integration.&FullyQualifiedName!~UnitTests.Integration.Example&FullyQualifiedName!~UnitTests.Integration.Logic",
+      "filter": "Category!=Slow&FullyQualifiedName~UnitTests.Integration.&FullyQualifiedName!~UnitTests.Integration.Example",
       "simulationTools": false
     },
     {

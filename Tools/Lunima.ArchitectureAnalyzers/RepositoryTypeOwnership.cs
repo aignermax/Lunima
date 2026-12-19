@@ -16,6 +16,7 @@ internal static class RepositoryTypeOwnership
         yield return new("CAP.Avalonia.Services.GroupPreviewGenerator", RepositoryModules.Domain);
         yield return new("CAP.Avalonia.Services.ImportedModelReadiness", RepositoryModules.Domain);
         yield return new("CAP.Avalonia.Services.TemplateGeometryMatch", RepositoryModules.Domain);
+        yield return new("CAP.Avalonia.Services.LearningChapterNumbering", RepositoryModules.Domain);
         yield return new("CAP_DataAccess.Import.Gds.GdsSourceReader", RepositoryModules.Infrastructure);
         yield return new("CAP_DataAccess.Import.Gds.IGdsSourceReader", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Components.ComponentDraftMapper.BundledPdkCatalog", RepositoryModules.Infrastructure);
@@ -98,7 +99,6 @@ internal static class RepositoryTypeOwnership
         yield return new("CAP_DataAccess.Persistence.NativeDesign.NativeEndpointMapper", RepositoryModules.Application);
         yield return new("CAP_DataAccess.Persistence.NativeDesign.NativeGroupOrder", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.AsDrawnNazcaWriter", RepositoryModules.Application);
-        yield return new("CAP.Avalonia.Services.BuiltLogicNetworkProvider", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.NazcaCodeTemplateBuilder", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.NazcaStubNaming", RepositoryModules.Application);
         yield return new("CAP.Avalonia.Services.SiepicWaveguideCellWriter", RepositoryModules.Application);

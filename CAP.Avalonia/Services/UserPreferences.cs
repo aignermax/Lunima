@@ -12,6 +12,12 @@ public class UserPreferences
     public int LastLearningChapter { get; set; } = 1;
 
     /// <summary>
+    /// Chapter numbering the two learning fields above use; 0 marks files written before the
+    /// learning path was cut to three chapters (see <see cref="Services.LearningChapterNumbering"/>).
+    /// </summary>
+    public int LearningChapterNumberingVersion { get; set; }
+
+    /// <summary>
     /// List of PDK names that are currently enabled (visible in library).
     /// </summary>
     public List<string> EnabledPdks { get; set; } = new();
@@ -169,4 +175,10 @@ public class UserPreferences
     /// prompt; the prompt stays hidden until the next version. Null when never dismissed.
     /// </summary>
     public string? ClaudeCodePromptDismissedVersion { get; set; }
+
+    /// <summary>True when the code pane beside the canvas is open.</summary>
+    public bool DesignTextPaneOpen { get; set; }
+
+    /// <summary>Width of the code pane beside the canvas in pixels.</summary>
+    public double DesignTextPaneWidth { get; set; } = 420;
 }

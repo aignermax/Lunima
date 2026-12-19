@@ -79,12 +79,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         UnwireWorkspaceContext();
         UnwireWorkspacePresentation();
         UnwireWorkspaceToolSets();
-        UnwireMakeGate();
-        CanvasInteraction.PropertyChanged -= OnInteractionModeChangedForGateView;
-        RightPanel.Logic.PropertyChanged -= OnLogicPanelChangedForRun;
+        UnwireDesignText();
         StatusBar.Dispose();
         BlockedConnections.Dispose();
-        GatesPanel.Dispose();
         _bindings.Dispose();
         if (_ownsLayerVisibility) LayerVisibility.Dispose();
         _selectionPanels.Dispose();
@@ -102,12 +99,12 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     public Task StopAsync() => _retirement ??= Task.WhenAll(
         _activation.StopAsync(), _liveSimulation.StopAsync(), _work.StopAsync(),
         Canvas.Document.RetireAsync(), ModeProbe?.StopAsync() ?? Task.CompletedTask,
-        _designChecks.StopAsync(), GateView.StopAsync(), RunHint.StopAsync(), Update.StopAsync(),
-        RightPanel.OnaAnalysis.StopAsync(), BottomPanel.Analysis.Spectrum.StopAsync(), RightPanel.Logic.StopAsync(),
-        RightPanel.TruthTable.StopAsync(), RightPanel.Sweep.StopAsync(), RightPanel.MakeGate.StopAsync(), RightPanel.CompressLayout.StopAsync(),
+        _designChecks.StopAsync(), RunHint.StopAsync(), Update.StopAsync(),
+        RightPanel.OnaAnalysis.StopAsync(), BottomPanel.Analysis.Spectrum.StopAsync(),
+        RightPanel.Sweep.StopAsync(), RightPanel.CompressLayout.StopAsync(),
         BottomPanel.Analysis.Transient.StopAsync(), BottomPanel.Analysis.Eye.StopAsync(),
+        BottomPanel.Analysis.Link.StopAsync(),
         BottomPanel.Analysis.Optimization.StopAsync(), BottomPanel.Analysis.MonteCarlo.StopAsync(),
-        BottomPanel.Analysis.FabCheck.StopAsync(),
         FileOperations.GdsExport.StopAsync(), GdsFactoryExport.StopAsync());
     public async ValueTask DisposeAsync() { try { await StopAsync(); } finally { Dispose(); } }
 
@@ -193,18 +190,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     public ViewModels.Onboarding.FirstStepsTutorial.TutorialViewModel Tutorial => _learning.Chapters.Tutorial;
 
-    public ViewModels.Onboarding.FirstStepsTutorial.WatchComputeTourViewModel WatchTour => _learning.Chapters.Watch;
-
-    public ViewModels.Onboarding.FirstStepsTutorial.FirstGateTourViewModel FirstGateTour => _learning.Chapters.FirstGate;
-
     /// <summary>Optional startup prompt for connecting the agent bridge.</summary>
     public ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? ClaudeConnectPrompt { get; }
 
-    public ViewModels.Onboarding.FirstStepsTutorial.RunProgramTourViewModel RunProgramTour => _learning.Chapters.Program;
-
     public ViewModels.Onboarding.FirstStepsTutorial.ConnectChipletsTourViewModel ConnectChipletsTour => _learning.Chapters.Chiplets;
-
-    public ViewModels.Onboarding.FirstStepsTutorial.StoreNumberTourViewModel StoreNumberTour => _learning.Chapters.Memory;
 
     /// <summary>Opens what the app was started or activated with: a file, a link, a browser handoff.</summary>
     public Sharing.LaunchRequestOpener Launches { get; }
@@ -340,6 +329,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? claudeConnectPrompt = null,
         ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
         Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null,
+        ViewModels.Export.NativeGds.NativeGdsExportViewModel? nativeGdsExport = null,
+        IDesignTextPanePreferences? designTextPreferences = null,
         ViewModels.Feedback.FeedbackViewModel? feedback = null)
     {
         _urlLauncher = urlLauncher;
@@ -407,17 +398,14 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         WorkspaceSwitch = InitializeWorkspaces();
         InitializeWorkspaceContext();
         InitializeWorkspacePresentation();
-        InitializeGateView();
-        InitializeRunHint();
         InitializeWorkspaceToolSets();
         var chapters = learningChapters;
-        chapters.Attach(CanvasInteraction, LeftPanel, WorkspaceSwitch, LeftRail, BottomPanel, SelectGroupAndOpenMakeGate);
+        chapters.Attach(CanvasInteraction, LeftPanel, WorkspaceSwitch, LeftRail);
         _learning = new Onboarding.LearningJourneys.LearningJourneysCoordinator(chapters, Canvas, FileOperations,
             Home, _processContext, WorkspaceSwitch, ViewportControl, LeftRail, learningPreferences);
         _learning.PropertyChanged += LearningStateChanged;
         _projectProcess = new Shell.ProjectProcessCoordinator(FileOperations, _processContext, _learning.Guidance);
         _bindings.Bind(() => FileOperations.ProjectOpened, value => FileOperations.ProjectOpened = value, OnProjectOpened);
-        WireMakeGate();
 
         // Build the unified Export menu (add new IExportFormat here for new formats)
         PhotonTorchExportFormat = new PhotonTorchExportFormat();
@@ -426,6 +414,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         GdsFactoryExport = gdsFactoryExport;
 
         FileOperations.MetalRoutingSpecProvider = _processContext.MetalSpec;
+        FileOperations.WaveguideCoreLayerProvider = _processContext.WaveguideCoreLayer;
         GdsFactoryExport.MetalRoutingSpecProvider = _processContext.MetalSpec;
         Canvas.WaveguideCompanionSpecProvider = _processContext.CompanionLayers.Resolve;
         CanvasInteraction.GetMinBendRadiusMicrometers = _processContext.MinBendRadius;
@@ -433,15 +422,19 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         Canvas.Routing.GetMetalRoutingSpec = _processContext.MetalSpec;
         CanvasInteraction.GetMetalMinBendRadiusMicrometers = () => _processContext.MetalSpec().MinBendRadiusMicrometers;
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
+        Canvas.Dies.WarningReported = ErrorConsole.LogWarning;
+        InitializeDesignText(nazcaExporter, designTextPreferences);
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
         OpenInDesktop = new Sharing.OpenInDesktopViewModel(FileOperations.CaptureDesign, () => ShareLink.AppUrl(), urlLauncher,
             () => FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
         Launches = new Sharing.LaunchRequestOpener(Home, UpdateStatusText, message => errorConsoleService.LogError(message));
-        ExportMenu = new ExportMenuViewModel(new IExportFormat[]
+        nativeGdsExport?.Connect(() => FileOperations.FileDialogService, () => LeftPanel.AllTemplates, () => nazcaExporter.SettingsSource?.Invoke() ?? new(), _processContext.MetalSpec, UpdateStatusText, _processContext.WaveguideCoreLayer);
+        ExportMenu = new ExportMenuViewModel(new IExportFormat?[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),
+            nativeGdsExport is null ? null : new ViewModels.Export.NativeGds.NativeGdsExportFormat(nativeGdsExport),
             new DieFilesExportFormat(FileOperations.ExportDieFilesCommand),
             GdsFactoryExportFormat,
             new SaxExportFormat(FileOperations.ExportSaxCommand),
@@ -450,7 +443,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
             // Circuit-topology netlist (gdsfactory YAML): the only place it is exported from.
             new NetlistExportFormat(new AsyncRelayCommand(SaveNetlistAsync)),
             new NetlistClipboardExportFormat(new AsyncRelayCommand(CopyNetlistToClipboardAsync)),
-        });
+        }.OfType<IExportFormat>());
 
         // Wire up status callbacks
         _bindings.Bind(() => CanvasInteraction.UpdateStatus, value => CanvasInteraction.UpdateStatus = value, UpdateStatusText);
@@ -654,6 +647,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     private void RefreshProcessIndicator()
     {
         var p = FileOperations.ActiveProcess;
+        if (p != null)
+            _projectProcess.CancelPendingChoice();
         UpdateActiveProcessLabel(p);
         LeftPanel.ApplyActiveProcess(p);
         if (Tutorial?.IsActive == true && !_learning.Guidance.HasLearningProcess)
@@ -784,6 +779,23 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
 
     /// <summary>Prompts for a baseline process only if no design or learning flow has established one.</summary>
     public Task PromptForInitialProcessAsync() => _projectProcess.PromptInitiallyAsync();
+
+    /// <summary>Placement rules for external agents: the design's process scope without the
+    /// interactive lock of the in-canvas process choice.</summary>
+    public PlacementPolicyContext AgentPlacementContext => _processContext.AgentPlacement;
+
+    /// <summary>The in-canvas fabrication-process choice of a new design.</summary>
+    public CAP.Avalonia.ViewModels.Process.DieProcessPromptViewModel ProcessPrompt => _projectProcess.Prompt;
+
+    /// <summary>
+    /// When true (the interactive shells), a new design asks for its process inside the canvas
+    /// and keeps placement closed until then; otherwise <see cref="ShowProcessSelectionAsync"/> is used.
+    /// </summary>
+    public bool UseInlineProcessPrompt
+    {
+        get => _projectProcess.UseInlinePrompt;
+        set => _projectProcess.UseInlinePrompt = value;
+    }
     [RelayCommand]
     private async Task ExportNazca() => await FileOperations.ExportNazcaCommand.ExecuteAsync(null);
 

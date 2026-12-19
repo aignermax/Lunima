@@ -1,0 +1,68 @@
+import os
+import gdsfactory as gf
+gf.gpdk.PDK.activate()
+
+WG_WIDTH = 0.45  # waveguide width in um
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # metal trace width in um
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+def stub_nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_1() -> gf.Component:
+    """Stub for nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_1 (25.5x2.5 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -2.50), (25.50, -2.50), (25.50, 0.00), (0.00, 0.00)], layer=(1, 0))
+    comp.add_port(name='o1', center=(0.00, -1.25), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='o2', center=(25.50, -0.62), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='o3', center=(25.50, -1.88), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_1() -> gf.Component:
+    """Stub for nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_1 (10.25x10.25 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -10.25), (10.25, -10.25), (10.25, 0.00), (0.00, 0.00)], layer=(1, 0))
+    comp.add_port(name='o1', center=(0.00, -10.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='o2', center=(10.00, 0.00), orientation=-270, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1() -> gf.Component:
+    """Stub for nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1 (0.5x10 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -10.00), (0.50, -10.00), (0.50, 0.00), (0.00, 0.00)], layer=(1, 0))
+    comp.add_port(name='o1', center=(0.25, -10.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='o2', center=(0.25, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+c = gf.Component('ConnectAPIC_Design')
+
+# Components
+ref_0 = c.add_ref(stub_nazca_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_wnone_wt1_lt10_1f097353_1())  # mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1_<id0>
+ref_0.rotate(0)
+ref_0.move((0.00, -21.88))
+ref_1 = c.add_ref(stub_nazca_bend_euler_gdsfactorypcomponentspbendspbend_euler_r10_a_a86bc407_1())  # bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1_<id1>
+ref_1.rotate(0)
+ref_1.move((25.50, -20.25))
+ref_2 = c.add_ref(stub_nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1())  # straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_<id2>
+ref_2.rotate(-270)
+ref_2.move((35.75, -10.00))
+ref_3 = c.add_ref(stub_nazca_straight_gdsfactorypcomponentspwaveguidespstraight_l10__f2286423_1())  # straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_<id3>
+ref_3.rotate(0)
+ref_3.move((25.50, -21.50))
+
+# Waveguide connections
+_seg = c.add_ref(gf.components.straight(length=0.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((25.50, -20.00))
+_seg = c.add_ref(gf.components.straight(length=0.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((25.50, -21.25))
+_seg = c.add_ref(gf.components.straight(length=0.00, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((35.50, -10.00))
+
+# Export GDS with filename matching this script
+gds_path = os.path.splitext(os.path.abspath(__file__))[0] + '.gds'
+c.write_gds(gds_path)
+print(f'GDS exported to: {gds_path}')
+# --- report ---

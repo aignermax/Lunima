@@ -75,7 +75,7 @@ public sealed class DescribeComponentTypeTool : IAgentBridgeTool
     private static IReadOnlyList<object> Transmission(CAP_Core.Components.Core.Component component, int wavelength)
     {
         var matrix = component.WaveLengthToSMatrixMap[wavelength];
-        var values = matrix.NonLinearConnections is { Count: > 0 }
+        var values = matrix.FormulaConnections is { Count: > 0 }
             ? matrix.CreateEvaluatedSnapshot().GetNonNullValues()
             : matrix.GetNonNullValues();
         var pins = component.PhysicalPins.Where(p => p.LogicalPin != null).ToList();

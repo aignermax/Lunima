@@ -38,7 +38,15 @@ For version `X.Y.Z`, the published release must contain non-empty assets:
 
 Confirm the tag points to the intended release commit, the build tests passed, download links work, and the website offers the matching version. Use [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) for behavior checks. Record what was actually tested; a headless UI test is not a native desktop smoke test.
 
-After the downloads are published, update the static version labels and fallback asset links in `docs/index.html` to the released version. Verify them with the GitHub API unavailable as well as with the live latest-release response; an API failure must not send visitors to an older installer.
+After the downloads are published, update the static version labels and fallback asset links of the landing page to the released version. The page exists in five languages (`docs/index.html`, `docs/de/`, `docs/es/`, `docs/ja/`, `docs/zh-Hans/`), all generated from `docs/_i18n/`, so the version is set in one place:
+
+```bash
+python3 scripts/web/build_landing.py --version X.Y.Z   # Windows: py -I scripts/web/build_landing.py --version X.Y.Z
+```
+
+This writes `docs/_i18n/site.json` and regenerates every language page; commit all of them. Never edit the generated pages by hand: `scripts/tests/test_build_landing.py` and the Pages workflow fail when a page differs from what the generator produces. Verify the labels with the GitHub API unavailable as well as with the live latest-release response; an API failure must not send visitors to an older installer.
+
+Landing page texts live in `docs/_i18n/landing.<lang>.json` (one key set for all languages) and the markup in `docs/_i18n/landing.template.html`. To change a text, edit the key in every language file and run the script without arguments.
 
 ## Installation and first start
 

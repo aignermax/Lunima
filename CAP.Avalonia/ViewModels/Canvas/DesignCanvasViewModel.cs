@@ -56,14 +56,6 @@ public partial class DesignCanvasViewModel : ObservableObject
     /// </summary>
     public AnalysisOutputDesignation AnalysisOutput { get; } = new();
 
-    /// <summary>
-    /// Live logic state (0/1 badge) of every gate group while the Logic panel's
-    /// network is built (issue #994). Written by the Logic panel after every
-    /// evaluation, cleared when the network is discarded; rendered as small
-    /// badges on the gate groups without repainting the groups themselves.
-    /// </summary>
-    public LogicGateStateOverlay LogicGateStates { get; } = new();
-
     public ComponentClipboard Clipboard { get; } = new();
     public PowerFlowVisualizer PowerFlowVisualizer { get; } = new();
     public AlignmentGuideViewModel AlignmentGuide { get; } = new();
@@ -206,6 +198,7 @@ public partial class DesignCanvasViewModel : ObservableObject
         // (HierarchyPanelViewModel.RebuildTree reads _canvas.CurrentEditGroup on CollectionChanged)
         Groups.CurrentEditGroupChanging += group =>
         {
+            _returningToRoot = CurrentEditGroup != null && group == null;
             Document.ChangeScope(group?.Id);
             CurrentEditGroup = group;
             OnPropertyChanged(nameof(IsInGroupEditMode));
@@ -217,9 +210,6 @@ public partial class DesignCanvasViewModel : ObservableObject
             ApplyDieScopeAfterEditChange();
         };
         PinHighlight.HighlightChanged += () => OnPropertyChanged(nameof(HighlightedPin));
-        // Gate-group map (issue #1398): membership moves with top-level add/remove
-        // (group, ungroup, load) — drop the render cache so the next frame re-walks.
-        Components.CollectionChanged += (_, _) => LogicGateStates.InvalidateGateGroupMap();
         Simulation.ShowPowerFlowChanged += (value, forceNotify) =>
         {
             if (forceNotify && ShowPowerFlow == value)
@@ -434,7 +424,7 @@ public partial class DesignCanvasViewModel : ObservableObject
     /// <summary>
     /// Deletes a component together with every wire to it or to anything nested in it. Unlike
     /// <see cref="RemoveComponent"/> (which ungrouping also uses while the group still lists its
-    /// children), a deleted group takes the wires to its gates' pins along.
+    /// children), a deleted group takes the wires to its children's pins along.
     /// </summary>
     public void DeleteComponent(ComponentViewModel component)
     {

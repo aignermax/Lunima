@@ -4,11 +4,11 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using CAP.Avalonia.Controls.Canvas.ActiveTool;
 using CAP.Avalonia.Controls.Canvas.AnalysisOutput;
 using CAP.Avalonia.Controls.Canvas.BendHandles;
 using CAP.Avalonia.Controls.Canvas.CrossingDrag;
 using CAP.Avalonia.Controls.Canvas.CutTool;
-using CAP.Avalonia.Controls.Canvas.GateView;
 using CAP.Avalonia.Controls.Canvas.LengthLock;
 using CAP.Avalonia.Controls.Canvas.LibraryDrop;
 using CAP.Avalonia.Controls.Canvas.SegmentShiftHandles;
@@ -70,6 +70,7 @@ public partial class DesignCanvas : Control
     // ── Internal State ─────────────────────────────────────────────────────
 
     private readonly CanvasInteractionState _interactionState = new();
+    private readonly CanvasToolCursors _toolCursors = new();
 
     /// <summary>Gets the last canvas position tracked by pointer movement. Used for paste-at-cursor.</summary>
     public Point LastCanvasPosition => _interactionState.LastCanvasPosition;
@@ -95,7 +96,6 @@ public partial class DesignCanvas : Control
     private readonly CutToolOverlayRenderer _cutToolOverlayRenderer;
     private readonly CrossingAxisDragOverlayRenderer _crossingAxisDragRenderer;
     private readonly CanvasOverlayRenderer _overlayRenderer;
-    private readonly GateViewRenderer _gateViewRenderer = new();
 
     // ── Input Handlers ─────────────────────────────────────────────────────
 
@@ -155,7 +155,6 @@ public partial class DesignCanvas : Control
     {
         base.OnDetachedFromVisualTree(e);
         LocalizationService.Instance.PropertyChanged -= OnLocalizationChanged;
-        _gateConnectionGesture?.Cancel();
         ResetTouch();
     }
 
@@ -169,6 +168,9 @@ public partial class DesignCanvas : Control
     }
 
     // ── Rendering ──────────────────────────────────────────────────────────
+
+    /// <summary>Raised after every frame, so view-space overlays can follow pan, zoom and moved dies.</summary>
+    public event EventHandler? FrameRendered;
 
     /// <summary>Renders the canvas by orchestrating all registered renderers in layer order.</summary>
     public override void Render(DrawingContext context)
@@ -192,13 +194,6 @@ public partial class DesignCanvas : Control
 
         Motion.BeginFrame();
         _gridRenderer.RenderBackground(context, rc);
-
-        var gateView = MainViewModel?.GateView;
-        if (gateView is { IsShown: true })
-        {
-            RenderGateView(context, rc, vm, gateView);
-            return;
-        }
 
         using (context.PushTransform(Matrix.CreateTranslation(vm.PanX, vm.PanY)))
         using (context.PushTransform(Matrix.CreateScale(Zoom, Zoom)))
@@ -224,12 +219,6 @@ public partial class DesignCanvas : Control
             // Analysis-output overlay (#754) sits on top of components so the candidate
             // glow and the designated "OUT" tag are never hidden by component fills.
             _analysisOutputRenderer.Render(context, rc);
-            // Logic-state badges (#994) ride on top of the gate groups like the
-            // analysis overlay: a chip must never sink under a component fill.
-            LogicGateStateBadgeRenderer.Render(context, rc);
-            // Register markers sit at the group's top-left corner, opposite the
-            // badges: visible on load, following the Register toggle live.
-            LogicGateRegisterMarkerRenderer.Render(context, rc);
             _previewRenderer.Render(context, rc);
             // Cut tool overlay: guide lines and insertion candidates sit above
             // components and waveguides so the clickable markers are never obscured.
@@ -245,15 +234,11 @@ public partial class DesignCanvas : Control
 
         _overlayRenderer.Render(context, rc);
         Motion.EndFrame();
+        FrameRendered?.Invoke(this, EventArgs.Empty);
         if (Motion.NeedsNextFrame)
             TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());
     }
 
-    /// <summary>
-    /// The Logic workspace's gate view: gates and signal nets replace the physical
-    /// geometry; placement ghosts, the drag preview and the HUD stay, the waveguide
-    /// handles and overlays do not (gate view edits whole gates only).
-    /// </summary>
     // ── Mouse Input (delegates to gesture recognizers) ─────────────────────
 
     /// <inheritdoc/>
@@ -277,15 +262,11 @@ public partial class DesignCanvas : Control
         if (vm == null) return;
         var canvasPoint = ScreenToCanvas(point);
         _activeGesture = null;
-        var gateViewShown = MainViewModel?.GateView is { IsShown: true };
         foreach (var recognizer in _gestureRecognizers)
         {
-            if (gateViewShown && !GateViewGestures.Allows(recognizer))
-                continue;
             if (recognizer.TryRecognize(e, canvasPoint, vm, MainViewModel))
             {
                 _activeGesture = recognizer;
-                if (recognizer == _gateConnectionGesture) e.Pointer.Capture(this);
                 break;
             }
         }
@@ -316,6 +297,8 @@ public partial class DesignCanvas : Control
             recognizer.UpdatePassiveState(canvasPoint, vm, MainViewModel);
         _activeGesture?.OnPointerMoved(e, delta, canvasPoint, vm, MainViewModel);
         _interactionState.LastPointerPosition = point;
+        if (_interactionState.HasPanned)
+            Cursor = _toolCursors.Pan;
     }
 
     /// <summary>
@@ -342,6 +325,7 @@ public partial class DesignCanvas : Control
             _interactionState.HasPanned = false;
             _interactionState.IsPanning = false;
             _activeGesture = null;
+            ApplyToolCursor();
             return;
         }
         base.OnPointerReleased(e);
@@ -356,8 +340,9 @@ public partial class DesignCanvas : Control
     {
         if (ViewModel != null)
             _activeGesture?.OnPointerReleased(e, ViewModel, MainViewModel);
-        if (_activeGesture == _gateConnectionGesture) e.Pointer.Capture(null);
         _activeGesture = null;
+        if (ReferenceEquals(Cursor, _toolCursors.Pan))
+            ApplyToolCursor();
     }
 
     /// <summary>
@@ -408,6 +393,11 @@ public partial class DesignCanvas : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.Key == Key.Escape && TryCancelActiveGesture())
+        {
+            e.Handled = true;
+            return;
+        }
         _keyboardHandler.OnKeyDown(e);
         InvalidateVisual();
     }
@@ -416,8 +406,8 @@ public partial class DesignCanvas : Control
 
     private void InitGestures()
     {
-        var componentDrag = new ComponentDragGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom, c => Cursor = c);
-        InitGateConnectionGesture();
+        var componentDrag = new ComponentDragGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom, ApplyHoverCursor);
+        var selectionBox = new SelectionBoxGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom);
         _gestureRecognizers =
         [
             // First: a bend-radius handle grab must win over selection / component drag (#574).
@@ -429,7 +419,9 @@ public partial class DesignCanvas : Control
             new LengthLockGestureRecognizer(() => Zoom, (connection, main) => LengthLockMenu.Open(this, connection, main)),
             new PanGestureRecognizer(_interactionState, InvalidateVisual),
             new CutToolGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
-            _gateConnectionGesture,
+            // Click-only tools (Delete, Probe, Pick output, Cut): a drag on empty canvas becomes
+            // a selection box instead of silently doing nothing.
+            new ToolDragFallbackGestureRecognizer(selectionBox),
             new ConnectionGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
             new PlacementGestureRecognizer(_interactionState, InvalidateVisual),
             // A crossing with wires slides along one of them; Shift (at the press or mid-drag)
@@ -439,7 +431,7 @@ public partial class DesignCanvas : Control
             // Canvas-level frozen paths (#856): components win when overlapping, but a
             // click on imported route geometry must beat the selection box below.
             new FrozenPathDragGestureRecognizer(InvalidateVisual, () => Zoom),
-            new SelectionBoxGestureRecognizer(_interactionState, InvalidateVisual, () => Zoom),
+            selectionBox,
             new HoverHighlightGestureRecognizer(_interactionState, InvalidateVisual),
         ];
     }
@@ -462,15 +454,14 @@ public partial class DesignCanvas : Control
             oldVm.CommandManager.StateChanged -= OnCommandStateChanged;
             oldVm.GdsPreviewRenderService.OnPreviewLoaded -= InvalidateVisual;
             oldVm.CanvasInteraction.PropertyChanged -= OnInteractionPropertyChanged;
-            oldVm.GateView.Changed -= InvalidateVisual;
         }
         if (e.NewValue is MainViewModel newVm)
         {
             newVm.CommandManager.StateChanged += OnCommandStateChanged;
             newVm.GdsPreviewRenderService.OnPreviewLoaded += InvalidateVisual;
             newVm.CanvasInteraction.PropertyChanged += OnInteractionPropertyChanged;
-            newVm.GateView.Changed += InvalidateVisual;
         }
+        ApplyToolCursor();
         InvalidateVisual();
     }
 
@@ -485,7 +476,6 @@ public partial class DesignCanvas : Control
             oldCanvas.CanvasFrozenPaths.CollectionChanged -= OnConnectionsCollectionChanged;
             oldCanvas.AnalysisOutput.PropertyChanged -= OnAnalysisOutputChanged;
             oldCanvas.ViewSettings.PropertyChanged -= OnAnalysisOutputChanged;
-            oldCanvas.LogicGateStates.StatesChanged -= OnLogicGateStatesChanged;
         }
         if (e.NewValue is DesignCanvasViewModel newCanvas)
         {
@@ -496,16 +486,11 @@ public partial class DesignCanvas : Control
             newCanvas.CanvasFrozenPaths.CollectionChanged += OnConnectionsCollectionChanged;
             newCanvas.AnalysisOutput.PropertyChanged += OnAnalysisOutputChanged;
             newCanvas.ViewSettings.PropertyChanged += OnAnalysisOutputChanged;
-            newCanvas.LogicGateStates.StatesChanged += OnLogicGateStatesChanged;
         }
     }
 
     /// <summary>Repaints when the designated analysis output (the "OUT" tag) or the workspace view settings change.</summary>
     private void OnAnalysisOutputChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        => InvalidateVisual();
-
-    /// <summary>Repaints when a logic-state badge flips or the overlay clears (#994).</summary>
-    private void OnLogicGateStatesChanged(object? sender, EventArgs e)
         => InvalidateVisual();
 
     private void OnComponentsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)

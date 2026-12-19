@@ -178,7 +178,7 @@ was dominated by `ResponsivenessBudgetTests` (~107 s for 23 tests) plus the `UI.
 journeys (~87 s). Both ran ~5.5–6 min of tests after ~3.5 min of sequential build and tool
 setup. They are now split into `fast-export-agentbridge-solvers` and `fast-rest`, and into
 `fast-ui-responsiveness`, `fast-ui-flows` and `fast-ui`. `fast-integration` is split the same
-way into `fast-integration-examples-logic` and `fast-integration`. To stay within 12 shards,
+way into `fast-integration-examples` and `fast-integration`. To stay within 12 shards,
 `slow-export` and `slow-agentbridge-routing-components` (~1 min of tests each on a PR) became
 one shard, `slow-export-agentbridge-routing-components`.
 
@@ -221,7 +221,7 @@ require only `🔍 xUnit Tests`).
 
 `scripts/smoke_published_app.py <app-binary>` starts the binary a user downloads from a
 sandboxed copy of its bundle, with a sandboxed HOME/XDG/APPDATA. It checks `agent tools`,
-that the bundle holds every design in `examples/examples.json` plus the ISA samples, the openEBL
+that the bundle holds every design in `examples/examples.json`, the openEBL
 scripts and the Python helper scripts (`mode_solve.py`, `parse_pdk.py`), `get_design_summary` on
 a shipped design and one `simulate` run. Every stdout must be
 pure JSON. `Build_Exe.yaml` runs it on each artifact before upload; osx-x64 runs through

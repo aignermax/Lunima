@@ -62,7 +62,7 @@ public sealed class DesignHierarchy
 
     /// <summary>
     /// Group-name path of the groups enclosing <paramref name="component"/>, outermost
-    /// first ("ALU/AND0"), or null for a top-level component.
+    /// first ("ARRAY/CELL0"), or null for a top-level component.
     /// </summary>
     public static string? GroupNamePathOf(Component component)
     {
@@ -72,7 +72,7 @@ public sealed class DesignHierarchy
     }
 
     /// <summary>
-    /// Name path of <paramref name="group"/> itself, outermost first ("RAM/CELL1"); a
+    /// Name path of <paramref name="group"/> itself, outermost first ("ARRAY/CELL1"); a
     /// group without a name contributes its identifier.
     /// </summary>
     public static string PathOf(ComponentGroup group)
@@ -88,7 +88,7 @@ public sealed class DesignHierarchy
 
     /// <summary>
     /// Prefixes <paramref name="name"/> with the enclosing group-name path of
-    /// <paramref name="component"/> ("ALU/AND0/mmi_1"); unchanged for top-level components.
+    /// <paramref name="component"/> ("ARRAY/CELL0/mmi_1"); unchanged for top-level components.
     /// </summary>
     public static string QualifyName(Component component, string name)
     {

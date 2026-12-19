@@ -22,7 +22,7 @@ public sealed class ListComponentTypesTool : IAgentBridgeTool
 
     /// <inheritdoc/>
     public string Description =>
-        "List placeable component types (the loaded PDK libraries) and library groups/gates: name, pdk, category, footprint " +
+        "List placeable component types (the loaded PDK libraries) and library groups: name, pdk, category, footprint " +
         "(µm), pins with local offset from the top-left corner and facing angle, and tunable parameters. " +
         "Filter by text (name/category), pdk or category. allowed=false means the active process forbids it.";
 
@@ -37,7 +37,7 @@ public sealed class ListComponentTypesTool : IAgentBridgeTool
             category = new { type = "string", description = "Only this category." },
             include_pins = new { type = "boolean", description = "Include pins and parameters. Default true." },
             limit = new { type = "integer", description = $"Maximum entries (default {DefaultLimit})." },
-            include_groups = new { type = "boolean", description = "Also list library groups and gates (saved cells), placeable with place_component. Default true." },
+            include_groups = new { type = "boolean", description = "Also list library groups (saved cells), placeable with place_component. Default true." },
         },
     };
 
@@ -66,7 +66,7 @@ public sealed class ListComponentTypesTool : IAgentBridgeTool
         }));
     }
 
-    /// <summary>Library groups (saved cells and gates) with their external pins.</summary>
+    /// <summary>Library groups (saved cells) with their external pins.</summary>
     private IReadOnlyList<object>? DescribeGroups(string? filter) =>
         _session.Main?.LeftPanel.ComponentLibrary.GetLibraryManager().Templates
             .Where(t => Contains(t.Name, filter) || Contains(t.Category, filter))
@@ -78,7 +78,6 @@ public sealed class ListComponentTypesTool : IAgentBridgeTool
                 Width = t.WidthMicrometers,
                 Height = t.HeightMicrometers,
                 Components = t.ComponentCount,
-                IsGate = t.TemplateGroup?.TruthTablePinAssignment != null,
                 Pins = t.TemplateGroup?.ExternalPins.Select(p => new { p.Name, OffsetX = p.RelativeX, OffsetY = p.RelativeY, AngleDeg = p.AngleDegrees }).ToList(),
             })
             .ToList();

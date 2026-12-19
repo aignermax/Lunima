@@ -41,6 +41,7 @@ public sealed class PromoteChipToDieCommand : IUndoableCommand
     public void Execute()
     {
         _promote.Execute();
+        _canvas.ChipDie.NotifyBecameDie(CreatedDie);
         RefreshScope();
     }
 
@@ -48,6 +49,7 @@ public sealed class PromoteChipToDieCommand : IUndoableCommand
     public void Undo()
     {
         _promote.Undo();
+        _canvas.ChipDie.NotifyBecameChip(CreatedDie);
         RefreshScope();
     }
 

@@ -8,7 +8,7 @@ from .common import Finding, SetupError, is_shipping_csharp
 
 NAME = "process-launch"
 AUTHORITY = ("UnitTests/Architecture/CrossPlatformProcessLaunchTests.cs "
-             "(fails the xUnit check; rule in CLAUDE.md section 1.2)")
+             "(fails the xUnit check; rule in AGENTS.md section 1.2)")
 TEST_FILE = "UnitTests/Architecture/CrossPlatformProcessLaunchTests.cs"
 
 _ALLOWLIST_BLOCK = re.compile(r"AllowedDirectLaunchFiles\s*=\s*new[^{]*\{(.*?)\};", re.S)

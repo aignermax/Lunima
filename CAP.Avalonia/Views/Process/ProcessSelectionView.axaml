@@ -20,7 +20,7 @@
         <!-- One entry per derived process group plus a trailing Playground option, marked
              because it produces a non-manufacturable design. A single click confirms and
              closes; Escape cancels, Enter confirms the keyboard selection. -->
-        <ListBox ItemsSource="{Binding Choices}"
+        <ListBox x:Name="ChoiceList" ItemsSource="{Binding Choices}"
                  SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
                  BorderThickness="0">
             <ListBox.ItemTemplate>

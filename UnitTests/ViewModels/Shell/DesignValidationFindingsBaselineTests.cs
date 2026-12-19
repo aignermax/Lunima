@@ -13,8 +13,8 @@ namespace UnitTests.ViewModels.Shell;
 /// <summary>
 /// Pins the complete design-check output of shipped examples so moving work between the UI
 /// thread and the validation worker can never change what the user is told: same findings,
-/// same order, same localized (English) messages, same marker positions. Covered: the largest
-/// logic design (Playground), a process-locked single-die design, and two "diverged PDK"
+/// same order, same localized (English) messages, same marker positions. Covered: a two-chiplet
+/// design, a process-locked single-die design, and two "diverged PDK"
 /// variants — a process edit that drops the examples' PDK from the allowed set — which drive
 /// the PDK-source resolution through placed template snapshots, the live-library fallback and
 /// nested group children. Baselines live next to the golden designs and are regenerated with
@@ -32,10 +32,11 @@ public class DesignValidationFindingsBaselineTests
     /// <summary>Pinned cases: example file name and whether its PDK is diverged from the process.</summary>
     public static TheoryData<string, bool> PinnedCases => new()
     {
-        { "Logic Gate 4-Bit Adder.lun", false },
+        { "Two Chiplets - Edge-Coupler Link.lun", false },
+        { "Optical Interconnect - Chiplet Link.lun", false },
         { "Length Matching - Fiber Array Fan-In.lun", false },
         { "Length Matching - Fiber Array Fan-In.lun", true },
-        { "Logic Gate Half Adder.lun", true },
+        { "Mach-Zehnder Interferometer.lun", true },
     };
 
     [Theory]

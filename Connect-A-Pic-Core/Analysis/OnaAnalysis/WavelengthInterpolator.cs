@@ -103,9 +103,9 @@ namespace CAP_Core.Analysis.OnaAnalysis
                 }
             }
 
-            // Carry over non-linear connections from the lower stop (conservative approach)
-            foreach (var kvp in lower.NonLinearConnections)
-                result.NonLinearConnections[kvp.Key] = kvp.Value;
+            // Carry over formula connections from the lower stop (conservative approach)
+            foreach (var kvp in lower.FormulaConnections)
+                result.FormulaConnections[kvp.Key] = kvp.Value;
 
             EnforcePassivity(result);
             return result;

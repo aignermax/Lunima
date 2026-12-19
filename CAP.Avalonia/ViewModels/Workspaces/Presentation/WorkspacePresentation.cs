@@ -25,7 +25,7 @@ public sealed record WorkspacePresentation(
     public static readonly WorkspacePresentation Optics = new(
         OverlayDefault.OnWhenAvailable, OverlayDefault.Off, CanvasEmphasis.Light, [WorkspaceTool.Cut]);
 
-    /// <summary>Logic and System keep the overlays as they are; Probe has secondary toolbar priority.</summary>
+    /// <summary>System keeps the overlays as they are; Probe has secondary toolbar priority.</summary>
     public static readonly WorkspacePresentation Neutral = new(
         OverlayDefault.Keep, OverlayDefault.Keep, CanvasEmphasis.Geometry, [WorkspaceTool.Probe]);
 

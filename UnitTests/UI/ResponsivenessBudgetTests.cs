@@ -7,10 +7,10 @@ using Xunit;
 namespace UnitTests.UI;
 
 /// <summary>
-/// UI-responsiveness budget harness (issue #1150, budget from CLAUDE.md §5): every
+/// UI-responsiveness budget harness (issue #1150, budget from AGENTS.md §5): every
 /// user-facing <c>[RelayCommand]</c> on <see cref="MainViewModel"/> must keep its
-/// UI-thread stalls under 100 ms throughout the complete operation against the largest shipped logic example
-/// (<c>examples/Logic Gate 4-Bit Adder.lun</c>). <see cref="UiThreadWatchdog"/>
+/// UI-thread stalls under 100 ms throughout the complete operation against the largest shipped example
+/// (<c>examples/Length Matching - Fiber Array Fan-In.lun</c>). <see cref="UiThreadWatchdog"/>
 /// measures each invocation; a stall surfaces the command name and duration in the
 /// failure message so the blocking work can be corrected.
 ///
@@ -22,7 +22,7 @@ namespace UnitTests.UI;
 [Collection("LocalizationSingleton")]
 public class ResponsivenessBudgetTests
 {
-    private const string ExampleFileName = "Logic Gate 4-Bit Adder.lun";
+    private const string ExampleFileName = "Length Matching - Fiber Array Fan-In.lun";
 
     /// <summary>
     /// Commands intentionally outside this harness, each with the reason. An entry
@@ -83,10 +83,8 @@ public class ResponsivenessBudgetTests
         "TogglePowerOverlayCommand",
         "RunDesignChecksCommand",
         "ShowHomeCommand",
-        "MakeGateCommand",
         "RefreshSystemOverviewCommand",
         "SwitchToLayoutCommand",
-        "ShowInLayoutCommand",
         "SelectAllCommand",
     };
 
@@ -95,7 +93,7 @@ public class ResponsivenessBudgetTests
     /// <summary>Warms an independent fixture, then measures one fresh equivalent fixture without retries.</summary>
     [AvaloniaTheory]
     [MemberData(nameof(CommandCases))]
-    public async Task RelayCommands_OnLoadedFourBitAdder_StayUnderResponsivenessBudget(string commandName)
+    public async Task RelayCommands_OnLoadedFanInExample_StayUnderResponsivenessBudget(string commandName)
     {
         string warmedShape;
         await using (var warmup = await ResponsivenessFixture.LoadAsync(ExampleFileName, commandName))

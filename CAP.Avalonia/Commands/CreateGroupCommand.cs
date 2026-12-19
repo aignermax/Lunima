@@ -165,7 +165,7 @@ public class CreateGroupCommand : IUndoableCommand
 
         foreach (var conn in _canvas.ConnectionManager.Connections)
         {
-            // A wire to a gate group attaches to a pin inside it, so membership is decided
+            // A wire to a nested group attaches to a pin inside it, so membership is decided
             // by the pin's whole ancestry, not only its direct owner.
             bool startInGroup = IsWithin(conn.StartPin.ParentComponent, componentSet);
             bool endInGroup = IsWithin(conn.EndPin.ParentComponent, componentSet);
@@ -241,7 +241,7 @@ public class CreateGroupCommand : IUndoableCommand
             childGroup.SyncPhysicalPinsFromExternalPins();
 
         // Expose all unoccupied pins as external pins, named by where they point
-        // (IN1/IN2… west, OUT1… east, see GroupPinNamer) so a gate's interface reads
+        // (IN1/IN2… west, OUT1… east, see GroupPinNamer) so a cell's interface reads
         // like one. Only new groups get these names; saved files keep theirs.
         var exposedPins = _components
             .SelectMany(comp => comp.PhysicalPins)

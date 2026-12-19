@@ -131,7 +131,7 @@ public partial class DesignCanvas
     /// The second press of a double tap started to drag. On empty canvas in Select mode it draws a
     /// selection box from the held press, like a mouse box select. Where the mouse would grab
     /// something (component, handle, pin, route) the press goes to that gesture as for any drag, so
-    /// tap-to-select-then-drag still moves the component. Outside Select mode (or in the gate view)
+    /// tap-to-select-then-drag still moves the component. Outside Select mode
     /// the drag behaves like any other one-finger drag.
     /// </summary>
     private void BeginTouchBoxSelect(PointerEventArgs move, Point point)
@@ -149,7 +149,7 @@ public partial class DesignCanvas
 
     private SelectionBoxGestureRecognizer? TouchSelectionBox()
     {
-        if (MainViewModel is not { GateView.IsShown: false } mainVm
+        if (MainViewModel is not { } mainVm
             || mainVm.CanvasInteraction.CurrentMode != ViewModels.Panels.InteractionMode.Select)
             return null;
         return _gestureRecognizers.OfType<SelectionBoxGestureRecognizer>().FirstOrDefault();
@@ -187,7 +187,6 @@ public partial class DesignCanvas
     private bool DragManipulates(PointerPressedEventArgs press)
     {
         if (ViewModel is not { } vm) return false;
-        if (MainViewModel?.GateView is { IsShown: true }) return true;
         return MainViewModel?.CanvasInteraction.CurrentMode switch
         {
             ViewModels.Panels.InteractionMode.Select => true,

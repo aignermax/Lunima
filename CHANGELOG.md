@@ -4,6 +4,23 @@ All completed features and milestones in Lunima's development.
 
 ---
 
+## 0.27.0
+
+- Live code view (experimental): a split pane shows the design as editable Lunima YAML (`lunima: 1`) next to generated gdsfactory and Nazca code. Ctrl+Enter applies text edits as one undo step; invalid edits are refused with a line number. Open it from the toolbar, the canvas-edge button or Ctrl+Shift+Y; full screen, separate window and drag-to-close are supported.
+- Optical interconnect link analysis: link budget, BER with finite extinction ratio, required launch power and energy per bit.
+- New designs choose their fabrication process on the die itself: a badge with an anchored flyout replaces the dialog, and only the waiting die refuses placement.
+- The active canvas tool is visible: per-tool cursor, a cursor label outside Select, Esc steps back to Select, and dragging on empty canvas starts a selection box from any tool.
+- Home screen shows the real chapter count and closes via X, Esc or a click outside.
+- GDS import review: Apply finishes on the first press instead of jumping back to an earlier step; an edit reopens only its own step and the later ones.
+- Landing page in five languages (English, German, Spanish, Japanese, Simplified Chinese) generated from one text source.
+
+## 0.26.0
+
+- Product scope narrowed to linear, passive photonic integrated circuits: layout, linear S-matrix simulation, interference (MZIs, couplers, rings, phase shifters), chiplets and tape-out. Lunima now has three workspaces: Layout, Optics and System.
+- Removed the Logic workspace with everything built on it: Make gate, truth tables, the Logic panel and tab, the gate library and gate view, the ISA playground, the cascade check, the logic guided tours and the logic gate examples. Their agent tools and the `logic-and-cpu` plugin skill are gone too.
+- Removed field-dependent (nonlinear) S-matrix formulas that referenced pin fields; slider-driven linear formulas are unchanged.
+- README, landing page, roadmap, personas, release checklist and media updated to match.
+
 ## 0.20.0
 
 - Guided GDS import with visual layer review, reusable layer profiles, component grouping, explicit port interpretation and simulation-model assignment.

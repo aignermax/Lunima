@@ -8,7 +8,7 @@ from .common import Finding, SetupError
 
 NAME = "vertical-slice"
 AUTHORITY = ("UnitTests/Architecture/VerticalSliceConventionTests.cs "
-             "(fails the xUnit check; rule in CLAUDE.md section 1.1)")
+             "(fails the xUnit check; rule in AGENTS.md section 1.1)")
 TEST_FILE = "UnitTests/Architecture/VerticalSliceConventionTests.cs"
 
 _ENTRY = re.compile(r'\["(\w+)"\]\s*=\s*new\s*\[\]\s*\{(.*?)\}', re.S)
@@ -53,11 +53,28 @@ def is_sibling_import(path, imported, siblings):
     return any(imported == ns or imported.startswith(ns + ".") for ns in siblings)
 
 
+def owning_features(path, folders):
+    """Features whose folder holds `path`. Port of VerticalSliceConventionTests.BelongsToNestedFeature:
+    a file inside a more specific feature folder nested in another (NativeGds inside Export) is
+    checked under the nested feature only."""
+    owners = []
+    for feature, roots in folders.items():
+        for root in roots:
+            if not path.startswith(root):
+                continue
+            nested = any(other_root != root and other_root.startswith(root) and path.startswith(other_root)
+                         for other, other_roots in folders.items() if other != feature for other_root in other_roots)
+            if not nested:
+                owners.append(feature)
+                break
+    return owners
+
+
 def check(source, repo):
     if not source.path.endswith(".cs"):
         return []
     folders, namespaces, allowed = conventions(repo)
-    features = [f for f, roots in folders.items() if any(source.path.startswith(r) for r in roots)]
+    features = owning_features(source.path, folders)
     findings = []
     for feature in features:
         permitted = allowed.get(feature, [])
@@ -73,6 +90,6 @@ def check(source, repo):
             if is_sibling_import(source.path, imported, siblings):
                 findings.append(Finding(NAME, number,
                                         "`using %s` reaches into a sibling feature from feature '%s'. Reference "
-                                        "your own feature or the shared kernel (CLAUDE.md 1.1), or move the "
+                                        "your own feature or the shared kernel (AGENTS.md 1.1), or move the "
                                         "shared type into the kernel." % (imported, feature), AUTHORITY))
     return findings

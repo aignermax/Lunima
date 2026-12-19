@@ -8,7 +8,7 @@ using Xunit;
 namespace UnitTests.Dies.DieWorkspaceRules;
 
 /// <summary>
-/// Zoom to fit (F): in Layout / Optics / Logic it frames the content of the current die (the
+/// Zoom to fit (F): in Layout / Optics it frames the content of the current die (the
 /// die of the selection, else under the cursor, else the die worked on last, else all content)
 /// — never the empty carrier; in System it frames every die.
 /// </summary>

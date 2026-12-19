@@ -5,6 +5,7 @@ using CAP.Avalonia.ViewModels.Analysis.AnalysisOutput;
 using CAP.Avalonia.ViewModels.Analysis.AnalysisReadiness;
 using CAP.Avalonia.ViewModels.Analysis.EyeDiagram;
 using CAP.Avalonia.ViewModels.Analysis.CircuitOptimization;
+using CAP.Avalonia.ViewModels.Analysis.LinkAnalysis;
 using CAP.Avalonia.ViewModels.Analysis.MonteCarloAnalysis;
 using CAP.Avalonia.ViewModels.Analysis.WavelengthSpectrum;
 using CAP.Avalonia.ViewModels.Canvas;
@@ -14,9 +15,6 @@ namespace CAP.Avalonia.ViewModels.Panels;
 /// <summary>Bottom analysis dock: collapsible host for the Transient, Eye/BER and Spectrum tabs (#570/#535/#816).</summary>
 public partial class AnalysisDockViewModel : ObservableObject
 {
-    /// <summary>Passive whole-design report and JSON export.</summary>
-    public Analysis.FabCheck.FabCheckViewModel FabCheck { get; }
-
     /// <summary>Transient (time-domain) analysis tab.</summary>
     public TimeDomainViewModel Transient { get; }
 
@@ -35,6 +33,9 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// deliberately NOT a per-component properties section.
     /// </summary>
     public CircuitOptimizationViewModel Optimization { get; }
+
+    /// <summary>Optical interconnect link tab: budget, BER, required launch power, energy per bit.</summary>
+    public LinkAnalysisViewModel Link { get; }
 
     /// <summary>Shared analysis-output header (#754): shows/picks/clears THE output coupler.</summary>
     public AnalysisOutputPanelViewModel Output { get; }
@@ -63,9 +64,6 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// <summary>Index of the Design Checks tab in the dock (tab order in AnalysisDockPanel.axaml).</summary>
     private const int ChecksTabIndex = (int)AnalysisDockTab.Checks;
 
-    /// <summary>Index of the Logic tab in the dock (tab order in AnalysisDockPanel.axaml).</summary>
-    private const int LogicTabIndex = (int)AnalysisDockTab.Logic;
-
     /// <summary>Minimum dock content height (px) when dragging the resize grip.</summary>
     public const double MinDockHeight = 120;
 
@@ -87,19 +85,22 @@ public partial class AnalysisDockViewModel : ObservableObject
     /// <param name="spectrum">Transmission spectrum tab ViewModel (#816).</param>
     /// <param name="output">Shared analysis-output header ViewModel (#754).</param>
     /// <param name="monteCarlo">Monte-Carlo fabrication-variance tab ViewModel (#818).</param>
+    /// <param name="optimization">Circuit-optimization tab ViewModel.</param>
+    /// <param name="link">Link tab ViewModel; a standalone instance when null.</param>
     public AnalysisDockViewModel(
         TimeDomainViewModel transient, EyeDiagramViewModel eye,
         WavelengthSpectrumViewModel spectrum, AnalysisOutputPanelViewModel output,
         MonteCarloViewModel monteCarlo, CircuitOptimizationViewModel optimization,
-        Analysis.FabCheck.FabCheckViewModel? fabCheck = null)
+        LinkAnalysisViewModel? link = null)
     {
+        Link = link ?? new LinkAnalysisViewModel();
+        Link.EyeProvider = () => eye.LastEye;
         Transient = transient;
         Eye = eye;
         Spectrum = spectrum;
         Output = output;
         MonteCarlo = monteCarlo;
         Optimization = optimization;
-        FabCheck = fabCheck ?? new Analysis.FabCheck.FabCheckViewModel();
         Readiness = new AnalysisReadinessViewModel(output);
     }
 
@@ -112,8 +113,8 @@ public partial class AnalysisDockViewModel : ObservableObject
         Output.Configure(canvas);
         MonteCarlo.Configure(canvas);
         Optimization.ConfigureForCanvas(canvas);
+        Link.Configure(canvas);
         Readiness.Configure(canvas);
-        FabCheck.Configure(canvas);
     }
 
     /// <summary>Opens the dock on the Transient tab (called when Run is invoked in Transient mode).</summary>
@@ -130,18 +131,11 @@ public partial class AnalysisDockViewModel : ObservableObject
         IsVisible = true;
     }
 
-    /// <summary>Opens the dock on the Logic tab (called when the "Watch it compute" tour starts).</summary>
-    public void OpenLogic()
-    {
-        SelectedTabIndex = LogicTabIndex;
-        IsVisible = true;
-    }
-
     /// <summary>
     /// Restricts the shown tab headers to <paramref name="tabs"/> (the active workspace's
     /// set). When the selected tab falls outside the set, the first tab of the set is
-    /// selected. The selected tab always stays shown, so a programmatic jump (a tour
-    /// opening the Logic tab, the "Check design" menu) never lands on a hidden tab.
+    /// selected. The selected tab always stays shown, so a programmatic jump (the
+    /// "Check design" menu) never lands on a hidden tab.
     /// </summary>
     public void ApplyWorkspaceTabs(IReadOnlyList<AnalysisDockTab> tabs)
     {

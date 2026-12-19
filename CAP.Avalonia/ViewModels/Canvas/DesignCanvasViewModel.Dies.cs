@@ -24,24 +24,31 @@ public partial class DesignCanvasViewModel
 
     /// <summary>
     /// Routing grid for a freshly loaded group sub-canvas: a die's outline when the group
-    /// is (inside) a die, otherwise the configured root chip bounds.
+    /// is (inside) a die, otherwise the root chip bounds widened to the group's content.
     /// </summary>
-    private void InitializeRoutingForEditScope()
-    {
-        if (Dies != null)
-            _ = Dies.ApplyScopeBoundsInBackground();
-        else
-            _ = Routing.ReinitializeDefaultRoutingInBackgroundAsync();
-    }
+    private void InitializeRoutingForEditScope() => _ = Dies.ApplyScopeBoundsInBackground();
 
     /// <summary>
-    /// Re-bounds placement and routing after entering or leaving a die; ordinary group
-    /// editing in a single-die design keeps its previous bounds untouched.
+    /// True while the edit scope changes from a group back to the root, so the root gets its
+    /// own routing grid back instead of keeping the one widened for the group's content.
+    /// </summary>
+    private bool _returningToRoot;
+
+    /// <summary>
+    /// Re-bounds placement and routing after entering or leaving a die. In a single-die design,
+    /// entering an ordinary group already re-bounds the grid while its content loads, so only
+    /// the return to the root needs the root bounds re-applied here.
     /// </summary>
     private void ApplyDieScopeAfterEditChange()
     {
+        bool returnedToRoot = _returningToRoot;
+        _returningToRoot = false;
         if (Dies.ActiveDie == null && !Dies.IsAssemblyRoot)
+        {
+            if (returnedToRoot)
+                _ = Dies.ApplyScopeBoundsInBackground();
             return;
+        }
         if (Dies.IsAssemblyRoot)
             RefreshDieInterfaces();
         NotifyDiesChanged();

@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using CAP.Avalonia.ViewModels.Canvas;
 using CAP_Core.Components.Core;
-using CAP_Core.Components.PinKinds;
 using CAP_Core.Export;
 using CAP_Core.Routing;
 using CAP_Core.Routing.InterconnectRouting;
@@ -100,15 +99,6 @@ public partial class GdsFactoryExporter
         sb.AppendLine();
     }
 
-    /// <summary>
-    /// True when a connection between these two pins is a metal (electrical) trace: BOTH pins
-    /// must be electrical (<see cref="PinKindHelper.IsElectrical(PhysicalPin?)"/>); a mixed
-    /// optical+electrical or all-optical connection stays an optical waveguide (issue #686 review
-    /// — the earlier "either pin" predicate would draw a mixed connection wholly on the metal
-    /// layer, silently dropping the optical waveguide).
-    /// </summary>
-    private static bool IsMetalConnection(PhysicalPin? first, PhysicalPin? second) =>
-        PinKindHelper.IsElectrical(first) && PinKindHelper.IsElectrical(second);
 
     /// <summary>
     /// The waveguide-sizing keyword argument for one routed connection: the gdsfactory

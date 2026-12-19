@@ -44,7 +44,7 @@ namespace CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance
 
             var perturbations = ComputePerturbations(deviations, wavelengthNm);
             PerturbLinearEntries(matrix, perturbations, wavelengthNm);
-            PerturbNonLinearEntries(matrix, perturbations);
+            PerturbFormulaEntries(matrix, perturbations);
             return matrix;
         }
 
@@ -149,24 +149,24 @@ namespace CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance
         }
 
         /// <summary>
-        /// Formula-driven (parametric) entries are recomputed during field iteration, which
-        /// would overwrite a static perturbation — so their functions are wrapped to apply
+        /// Formula-driven (parametric) entries are re-evaluated from their slider values at
+        /// simulation time, which would overwrite a static perturbation — so their functions are wrapped to apply
         /// the loss/phase factor after evaluation (|factor| ≤ 1 keeps them passive).
         /// </summary>
-        private void PerturbNonLinearEntries(
+        private void PerturbFormulaEntries(
             SMatrix matrix, Dictionary<FabricationParticipant, SMatrixPerturbation> perturbations)
         {
-            foreach (var key in matrix.NonLinearConnections.Keys.ToList())
+            foreach (var key in matrix.FormulaConnections.Keys.ToList())
             {
                 var component = OwnerOfBoth(key);
                 if (component == null || !perturbations.TryGetValue(component, out var perturbation))
                     continue;
 
-                var original = matrix.NonLinearConnections[key];
+                var original = matrix.FormulaConnections[key];
                 var factor = Complex.FromPolarCoordinates(
                     perturbation.AmplitudeFactor, perturbation.PhaseRadians);
                 var innerFunc = original.CalcConnectionWeightAsync;
-                matrix.NonLinearConnections[key] = original with
+                matrix.FormulaConnections[key] = original with
                 {
                     CalcConnectionWeightAsync = parameters => innerFunc(parameters) * factor,
                 };

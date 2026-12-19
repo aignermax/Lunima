@@ -8,7 +8,7 @@ namespace CAP_Core.Export;
 /// <summary>
 /// Assembles the Python script body for <see cref="PhotonTorchExporter"/>.
 /// Kept in a separate file to keep <see cref="PhotonTorchExporter"/> under
-/// the 250-line limit from CLAUDE.md §1.
+/// the 250-line limit from AGENTS.md §1.
 /// </summary>
 internal sealed class PhotonTorchScriptWriter
 {

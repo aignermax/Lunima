@@ -7,19 +7,6 @@ namespace UnitTests.ViewModels;
 public sealed class ShellHelperRetirementTests
 {
     [Fact]
-    public async Task GateViewRetirement_DetachesWorkspaceChanges()
-    {
-        await using var main = MainViewModelTestHelper.CreateMainViewModel();
-        await main.GateView.StopAsync();
-        var changes = 0;
-        main.GateView.Changed += () => changes++;
-
-        main.WorkspaceSwitch.Current = Workspace.Logic;
-
-        changes.ShouldBe(0);
-    }
-
-    [Fact]
     public async Task HintRetirement_CancelsAndAwaitsPendingHide()
     {
         var cancelled = Signal();

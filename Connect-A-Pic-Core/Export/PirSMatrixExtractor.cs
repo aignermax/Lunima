@@ -56,7 +56,7 @@ internal static class PirSMatrixExtractor
 
         // Parametric models keep their slider-driven entries as formulas; resolve them at the
         // current parameter values, or such a component would export as an empty matrix.
-        var transfers = sMatrix.NonLinearConnections is { Count: > 0 }
+        var transfers = sMatrix.FormulaConnections is { Count: > 0 }
             ? sMatrix.CreateEvaluatedSnapshot().GetNonNullValues()
             : sMatrix.GetNonNullValues();
         var result = new Dictionary<(int, int), Complex>();

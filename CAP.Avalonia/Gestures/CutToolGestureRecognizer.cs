@@ -19,8 +19,8 @@ namespace CAP.Avalonia.Gestures;
 /// cuttable segment when no guide intersection is in range (see
 /// <see cref="ManualCrossingCandidateFinder.ResolveCandidate"/>). A left click on a
 /// highlighted candidate inserts a crossing component there via the undoable
-/// <see cref="InsertManualCrossingCommand"/>. Clicks on empty canvas are consumed so
-/// the tool stays active until the user leaves the mode (Escape / another mode button).
+/// <see cref="InsertManualCrossingCommand"/>. A press without a candidate is left to the
+/// tool-drag fallback: a click there keeps the tool active, a drag starts a selection box.
 /// </summary>
 public class CutToolGestureRecognizer : IGestureRecognizer
 {
@@ -46,8 +46,9 @@ public class CutToolGestureRecognizer : IGestureRecognizer
         if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return false;
 
         var candidate = ResolveCandidate(canvasPoint, canvas, mainVm);
-        if (candidate != null)
-            InsertCrossing(candidate, canvas, mainVm);
+        if (candidate == null)
+            return false;
+        InsertCrossing(candidate, canvas, mainVm);
         return true;
     }
 

@@ -58,13 +58,11 @@ class SmokeTestCase(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = pathlib.Path(temp.name) / "publish"
         examples = self.root / "examples"
-        (examples / "isa").mkdir(parents=True)
+        examples.mkdir(parents=True)
         manifest = {"examples": [{"file": name, "rank": rank} for rank, name in enumerate(DESIGNS)]}
         (examples / "examples.json").write_text(json.dumps(manifest), encoding="utf-8")
         for name in DESIGNS:
             (examples / name).write_text("{}", encoding="utf-8")
-        for name in smoke.ISA_SAMPLES:
-            (examples / "isa" / name).write_text("HALT\n", encoding="utf-8")
         (self.root / "scripts" / "openebl").mkdir(parents=True)
         for name in smoke.OPENEBL_SCRIPTS:
             (self.root / "scripts" / "openebl" / name).write_text("", encoding="utf-8")
@@ -95,7 +93,6 @@ class BundleContentTests(SmokeTestCase):
     def test_complete_bundle_passes_every_file_check(self):
         app = self.in_place()
         self.assertIn("all 2 designs", smoke.check_example_designs(app))
-        smoke.bundled_files(smoke.ISA_SAMPLES_DIR, smoke.ISA_SAMPLES)(app)
         smoke.bundled_files(smoke.OPENEBL_DIR, smoke.OPENEBL_SCRIPTS)(app)
         smoke.bundled_files(smoke.HELPER_SCRIPTS_DIR, smoke.HELPER_SCRIPTS)(app)
 
@@ -113,14 +110,11 @@ class BundleContentTests(SmokeTestCase):
         manifest.unlink()
         self.assertRaises(smoke.CheckFailed, smoke.check_example_designs, self.in_place())
 
-    def test_missing_openebl_script_and_isa_sample_are_named(self):
+    def test_missing_openebl_script_is_named(self):
         (self.root / "scripts" / "openebl" / "openebl_verification.py").unlink()
-        (self.root / "examples" / "isa" / "multiply-3x4.asm").unlink()
-        for folder, names, missing in ((smoke.OPENEBL_DIR, smoke.OPENEBL_SCRIPTS, "openebl_verification.py"),
-                                       (smoke.ISA_SAMPLES_DIR, smoke.ISA_SAMPLES, "multiply-3x4.asm")):
-            with self.assertRaises(smoke.CheckFailed) as failure:
-                smoke.bundled_files(folder, names)(self.in_place())
-            self.assertIn(missing, str(failure.exception))
+        with self.assertRaises(smoke.CheckFailed) as failure:
+            smoke.bundled_files(smoke.OPENEBL_DIR, smoke.OPENEBL_SCRIPTS)(self.in_place())
+        self.assertIn("openebl_verification.py", str(failure.exception))
 
     def test_missing_helper_script_is_named(self):
         (self.root / "scripts" / "mode_solve.py").unlink()

@@ -1,23 +1,18 @@
 using System.Globalization;
 using System.Text;
-using CAP_Core.Components.Core;
 using CAP_Core.Export;
-using CAP_Core.Routing;
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Routing.MetalRouting;
 
 namespace CAP.Avalonia.Services.GdsFactoryExport;
 
 /// <summary>
-/// Emits electrical connections as metal traces into the gdsfactory export (issue #682).
-/// Straights and arcs are built with <c>gf.path</c> and extruded on the process metal
-/// layer; bridge markers are added as polygons where the process requires them.
-/// Coordinate contract matches <see cref="GdsFactorySegmentWriter"/> (Y-up, negated angles).
+/// Writes the metal constants of the gdsfactory export header and the bridge markers the layout
+/// plan places where metal traces cross waveguides (issue #682). The traces themselves are drawn by
+/// <see cref="GdsFactorySegmentWriter"/>. Coordinate contract: Y-up, as the Nazca export.
 /// </summary>
 public static class GdsFactoryMetalTraceWriter
 {
-    /// <summary>Bridge marker square edge length as a multiple of the metal trace width.</summary>
-    private const double BridgeSizeFactor = 2.0;
-
     /// <summary>Appends the culture-invariant metal constants to the script header.</summary>
     public static void AppendHeaderConstants(StringBuilder sb, MetalRoutingSpec spec)
     {
@@ -29,16 +24,14 @@ public static class GdsFactoryMetalTraceWriter
         sb.AppendLine();
     }
 
-    /// <summary>Appends a bridge marker polygon at every metal/waveguide crossing point (app coordinates).</summary>
-    public static void AppendBridges(
-        StringBuilder sb, IReadOnlyList<(double X, double Y)> crossings, MetalRoutingSpec spec)
+    /// <summary>Appends a polygon on the bridge layer for every planned bridge marker.</summary>
+    public static void AppendBridges(StringBuilder sb, IReadOnlyList<LayoutBridgeMarker> markers)
     {
         var ci = CultureInfo.InvariantCulture;
-        double half = spec.TraceWidthMicrometers * BridgeSizeFactor / 2.0;
-
-        foreach (var crossing in crossings)
+        foreach (var marker in markers)
         {
-            var (cx, cy) = NazcaCoordinateMapper.ToNazca(crossing.X, crossing.Y);
+            var half = marker.HalfSizeMicrometers;
+            var (cx, cy) = NazcaCoordinateMapper.ToNazca(marker.AppX, marker.AppY);
             var x0 = NazcaCoordinateMapper.NormalizeZero(cx - half).ToString("F2", ci);
             var x1 = NazcaCoordinateMapper.NormalizeZero(cx + half).ToString("F2", ci);
             var y0 = NazcaCoordinateMapper.NormalizeZero(cy - half).ToString("F2", ci);
@@ -46,38 +39,5 @@ public static class GdsFactoryMetalTraceWriter
             sb.AppendLine($"# BRIDGE: metal crosses waveguide near ({NazcaCoordinateMapper.NormalizeZero(cx).ToString("F2", ci)}, {NazcaCoordinateMapper.NormalizeZero(cy).ToString("F2", ci)})");
             sb.AppendLine($"c.add_polygon([({x0}, {y0}), ({x1}, {y0}), ({x1}, {y1}), ({x0}, {y1})], layer=BRIDGE_LAYER)");
         }
-    }
-
-    private static void AppendStraight(StringBuilder sb, double sx, double sy, double ex, double ey)
-    {
-        var ci = CultureInfo.InvariantCulture;
-        double dx = ex - sx;
-        double dy = ey - sy;
-        double length = Math.Sqrt(dx * dx + dy * dy);
-        double angleDeg = Math.Atan2(dy, dx) * 180.0 / Math.PI;
-
-        sb.AppendLine($"_metal = c.add_ref(gf.path.straight(length={length.ToString("F2", ci)})"
-                      + ".extrude(width=METAL_WIDTH, layer=METAL_LAYER))");
-        AppendPlacement(sb, angleDeg, sx, sy, ci);
-    }
-
-    private static void AppendBend(StringBuilder sb, BendSegment bend, double sx, double sy)
-    {
-        var ci = CultureInfo.InvariantCulture;
-        var radius = bend.RadiusMicrometers.ToString("F2", ci);
-        var sweep = NazcaCoordinateMapper.NormalizeZero(-bend.SweepAngleDegrees).ToString("F2", ci);
-
-        sb.AppendLine($"_metal = c.add_ref(gf.path.arc(radius={radius}, angle={sweep})"
-                      + ".extrude(width=METAL_WIDTH, layer=METAL_LAYER))");
-        AppendPlacement(sb, -bend.StartAngleDegrees, sx, sy, ci);
-    }
-
-    private static void AppendPlacement(StringBuilder sb, double angleDeg, double x, double y, CultureInfo ci)
-    {
-        var a = NazcaCoordinateMapper.NormalizeZero(angleDeg).ToString("F2", ci);
-        var px = NazcaCoordinateMapper.NormalizeZero(x).ToString("F2", ci);
-        var py = NazcaCoordinateMapper.NormalizeZero(y).ToString("F2", ci);
-        sb.AppendLine($"_metal.rotate({a})");
-        sb.AppendLine($"_metal.move(({px}, {py}))");
     }
 }

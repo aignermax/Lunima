@@ -26,6 +26,11 @@ public static class DieFrameRenderer
     private const byte EdgeZoneLineAlpha = 0x55;
     private const double MicrometersPerMillimeter = 1000.0;
     private static readonly double[] EdgeZoneDash = { 4.0, 4.0 };
+    private static readonly double[] AwaitingProcessDash = { 6.0, 4.0 };
+
+    /// <summary>True when <paramref name="die"/> still waits for its fabrication process (drawn dashed).</summary>
+    public static bool AwaitsProcess(CanvasRenderContext rc, ComponentGroup die) =>
+        rc.MainViewModel?.DieProcessBadge?.Dies.IsAwaiting(die) == true;
 
     /// <summary>Fills each die's area in screen space (beneath the grid lines), like the single chip.</summary>
     public static void RenderFills(DrawingContext context, IEnumerable<ComponentGroup> dies, double zoom, double panX, double panY)
@@ -45,8 +50,9 @@ public static class DieFrameRenderer
     /// <param name="isHovered">True when the pointer hovers the die.</param>
     /// <param name="zoom">Current zoom (screen px per µm).</param>
     /// <param name="showEdgeZone">False for the chip die of a single-die design (no die-to-die edge there).</param>
+    /// <param name="awaitsProcess">True while the die has no fabrication process yet: the frame is dashed.</param>
     public static void Render(DrawingContext context, ComponentGroup die, bool isSelected, bool isHovered, double zoom,
-        bool showEdgeZone = true)
+        bool showEdgeZone = true, bool awaitsProcess = false)
     {
         var outline = DieAssembly.OutlineOf(die);
         var rect = new Rect(outline.X, outline.Y, outline.Width, outline.Height);
@@ -55,7 +61,9 @@ public static class DieFrameRenderer
         if (showEdgeZone)
             DrawEdgeZone(context, rect, die.Die!.EdgeZoneMicrometers, color, zoom);
 
-        var framePen = new ImmutablePen(CanvasPalette.Brush(color), FramePx / zoom);
+        var framePen = awaitsProcess
+            ? new ImmutablePen(CanvasPalette.Brush(color), SelectedFramePx / zoom, new ImmutableDashStyle(AwaitingProcessDash, 0))
+            : new ImmutablePen(CanvasPalette.Brush(color), FramePx / zoom);
         context.DrawRectangle(null, framePen, rect);
         DrawCornerTicks(context, rect, new ImmutablePen(CanvasPalette.Brush(color), SelectedFramePx / zoom), CornerTickPx / zoom);
         if (isSelected || isHovered)

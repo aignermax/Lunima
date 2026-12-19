@@ -32,6 +32,19 @@ public static class ConnectionOwnership
         return OwnerOf(connection.StartPin, connection.EndPin);
     }
 
+    /// <summary>
+    /// True when <paramref name="connection"/> is a waveguide on a single die (both ends on the same
+    /// die): die content, exported inside its die. Die-to-die links and facet links are not.
+    /// </summary>
+    public static bool IsOnOneDie(WaveguideConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        if (connection.IsCrossChipletFacetLink)
+            return false;
+        var die = DieOf(connection.StartPin);
+        return die != null && ReferenceEquals(die, DieOf(connection.EndPin));
+    }
+
     /// <summary>The die the part behind <paramref name="pin"/> sits on, or null when it is on no die.</summary>
     public static ComponentGroup? DieOf(PhysicalPin pin)
     {

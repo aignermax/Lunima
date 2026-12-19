@@ -7,8 +7,7 @@ namespace UnitTests.Integration;
 /// <summary>
 /// Saved connections reference components by identifier, so a shipped example must never
 /// carry two components with the same identifier in one scope — the top level, or the leaf
-/// children of one group (gate groups reuse leaf names like "input_a" among each other, which
-/// their group scope keeps apart). A collision rewires the design on load.
+/// children of one group. A collision rewires the design on load.
 /// </summary>
 public class ExampleIdentifierUniquenessTests
 {
@@ -33,28 +32,24 @@ public class ExampleIdentifierUniquenessTests
 
     [Theory]
     [MemberData(nameof(ExampleFiles))]
-    public async Task Example_IdentifiersOutsideGatesAreUniqueAcrossTheDesign(string exampleFileName)
+    public async Task Example_IdentifiersAreUniqueAcrossTheDesign(string exampleFileName)
     {
         var (canvas, _, _) = await MziFringeAnalysis.LoadExample(exampleFileName);
-        var outsideGates = new List<string>();
+        var identifiers = new List<string>();
         foreach (var component in canvas.Components.Select(c => c.Component))
-            CollectOutsideGates(component, outsideGates);
+            CollectAll(component, identifiers);
 
-        outsideGates.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key).ToList()
-            .ShouldBeEmpty($"'{exampleFileName}': components outside gates share identifiers across groups");
+        identifiers.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key).ToList()
+            .ShouldBeEmpty($"'{exampleFileName}': components share identifiers across groups");
     }
 
-    /// <summary>
-    /// Identifiers of every component not nested in a gate: top-level parts, crossings, plain
-    /// groups and their children. A gate's own leaves (input_a, combine, …) repeat from gate
-    /// to gate by design and stay scoped to their gate.
-    /// </summary>
-    private static void CollectOutsideGates(CAP_Core.Components.Core.Component component, List<string> identifiers)
+    /// <summary>Identifiers of every component: top-level parts, groups and their children.</summary>
+    private static void CollectAll(CAP_Core.Components.Core.Component component, List<string> identifiers)
     {
         identifiers.Add(component.Identifier);
-        if (component is not CAP_Core.Components.Core.ComponentGroup group || group.TruthTablePinAssignment != null) return;
+        if (component is not CAP_Core.Components.Core.ComponentGroup group) return;
         foreach (var child in group.ChildComponents)
-            CollectOutsideGates(child, identifiers);
+            CollectAll(child, identifiers);
     }
 
     private static List<string> Duplicates(JsonArray? components) =>

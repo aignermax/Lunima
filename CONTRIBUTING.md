@@ -122,10 +122,10 @@ Keep the layering and MVVM clean — this is what we look at in review:
   `ProcessLaunchFactory` for external tools (python/docker) and `IUrlLauncher` for opening
   URLs/files. Use `Path.Combine` and `InvariantCulture` for machine output; condition
   Windows-only `.csproj` properties; and keep the release matrix (Windows MSI + portable,
-  Linux tarball, macOS `.dmg`) in sync. Details: [CLAUDE.md §1.2](CLAUDE.md).
+  Linux tarball, macOS `.dmg`) in sync. Details: [AGENTS.md §1.2](AGENTS.md).
 
-Full rules: [CLAUDE.md](CLAUDE.md).
+Full rules: [AGENTS.md](AGENTS.md).
 
-The canonical agent instructions are [CLAUDE.md](CLAUDE.md).
-`.claude/CLAUDE.md` links there; Windows checkouts with `core.symlinks=false`
-should read the root file directly instead of the Git symlink placeholder.
+The canonical agent instructions are [AGENTS.md](AGENTS.md), which Codex and other agents
+read directly. `CLAUDE.md` only imports it (`@AGENTS.md`), so Claude Code loads the same rules
+once.

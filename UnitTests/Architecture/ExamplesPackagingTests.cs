@@ -38,7 +38,7 @@ public class ExamplesPackagingTests
     {
         ReadScript("publish_desktop.sh").ShouldContain(MergeExamplesInto("${OUTPUT_DIR}"), Case.Sensitive,
             "The publish already holds examples/*.lun; copying the folder itself nests it at " +
-            "examples/examples/ and leaves examples/isa/ unreachable.");
+            "examples/examples/ where the app does not look for it.");
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class ExamplesPackagingTests
     public void MacOsBundleScript_MergesExamplesBesideTheExecutable()
     {
         ReadScript("build_macos_bundle.sh").ShouldContain(MergeExamplesInto("${MACOS_DIR}"), Case.Sensitive,
-            "The .app bundle must contain examples/ and examples/isa/ in Contents/MacOS (the app base directory).");
+            "The .app bundle must contain examples/ in Contents/MacOS (the app base directory).");
     }
 
     [Theory]

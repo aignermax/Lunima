@@ -17,12 +17,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Analysis.CircuitOptimization", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.EyeDiagram", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.Hierarchy", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.GateBuilding", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.GateView", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveGateEvaluation", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveNetworkEvaluation", RepositoryModules.Domain);
-        yield return new("CAP_Core.Analysis.LogicAnalysis.PassiveLogicReport", RepositoryModules.Domain);
+        yield return new("CAP_Core.Analysis.LinkAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MeasuredSpectrum", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis.MonteCarloAnalysis.FabricationVariance", RepositoryModules.Domain);
@@ -42,11 +37,15 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.Components.Parametric", RepositoryModules.Domain);
         yield return new("CAP_Core.Components.PinKinds", RepositoryModules.Domain);
         yield return new("CAP_Core.Components.Process", RepositoryModules.Domain);
+        yield return new("CAP_Core.DesignText", RepositoryModules.Application);
         yield return new("CAP_Core.Documents", RepositoryModules.Application);
         yield return new("CAP_Core.Export", RepositoryModules.Application);
         yield return new("CAP_Core.Export.Contracts", RepositoryModules.Contracts);
         yield return new("CAP_Core.Export.InterconnectRouting", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.LayoutPlan", RepositoryModules.Application);
         yield return new("CAP_Core.Export.Netlist", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.NativeGds", RepositoryModules.Application);
+        yield return new("CAP_Core.Export.NativeGds.Gdsii", RepositoryModules.Application);
         yield return new("CAP_Core.Export.PdkResolution", RepositoryModules.Infrastructure);
         yield return new("CAP_Core.Export.FoundryDrc", RepositoryModules.Infrastructure);
         yield return new("CAP_Core.Export.OpenEbl", RepositoryModules.Infrastructure);
@@ -74,7 +73,6 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Core.LightCalculation.TimeDomainSimulation.Sampling", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.TimeDomainSimulation.Sources", RepositoryModules.Domain);
         yield return new("CAP_Core.LightCalculation.Validation", RepositoryModules.Domain);
-        yield return new("CAP_Core.Logic.Isa", RepositoryModules.Domain);
         yield return new("CAP_Core.Preferences", RepositoryModules.Contracts);
         yield return new("CAP_Core.Routing", RepositoryModules.Domain);
         yield return new("CAP_Core.Routing.AStarPathfinder", RepositoryModules.Domain);
@@ -112,6 +110,7 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_DataAccess.Components.ComponentDraftMapper.DTOs", RepositoryModules.Contracts);
         yield return new("CAP_DataAccess.Helpers", RepositoryModules.Infrastructure);
         yield return new("CAP_DataAccess.Import", RepositoryModules.Infrastructure);
+        yield return new("CAP_DataAccess.Export.NativeGds", RepositoryModules.Application);
         yield return new("CAP_DataAccess.Import.Gds", RepositoryModules.Domain);
         yield return new("CAP_DataAccess.Import.Gds.Interpretation", RepositoryModules.Domain);
         yield return new("CAP_DataAccess.Import.Gds.LayerCensus", RepositoryModules.Domain);

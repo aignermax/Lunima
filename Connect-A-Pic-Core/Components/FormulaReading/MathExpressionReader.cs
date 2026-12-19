@@ -29,17 +29,6 @@ namespace CAP_Core.Grid.FormulaReading
                 throw new InvalidParameterException();
             }
         }
-        public static Dictionary<string, Guid> CreateMapFromPins(List<Pin> pins)
-        {
-            var map = new Dictionary<string, Guid>();
-            foreach (var pin in pins)
-            {
-                string key = $"{ParameterIdentifiers.PinParameterIdentifier}{pin.PinNumber}".ToUpper(); // e.g. "PIN1"
-                map[key] = pin.IDInFlow; // we are about to calculate the outflow in that equation, therefore we need to map the IDInFlow here.
-            }
-            return map;
-        }
-
         public static Dictionary<string, Guid> CreateMapFromSliders(List<Slider> sliders)
         {
             var map = new Dictionary<string, Guid>();
@@ -51,33 +40,43 @@ namespace CAP_Core.Grid.FormulaReading
             return map;
         }
 
-        public static ConnectionFunction? ConvertToDelegate(string realOrFormula, List<Pin> allPinsInComponent, List<Slider> allSlidersInComponent)
+        /// <summary>
+        /// Builds the formula delegate for an S-matrix entry, or returns <c>null</c> when the
+        /// entry is a plain number. Only slider parameters may appear in a formula.
+        /// </summary>
+        /// <exception cref="FieldDependentFormulaException">The formula references a pin field value.</exception>
+        public static ConnectionFunction? ConvertToDelegate(string realOrFormula, List<Slider> allSlidersInComponent)
         {
-            // check if it is a formula (nonLinear Connection) or just a double (linear connection)
+            // a formula (slider-parametrised entry) or just a constant number
             if (Double.TryParse(realOrFormula, out _) == false)
             {
-                return ConvertToDelegate(realOrFormula, CreateMapFromPins(allPinsInComponent), CreateMapFromSliders(allSlidersInComponent));
+                return ConvertToDelegate(realOrFormula, CreateMapFromSliders(allSlidersInComponent));
             }
             return null;
         }
 
+        /// <summary>
+        /// Resolves the slider parameters an expression uses to their GUIDs, in order of
+        /// first use. A reference to a pin field value (<c>PIN&lt;n&gt;</c>) would make the
+        /// S-matrix depend on the optical field, i.e. nonlinear; such formulas are rejected.
+        /// </summary>
+        /// <exception cref="FieldDependentFormulaException">The expression references a pin field value.</exception>
+        /// <exception cref="InvalidOperationException">The expression references an unknown parameter.</exception>
         public static Dictionary<string, Guid> ExtractParameterGuids(string expressionDraft,
-            Dictionary<string, Guid> pinParameterNameToGuidMap, Dictionary<string, Guid> sliderParameterNameToGuidMap, out bool IsPinsInvolved)
+            Dictionary<string, Guid> sliderParameterNameToGuidMap)
         {
             var regex = new Regex(@"[A-Z]+[0-9]+");
             var matches = regex.Matches(expressionDraft);
 
             Dictionary<string, Guid> usedParameterGuids = new();
-            IsPinsInvolved = false;
             foreach (Match match in matches)
             {
                 string parameterName = match.Value;
-                if (pinParameterNameToGuidMap.TryGetValue(parameterName, out Guid parameterGuid))
+                if (parameterName.StartsWith(ParameterIdentifiers.PinParameterIdentifier, StringComparison.Ordinal))
                 {
-                    usedParameterGuids.TryAdd(parameterName, parameterGuid);
-                    IsPinsInvolved = true;
+                    throw new FieldDependentFormulaException(expressionDraft, parameterName);
                 }
-                else if (sliderParameterNameToGuidMap.TryGetValue(parameterName, out parameterGuid))
+                if (sliderParameterNameToGuidMap.TryGetValue(parameterName, out Guid parameterGuid))
                 {
                     usedParameterGuids.TryAdd(parameterName, parameterGuid);
                 }
@@ -88,14 +87,16 @@ namespace CAP_Core.Grid.FormulaReading
             }
             return usedParameterGuids;
         }
+        /// <summary>Builds the formula delegate for an S-matrix entry from its slider parameter map.</summary>
+        /// <exception cref="FieldDependentFormulaException">The formula references a pin field value.</exception>
         public static ConnectionFunction ConvertToDelegate(string expressionDraft,
-                Dictionary<string, Guid> pinParameterNameToGuidMap, Dictionary<string, Guid> sliderParameterNameToGuidMap)
+                Dictionary<string, Guid> sliderParameterNameToGuidMap)
         {
             expressionDraft = MakePlaceHoldersUpperCase(expressionDraft);
             var expression = ComplexMath.CreateExpressionWithCustomFunctions(expressionDraft);
             
             // create a list of Guids for all used parameters in the correct order so that the caller can later provide the correct values from his dictionaries
-            var usedParameterGuidMap = ExtractParameterGuids(expressionDraft, pinParameterNameToGuidMap, sliderParameterNameToGuidMap, out bool IsPinsInvolved);
+            var usedParameterGuidMap = ExtractParameterGuids(expressionDraft, sliderParameterNameToGuidMap);
             // add all parameters to the expression for reference
             foreach (var key in usedParameterGuidMap.Keys)
             {
@@ -105,8 +106,7 @@ namespace CAP_Core.Grid.FormulaReading
             var connectionFunction = new ConnectionFunction(
                 (freshlyInsertedParameters) => ExecuteExpressionFromDraft(expressionDraft, freshlyInsertedParameters, expression.Parameters.Keys.ToList()),
                 expressionDraft,
-                usedParameterGuidMap.Select(p => p.Value).ToList(),
-                IsPinsInvolved
+                usedParameterGuidMap.Select(p => p.Value).ToList()
             );
 
             return connectionFunction;

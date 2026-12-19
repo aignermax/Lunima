@@ -71,8 +71,8 @@ public partial class CrossingInsertionService
 
     /// <summary>
     /// Default for <see cref="MaxChainPassNodesExpanded"/>: six crossing-aware routes at the full
-    /// <see cref="WaveguideRouter.DefaultMaxRouteNodesExpanded"/>, which ends the chain pass on the
-    /// RAM 4x4 example sooner than the former 30 s wall-clock budget did.
+    /// <see cref="WaveguideRouter.DefaultMaxRouteNodesExpanded"/>, which ends the chain pass on a
+    /// large nested-cell design sooner than the former 30 s wall-clock budget did.
     /// </summary>
     public const long DefaultMaxChainPassNodesExpanded = 6 * WaveguideRouter.DefaultMaxRouteNodesExpanded;
 

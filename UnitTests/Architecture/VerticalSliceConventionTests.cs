@@ -8,7 +8,7 @@ using Xunit;
 namespace UnitTests.Architecture;
 
 /// <summary>
-/// Enforces the vertical-slice convention documented in CLAUDE.md §1.1.
+/// Enforces the vertical-slice convention documented in AGENTS.md §1.1.
 /// Each feature's code should only reference its own namespace or the shared kernel.
 /// Prevents feature A from reaching into feature B's internals as the codebase grows.
 /// </summary>
@@ -39,6 +39,20 @@ public class VerticalSliceConventionTests
                 Path.Combine("CAP.Avalonia", "ViewModels", "ComponentRegistry"),
                 Path.Combine("UnitTests", "ComponentRegistry"),
             },
+            ["NativeGds"] = new[]
+            {
+                Path.Combine("Connect-A-Pic-Core", "Export", "NativeGds"),
+                Path.Combine("CAP-DataAccess", "Export", "NativeGds"),
+                Path.Combine("CAP.Avalonia", "Services", "NativeGdsExport"),
+                Path.Combine("CAP.Avalonia", "ViewModels", "Export", "NativeGds"),
+                Path.Combine("UnitTests", "Export", "NativeGds"),
+            },
+            ["LayoutPlan"] = new[]
+            {
+                Path.Combine("Connect-A-Pic-Core", "Export", "LayoutPlan"),
+                Path.Combine("CAP.Avalonia", "Services", "LayoutPlan"),
+                Path.Combine("UnitTests", "Export", "LayoutPlan"),
+            },
             ["AgentBridge"] = new[]
             {
                 Path.Combine("CAP.Avalonia", "Services", "AgentBridge"),
@@ -61,6 +75,18 @@ public class VerticalSliceConventionTests
                 "CAP_Core.ComponentRegistry",
                 "CAP.Avalonia.ViewModels.ComponentRegistry",
             },
+            ["NativeGds"] = new[]
+            {
+                "CAP_Core.Export.NativeGds",
+                "CAP_DataAccess.Export.NativeGds",
+                "CAP.Avalonia.Services.NativeGdsExport",
+                "CAP.Avalonia.ViewModels.Export.NativeGds",
+            },
+            ["LayoutPlan"] = new[]
+            {
+                "CAP_Core.Export.LayoutPlan",
+                "CAP.Avalonia.Services.LayoutPlan",
+            },
             ["AgentBridge"] = new[]
             {
                 "CAP.Avalonia.Services.AgentBridge",
@@ -81,7 +107,12 @@ public class VerticalSliceConventionTests
     private static readonly IReadOnlyDictionary<string, string[]> AllowedFeatureDependencies =
         new Dictionary<string, string[]>
         {
-            ["AgentBridge"] = new[] { "Analysis", "Export" },
+            ["AgentBridge"] = new[] { "Analysis", "Export", "NativeGds" },
+            // The native GDS export reuses the Export feature's coordinate mapper and menu contract,
+            // and draws exactly what the shared layout export plan decides.
+            ["NativeGds"] = new[] { "Export", "LayoutPlan" },
+            // The layout plan carries the Export feature's styled-curve and as-drawn geometry records.
+            ["LayoutPlan"] = new[] { "Export" },
         };
 
     private static readonly string[] SharedKernelPrefixes = new[]
@@ -120,6 +151,8 @@ public class VerticalSliceConventionTests
     [InlineData("Analysis")]
     [InlineData("Export")]
     [InlineData("ComponentRegistry")]
+    [InlineData("NativeGds")]
+    [InlineData("LayoutPlan")]
     [InlineData("AgentBridge")]
     public void Feature_OnlyReferencesItsOwnNamespaceOrSharedKernel(string featureName)
     {
@@ -142,7 +175,8 @@ public class VerticalSliceConventionTests
 
             foreach (var file in Directory.GetFiles(absoluteFolder, "*.cs", SearchOption.AllDirectories))
             {
-                CollectViolations(file, repoRoot, siblingNamespaces, violations);
+                if (!BelongsToNestedFeature(featureName, relativeFolder, Path.GetRelativePath(repoRoot, file)))
+                    CollectViolations(file, repoRoot, siblingNamespaces, violations);
             }
         }
 
@@ -150,10 +184,20 @@ public class VerticalSliceConventionTests
             $"\nFeature '{featureName}' has cross-feature reach-ins into sibling feature namespaces.\n\n" +
             string.Join("\n", violations.Select(v => $"  ✗ {v}")) +
             "\n\nEach feature should only reference its own namespace or the shared kernel.\n" +
-            "See CLAUDE.md §1.1 for the vertical-slice convention and shared-kernel allow-list.");
+            "See AGENTS.md §1.1 for the vertical-slice convention and shared-kernel allow-list.");
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A file inside a more specific feature folder nested in this one (NativeGds inside Export)
+    /// is checked as part of that feature, not of the enclosing one.
+    /// </summary>
+    private static bool BelongsToNestedFeature(string featureName, string folder, string relativeFile) =>
+        FeatureFolders.Where(kv => kv.Key != featureName).SelectMany(kv => kv.Value)
+            .Any(other => other.Length > folder.Length
+                && other.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && relativeFile.StartsWith(other + Path.DirectorySeparatorChar, StringComparison.Ordinal));
 
     private static void CollectViolations(
         string filePath,

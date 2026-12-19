@@ -29,7 +29,7 @@ migrate a file, lower or remove its entry.
    may use the `compact` class (24 px). Never set `Height`/`Padding` on a button to resize it.
 4. **Color means state.** The accent marks the primary action, selection and focus. Green / amber
    / red / cyan only signal success / warning / danger / info. Headings are neutral.
-   The one exception is **workspace identity** (`Brush.Workspace.{Layout|Optics|Logic|System}.*`,
+   The one exception is **workspace identity** (`Brush.Workspace.{Layout|Optics|System}.*`,
    published as `Brush.Workspace.Current.*` by `WorkspaceAccentBehavior`, styled in
    `Workspace.axaml`): the active workspace's hue marks only its switch segment, the line under
    the toolbar, the faint canvas tint and edge, the status-bar chip and Run — never state.

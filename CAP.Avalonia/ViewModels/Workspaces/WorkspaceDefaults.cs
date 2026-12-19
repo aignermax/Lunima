@@ -12,8 +12,6 @@ namespace CAP.Avalonia.ViewModels.Workspaces;
 /// <item><see cref="Workspace.System"/> — the design is a multi-chiplet assembly: at least
 /// one cross-chiplet edge-coupler link, or two or more top-level groups bound to a
 /// fabrication process (chiplets).</item>
-/// <item><see cref="Workspace.Logic"/> — at least one group (nested ones included) carries a
-/// truth-table pin assignment, i.e. is a logic gate.</item>
 /// <item><see cref="Workspace.Optics"/> — the design has a light source.</item>
 /// <item><see cref="Workspace.Layout"/> — everything else, including a new empty design.</item>
 /// </list>
@@ -34,10 +32,7 @@ public static class WorkspaceDefaults
 
         if (IsMultiChiplet(topLevelComponents, connections))
             return Workspace.System;
-        var all = Flatten(topLevelComponents).ToList();
-        if (all.OfType<ComponentGroup>().Any(g => g.TruthTablePinAssignment != null))
-            return Workspace.Logic;
-        if (all.Any(SimulationService.IsLightSource))
+        if (Flatten(topLevelComponents).Any(SimulationService.IsLightSource))
             return Workspace.Optics;
         return Workspace.Layout;
     }

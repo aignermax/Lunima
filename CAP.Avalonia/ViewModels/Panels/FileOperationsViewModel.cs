@@ -109,6 +109,9 @@ public partial class FileOperationsViewModel : ObservableObject, IDisposable
     /// </summary>
     public Func<CAP_Core.Routing.MetalRouting.MetalRoutingSpec>? MetalRoutingSpecProvider { get; set; }
 
+    /// <summary>The active process' waveguide core GDS layer (layout exports that must name a core layer), or null.</summary>
+    public Func<(int Layer, int DataType)?>? WaveguideCoreLayerProvider { get; set; }
+
     /// <summary>
     /// Supplies the names of loaded PDKs flagged process-agnostic (e.g. "Analysis Tools").
     /// Wired by DI/MainViewModel; passed to <see cref="ActiveProcessResolver.Migrate"/> so
@@ -739,6 +742,7 @@ public partial class FileOperationsViewModel : ObservableObject, IDisposable
         _loadDiagnostics.ReportDisplacedConnections(UpdateStatus);
         _loadDiagnostics.ReportFailedGroups(UpdateStatus);
         _loadDiagnostics.ReportVerticalPortConnections(UpdateStatus);
+        _loadDiagnostics.ReportDroppedLogicMetadata(designData, UpdateStatus);
         _commandManager.NotifyStateChanged();
 
         // Rebuild hierarchy tree after loading

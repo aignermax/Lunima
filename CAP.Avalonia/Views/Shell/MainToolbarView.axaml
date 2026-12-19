@@ -174,12 +174,18 @@
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
+                            <!-- Live code view beside the canvas: design text (editable), gdsfactory, Nazca. -->
+                            <ToggleButton x:Name="DesignTextToggle" Classes="toolbar"
+                                          IsChecked="{Binding DesignText.IsOpen, Mode=TwoWay}"
+                                          ToolTip.Tip="{loc:Localize Toolbar.DesignTextTip}">
+                                <controls:Icon Data="{StaticResource Icon.Code}"/>
+                            </ToggleButton>
 
                         </StackPanel>
                     </responsive:ToolbarGroup>
                     <responsive:ToolbarGroup x:Name="WorkspaceToolbarGroup" Priority="100">
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                            <!-- Workspace switch: decides what Run does and which dock tabs show (Ctrl+1..4). -->
+                            <!-- Workspace switch: decides what Run does and which dock tabs show (Ctrl+1..3). -->
                             <Border x:Name="WorkspaceSwitchBar" Classes="segmented">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <Button x:Name="LayoutWorkspaceButton" Classes="toolbar segment" Content="{loc:Localize Workspace.Layout}"
@@ -192,11 +198,6 @@
                                             Command="{Binding WorkspaceSwitch.SelectCommand}"
                                             CommandParameter="{x:Static ws:Workspace.Optics}"
                                             ToolTip.Tip="{loc:Localize Workspace.OpticsTip}"/>
-                                    <Button x:Name="LogicWorkspaceButton" Classes="toolbar segment" Content="{loc:Localize Workspace.Logic}"
-                                            Classes.active="{Binding WorkspaceSwitch.IsLogic}"
-                                            Command="{Binding WorkspaceSwitch.SelectCommand}"
-                                            CommandParameter="{x:Static ws:Workspace.Logic}"
-                                            ToolTip.Tip="{loc:Localize Workspace.LogicTip}"/>
                                     <Button x:Name="SystemWorkspaceButton" Classes="toolbar segment" Content="{loc:Localize Workspace.System}"
                                             Classes.active="{Binding WorkspaceSwitch.IsSystem}"
                                             Command="{Binding WorkspaceSwitch.SelectCommand}"
@@ -253,24 +254,6 @@
                                     </StackPanel>
                                 </Border>
                             </Popup>
-                            <!-- Logic sub-choice: gate-level view or physical design (V). -->
-                            <Border x:Name="GateViewSwitchBar" Classes="segmented" Margin="4,0,0,0"
-                                    IsVisible="{Binding GateView.IsAvailable}"
-                                    ToolTip.Tip="{Binding GateView.ToggleTip}">
-                                <StackPanel Orientation="Horizontal" Spacing="2">
-                                    <Button x:Name="GateViewGatesButton" Classes="toolbar segment"
-                                            Content="{loc:Localize GateView.Gates}"
-                                            Classes.active="{Binding GateView.IsShown}"
-                                            Command="{Binding GateView.ShowGatesCommand}"/>
-                                    <Button x:Name="GateViewPhysicalButton" Classes="toolbar segment"
-                                            Content="{loc:Localize GateView.Physical}"
-                                            Classes.active="{Binding GateView.IsPhysicalShown}"
-                                            Command="{Binding GateView.ShowPhysicalCommand}"/>
-                                    <Border Classes="keyHint" VerticalAlignment="Center" Margin="2,0,4,0">
-                                        <TextBlock Text="V"/>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
                             <ComboBox Classes="toolbar" Width="104" Margin="4,0,0,0"
                                       SelectedIndex="{Binding SimulationModeIndex}"
                                       IsVisible="{Binding WorkspaceSwitch.IsOptics}"
@@ -424,14 +407,6 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <controls:Icon Classes="menuIcon" Data="{StaticResource Icon.Globe}"/>
                                                     <TextBlock Text="{loc:Localize Toolbar.ComponentRegistry}"/>
-                                                </StackPanel>
-                                            </Button>
-                                            <Button x:Name="IsaPlaygroundToolButton" Classes="menuItem"
-                                                    Click="OpenIsaPlayground_Click"
-                                                    ToolTip.Tip="{loc:Localize Toolbar.IsaPlaygroundTip}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <controls:Icon Classes="menuIcon" Data="{StaticResource Icon.Cpu}"/>
-                                                    <TextBlock Text="{loc:Localize Toolbar.IsaPlayground}"/>
                                                 </StackPanel>
                                             </Button>
                                             <Separator Classes="menu"/>

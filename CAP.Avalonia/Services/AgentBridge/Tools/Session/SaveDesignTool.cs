@@ -24,7 +24,7 @@ public sealed class SaveDesignTool : IAgentBridgeTool
     /// <inheritdoc/>
     public string Description =>
         "Save the open design as a .lun file. Without path: to its current file. path may be absolute, or a bare " +
-        "file name (e.g. \"Logic Gate Counter 2-bit.lun\") which is saved into Lunima's examples folder — use that " +
+        "file name (e.g. \"Mach-Zehnder Interferometer.lun\") which is saved into Lunima's examples folder — use that " +
         "to persist a repaired example (load_example opens examples as untitled copies). Replacing an existing " +
         "file outside the examples folder requires overwrite=true.";
 
