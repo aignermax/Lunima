@@ -8,6 +8,15 @@ namespace CAP.Avalonia.Commands;
 public sealed class CompositeCommand : IUndoableCommand
 {
     private readonly IReadOnlyList<IUndoableCommand> _steps;
+    internal bool RestoresCrossingTopology => _steps.Count > 0 && OwnsCrossingTopology(_steps[0]);
+
+    internal static bool OwnsCrossingTopology(IUndoableCommand command) => command switch
+    {
+        DeleteComponentCommand deletion => deletion.RestoresCrossingTopology,
+        GroupDeleteCommand deletion => deletion.RestoresCrossingTopology,
+        CompositeCommand composite => composite.RestoresCrossingTopology,
+        _ => false
+    };
 
     /// <summary>Creates the composite.</summary>
     /// <param name="description">Undo-history label.</param>

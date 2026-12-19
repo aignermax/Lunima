@@ -1,6 +1,7 @@
 using System.Globalization;
 using CAP_Core.Components.Core;
 using CAP_Core.Components.Dies;
+using CAP_Core.Routing;
 
 namespace CAP.Avalonia.ViewModels.Canvas.Services;
 
@@ -33,19 +34,21 @@ public sealed class GroupRoutingBounds
     /// <summary>
     /// The grid rectangle for <paramref name="components"/> inside <paramref name="scope"/>:
     /// their union when it fits <see cref="MaxGridCells"/>, else the content alone, else the
-    /// content clamped to the budget around its centre.
+    /// content clamped to the budget around its centre. An optional origin preserves the
+    /// physical cell lattice when the content bounds change.
     /// </summary>
-    public DieOutline Compute(DieOutline scope, IReadOnlyCollection<Component> components, double cellSizeMicrometers)
+    public DieOutline Compute(DieOutline scope, IReadOnlyCollection<Component> components, double cellSizeMicrometers,
+        RoutingGridOrigin? origin = null)
     {
         if (components.Count == 0)
             return scope;
-        var content = ContentOutline(components);
-        var union = Union(scope, content);
+        var content = AlignOrigin(ContentOutline(components), cellSizeMicrometers, origin);
+        var union = AlignOrigin(Union(scope, content), cellSizeMicrometers, origin);
         if (Cells(union, cellSizeMicrometers) <= MaxGridCells)
             return union;
         if (Cells(content, cellSizeMicrometers) <= MaxGridCells)
             return content;
-        var clamped = Clamp(content, cellSizeMicrometers);
+        var clamped = Clamp(content, cellSizeMicrometers, origin);
         _warn?.Invoke(string.Format(CultureInfo.InvariantCulture,
             "Group content spans {0:F0} x {1:F0} µm, too large for one routing grid; routing is limited to {2:F0} x {3:F0} µm around its centre.",
             content.Width, content.Height, clamped.Width, clamped.Height));
@@ -68,10 +71,20 @@ public sealed class GroupRoutingBounds
         return new DieOutline(minX, minY, Math.Max(a.Right, b.Right) - minX, Math.Max(a.Bottom, b.Bottom) - minY);
     }
 
+    private static DieOutline AlignOrigin(DieOutline bounds, double cellSize, RoutingGridOrigin? origin)
+    {
+        // Content edits may shrink the grid on re-entry. Keep its sampling lattice fixed
+        // so unchanged routes do not acquire component collisions after save/reload.
+        if (origin == null) return bounds;
+        double x = origin.X + Math.Floor((bounds.X - origin.X) / cellSize) * cellSize;
+        double y = origin.Y + Math.Floor((bounds.Y - origin.Y) / cellSize) * cellSize;
+        return new DieOutline(x, y, bounds.Right - x, bounds.Bottom - y);
+    }
+
     private static double Cells(DieOutline outline, double cellSize) =>
         Math.Ceiling(outline.Width / cellSize) * Math.Ceiling(outline.Height / cellSize);
 
-    private static DieOutline Clamp(DieOutline content, double cellSize)
+    private static DieOutline Clamp(DieOutline content, double cellSize, RoutingGridOrigin? origin)
     {
         double maxArea = MaxGridCells * cellSize * cellSize;
         double side = Math.Sqrt(maxArea);
@@ -82,6 +95,13 @@ public sealed class GroupRoutingBounds
         if (content.Width < side) height = Math.Min(content.Height, maxArea / content.Width);
         width = Math.Floor(width / cellSize) * cellSize;
         height = Math.Floor(height / cellSize) * cellSize;
-        return new DieOutline(content.CenterX - width / 2, content.CenterY - height / 2, width, height);
+        double x = content.CenterX - width / 2;
+        double y = content.CenterY - height / 2;
+        if (origin != null)
+        {
+            x = origin.X + Math.Round((x - origin.X) / cellSize) * cellSize;
+            y = origin.Y + Math.Round((y - origin.Y) / cellSize) * cellSize;
+        }
+        return new DieOutline(x, y, width, height);
     }
 }

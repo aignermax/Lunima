@@ -31,6 +31,7 @@ public static class ComponentGroupSerializer
             GridY = group.GridYMainTile,
             PhysicalX = group.PhysicalX,
             PhysicalY = group.PhysicalY,
+            RoutingGridOrigin = group.RoutingGridOrigin,
             Rotation90CounterClock = (int)group.Rotation90CounterClock,
             RotationDegrees = ComponentPoseTransform.GetNonCardinalRotationDegrees(group),
             ParentGroupId = group.ParentGroup?.Identifier,
@@ -115,6 +116,7 @@ public static class ComponentGroupSerializer
         var group = new ComponentGroup(dto.GroupName)
         {
             Description = dto.Description,
+            RoutingGridOrigin = dto.RoutingGridOrigin,
             Identifier = dto.Identifier,
             PhysicalX = dto.PhysicalX,
             PhysicalY = dto.PhysicalY,
