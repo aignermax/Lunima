@@ -6,7 +6,7 @@ WG_WIDTH = 0.45  # waveguide width in um
 
 # Electrical metal routing (process-derived)
 METAL_WIDTH = 10.00  # metal trace width in um
-METAL_LAYER = (11, 0)
+METAL_LAYER = (12, 0)
 BRIDGE_LAYER = (12, 0)
 
 def stub_ebeam_gc_te1550() -> gf.Component:
