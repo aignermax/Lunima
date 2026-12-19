@@ -59,6 +59,8 @@ internal static class AgentBridgeFeatureExtensions
 
         services.AddTransient<IAgentBridgeTool, GetDesignSummaryTool>();
         services.AddTransient<IAgentBridgeTool, GetLogTool>();
+        services.AddSingleton<Services.AgentBridge.Tools.Feedback.PreparedFeedbackReports>();
+        services.AddTransient<IAgentBridgeTool, Services.AgentBridge.Tools.Feedback.ReportIssueTool>();
         services.AddTransient<Services.AgentBridge.Tools.Source.ComponentSourceWriter>();
         services.AddSingleton<Services.AgentBridge.Tools.Source.ComponentSourceDiagnostics>();
         services.AddTransient<IAgentBridgeTool, Services.AgentBridge.Tools.Source.GetComponentSourceTool>();

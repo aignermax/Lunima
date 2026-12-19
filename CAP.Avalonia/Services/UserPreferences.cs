@@ -181,4 +181,10 @@ public class UserPreferences
 
     /// <summary>Width of the code pane beside the canvas in pixels.</summary>
     public double DesignTextPaneWidth { get; set; } = 420;
+
+    /// <summary>
+    /// Whether the Feedback button may show its glowing dot (once per session after active use,
+    /// briefly after an error). On by default; Settings → Feedback turns it off.
+    /// </summary>
+    public bool FeedbackNudgeEnabled { get; set; } = true;
 }

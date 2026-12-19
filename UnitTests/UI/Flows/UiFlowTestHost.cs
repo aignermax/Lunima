@@ -49,7 +49,8 @@ internal sealed class UiFlowTestHost : IDisposable
         Func<Task>? retireApplicationAsync = null,
         CAP_Core.Solvers.Fdtd.IFdtdSMatrixService? fdtd = null,
         CAP.Avalonia.Services.Solvers.FdtdBackendRegistry? fdtdRegistry = null,
-        IPdkGeometryRenderer? geometryRenderer = null)
+        IPdkGeometryRenderer? geometryRenderer = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         // Flow tests look up buttons/tooltips by their English literals; the process-global
         // localization singleton follows the OS display language, so pin English for the
@@ -102,6 +103,7 @@ internal sealed class UiFlowTestHost : IDisposable
             new BundledPdkCatalog(AppContext.BaseDirectory),
             new IProcessImporter[] { new UpdkYamlProcessImporter(), new NazcaCsvProcessImporter() },
             new PdkJsonSaver(), UserPdkStore));
+        configureServices?.Invoke(services);
         _previousServices = App.Services;
         App.OverrideServicesForTesting(services.BuildServiceProvider());
 

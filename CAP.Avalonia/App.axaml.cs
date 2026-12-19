@@ -75,6 +75,7 @@ public partial class App : Application
         services.AddExportFeature();
         services.AddPythonEnvFeature();
         services.AddCoreServices();
+        services.AddFeedbackFeature();
         services.AddCanvasAndPanels();
         services.AddCrossingInsertionFeature();
         services.AddSettingsFeature();

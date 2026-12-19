@@ -68,8 +68,8 @@ public sealed class KeyboardHandler
                 e.Handled = true;
                 break;
             case Key.Escape:
-                HandleEscapeKey(mainVm);
-                e.Handled = true;
+                // Unhandled when there was nothing to cancel, so the window can close the feedback panel.
+                e.Handled = HandleEscapeKey(mainVm);
                 break;
             case Key.Z when ctrl:
                 mainVm.UndoCommand.Execute(null);
@@ -150,23 +150,18 @@ public sealed class KeyboardHandler
     /// connection is dropped, then the tool returns to Select, and only in Select does Escape
     /// leave group edit mode.
     /// </summary>
-    private void HandleEscapeKey(MainViewModel mainVm)
+    private bool HandleEscapeKey(MainViewModel mainVm)
     {
         if (mainVm.CanvasInteraction.EscapeToSelect())
-            return;
+            return true;
         var vm = _getViewModel();
-        if (vm != null && vm.IsInGroupEditMode)
-        {
-            if (mainVm.CommandManager != null && vm.CurrentEditGroup != null)
-            {
-                var cmd = new ExitGroupEditModeCommand(vm, vm.CurrentEditGroup);
-                mainVm.CommandManager.ExecuteCommand(cmd);
-            }
-            else
-            {
-                vm.ExitGroupEditMode();
-            }
-            mainVm.StatusText = LocalizationService.Instance.Translate("Status.ExitedGroupEditMode");
-        }
+        if (vm == null || !vm.IsInGroupEditMode)
+            return false;
+        if (mainVm.CommandManager != null && vm.CurrentEditGroup != null)
+            mainVm.CommandManager.ExecuteCommand(new ExitGroupEditModeCommand(vm, vm.CurrentEditGroup));
+        else
+            vm.ExitGroupEditMode();
+        mainVm.StatusText = LocalizationService.Instance.Translate("Status.ExitedGroupEditMode");
+        return true;
     }
 }

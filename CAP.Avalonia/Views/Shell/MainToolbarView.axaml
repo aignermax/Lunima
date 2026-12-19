@@ -14,6 +14,7 @@
         xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
         xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
         xmlns:sharing="using:CAP.Avalonia.Views.Sharing"
+        xmlns:feedback="using:CAP.Avalonia.Views.Feedback"
         x:Class="CAP.Avalonia.Views.Shell.MainToolbarView"
         x:DataType="vm:MainViewModel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
 
@@ -26,7 +27,7 @@
         </Style>
     </UserControl.Styles>
     <Border Classes="toolbar" Height="44" Padding="8,0">
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
             <ScrollViewer Grid.Column="0"
                           Classes.compact="{Binding CompactLayout.IsCompact}"
                           VerticalScrollBarVisibility="Disabled">
@@ -486,7 +487,11 @@
                 </Button.Flyout>
             </Button>
 
-            <Button Grid.Column="3" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
+            <!-- Feedback: permanent, outside the overflow, so it is always one click away. -->
+            <feedback:FeedbackToolbarButton x:Name="FeedbackButton" Grid.Column="3" Margin="8,0,0,0"
+                                            VerticalAlignment="Center"/>
+
+            <Button Grid.Column="4" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenSettingsWindowCommand}"
                     ToolTip.Tip="{loc:Localize Toolbar.SettingsTip}">
                 <controls:Icon Data="{StaticResource Icon.Settings}"/>

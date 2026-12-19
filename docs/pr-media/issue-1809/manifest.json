@@ -1,0 +1,26 @@
+[
+  {
+    "file": "01-390-entry.png",
+    "caption": "Feedback is reachable above the preserved design at 390 px."
+  },
+  {
+    "file": "02-390-open.png",
+    "caption": "The separate feedback overlay retains the report and explicit attachment choices."
+  },
+  {
+    "file": "03-390-preview.png",
+    "caption": "The exact report, edit action and browser-draft action are reachable before delivery."
+  },
+  {
+    "file": "04-390-draft.png",
+    "caption": "The offline transport reports a browser draft, not a deployed relay issue."
+  },
+  {
+    "file": "05-390-restored.png",
+    "caption": "Closing feedback restores the unchanged design and keeps the report text."
+  },
+  {
+    "file": "06-390-status-scrolled.png",
+    "caption": "Horizontal scrolling reveals the process status without overlapping other fields."
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "report_id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "category": "bug",
+  "title": "[Bug] Route stays red after moving a component",
+  "body": "Route stays red after moving a component\n\n---\n**Type:** Bug\n\n<sub>Sent from Lunima's feedback panel.</sub>\n<!-- lunima-feedback-id: 0f8fad5b-d9cb-469f-a165-70867728950e -->\n",
+  "client": "Lunima 0.27.0",
+  "attachments": [
+    { "file_name": "screenshot.png", "media_type": "image/png", "content_base64": "iVBORw0KGgo=" },
+    { "file_name": "design.lun", "media_type": "application/json", "content_base64": "eyJDb21wb25lbnRzIjpbXX0=" }
+  ]
+}

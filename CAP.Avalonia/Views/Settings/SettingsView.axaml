@@ -8,6 +8,7 @@
              xmlns:vmSolvers="using:CAP.Avalonia.ViewModels.Solvers"
              xmlns:vmAgent="using:CAP.Avalonia.ViewModels.Settings.AgentBridge"
              xmlns:vmDesktop="using:CAP.Avalonia.ViewModels.Settings.DesktopIntegration"
+             xmlns:vmFeedback="using:CAP.Avalonia.ViewModels.Feedback"
              xmlns:vmPyEnv="using:CAP.Avalonia.ViewModels.Export.PythonEnvironmentManager"
              xmlns:panels="using:CAP.Avalonia.Views.Panels"
              xmlns:loc="using:CAP.Avalonia.Services.Localization"
@@ -515,6 +516,25 @@
 
                             <TextBlock Classes="caption" Text="{loc:Localize Settings.Language.RestartNote}"
                                        TextWrapping="Wrap" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+
+                    <!-- Feedback — the reminder dot on the toolbar's Feedback button -->
+                    <DataTemplate DataType="{x:Type vmFeedback:FeedbackSettingsViewModel}">
+                        <StackPanel>
+                            <TextBlock Classes="headline" Text="{loc:Localize Feedback.SettingsTitle}"/>
+                            <TextBlock Classes="caption" Text="{loc:Localize Feedback.SettingsDescription}"
+                                       TextWrapping="Wrap" Margin="0,4,0,8"/>
+                            <Border Classes="setting">
+                                <Grid ColumnDefinitions="*,24,Auto">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="strong" Text="{loc:Localize Feedback.SettingsReminder}" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="caption" Text="{loc:Localize Feedback.SettingsReminderDescription}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch x:Name="FeedbackReminderSwitch" Grid.Column="2" OnContent="" OffContent=""
+                                                  VerticalAlignment="Top" IsChecked="{Binding ShowReminder}"/>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </DataTemplate>
 
