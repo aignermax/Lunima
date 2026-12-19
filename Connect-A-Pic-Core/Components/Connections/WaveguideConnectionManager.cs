@@ -8,6 +8,7 @@ namespace CAP_Core.Components.Connections;
 public partial class WaveguideConnectionManager
 {
     private readonly WaveguideRouter _router;
+    internal RoutingRecalculationQueue RecalculationQueue { get; } = new();
 
     /// <summary>
     /// Initializes a new instance of <see cref="WaveguideConnectionManager"/> with the given router.
@@ -253,19 +254,10 @@ public partial class WaveguideConnectionManager
     /// Asynchronously recalculates all transmissions on a background thread.
     /// Returns false if cancelled before completion. Never throws on cancellation.
     /// </summary>
-    public async Task<bool> RecalculateAllTransmissionsAsync(
+    public Task<bool> RecalculateAllTransmissionsAsync(
         Action? progressCallback = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (cancellationToken.IsCancellationRequested) return false;
-
-        return await Task.Run(() =>
-        {
-            if (cancellationToken.IsCancellationRequested) return false;
-            RecalculateAllTransmissions(progressCallback, cancellationToken);
-            return !cancellationToken.IsCancellationRequested;
-        });
-    }
+        CancellationToken cancellationToken = default) =>
+        RecalculationQueue.RunAsync(() => RecalculateAllTransmissionsCore(progressCallback, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Removes every connection with an end on the component or on anything nested in it —
@@ -445,12 +437,17 @@ public partial class WaveguideConnectionManager
     /// Recalculates transmission for all connections using incremental routing.
     /// Existing valid routes are preserved; only broken or new connections are re-routed.
     /// Falls back to full re-route if incremental routing leaves failed connections.
+    /// If another pass is active, returns immediately and defers this request until that pass ends.
+    /// The active caller observes completion and any errors from deferred requests.
     /// </summary>
     /// <param name="progressCallback">Optional callback invoked after each connection is routed.</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     public void RecalculateAllTransmissions(
         Action? progressCallback = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RecalculationQueue.Run(() => RecalculateAllTransmissionsCore(progressCallback, cancellationToken), cancellationToken);
+
+    private void RecalculateAllTransmissionsCore(Action? progressCallback, CancellationToken cancellationToken)
     {
         var totalWatch = System.Diagnostics.Stopwatch.StartNew();
         var timings = new RoutingPassTimingsBuilder();
