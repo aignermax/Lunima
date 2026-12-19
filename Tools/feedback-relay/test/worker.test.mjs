@@ -23,7 +23,9 @@ test("the contract example files one issue with bug labels and linked attachment
   assert.deepEqual(github.issues[0].body.labels, ["user-feedback", "bug"]);
   assert.equal(github.issues[0].auth, "Bearer test-token");
   assert.equal(github.uploads.length, 2);
-  assert.match(github.issues[0].body.body, /!\[screenshot\.png\]\(https:\/\/github\.com\/aignermax\/Lunima\/raw\/feedback-attachments\//);
+  assert.ok(github.uploads.every((call) => call.url.includes("/repos/aignermax/lunima-feedback-attachments/contents/")),
+    "attachments never go to the code repository");
+  assert.match(github.issues[0].body.body, /!\[screenshot\.png\]\(https:\/\/github\.com\/aignermax\/lunima-feedback-attachments\/raw\/feedback-attachments\//);
   assert.match(github.issues[0].body.body, /\[design\.lun\]\(/);
 });
 
@@ -83,6 +85,35 @@ for (const [name, changes] of [
     const result = await send(github, environment(), report(changes));
     assert.equal(result.status, 400);
     assert.equal(result.body.error, "invalid_request");
+    assert.equal(github.calls.length, 0);
+  });
+}
+
+test("a retry with attachments reuses the files its first attempt stored", async () => {
+  const github = new FakeGitHub();
+  github.failIssues = 1;
+  const env = environment();
+  const payload = report();
+  const failed = await send(github, env, payload);
+  assert.equal(failed.status, 502);
+  assert.equal(github.uploads.length, 2, "the first attempt stored both attachments");
+
+  const retried = await send(github, env, payload);
+
+  assert.equal(retried.status, 201, JSON.stringify(retried.body));
+  assert.equal(github.issues.filter((call) => call.body.title === payload.title).length, 2);
+  assert.match(github.issues.at(-1).body.body, /screenshot\.png/);
+});
+
+for (const [name, changes] of [
+  ["no attachment repository", { ATTACHMENT_REPOSITORY: undefined }],
+  ["attachments into the code repository", { ATTACHMENT_REPOSITORY: "AignerMax/Lunima" }],
+]) {
+  test(`the relay refuses to run with ${name}`, async () => {
+    const github = new FakeGitHub();
+    const result = await send(github, { ...environment(), ...changes }, report());
+    assert.equal(result.status, 500);
+    assert.equal(result.body.error, "misconfigured");
     assert.equal(github.calls.length, 0);
   });
 }

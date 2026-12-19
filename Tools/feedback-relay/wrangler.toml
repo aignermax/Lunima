@@ -7,6 +7,8 @@ compatibility_date = "2026-12-01"
 
 [vars]
 GITHUB_REPOSITORY = "aignermax/Lunima"
+# Required, and never the code repository: attachments are public and stay in its history.
+ATTACHMENT_REPOSITORY = "aignermax/lunima-feedback-attachments"
 ATTACHMENT_BRANCH = "feedback-attachments"
 HOURLY_LIMIT_PER_CLIENT = "5"
 DAILY_LIMIT = "200"

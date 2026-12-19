@@ -23,15 +23,23 @@ export class GitHub {
     this.fetch = fetchImpl;
   }
 
-  /** Stores one attachment on the attachment branch and returns its links. */
+  /**
+   * Stores one attachment on the attachment branch and returns its links. The path depends only on
+   * the report id, so a retried report finds the file its first attempt already stored and reuses it.
+   */
   async uploadAttachment(reportId, attachment) {
-    const month = new Date().toISOString().slice(0, 7);
-    const path = `feedback/${month}/${reportId}/${attachment.fileName}`;
-    await this.request("PUT", `/repos/${this.attachmentRepository}/contents/${path}`, {
+    const path = `feedback/${reportId}/${attachment.fileName}`;
+    const contents = `/repos/${this.attachmentRepository}/contents/${path}`;
+    const response = await this.send("PUT", contents, {
       message: `Feedback attachment ${attachment.fileName} for report ${reportId}`,
       content: attachment.content,
       branch: this.attachmentBranch,
     });
+    if (response.status === 422 && (await this.send("GET", `${contents}?ref=${encodeURIComponent(this.attachmentBranch)}`)).ok) {
+      // Already stored by an earlier attempt of this report: reuse it.
+    } else {
+      await this.check(response, "PUT", contents);
+    }
     const base = `https://github.com/${this.attachmentRepository}`;
     return {
       fileName: attachment.fileName,
@@ -48,9 +56,14 @@ export class GitHub {
   }
 
   async request(method, path, payload) {
-    let response;
+    const response = await this.send(method, path, payload);
+    await this.check(response, method, path);
+    return response.json();
+  }
+
+  async send(method, path, payload) {
     try {
-      response = await this.fetch(`${API}${path}`, {
+      return await this.fetch(`${API}${path}`, {
         method,
         headers: {
           Authorization: `Bearer ${this.token}`,
@@ -59,16 +72,17 @@ export class GitHub {
           "User-Agent": "lunima-feedback-relay",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
+        body: payload === undefined ? undefined : JSON.stringify(payload),
       });
     } catch (error) {
       throw new RelayError(502, "github_unreachable", `GitHub could not be reached: ${error.message}`);
     }
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      throw new RelayError(502, "github_error", `GitHub answered ${response.status} to ${method} ${path}. ${detail.slice(0, 200)}`);
-    }
-    return response.json();
+  }
+
+  async check(response, method, path) {
+    if (response.ok) return;
+    const detail = await response.text().catch(() => "");
+    throw new RelayError(502, "github_error", `GitHub answered ${response.status} to ${method} ${path}. ${detail.slice(0, 200)}`);
   }
 }
 

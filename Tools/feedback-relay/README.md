@@ -18,10 +18,18 @@ credentials: the relay keeps the token as a secret.
 - Labels come only from the category: `user-feedback`, plus `bug` for bugs. The request cannot set
   labels, and the relay never adds `agent-task`; maintainers add that by hand after triage.
 - `@mentions` in the report are neutralised so a report cannot notify GitHub users.
-- Attachments are committed to the `feedback-attachments` branch
-  (`feedback/<yyyy-mm>/<report id>/<file>`) and linked from the issue; screenshots are embedded.
+- Attachments are committed to the `feedback-attachments` branch of a **separate attachments
+  repository** (`feedback/<report id>/<file>`) and linked from the issue; screenshots are embedded.
+  They are public and cannot be withdrawn once stored. The relay refuses to run without
+  `ATTACHMENT_REPOSITORY`, or when it names the code repository.
 - Idempotent: a retried `report_id` returns the first issue (`200`, `"duplicate": true`) instead of
-  filing it again. Kept for 30 days in Workers KV.
+  filing it again. Kept for 30 days in Workers KV. A retry after a failed attempt reuses the
+  attachment files that attempt already stored.
+- **Known limit:** Workers KV is eventually consistent. Two sends of the same `report_id` within a
+  few seconds that reach different Cloudflare locations can both miss the record and file two
+  issues. Lunima never sends the same report concurrently (one send at a time, retry only after an
+  answer), so this needs a client bug or a replayed request; close the duplicate by hand. A
+  Durable Object would make it strict if it ever matters.
 - Rate limits (approximate, KV is eventually consistent): 5 reports per client per hour and 200 per day
   in total. The client address is only used as a salted SHA-256 key; it is never stored.
 - Answers: `201 {issue_url, issue_number, duplicate:false}`; errors `{error, message}` with
@@ -35,17 +43,19 @@ Prerequisites: a Cloudflare account and `npx wrangler` (Node 20+).
 
 1. **Labels.** Make sure the labels `user-feedback` and `bug` exist in `aignermax/Lunima`
    (`gh label create user-feedback --repo aignermax/Lunima --color 0E8A16`).
-2. **Attachment branch.** Create an orphan branch for attachments so they never touch `main`/`dev`:
+2. **Attachments repository.** Create a separate public repository for attachments, e.g.
+   `aignermax/lunima-feedback-attachments` (never the code repository: files committed there stay in
+   its history for good). Give it a `feedback-attachments` branch and protect it against deletion:
    ```
-   git switch --orphan feedback-attachments
-   git commit --allow-empty -m "Feedback attachments"
-   git push origin feedback-attachments
+   gh repo create aignermax/lunima-feedback-attachments --public --add-readme
+   git clone https://github.com/aignermax/lunima-feedback-attachments && cd lunima-feedback-attachments
+   git switch -c feedback-attachments && git push origin feedback-attachments
    ```
-   Protect it against deletion. To keep attachments out of the code repository, set
-   `ATTACHMENT_REPOSITORY` to a separate repository instead.
+   Set `ATTACHMENT_REPOSITORY` in `wrangler.toml` to it.
 3. **Token.** Create a fine-grained personal access token (or a GitHub App installation token) with
-   access to `aignermax/Lunima` only: *Issues: read and write* and *Contents: read and write*
-   (Contents is needed only for attachments). Short expiry; rotate it.
+   access to exactly these two repositories: *Issues: read and write* on `aignermax/Lunima`, and
+   *Contents: read and write* on the attachments repository only. No Contents access to the code
+   repository. Short expiry; rotate it.
 4. **KV namespace.** `npx wrangler kv namespace create FEEDBACK_KV` and paste the id into
    `wrangler.toml`.
 5. **Secret.** `npx wrangler secret put GITHUB_TOKEN` and paste the token.
@@ -78,7 +88,7 @@ Run this once after deploying, with a throwaway repository first if you prefer
 | `GITHUB_TOKEN` (secret) | — | Token used to create issues and store attachments. Required. |
 | `FEEDBACK_KV` (KV binding) | — | Idempotency records and rate-limit counters. Required. |
 | `GITHUB_REPOSITORY` | `aignermax/Lunima` | Where issues are filed. |
-| `ATTACHMENT_REPOSITORY` | same as `GITHUB_REPOSITORY` | Where attachments are committed. |
+| `ATTACHMENT_REPOSITORY` | — | Separate repository for attachments. Required; must differ from `GITHUB_REPOSITORY`. |
 | `ATTACHMENT_BRANCH` | `feedback-attachments` | Branch for attachments (must exist). |
 | `HOURLY_LIMIT_PER_CLIENT` | `5` | Reports per client per hour. |
 | `DAILY_LIMIT` | `200` | Reports per day in total. |
@@ -88,7 +98,8 @@ Run this once after deploying, with a throwaway repository first if you prefer
 
 `npm test` (or `node --test` in this folder) runs the offline tests: no network, GitHub and KV are
 faked. They cover a valid report, labels, mentions, idempotent retry, GitHub failure and retry,
-invalid and oversize input, rate limits, missing configuration and CORS. The C# side checks the
+invalid and oversize input, rate limits, missing configuration (including a missing or shared
+attachments repository), a retry that reuses stored attachments, and CORS. The C# side checks the
 same contract file (`FeedbackRelayContractTests`) and runs these tests when Node is installed
 (`FeedbackRelaySourceTests`).
 

@@ -27,9 +27,11 @@ export async function handle(request, env, { fetchImpl, now }) {
     const path = new URL(request.url).pathname;
     if (path !== "/" && path !== "/report") throw new RelayError(404, "not_found", "Use POST /report.");
     if (request.method !== "POST") throw new RelayError(405, "method_not_allowed", "Use POST.", { Allow: "POST, OPTIONS" });
-    if (!env.GITHUB_TOKEN || !env.FEEDBACK_KV) throw new RelayError(500, "misconfigured", "The relay is not configured.");
+    requireConfiguration(env);
     const report = validateReport(await readJson(request));
     const kv = env.FEEDBACK_KV;
+    // Workers KV is eventually consistent: two sends of the same report id within a few seconds,
+    // from different edge locations, can both miss this record and file two issues (see README).
     const previous = await kv.get(`report:${report.reportId}`);
     if (previous === PENDING) throw new RelayError(409, "in_progress", "This report is being filed; try again in a minute.");
     if (previous) return json({ ...JSON.parse(previous), duplicate: true }, 200, cors);
@@ -52,12 +54,24 @@ export async function handle(request, env, { fetchImpl, now }) {
   }
 }
 
+/**
+ * Refuses to run half-configured. Attachments must go to their own repository: they become
+ * public and cannot be withdrawn, and must never land in the code repository's history.
+ */
+function requireConfiguration(env) {
+  if (!env.GITHUB_TOKEN || !env.FEEDBACK_KV)
+    throw new RelayError(500, "misconfigured", "The relay is not configured.");
+  const repository = env.GITHUB_REPOSITORY || DEFAULT_REPOSITORY;
+  if (!env.ATTACHMENT_REPOSITORY || env.ATTACHMENT_REPOSITORY.toLowerCase() === repository.toLowerCase())
+    throw new RelayError(500, "misconfigured", "ATTACHMENT_REPOSITORY must name a separate repository for attachments.");
+}
+
 async function file(report, env, fetchImpl) {
   const repository = env.GITHUB_REPOSITORY || DEFAULT_REPOSITORY;
   const github = new GitHub({
     token: env.GITHUB_TOKEN,
     repository,
-    attachmentRepository: env.ATTACHMENT_REPOSITORY || repository,
+    attachmentRepository: env.ATTACHMENT_REPOSITORY,
     attachmentBranch: env.ATTACHMENT_BRANCH || DEFAULT_ATTACHMENT_BRANCH,
     fetchImpl,
   });
