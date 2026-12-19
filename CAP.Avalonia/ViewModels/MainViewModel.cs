@@ -287,9 +287,6 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
     /// <summary>Per-design imported-layer visibility shared by canvas rendering and the Layers panel.</summary>
     public ViewModels.GdsImport.LayerVisibility.GdsLayerVisibilityViewModel LayerVisibility { get; }
 
-    /// <summary>The document-independent feedback workflow.</summary>
-    public ViewModels.Feedback.FeedbackViewModel Feedback { get; }
-
     public MainViewModel(
         Services.IUrlLauncher urlLauncher,
         HomeViewModel homeViewModel,
@@ -330,12 +327,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
         Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null,
         ViewModels.Export.NativeGds.NativeGdsExportViewModel? nativeGdsExport = null,
-        IDesignTextPanePreferences? designTextPreferences = null,
-        ViewModels.Feedback.FeedbackViewModel? feedback = null)
+        IDesignTextPanePreferences? designTextPreferences = null)
     {
         _urlLauncher = urlLauncher;
-        Feedback = feedback ?? new(new Services.Feedback.GitHubFeedbackTransport(urlLauncher),
-            new Services.Feedback.FeedbackDialogService(new Views.Shell.Hosting.ShellDialogHost()));
         // Injected for activation: constructing the binder wires the adaptive
         // crossing-insertion service (Issue #553) into the canvas' connection manager.
         CrossingInsertionBinder = crossingInsertionBinder;

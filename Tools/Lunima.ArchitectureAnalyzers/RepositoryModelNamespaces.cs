@@ -11,6 +11,8 @@ internal static class RepositoryModelNamespaces
         yield return new("CAP_Contracts", RepositoryModules.Contracts);
         yield return new("CAP_Contracts.Logger", RepositoryModules.Contracts);
         yield return new("CAP_Core.Feedback", RepositoryModules.Contracts);
+        yield return new("CAP_Core.Feedback.Nudge", RepositoryModules.Domain);
+        yield return new("CAP_Core.Feedback.Relay", RepositoryModules.Infrastructure);
         // Connect-A-Pic-Core
         yield return new("CAP_Core", RepositoryModules.Domain);
         yield return new("CAP_Core.Analysis", RepositoryModules.Domain);
