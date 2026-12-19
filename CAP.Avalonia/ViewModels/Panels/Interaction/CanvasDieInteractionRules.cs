@@ -39,6 +39,19 @@ internal sealed class CanvasDieInteractionRules(DesignCanvasViewModel canvas)
             canvas, build, onDies, canvas.Surface.DieOf(onDies[0]), description);
     }
 
+    /// <summary>The dies the clipboard's parts would land on for a paste at the target (copied dies excluded).</summary>
+    public IEnumerable<ComponentGroup> PasteTargetDies(double? targetX, double? targetY) =>
+        canvas.Clipboard.PeekPasteShifts(targetX, targetY)
+            .Where(shift => shift.Original is not ComponentGroup { IsDie: true })
+            .Select(shift =>
+            {
+                var (x, y, width, height) = DiePlacement.FootprintOf(shift.Original);
+                return DieAssembly.DieAt(canvas.Components.Select(c => c.Component),
+                    x + shift.DeltaX + width / 2, y + shift.DeltaY + height / 2);
+            })
+            .OfType<ComponentGroup>()
+            .Distinct();
+
     public ComponentGroup? DieUnder(Component part)
     {
         var (x, y, width, height) = DiePlacement.FootprintOf(part);

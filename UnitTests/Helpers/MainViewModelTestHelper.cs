@@ -143,7 +143,8 @@ public static class MainViewModelTestHelper
             designScopedGdsComponents: designScope,
             pythonStartup: pythonStartup,
             hierarchyExpansion: new CAP.Avalonia.Services.GdsImport.GdsHierarchyExpansionService(gdsSource, designScope),
-            recentProjectsService: recentProjects);
+            recentProjectsService: recentProjects,
+            designTextPreferences: preferencesService);
     }
 
     /// <summary>

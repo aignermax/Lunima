@@ -1,0 +1,68 @@
+/* Language switcher in the header, the one-time language hint on the English page, and
+   per-script typography for the translated landing pages (docs/_i18n). */
+
+/* The open switcher list must paint above main, which shares header's stacking level. */
+body > header { z-index: 3; }
+
+.lang { position: relative; }
+.lang summary {
+  list-style: none; cursor: pointer; user-select: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--dim); font-family: var(--mono); font-size: 13px; line-height: 1.2;
+  padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--radius-m);
+  transition: color 120ms ease, border-color 120ms ease;
+}
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary:hover, .lang[open] summary { color: var(--fg); border-color: var(--accent); }
+.lang summary:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 3px; box-shadow: 0 0 0 5px var(--accent-subtle); }
+.lang summary svg { width: 15px; height: 15px; flex: none; }
+.lang-list {
+  list-style: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+  min-width: 168px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-l);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.75);
+}
+.nav-links .lang-list a {
+  display: block; padding: 8px 12px; border-radius: var(--radius-s);
+  color: var(--fg); font-family: var(--sans); font-size: 14px;
+}
+.nav-links .lang-list a:hover { background: var(--hover); text-decoration: none; }
+.nav-links .lang-list a[aria-current="page"] { color: var(--accent-hover); background: var(--accent-subtle); }
+
+.lang-hint {
+  position: relative; z-index: 4;
+  background: var(--raised); border-bottom: 1px solid var(--line);
+  color: var(--fg); font-size: 14px;
+}
+.lang-hint[hidden] { display: none; }
+.lang-hint-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-top: 10px; padding-bottom: 10px; }
+.lang-hint-row a { font-weight: 600; }
+.lang-hint-close {
+  margin-left: auto; padding: 2px 9px; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: var(--radius-s);
+  color: var(--dim); font-size: 18px; line-height: 1.2;
+}
+.lang-hint-close:hover { color: var(--fg); border-color: var(--line); }
+
+@media (max-width: 480px) {
+  .nav-links { gap: 12px; }
+  .brand .v { margin-left: 8px; }
+}
+/* Phones: the globe alone (its label names the language), so long Download labels still fit. */
+@media (max-width: 400px) {
+  .lang summary { padding: 6px 8px; }
+  .lang summary span { display: none; }
+}
+
+/* CJK pages: system CJK faces before the generic fallback; headlines may use the full width. */
+html:lang(ja) {
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
+}
+html:lang(zh-Hans) {
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+html:lang(ja) .hero h1, html:lang(zh-Hans) .hero h1 { max-width: none; letter-spacing: 0; line-height: 1.12; }
+html:lang(ja) h2, html:lang(zh-Hans) h2 { letter-spacing: 0; }
+
+/* Long German compounds must not push a headline past a phone's width. */
+html:lang(de) h1, html:lang(de) h2, html:lang(de) h3 { hyphens: auto; overflow-wrap: break-word; }

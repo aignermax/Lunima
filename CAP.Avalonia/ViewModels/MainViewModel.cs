@@ -79,6 +79,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         UnwireWorkspaceContext();
         UnwireWorkspacePresentation();
         UnwireWorkspaceToolSets();
+        UnwireDesignText();
         StatusBar.Dispose();
         BlockedConnections.Dispose();
         _bindings.Dispose();
@@ -325,7 +326,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? claudeConnectPrompt = null,
         ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
         Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null,
-        ViewModels.Export.NativeGds.NativeGdsExportViewModel? nativeGdsExport = null)
+        ViewModels.Export.NativeGds.NativeGdsExportViewModel? nativeGdsExport = null,
+        IDesignTextPanePreferences? designTextPreferences = null)
     {
         _urlLauncher = urlLauncher;
         // Injected for activation: constructing the binder wires the adaptive
@@ -415,6 +417,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         CanvasInteraction.GetMetalMinBendRadiusMicrometers = () => _processContext.MetalSpec().MinBendRadiusMicrometers;
         Canvas.Routing.BuildConnectionProcessFloorProvider = _processContext.BuildConnectionFloorProvider;
         Canvas.Dies.WarningReported = ErrorConsole.LogWarning;
+        InitializeDesignText(nazcaExporter, designTextPreferences);
         // Let a Nazca export that hits gdsfactory-native components hand off to the gdsfactory export.
         _bindings.Bind(() => FileOperations.RequestGdsFactoryExport, value => FileOperations.RequestGdsFactoryExport = value, () => GdsFactoryExport.Export());
         ShareLink = new Sharing.ShareLinkViewModel(FileOperations.CaptureDesign, UpdateStatusText);
@@ -465,9 +468,6 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         PdkOffsetEditor.UserPdkSaved = LeftPanel.RefreshRegisteredPdkAfterExternalSave;
 
         var placementContext = _processContext.Placement;
-        // Capture the prompt, not this view model: the placement context outlives the shell in shared services.
-        var processPrompt = _projectProcess.Prompt;
-        placementContext.PlacementLock = () => processPrompt.PlacementBlockReason;
         CanvasInteraction.PlacementContext = placementContext;
         InitializeDies();
         _canvas.Clipboard.PdkSourceResolver = placementContext.ResolveComponentPdkSource;

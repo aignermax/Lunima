@@ -58,10 +58,16 @@ public sealed class PlacementPolicyContext
     public ActiveProcessSelection? ActiveProcess => _getActiveProcess();
 
     /// <summary>
-    /// Returns why placement is closed for the whole design (e.g. the die's fabrication process
-    /// is still to be chosen), or null when placement is open. Checked before every process rule.
+    /// Returns why placement onto a die is closed (e.g. the die's fabrication process is still to
+    /// be chosen), or null when it is open. The argument is the target die, or null for the
+    /// current canvas scope (the chip of a single-die design, or the die being edited).
+    /// Checked before every process rule; other dies stay open.
     /// </summary>
-    public Func<string?> PlacementLock { get; set; } = () => null;
+    public Func<ComponentGroup?, string?> PlacementLock { get; set; } = _ => null;
+
+    /// <summary>Why placement onto <paramref name="targetDie"/> (null = current scope) is locked, or null.</summary>
+    public string? LockReasonAt(ComponentGroup? targetDie) =>
+        PlacementLock(targetDie is { IsDie: true } ? targetDie : null);
 
     /// <summary>Names of loaded PDKs flagged process-agnostic (e.g. "Analysis Tools").</summary>
     public IReadOnlyCollection<string> ProcessAgnosticPdkNames => _getProcessAgnosticPdkNames();
@@ -81,7 +87,7 @@ public sealed class PlacementPolicyContext
     /// See <see cref="SingleProcessPolicy.CheckPlacement"/>.
     /// </summary>
     public (bool IsAllowed, string? BlockReason) CheckPlacement(string? componentPdkName) =>
-        PlacementLock() is { } locked ? (false, locked) : SingleProcessPolicy.CheckPlacement(ActiveProcess, componentPdkName, ProcessAgnosticPdkNames, LiveMemberPdkNames);
+        LockReasonAt(null) is { } locked ? (false, locked) : SingleProcessPolicy.CheckPlacement(ActiveProcess, componentPdkName, ProcessAgnosticPdkNames, LiveMemberPdkNames);
 
     /// <summary>
     /// Checks a group's placement (over its children's PDK sources) against the current context.
@@ -111,7 +117,7 @@ public sealed class PlacementPolicyContext
     /// </summary>
     public (bool IsAllowed, string? BlockReason) CheckPlacementAt(string? componentPdkName, ComponentGroup? targetGroup)
     {
-        if (PlacementLock() is { } locked)
+        if (LockReasonAt(targetGroup) is { } locked)
             return (false, locked);
         if (targetGroup != null && ResolveChipletProcess(targetGroup) is { } chipletProcess)
         {
@@ -130,7 +136,7 @@ public sealed class PlacementPolicyContext
     public (bool IsAllowed, string? BlockReason) CheckPlacementOnDie(string? componentPdkName, ComponentGroup die)
     {
         ArgumentNullException.ThrowIfNull(die);
-        if (PlacementLock() is { } locked)
+        if (LockReasonAt(die) is { } locked)
             return (false, locked);
         if (SingleProcessPolicy.IsExempt(componentPdkName, ProcessAgnosticPdkNames))
             return (true, null);
@@ -160,7 +166,7 @@ public sealed class PlacementPolicyContext
     public (bool IsAllowed, string? BlockReason, ActiveProcessSelection? DerivedBinding) CheckGroupPlacementAt(
         ComponentGroup group, ComponentGroup? targetGroup, string? groupName = null)
     {
-        if (PlacementLock() is { } locked)
+        if (LockReasonAt(targetGroup) is { } locked)
             return (false, locked, null);
         var childSources = ChildPdkSources(group).ToList();
         if (targetGroup != null && ResolveChipletProcess(targetGroup) is { } chipletProcess)
@@ -194,7 +200,7 @@ public sealed class PlacementPolicyContext
     /// </summary>
     public bool IsPasteEntryAllowed(bool isGroupEntry, IReadOnlyList<string?> entryPdkSources)
     {
-        if (PlacementLock() != null)
+        if (LockReasonAt(null) != null)
             return false;
         if (GroupProcessPolicy.CheckGroupPlacement(
                 ActiveProcess, entryPdkSources, ProcessAgnosticPdkNames, LiveMemberPdkNames).IsAllowed)

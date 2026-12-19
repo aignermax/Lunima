@@ -68,6 +68,28 @@ public class ComponentClipboard
             .ToList();
 
     /// <summary>
+    /// Where each copied top-level component would land for a paste at the target: the copied
+    /// original and the shift (µm) from its current position to the pasted copy's position.
+    /// Lets callers check the drop targets (e.g. a die that is closed for placement) first.
+    /// </summary>
+    public IReadOnlyList<(Component Original, double DeltaX, double DeltaY)> PeekPasteShifts(
+        double? targetX = null, double? targetY = null)
+    {
+        if (!HasContent)
+            return Array.Empty<(Component, double, double)>();
+        var (offsetX, offsetY) = PasteOffset(targetX, targetY);
+        return _entries.Select(e => (e.OriginalComponent,
+            e.OriginalX + offsetX - e.OriginalComponent.PhysicalX,
+            e.OriginalY + offsetY - e.OriginalComponent.PhysicalY)).ToList();
+    }
+
+    private (double X, double Y) PasteOffset(double? targetX, double? targetY) =>
+        targetX.HasValue && targetY.HasValue
+            // Paste at cursor: offset from the first component's original position.
+            ? (targetX.Value - _entries[0].OriginalX, targetY.Value - _entries[0].OriginalY)
+            : (PasteOffsetMicrometers, PasteOffsetMicrometers);
+
+    /// <summary>
     /// Copies the given components and their internal connections.
     /// </summary>
     public void Copy(
@@ -149,21 +171,7 @@ public class ComponentClipboard
             .Select(g => g.GroupName)
             .ToList();
 
-        // Calculate offset: either from cursor position or fixed offset
-        double offsetX, offsetY;
-        if (targetX.HasValue && targetY.HasValue)
-        {
-            // Paste at cursor - calculate offset from first component's original position
-            var firstEntry = _entries[0];
-            offsetX = targetX.Value - firstEntry.OriginalX;
-            offsetY = targetY.Value - firstEntry.OriginalY;
-        }
-        else
-        {
-            // Paste with fixed offset
-            offsetX = PasteOffsetMicrometers;
-            offsetY = PasteOffsetMicrometers;
-        }
+        var (offsetX, offsetY) = PasteOffset(targetX, targetY);
 
         foreach (var entry in _entries)
         {
