@@ -16,6 +16,7 @@
              xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
              xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
              xmlns:sharing="using:CAP.Avalonia.Views.Sharing"
+             xmlns:feedback="using:CAP.Avalonia.Views.Feedback"
              x:Class="CAP.Avalonia.Views.Shell.MainShellView"
              x:DataType="vm:MainViewModel">
 
@@ -175,6 +176,10 @@
             </DockPanel>
         </Border>
 
+        <!-- ══ Below toolbar and status bar: the editor, with the feedback panel overlaid at its
+             right edge (over the properties sidebar, never inside it; non-modal). ═════════════ -->
+        <Grid x:Name="FeedbackOverlayHost">
+        <DockPanel x:Name="EditorDock">
         <!-- ══ Error console (collapsible, F12) ═════════════════════════════════ -->
         <!-- Not on a phone: the height belongs to the canvas (errors still reach the browser console). -->
         <Border DockPanel.Dock="Bottom" Classes="dockFrame" IsVisible="{Binding !CompactLayout.IsCompact}">
@@ -520,6 +525,9 @@
             </Button>
             </Panel>
         </DockPanel>
+        </Grid>
+        </DockPanel>
+        <feedback:FeedbackPanel x:Name="FeedbackPanel"/>
         </Grid>
     </DockPanel>
 

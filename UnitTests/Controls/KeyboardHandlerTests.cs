@@ -104,13 +104,13 @@ public class KeyboardHandlerTests
     }
 
     [Fact]
-    public void OnKeyDown_Escape_CallsSetSelectMode_WhenNotInGroupEditMode()
+    public void OnKeyDown_Escape_WithNothingToCancel_IsLeftForTheWindow()
     {
         var (handler, _) = CreateHandler();
         var e = MakeKey(Key.Escape);
-        // Should not throw and should be handled
+        // The window's handler closes the feedback panel with an Esc the canvas did not need.
         Should.NotThrow(() => handler.OnKeyDown(e));
-        e.Handled.ShouldBeTrue();
+        e.Handled.ShouldBeFalse();
     }
 
     [Fact]

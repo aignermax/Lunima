@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.Feedback"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:behaviors="using:CAP.Avalonia.Behaviors"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Feedback.FeedbackPanel"
+             x:DataType="vm:FeedbackViewModel"
+             HorizontalAlignment="Right" VerticalAlignment="Stretch"
+             IsVisible="{Binding IsOpen}">
+    <!-- Slides in over the right edge of the editor; non-modal, the canvas stays usable beside it. -->
+    <UserControl.Styles>
+        <Style Selector="Border.feedbackPanel">
+            <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}"/>
+            <Setter Property="BorderThickness" Value="1,0,0,0"/>
+            <Setter Property="BoxShadow" Value="-6 0 20 0 #33000000"/>
+        </Style>
+        <Style Selector="Border.feedbackPanel.shown:not(.still)">
+            <Style.Animations>
+                <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="TranslateTransform.X" Value="40"/>
+                        <Setter Property="Opacity" Value="0"/>
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="TranslateTransform.X" Value="0"/>
+                        <Setter Property="Opacity" Value="1"/>
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.feedbackNote">
+            <Setter Property="Background" Value="{DynamicResource Brush.Surface.Raised}"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="10,8"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Border x:Name="FeedbackPanelCard" Classes="feedbackPanel" Width="380"
+            Classes.shown="{Binding IsOpen}"
+            Classes.still="{x:Static behaviors:MotionPreferences.ReduceMotion}">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Classes="paneHeader">
+                <Button x:Name="FeedbackCloseButton" DockPanel.Dock="Right" Classes="toolbar"
+                        Command="{Binding CloseCommand}" ToolTip.Tip="{loc:Localize Feedback.CloseTip}"
+                        AutomationProperties.Name="{loc:Localize Feedback.CloseTip}">
+                    <controls:Icon Data="{StaticResource Icon.X}"/>
+                </Button>
+                <TextBlock Classes="paneTitle" Text="{loc:Localize Feedback.PanelTitle}"/>
+            </DockPanel>
+
+            <!-- Busy: capturing attachments or sending; always cancellable. -->
+            <Border DockPanel.Dock="Bottom" x:Name="FeedbackBusyBar" Padding="16,8" IsVisible="{Binding IsBusy}">
+                <DockPanel>
+                    <Button x:Name="FeedbackCancelWorkButton" DockPanel.Dock="Right" Command="{Binding CancelWorkCommand}"
+                            Content="{loc:Localize Feedback.Cancel}"/>
+                    <StackPanel Spacing="4" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock Classes="caption" Text="{loc:Localize Feedback.Working}"/>
+                        <ProgressBar IsIndeterminate="{Binding IsBusy}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="16,8,16,16" Spacing="12">
+                    <!-- ── 1. Compose ─────────────────────────────────────────── -->
+                    <StackPanel x:Name="FeedbackComposeSection" Spacing="10" IsVisible="{Binding IsComposing}">
+                        <TextBlock Classes="caption" Text="{loc:Localize Feedback.Intro}" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <RadioButton x:Name="FeedbackBugOption" GroupName="FeedbackCategory" Margin="0,0,12,0"
+                                         IsChecked="{Binding IsBug}" Content="{loc:Localize Feedback.Bug}"/>
+                            <RadioButton x:Name="FeedbackIdeaOption" GroupName="FeedbackCategory" Margin="0,0,12,0"
+                                         IsChecked="{Binding IsIdea}" Content="{loc:Localize Feedback.Idea}"/>
+                            <RadioButton x:Name="FeedbackPraiseOption" GroupName="FeedbackCategory"
+                                         IsChecked="{Binding IsPraise}" Content="{loc:Localize Feedback.Praise}"/>
+                        </WrapPanel>
+                        <TextBox x:Name="FeedbackTextBox" Text="{Binding ReportText}" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" MinHeight="130" MaxHeight="260"
+                                 MaxLength="10000" Watermark="{loc:Localize Feedback.Prompt}"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding RemainingCharacters}"/>
+                            <TextBlock Classes="caption" Text="{loc:Localize Feedback.DictationHint}" TextWrapping="Wrap"/>
+                        </DockPanel>
+
+                        <TextBlock Classes="strong" Text="{loc:Localize Feedback.AttachHeading}" Margin="0,4,0,0"/>
+                        <StackPanel Spacing="2">
+                            <CheckBox x:Name="AttachScreenshotBox" IsChecked="{Binding IncludeScreenshot}"
+                                      Content="{loc:Localize Feedback.AttachScreenshot}"/>
+                            <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap"
+                                       Text="{loc:Localize Feedback.AttachScreenshotHint}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="2">
+                            <CheckBox x:Name="AttachDiagnosticsBox" IsChecked="{Binding IncludeDiagnostics}"
+                                      Content="{loc:Localize Feedback.AttachDiagnostics}"/>
+                            <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap"
+                                       Text="{loc:Localize Feedback.AttachDiagnosticsHint}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="2">
+                            <CheckBox x:Name="AttachDesignBox" IsChecked="{Binding IncludeDesign}"
+                                      Content="{loc:Localize Feedback.AttachDesign}"/>
+                            <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap"
+                                       Text="{loc:Localize Feedback.AttachDesignHint}"/>
+                        </StackPanel>
+
+                        <Border Classes="feedbackNote">
+                            <TextBlock Classes="caption" Text="{loc:Localize Feedback.Privacy}" TextWrapping="Wrap"/>
+                        </Border>
+                        <Button x:Name="FeedbackPreviewButton" Classes="primary" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Command="{Binding ShowPreviewCommand}" Content="{loc:Localize Feedback.Review}"/>
+                    </StackPanel>
+
+                    <!-- ── 2. Preview: exactly what will be sent ───────────────── -->
+                    <StackPanel x:Name="FeedbackPreviewSection" Spacing="10" IsVisible="{Binding IsPreviewing}">
+                        <TextBlock Classes="strong" Text="{loc:Localize Feedback.PreviewHeading}" TextWrapping="Wrap"/>
+                        <TextBlock Classes="caption" Text="{Binding Preview.Destination, FallbackValue=''}" TextWrapping="Wrap"/>
+                        <TextBlock Classes="danger" Text="{Binding Preview.FailureText, FallbackValue=''}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Preview.HasFailures, FallbackValue=False}"/>
+                        <TextBlock Classes="label" Text="{loc:Localize Feedback.PreviewTitle}"/>
+                        <SelectableTextBlock x:Name="FeedbackPreviewTitle" Text="{Binding Preview.Title, FallbackValue=''}"
+                                             FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Classes="label" Text="{loc:Localize Feedback.PreviewLabels}"/>
+                        <SelectableTextBlock Text="{Binding Preview.Labels, FallbackValue=''}"/>
+                        <TextBlock Classes="label" Text="{loc:Localize Feedback.PreviewBody}"/>
+                        <Border Classes="feedbackNote" MaxHeight="300">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <SelectableTextBlock x:Name="FeedbackPreviewBody" Text="{Binding Preview.Body, FallbackValue=''}"
+                                                     FontFamily="{StaticResource Font.Mono}" FontSize="11" TextWrapping="Wrap"/>
+                            </ScrollViewer>
+                        </Border>
+                        <TextBlock Classes="label" Text="{loc:Localize Feedback.PreviewAttachments}"/>
+                        <TextBlock Classes="caption" Text="{loc:Localize Feedback.PreviewNoAttachments}"
+                                   IsVisible="{Binding !Preview.HasAttachments, FallbackValue=True}"/>
+                        <ItemsControl x:Name="FeedbackPreviewAttachments" ItemsSource="{Binding Preview.AttachmentLines, FallbackValue={x:Null}}"/>
+                        <Image x:Name="FeedbackPreviewScreenshot" Source="{Binding Preview.ScreenshotImage, FallbackValue={x:Null}}"
+                               MaxHeight="150" HorizontalAlignment="Left" Stretch="Uniform"
+                               IsVisible="{Binding Preview.ScreenshotImage, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"/>
+                        <Border Classes="feedbackNote" IsVisible="{Binding Preview.HasDraftNote, FallbackValue=False}">
+                            <TextBlock Classes="caption" Text="{Binding Preview.DraftNote, FallbackValue=''}" TextWrapping="Wrap"/>
+                        </Border>
+                        <DockPanel>
+                            <Button x:Name="FeedbackBackButton" Command="{Binding BackCommand}" Content="{loc:Localize Feedback.Edit}"/>
+                            <Button x:Name="FeedbackSendButton" Classes="primary" HorizontalAlignment="Right"
+                                    Command="{Binding SendCommand}" Content="{Binding Preview.SendLabel, FallbackValue=''}"/>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <!-- ── 3. Outcome ─────────────────────────────────────────── -->
+                    <StackPanel x:Name="FeedbackOutcomeSection" Spacing="10" IsVisible="{Binding HasOutcome}">
+                        <TextBlock x:Name="FeedbackOutcomeText" Text="{Binding Outcome.Message, FallbackValue=''}" TextWrapping="Wrap"
+                                   Classes.danger="{Binding Outcome.IsFailed, FallbackValue=False}"/>
+                        <Button x:Name="FeedbackOpenIssueButton" Classes="primary" Command="{Binding OpenIssueCommand}"
+                                Content="{loc:Localize Feedback.OpenIssue}" IsVisible="{Binding Outcome.HasIssueLink, FallbackValue=False}"/>
+                        <Button x:Name="FeedbackOpenFolderButton" Command="{Binding OpenFolderCommand}"
+                                Content="{loc:Localize Feedback.OpenFolder}" IsVisible="{Binding Outcome.HasFolder, FallbackValue=False}"/>
+                        <WrapPanel IsVisible="{Binding Outcome.IsFailed, FallbackValue=False}">
+                            <Button x:Name="FeedbackRetryButton" Classes="primary" Margin="0,0,8,8" Command="{Binding SendCommand}"
+                                    Content="{loc:Localize Feedback.Retry}"/>
+                            <Button x:Name="FeedbackDraftFallbackButton" Margin="0,0,8,8" Command="{Binding SendAsDraftCommand}"
+                                    Content="{loc:Localize Feedback.OpenDraftInstead}"
+                                    IsVisible="{Binding Outcome.CanFallBackToDraft, FallbackValue=False}"/>
+                            <Button x:Name="FeedbackCopyButton" Margin="0,0,8,8" Click="CopyReport_Click"
+                                    Content="{loc:Localize Feedback.Copy}"/>
+                            <Button Margin="0,0,8,8" Command="{Binding BackCommand}" Content="{loc:Localize Feedback.Edit}"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="FeedbackCopyStatus" Classes="caption" TextWrapping="Wrap"/>
+                        <Button x:Name="FeedbackNewReportButton" Command="{Binding NewReportCommand}"
+                                Content="{loc:Localize Feedback.NewReport}" IsVisible="{Binding !Outcome.IsFailed, FallbackValue=False}"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

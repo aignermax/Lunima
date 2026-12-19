@@ -32,6 +32,7 @@ public partial class MainShellView : UserControl
     private readonly SingleInstanceWindow<RegistryBrowserWindow> _registryBrowser = new();
     private readonly SingleInstanceWindow<AiAssistantWindow> _aiAssistant = new();
     private readonly MainShellKeyboard _keyboard;
+    private readonly Feedback.FeedbackShellWiring _feedback;
     private ShellFileDialogBindings? _fileDialogs;
     private IShellDialogPresenter? _dialogs;
     private DesktopOnlyGate? _desktopOnly;
@@ -45,11 +46,13 @@ public partial class MainShellView : UserControl
         DI.DefaultMainWindowComposition.CreateHostContext()) { }
 
     internal MainShellView(ComponentEditorHostFactory editorHosts, ShellToolWindowFactory toolWindows,
-        ShellPanelDialogBindings panelDialogs, ShellHostContext host)
+        ShellPanelDialogBindings panelDialogs, ShellHostContext host, Services.Feedback.FeedbackShellParts? feedback = null)
     {
         (_editorHosts, _toolWindows, _panelDialogs, _host) = (editorHosts, toolWindows, panelDialogs, host);
         InitializeComponent();
-        _keyboard = new MainShellKeyboard(this, DesignCanvasControl, GetActualViewportSize);
+        _feedback = new Feedback.FeedbackShellWiring(this, Toolbar.FeedbackButton, FeedbackPanel,
+            feedback ?? Services.Feedback.FeedbackShellParts.CreateStandalone(host.Urls, () => DataContext as MainViewModel, null));
+        _keyboard = new MainShellKeyboard(this, DesignCanvasControl, GetActualViewportSize, _feedback.CloseOnIdleEscape);
         DieProcessBadgeLayer.Attach(DesignCanvasControl);
         Loaded += OnLoaded;
     }
@@ -67,6 +70,7 @@ public partial class MainShellView : UserControl
     internal void ReleaseBindings()
     {
         _keyboard.Detach();
+        _feedback.Dispose();
         if (ReferenceEquals(_host.Dialogs.Presenter, _dialogs))
             _host.Dialogs.Presenter = null;
         (_dialogs as InPageDialogPresenter)?.CloseAll();
@@ -104,6 +108,7 @@ public partial class MainShellView : UserControl
         else
             WireWindowlessFeatures(vm);
         WireViewBindings(vm);
+        _feedback.Connect(vm.ErrorConsole, vm.CompactLayout);
         var maybePromptForProcess = WireInitialProcessPrompt(vm);
         ShellPanelResizing.Attach(LeftPanelGrid, LeftPanelBorder, RightPanelGrid, RightPanelBorder, vm);
         _codePane = new CodePane.ShellCodePane(EditorArea, DesignTextPaneGrid, DesignTextPaneBorder, vm, OwnerWindow);

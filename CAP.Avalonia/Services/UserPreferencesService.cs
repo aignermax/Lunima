@@ -16,7 +16,8 @@ namespace CAP.Avalonia.Services;
 public partial class UserPreferencesService : IUpdatePreferences, IRecentProjectPreferences, IHomePreferences,
     ILearningPreferences, IPdkLibraryPreferences, IPanelLayoutPreferences, IPythonInterpreterPreferences,
     IFdtdPreferences, IAgentBridgePreferences, IAgentConnectionPromptPreferences, IAiPreferences,
-    IChipSizePreferences, IInterconnectPreferences, ILanguagePreferences, IDesignTextPanePreferences
+    IChipSizePreferences, IInterconnectPreferences, ILanguagePreferences, IDesignTextPanePreferences,
+    IFeedbackPreferences
 {
     private readonly string _preferencesFilePath;
     private readonly IDiagnosticSink? _errorConsole;

@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="UnitTests" />
+    <!-- Feedback relay URL (empty: reports open as a GitHub draft). Set with -p:FeedbackRelayUrl=https://... -->
+    <AssemblyMetadata Include="FeedbackRelayUrl" Value="$(FeedbackRelayUrl)" />
   </ItemGroup>
 
   <ItemGroup>

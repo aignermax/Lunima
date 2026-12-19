@@ -48,7 +48,8 @@ public static class MainWindowComposition
             () => services.GetRequiredService<ViewModels.Analysis.OnaAnalysis.OnaSweepViewModel>());
         var panels = new ShellPanelDialogBindings(services.GetService<IPdkImportWorkflow>(),
             services.GetService<OnaAnalyzerEditorProvider>(), services.GetService<NotificationService>());
-        return new MainShellView(editors, tools, panels, ResolveHostContext(services)) { DataContext = model };
+        return new MainShellView(editors, tools, panels, ResolveHostContext(services),
+            services.GetService<Services.Feedback.FeedbackShellParts>()) { DataContext = model };
     }
 
     /// <summary>The app's host services; desktop defaults for containers without them (UI tests).</summary>

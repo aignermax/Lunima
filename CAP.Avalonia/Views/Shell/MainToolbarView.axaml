@@ -14,6 +14,7 @@
         xmlns:ws="using:CAP.Avalonia.ViewModels.Workspaces"
         xmlns:wsPanels="using:CAP.Avalonia.Views.Panels.WorkspaceRail"
         xmlns:sharing="using:CAP.Avalonia.Views.Sharing"
+        xmlns:feedback="using:CAP.Avalonia.Views.Feedback"
         x:Class="CAP.Avalonia.Views.Shell.MainToolbarView"
         x:DataType="vm:MainViewModel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
 
@@ -442,12 +443,6 @@
                             </Button>
                         </StackPanel>
                     </responsive:ToolbarGroup>
-                    <responsive:ToolbarGroup x:Name="FeedbackToolbarGroup" Priority="30" IsVisible="{Binding !CompactLayout.IsCompact}">
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="FeedbackButton" Classes="toolbar" Command="{Binding Feedback.OpenCommand}"
-                                    Content="{loc:Localize Feedback.Title}" ToolTip.Tip="{loc:Localize Feedback.Title}"/>
-                        </StackPanel>
-                    </responsive:ToolbarGroup>
                     <Button x:Name="MoreToolsButton" Classes="toolbar menu" Content="…"
                             ToolTip.Tip="{loc:Localize Toolbar.MoreToolsTip}"/>
                 </responsive:PriorityToolbarPanel>
@@ -492,9 +487,9 @@
                 </Button.Flyout>
             </Button>
 
-            <Button x:Name="CompactFeedbackButton" Grid.Column="3" Classes="toolbar"
-                    IsVisible="{Binding CompactLayout.IsCompact}" Command="{Binding Feedback.OpenCommand}"
-                    Content="{loc:Localize Feedback.Title}" VerticalAlignment="Center"/>
+            <!-- Feedback: permanent, outside the overflow, so it is always one click away. -->
+            <feedback:FeedbackToolbarButton x:Name="FeedbackButton" Grid.Column="3" Margin="8,0,0,0"
+                                            VerticalAlignment="Center"/>
 
             <Button Grid.Column="4" Classes="toolbar" Margin="8,0,0,0" VerticalAlignment="Center"
                     Command="{Binding OpenSettingsWindowCommand}"

@@ -18,13 +18,20 @@ internal sealed class MainShellKeyboard
     private readonly Control _shell;
     private readonly DesignCanvas _canvas;
     private readonly Func<(double Width, double Height)> _viewportSize;
+    private readonly Func<bool> _closeFeedbackPanel;
     private readonly List<KeyBinding> _movedBindings = new();
     private TopLevel? _topLevel;
 
     /// <summary>Creates the shortcut handler for <paramref name="shell"/> and its canvas.</summary>
-    public MainShellKeyboard(Control shell, DesignCanvas canvas, Func<(double Width, double Height)> viewportSize)
+    /// <param name="shell">The editor shell.</param>
+    /// <param name="canvas">The design canvas.</param>
+    /// <param name="viewportSize">The canvas viewport size, for zoom to fit.</param>
+    /// <param name="closeFeedbackPanel">Closes the feedback panel; false when it was not open.</param>
+    public MainShellKeyboard(Control shell, DesignCanvas canvas, Func<(double Width, double Height)> viewportSize,
+        Func<bool>? closeFeedbackPanel = null)
     {
         (_shell, _canvas, _viewportSize) = (shell, canvas, viewportSize);
+        _closeFeedbackPanel = closeFeedbackPanel ?? (() => false);
     }
 
     /// <summary>
@@ -91,7 +98,9 @@ internal sealed class MainShellKeyboard
     /// </summary>
     private static (bool CanUndo, bool CanRedo)? TextHistoryOf(IInputElement? focused, MainViewModel mainVm)
     {
-        if (focused is not Control control || control.FindAncestorOfType<Hosting.InPageWindowFrame>() != null)
+        // In-page dialogs and the feedback text keep their own undo: Ctrl+Z there never edits the design.
+        if (focused is not Control control || control.FindAncestorOfType<Hosting.InPageWindowFrame>() != null
+            || control.FindAncestorOfType<Feedback.FeedbackPanel>() != null)
             return null;
         if (control is TextBox textBox)
             return (textBox.CanUndo, textBox.CanRedo);
@@ -158,8 +167,11 @@ internal sealed class MainShellKeyboard
     /// Window-wide shortcuts. When several meanings of Esc apply, the first match wins:
     /// 1. Home overlay open → <see cref="OnPreviewHomeEscape"/> (tunnel) closes it, unless a
     ///    light-dismiss popup or an in-page dialog keeps its own Esc;
-    /// 2. code pane full screen → Esc leaves full screen (the active tool stays);
-    /// 3. the canvas sequence: cancel a gesture → drop a pending pin → back to Select → leave group edit.
+    /// 2. focus inside the feedback panel → the panel closes itself (its own KeyDown, before this handler);
+    /// 3. code pane full screen → Esc leaves full screen (the active tool stays);
+    /// 4. the canvas sequence: cancel a gesture → drop a pending pin → back to Select → leave group edit;
+    /// 5. nothing left to cancel on the canvas → close the open feedback panel. It comes last so the
+    ///    non-modal panel never steals an Esc the user meant for the design.
     /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -227,8 +239,8 @@ internal sealed class MainShellKeyboard
                 mainVm.DeleteSelectedCommand.Execute(null);
                 break;
             case Key.Escape:
-                if (!_canvas.TryCancelActiveGesture())
-                    HandleEscape(mainVm);
+                if (!_canvas.TryCancelActiveGesture() && !HandleEscape(mainVm))
+                    _closeFeedbackPanel();
                 break;
             case Key.Z:
                 if (ctrlPressed)
@@ -270,11 +282,14 @@ internal sealed class MainShellKeyboard
     /// <summary>
     /// Escape after the canvas found no gesture to cancel: a pending connection is dropped, then the
     /// tool returns to Select; only in Select does it leave group edit mode (through the command, for undo).
+    /// Returns false when there was nothing to cancel.
     /// </summary>
-    private static void HandleEscape(MainViewModel mainVm)
+    private static bool HandleEscape(MainViewModel mainVm)
     {
-        if (mainVm.CanvasInteraction.EscapeToSelect() || !mainVm.Canvas.IsInGroupEditMode)
-            return;
+        if (mainVm.CanvasInteraction.EscapeToSelect())
+            return true;
+        if (!mainVm.Canvas.IsInGroupEditMode)
+            return false;
 
         if (mainVm.Canvas.CurrentEditGroup != null)
             mainVm.CommandManager.ExecuteCommand(
@@ -282,6 +297,7 @@ internal sealed class MainShellKeyboard
         else
             mainVm.Canvas.ExitGroupEditMode();
         mainVm.StatusText = "Exited group edit mode";
+        return true;
     }
 
     private static void ToggleGrid(MainViewModel mainVm, bool overlayOnly)

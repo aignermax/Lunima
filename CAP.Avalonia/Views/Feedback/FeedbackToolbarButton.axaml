@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CAP.Avalonia.ViewModels.Feedback"
+             xmlns:controls="using:CAP.Avalonia.Controls"
+             xmlns:behaviors="using:CAP.Avalonia.Behaviors"
+             xmlns:loc="using:CAP.Avalonia.Services.Localization"
+             x:Class="CAP.Avalonia.Views.Feedback.FeedbackToolbarButton"
+             x:DataType="vm:FeedbackViewModel">
+    <!-- Always in the toolbar's fixed right area (never in the overflow): one click opens the panel. -->
+    <UserControl.Styles>
+        <Style Selector="Border.nudgeDot">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Height" Value="9"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Background" Value="{DynamicResource Brush.Warning}"/>
+            <Setter Property="BoxShadow" Value="0 0 6 2 #99F5A524"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <Style Selector="Border.nudgeDot.afterError">
+            <Setter Property="Background" Value="{DynamicResource Brush.Danger}"/>
+            <Setter Property="BoxShadow" Value="0 0 6 2 #99E5484D"/>
+        </Style>
+        <Style Selector="Border.nudgeDot:not(.still)">
+            <Style.Animations>
+                <Animation Duration="0:0:1.6" IterationCount="Infinite" PlaybackDirection="Alternate">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.45"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
+    <Button x:Name="FeedbackButton" Classes="toolbar" Classes.active="{Binding IsOpen}"
+            Command="{Binding ToggleCommand}"
+            ToolTip.Tip="{Binding Nudge.ToolTip}"
+            AutomationProperties.Name="{loc:Localize Feedback.Title}">
+        <Panel Margin="7,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <controls:Icon Data="{StaticResource Icon.MessageSquare}"/>
+                <TextBlock x:Name="FeedbackLabel" Text="{loc:Localize Feedback.Title}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Border x:Name="NudgeDot" Classes="nudgeDot"
+                    Classes.afterError="{Binding Nudge.IsAfterError}"
+                    Classes.still="{x:Static behaviors:MotionPreferences.ReduceMotion}"
+                    IsVisible="{Binding Nudge.IsVisible}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,-4,0,0"/>
+        </Panel>
+    </Button>
+</UserControl>
