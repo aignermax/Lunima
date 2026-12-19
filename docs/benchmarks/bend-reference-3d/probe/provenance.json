@@ -1,0 +1,8 @@
+{
+  "note": "Frozen recipe: produced by scripts/bend_reference_3d at commit a0768bc3 (seamed cylinder/block bend, lateral clearance 2 um). Superseded; kept as evidence.",
+  "commit": "a0768bc3",
+  "version": "1.25.0-beta",
+  "experiment_sha256": "fd1c154bb388d6083c47accc9850619ebcb6178a14bb542bde088b9f8ba49847",
+  "script_sha256": "3595a86237ad3d1a76e8dfd32cc8276410080d2d4792bac2f915278f201132b1",
+  "plan_sha256": "df7d255b3db37937bb01dde3526274e806ee204af7d373c84d1e264a0f7f8745"
+}
