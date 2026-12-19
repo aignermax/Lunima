@@ -57,8 +57,20 @@ public sealed class ProcessRoutingContext
     public IReadOnlyList<ProcessGroup> BuildCatalog() => ProcessCatalog.BuildGroups(_library.GetLoadedPdkProcessEntries());
     public IReadOnlyCollection<string>? LiveMemberPdkNames() =>
         CanvasScopeProcess is { } process ? _library.ResolveLiveMemberPdkNames(process) : null;
+    /// <summary>Uses the scoped components' PDKs within the process and explicit die PDK selection.</summary>
     public MetalRoutingSpec MetalSpec() => MetalRoutingSpecFactory.FromActiveProcess(
-        CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
+        CanvasScopeProcess, _library.GetLoadedPdkDrafts(),
+        _canvas.Dies.ActiveDie is { ProcessBinding: { } process } die
+            ? _library.DieScopePdkNames(process, die.Die?.EnabledPdkNames)
+            : LiveMemberPdkNames(), ComponentPdkSources());
+
+    private IEnumerable<string> ComponentPdkSources() => _canvas.Components
+        .SelectMany(vm => vm.Component is ComponentGroup group
+            ? group.GetAllComponentsRecursive().Where(c => c is not ComponentGroup)
+                .Select(c => ComponentPdkSourceResolver.Resolve(c, _library.AllTemplates))
+            : new[] { vm.TemplatePdkSource ?? ComponentPdkSourceResolver.Resolve(vm.Component, _library.AllTemplates) })
+        .OfType<string>();
+
     /// <summary>The GDS layer the canvas-scope process draws its waveguide core on, or null.</summary>
     public (int Layer, int DataType)? WaveguideCoreLayer() => WaveguideCoreLayerResolver.FromActiveProcess(
         CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());

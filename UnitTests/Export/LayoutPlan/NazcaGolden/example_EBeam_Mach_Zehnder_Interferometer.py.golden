@@ -9,7 +9,7 @@ WG_LAYER = 1  # Waveguide GDS layer
 
 # Electrical metal routing (process-derived)
 METAL_WIDTH = 10.00  # Metal trace width in µm
-METAL_LAYER = (11, 0)
+METAL_LAYER = (12, 0)
 BRIDGE_LAYER = (12, 0)
 
 # Create interconnect for waveguide routing
