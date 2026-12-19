@@ -8,10 +8,13 @@
 
 Every PR that adds, removes, or materially changes a user-facing feature must update this file. Reviewers should check that the relevant checkbox is present and the expected result still matches the merged behavior.
 
-## Responsive toolbar
+## Feedback panel
 
-- [ ] **auto/manual Feedback:** Toolbar → Feedback (or More tools → Feedback) opens a focused dialog; phone layout keeps a direct entry. Bug/Idea/Praise, optional version/OS, editable exact preview, explicit GitHub draft opening, retained text on failure, full copy fallback above 8,000 encoded URL characters. No issue is submitted by Lunima. Check all five languages, keyboard focus, 390/800/1440 px, and unchanged New/Open/Save access (`FeedbackJourneyTests`, `FeedbackLayoutTests`, `GitHubFeedbackTransportTests`, `ResponsiveToolbarTests`). [Screenshots](pr-media/issue-1819/README.md).
-- [ ] **manual — pending independent acceptance, customer automation disabled:** Without coaching, Peter/Jonas finds Feedback while designing, describes a failed route, inspects included data and reaches a GitHub issue draft without losing the design. Worker tests and screenshots do not prove discoverability or customer acceptance.
+- [ ] **auto/manual Feedback panel (#1809):** The Feedback toolbar button (or Ctrl+Shift+F) opens a slim, non-modal panel at the right edge over the properties sidebar; the canvas stays usable beside it. X, the button and Esc close it; Esc keeps its order (Home → code-pane full screen → canvas tool/gesture → panel). The draft survives closing. Bug/Idea/Praise, one text field (OS dictation works), opt-in screenshot / diagnostics / design copy, an exact preview, and nothing is sent before *Send*. With a relay: issue link shown. Without one: a prefilled GitHub page opens and the attachment folder opens. Reminder dot once after ~30 min of active use and briefly after an error; Settings → Feedback turns it off. Check all five languages (`FeedbackPanelFlowTests`, `FeedbackViewModelTests`, `FeedbackReportAssemblerTests`, `GitHubFeedbackTransportTests`, `FeedbackRelayClientTests`, `FeedbackNudgePolicyTests`). [Screenshots](pr-media/issue-1809/).
+- [ ] **manual — relay:** after a maintainer deploys `Tools/feedback-relay` (see its README), run its staging check and one report from a build with `LUNIMA_FEEDBACK_RELAY_URL` set.
+- [ ] **auto** Agent bridge `report_issue`: prepare shows the exact payload, submit sends once, no browser is opened without a relay (`ReportIssueToolTests`).
+
+## Responsive toolbar
 
 - [ ] **auto/manual** File actions appear first; desktop toolbar collapses lower-priority groups into one overflow without horizontal scrolling. Probe is direct when space permits. Verify 800–1920 px, English/German, both themes, tour targets and phone swiping (`ToolbarLayoutTests`, `ResponsiveToolbarTests`; manual: browser 1280 px).
 

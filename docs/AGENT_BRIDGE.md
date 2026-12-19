@@ -1,35 +1,5 @@
 # Agent bridge (MCP)
 
-## In-app feedback (#1819)
-
-Feedback is a user-driven toolbar/dialog workflow, not an automatic reporting tool.
-Headless UI tests exercise the production `MainViewModel.Feedback.OpenCommand`,
-`PreviewCommand`, `CancelCommand`, `OpenDraftCommand` and `OpenEmptyDraftCommand`
-through the real toolbar and dialog bindings. `FeedbackJourneyTests` checks that
-cancel makes zero launcher calls, explicit opening makes one correctly encoded call,
-and the serialized design remains unchanged. `FeedbackLayoutTests` renders the shell
-and dialog in all five languages at desktop, narrow and phone widths.
-
-The shared `CAP_Core.Feedback.FeedbackDraft` / `IFeedbackTransport` boundary carries
-only the reviewed title and body. Version and OS are optional; screenshots, logs,
-`.lun` files, selection and other document metadata are not captured. The entire
-payload is editable before `IUrlLauncher.Open` is called. No token, relay, submission
-or automatic nudge is implemented. No new MCP tool or schema is introduced in this
-slice: an agent must not infer permission to open a browser from inspecting a design.
-
-The product owner approved **8,000 characters for the final percent-encoded URL**
-(path and every query parameter included) on 2026-12-14. This is Lunima's technical
-limit, not a guaranteed GitHub/browser limit. At 8,001 characters and above, the
-full report stays copyable, no shortened payload is sent, and a separate explicit
-action can open an empty GitHub issue editor. Launch failures retain the draft and
-allow retry/copy. Even a successful launcher return only means browser opening was
-requested; it never confirms issue submission or that GitHub loaded successfully.
-
-Independent customer acceptance is **pending**, with customer automation disabled:
-without coaching, find Feedback, describe a failed route, inspect included data and
-reach a GitHub draft while preserving the design. Automated checks and
-[embedded screenshots](pr-media/issue-1819/README.md) are worker evidence only.
-
 Lunima can host a small [Model Context Protocol](https://modelcontextprotocol.io) server
 inside the running desktop app. An AI agent such as **Claude Code** connects to it and can
 then inspect and edit the design that is currently open — list failed (red) connections with
@@ -145,6 +115,7 @@ The bridge's own tools:
 | `shift_segment` | Shift straight `straight_index` of a routed wire perpendicular to itself by `offset_um` (the in-canvas segment-shift handle). Freezes that wire's route. One undo step |
 | `suggest_fixes` | For one blocked wire: try repair candidates on the live design, undo each, return them ranked (see below) |
 | `apply_suggestion` | Apply suggestion `s1`, `s2`, … of the last `suggest_fixes`. Refused if the design changed since, or if its trial ended with more blocked wires (unless `allow_worse=true`). One undo step (two for `reorder_neighbour`) |
+| `report_issue` | File a Lunima bug report, idea or praise as a **public** GitHub issue, with the user's agreement. `prepare` returns exactly what would be sent and a `report_id` (nothing leaves the machine); `submit` sends it once; `cancel` discards it. See [Reporting issues](#reporting-issues-report_issue) |
 
 ### Current editing context (`get_design_summary`)
 
@@ -398,6 +369,31 @@ Notes:
 - There is no "route this wire through waypoints" tool: the router has no waypoint API (A* goes
   pin to pin; the hierarchical pathfinder's portals are internal). Crossings, segment shifts and
   moves are the supported ways to steer a route.
+
+## Reporting issues (`report_issue`)
+
+`report_issue` files feedback the same way the in-app Feedback panel does: the same report
+assembly (`FeedbackReportAssembler`), the same issue text (`FeedbackPayloadBuilder`), the same
+labels (`user-feedback`, plus `bug` for bugs; never `agent-task`) and the same delivery.
+
+1. `{"action": "prepare", "category": "bug" | "idea" | "praise", "text": "…"}` plus, only when
+   the user agrees, `include_diagnostics` (version, OS, design counts, last 20 log lines),
+   `include_screenshot` (editor screenshot) and `include_design` (a copy of the open design; the
+   user's file and unsaved state do not change). Returns `report_id`, `title`, `body`, `labels`,
+   `attachments` (names and sizes), `failures` for attachments that could not be captured, and
+   `delivery` (`relay` or `draft`). Nothing is sent.
+2. Show that to the user. Only after they agree: `{"action": "submit", "report_id": "…"}`.
+   - With a feedback relay configured: the issue is created; the answer is
+     `{"status": "created", "issue_url": …}`. A failed submit can be repeated with the same
+     `report_id`; the relay never files it twice. A repeated submit after success returns the
+     first result with `already_submitted: true`.
+   - Without a relay (the default until one is deployed): **no issue is created and no browser is
+     opened.** The answer is `{"status": "draft", "draft_url": …, "manual_attachments": […]}`;
+     give the link to the user to review and submit. A link carries no files.
+3. `{"action": "cancel", "report_id": "…"}` discards a prepared report.
+
+Prepared reports live in memory only (the last 10) and are gone when Lunima closes. The relay
+is described in [`Tools/feedback-relay/README.md`](../Tools/feedback-relay/README.md).
 
 ## Security model
 
