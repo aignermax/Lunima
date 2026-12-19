@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
-using CAP_Core.Components.Core;
 using CAP_Core.Export;
+using CAP_Core.Export.LayoutPlan;
 using CAP_Core.Routing;
 
 namespace CAP.Avalonia.Services.GdsFactoryExport;
@@ -24,8 +24,8 @@ public static class GdsFactorySegmentWriter
     /// </summary>
     /// <param name="sb">Target script builder.</param>
     /// <param name="segments">Routed path segments in editor (app) coordinates.</param>
-    /// <param name="startPin">Start pin, used for single-straight pin-to-pin geometry.</param>
-    /// <param name="endPin">End pin, used for single-straight pin-to-pin geometry.</param>
+    /// <param name="start">Start endpoint, used for single-straight pin-to-pin geometry.</param>
+    /// <param name="end">End endpoint, used for single-straight pin-to-pin geometry.</param>
     /// <param name="waveguideKwarg">The waveguide-sizing keyword argument emitted into every
     /// routed straight/bend — <c>width=WG_WIDTH</c> for Nazca/generic designs, or
     /// <c>cross_section='xs_nc'</c> for a gdsfactory-native PDK whose activated PDK has no
@@ -37,14 +37,12 @@ public static class GdsFactorySegmentWriter
     /// kwarg (verified <c>TypeError</c> against the installed gdsfactory, issue #686 review).</param>
     public static void AppendSegments(
         StringBuilder sb, IReadOnlyList<PathSegment> segments,
-        PhysicalPin? startPin = null, PhysicalPin? endPin = null,
+        LayoutEndpoint? start = null, LayoutEndpoint? end = null,
         string waveguideKwarg = "width=WG_WIDTH", MetalTraceStyle? metal = null)
     {
-        if (segments.Count == 1 && segments[0] is StraightSegment && startPin != null && endPin != null)
+        if (segments.Count == 1 && segments[0] is StraightSegment && start != null && end != null)
         {
-            var (sx, sy) = NazcaCoordinateMapper.GetPinNazcaPosition(startPin);
-            var (ex, ey) = NazcaCoordinateMapper.GetPinNazcaPosition(endPin);
-            AppendStraightOrMetal(sb, sx, sy, ex, ey, waveguideKwarg, metal);
+            AppendStraightOrMetal(sb, start.NazcaX, start.NazcaY, end.NazcaX, end.NazcaY, waveguideKwarg, metal);
             return;
         }
 
@@ -75,13 +73,11 @@ public static class GdsFactorySegmentWriter
     /// a direct straight between both pin positions (no auto-routing in v1).
     /// </summary>
     public static void AppendPinToPinFallback(
-        StringBuilder sb, PhysicalPin startPin, PhysicalPin endPin,
+        StringBuilder sb, LayoutEndpoint start, LayoutEndpoint end,
         string waveguideKwarg = "width=WG_WIDTH", MetalTraceStyle? metal = null)
     {
-        var (sx, sy) = NazcaCoordinateMapper.GetPinNazcaPosition(startPin);
-        var (ex, ey) = NazcaCoordinateMapper.GetPinNazcaPosition(endPin);
         sb.AppendLine("# routeless connection: direct pin-to-pin straight");
-        AppendStraightOrMetal(sb, sx, sy, ex, ey, waveguideKwarg, metal);
+        AppendStraightOrMetal(sb, start.NazcaX, start.NazcaY, end.NazcaX, end.NazcaY, waveguideKwarg, metal);
     }
 
     /// <summary>

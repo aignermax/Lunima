@@ -1,0 +1,122 @@
+import os
+import gdsfactory as gf
+gf.gpdk.PDK.activate()
+
+WG_WIDTH = 0.45  # waveguide width in um
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # metal trace width in um
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+def stub_ebeam_gc_te1550() -> gf.Component:
+    """Stub for ebeam_gc_te1550 (40.019x27.169 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-39.97, -13.67), (0.05, -13.67), (0.05, 13.50), (-39.97, 13.50)], layer=(1, 0))
+    comp.add_port(name='port 2', center=(0.00, -0.17), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 1', center=(-39.97, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_ebeam_dc_halfring_straight() -> gf.Component:
+    """Stub for ebeam_dc_halfring_straight (21.52x11.46 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-10.76, -0.75), (10.76, -0.75), (10.76, 10.71), (-10.76, 10.71)], layer=(1, 0))
+    comp.add_port(name='port 1', center=(10.75, 9.96), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 2', center=(10.00, -0.74), orientation=-270, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 3', center=(-10.75, 9.96), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 4', center=(-10.00, -0.74), orientation=-270, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_ebeam_terminator_te1550() -> gf.Component:
+    """Stub for ebeam_terminator_te1550 (10.905000000000001x1.5 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-10.90, -0.75), (0.01, -0.75), (0.01, 0.75), (-10.90, 0.75)], layer=(1, 0))
+    comp.add_port(name='port 1', center=(-10.89, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+c = gf.Component('ConnectAPIC_Design')
+
+# Components
+ref_0 = c.add_ref(stub_ebeam_gc_te1550())  # gc_drop
+ref_0.rotate(0)
+ref_0.move((59.97, -53.50))
+ref_1 = c.add_ref(stub_ebeam_gc_te1550())  # gc_in
+ref_1.rotate(0)
+ref_1.move((59.97, -180.50))
+ref_2 = c.add_ref(stub_ebeam_gc_te1550())  # gc_through
+ref_2.rotate(0)
+ref_2.move((59.97, -307.50))
+ref_3 = c.add_ref(stub_ebeam_dc_halfring_straight())  # ring_top
+ref_3.rotate(-180)
+ref_3.move((120.76, -180.67))
+ref_4 = c.add_ref(stub_ebeam_dc_halfring_straight())  # ring_bottom
+ref_4.rotate(0)
+ref_4.move((120.76, -222.07))
+ref_5 = c.add_ref(stub_ebeam_terminator_te1550())  # add_term
+ref_5.rotate(-180)
+ref_5.move((135.51, -222.07))
+
+# Waveguide connections
+_seg = c.add_ref(gf.components.straight(length=20.00, width=0.50))
+_seg.rotate(-90.00)
+_seg.move((110.76, -191.37))
+_seg = c.add_ref(gf.components.straight(length=20.00, width=0.50))
+_seg.rotate(-90.00)
+_seg.move((130.76, -191.37))
+_seg = c.add_ref(gf.components.straight(length=50.04, width=0.50))
+_seg.rotate(0.00)
+_seg.move((59.97, -180.67))
+_seg = c.add_ref(gf.components.straight(length=8.49, width=0.50))
+_seg.rotate(0.00)
+_seg.move((131.51, -180.67))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(0.00)
+_seg.move((140.00, -180.67))
+_seg = c.add_ref(gf.components.straight(length=107.00, width=0.50))
+_seg.rotate(-90.00)
+_seg.move((150.00, -190.67))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-90.00)
+_seg.move((150.00, -297.67))
+_seg = c.add_ref(gf.components.straight(length=70.00, width=0.50))
+_seg.rotate(180.00)
+_seg.move((140.00, -307.67))
+_seg = c.add_ref(gf.components.straight(length=10.03, width=0.50))
+_seg.rotate(180.00)
+_seg.move((70.00, -307.67))
+_seg = c.add_ref(gf.components.straight(length=98.01, width=0.50))
+_seg.rotate(180.00)
+_seg.move((110.01, -222.07))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-180.00)
+_seg.move((12.00, -222.07))
+_seg = c.add_ref(gf.components.straight(length=116.07, width=0.50))
+_seg.rotate(90.00)
+_seg.move((2.00, -212.07))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-270.00)
+_seg.move((2.00, -96.00))
+_seg = c.add_ref(gf.components.straight(length=56.00, width=0.50))
+_seg.rotate(0.00)
+_seg.move((12.00, -86.00))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(0.00)
+_seg.move((68.00, -86.00))
+_seg = c.add_ref(gf.components.straight(length=12.33, width=0.50))
+_seg.rotate(90.00)
+_seg.move((78.00, -76.00))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-270.00)
+_seg.move((78.00, -63.67))
+_seg = c.add_ref(gf.components.straight(length=8.03, width=0.50))
+_seg.rotate(180.00)
+_seg.move((68.00, -53.67))
+_seg = c.add_ref(gf.components.straight(length=4.00, width=0.50))
+_seg.rotate(0.00)
+_seg.move((131.51, -222.07))
+
+# Export GDS with filename matching this script
+gds_path = os.path.splitext(os.path.abspath(__file__))[0] + '.gds'
+c.write_gds(gds_path)
+print(f'GDS exported to: {gds_path}')
+# --- report ---

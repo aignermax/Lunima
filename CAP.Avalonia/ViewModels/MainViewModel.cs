@@ -325,7 +325,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         ViewModels.GdsImport.LayerVisibility.GdsLayerVisibilityViewModel? layerVisibility = null,
         ViewModels.Settings.AgentBridge.ClaudeCodeConnectPromptViewModel? claudeConnectPrompt = null,
         ViewModels.Export.PythonEnvironmentManager.PythonStartupViewModel? pythonStartup = null,
-        Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null, IDesignTextPanePreferences? designTextPreferences = null)
+        Services.GdsImport.GdsHierarchyExpansionService? hierarchyExpansion = null,
+        ViewModels.Export.NativeGds.NativeGdsExportViewModel? nativeGdsExport = null,
+        IDesignTextPanePreferences? designTextPreferences = null)
     {
         _urlLauncher = urlLauncher;
         // Injected for activation: constructing the binder wires the adaptive
@@ -406,6 +408,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         GdsFactoryExport = gdsFactoryExport;
 
         FileOperations.MetalRoutingSpecProvider = _processContext.MetalSpec;
+        FileOperations.WaveguideCoreLayerProvider = _processContext.WaveguideCoreLayer;
         GdsFactoryExport.MetalRoutingSpecProvider = _processContext.MetalSpec;
         Canvas.WaveguideCompanionSpecProvider = _processContext.CompanionLayers.Resolve;
         CanvasInteraction.GetMinBendRadiusMicrometers = _processContext.MinBendRadius;
@@ -421,9 +424,11 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
         OpenInDesktop = new Sharing.OpenInDesktopViewModel(FileOperations.CaptureDesign, () => ShareLink.AppUrl(), urlLauncher,
             () => FileOperations.SaveDesignAsCommand.ExecuteAsync(null));
         Launches = new Sharing.LaunchRequestOpener(Home, UpdateStatusText, message => errorConsoleService.LogError(message));
-        ExportMenu = new ExportMenuViewModel(new IExportFormat[]
+        nativeGdsExport?.Connect(() => FileOperations.FileDialogService, () => LeftPanel.AllTemplates, () => nazcaExporter.SettingsSource?.Invoke() ?? new(), _processContext.MetalSpec, UpdateStatusText, _processContext.WaveguideCoreLayer);
+        ExportMenu = new ExportMenuViewModel(new IExportFormat?[]
         {
             new NazcaExportFormat(FileOperations.ExportNazcaCommand),
+            nativeGdsExport is null ? null : new ViewModels.Export.NativeGds.NativeGdsExportFormat(nativeGdsExport),
             new DieFilesExportFormat(FileOperations.ExportDieFilesCommand),
             GdsFactoryExportFormat,
             new SaxExportFormat(FileOperations.ExportSaxCommand),
@@ -432,7 +437,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, Services.Lif
             // Circuit-topology netlist (gdsfactory YAML): the only place it is exported from.
             new NetlistExportFormat(new AsyncRelayCommand(SaveNetlistAsync)),
             new NetlistClipboardExportFormat(new AsyncRelayCommand(CopyNetlistToClipboardAsync)),
-        });
+        }.OfType<IExportFormat>());
 
         // Wire up status callbacks
         _bindings.Bind(() => CanvasInteraction.UpdateStatus, value => CanvasInteraction.UpdateStatus = value, UpdateStatusText);

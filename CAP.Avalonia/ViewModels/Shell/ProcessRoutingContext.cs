@@ -70,6 +70,10 @@ public sealed class ProcessRoutingContext
                 .Select(c => ComponentPdkSourceResolver.Resolve(c, _library.AllTemplates))
             : new[] { vm.TemplatePdkSource ?? ComponentPdkSourceResolver.Resolve(vm.Component, _library.AllTemplates) })
         .OfType<string>();
+
+    /// <summary>The GDS layer the canvas-scope process draws its waveguide core on, or null.</summary>
+    public (int Layer, int DataType)? WaveguideCoreLayer() => WaveguideCoreLayerResolver.FromActiveProcess(
+        CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
     public double MinBendRadius() => WaveguideBendRadiusResolver.Resolve(
         CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
 
