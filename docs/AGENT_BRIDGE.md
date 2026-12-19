@@ -115,7 +115,7 @@ The bridge's own tools:
 | `shift_segment` | Shift straight `straight_index` of a routed wire perpendicular to itself by `offset_um` (the in-canvas segment-shift handle). Freezes that wire's route. One undo step |
 | `suggest_fixes` | For one blocked wire: try repair candidates on the live design, undo each, return them ranked (see below) |
 | `apply_suggestion` | Apply suggestion `s1`, `s2`, … of the last `suggest_fixes`. Refused if the design changed since, or if its trial ended with more blocked wires (unless `allow_worse=true`). One undo step (two for `reorder_neighbour`) |
-| `report_issue` | File a Lunima bug report, idea or praise as a **public** GitHub issue, with the user's agreement. `prepare` returns exactly what would be sent and a `report_id` (nothing leaves the machine); `submit` sends it once; `cancel` discards it. See [Reporting issues](#reporting-issues-report_issue) |
+| `report_issue` | File a Lunima bug report, idea or praise as a **public** GitHub issue, with the user's agreement. `prepare` returns exactly what would be sent and a `report_id` (nothing leaves the machine); `submit` sends a text-only report once, or opens the feedback panel for the user to confirm a report with a screenshot or design copy; `cancel` discards it. See [Reporting issues](#reporting-issues-report_issue) |
 
 ### Current editing context (`get_design_summary`)
 
@@ -383,6 +383,12 @@ labels (`user-feedback`, plus `bug` for bugs; never `agent-task`) and the same d
    `attachments` (names and sizes), `failures` for attachments that could not be captured, and
    `delivery` (`relay` or `draft`). Nothing is sent.
 2. Show that to the user. Only after they agree: `{"action": "submit", "report_id": "…"}`.
+   - **With a screenshot or design copy:** `submit` sends nothing. Attachments are published with
+     the issue and cannot be withdrawn, so Lunima opens its feedback panel on exactly this preview
+     and the answer is `{"status": "awaiting_user_confirmation", "attachments": […]}`. The user
+     reviews it and presses **Send** (or edits it, or closes the panel). The agent learns nothing
+     more; tell the user where to look.
+   - **Text only** (with or without diagnostics), as follows.
    - With a feedback relay configured: the issue is created; the answer is
      `{"status": "created", "issue_url": …}`. A failed submit can be repeated with the same
      `report_id`; the relay never files it twice. A repeated submit after success returns the

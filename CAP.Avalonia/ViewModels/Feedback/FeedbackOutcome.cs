@@ -9,12 +9,16 @@ public sealed class FeedbackOutcome
     /// <summary>Creates the outcome of <paramref name="result"/>.</summary>
     /// <param name="result">The transport's result.</param>
     /// <param name="viaRelay">True when the relay was used (a draft fallback can be offered on failure).</param>
+    /// <remarks>
+    /// After a timeout the relay may already have filed the issue, so no draft is offered then (it
+    /// could become a second issue); Retry resends the same report id, which the relay files once.
+    /// </remarks>
     public FeedbackOutcome(FeedbackSendResult result, bool viaRelay)
     {
         Result = result;
         Message = Describe(result);
         CanFallBackToDraft = viaRelay && result.Status == FeedbackSendStatus.Failed
-            && result.Failure is not FeedbackFailure.Cancelled;
+            && result.Failure is not (FeedbackFailure.Cancelled or FeedbackFailure.Timeout);
     }
 
     /// <summary>The transport's result.</summary>
@@ -55,9 +59,10 @@ public sealed class FeedbackOutcome
     {
         var message = Translate("Feedback.DraftOpened");
         if (result.ManualAttachments is { Count: > 0 } files)
-            message += " " + string.Format(Translate("Feedback.DraftAttachByHand"), string.Join(", ", files.Select(f => f.FileName)));
+            message += " " + string.Format(Translate(result.OfferedAsDownloads ? "Feedback.DraftAddDownloads" : "Feedback.DraftAttachByHand"),
+                string.Join(", ", files.Select(f => f.FileName)));
         if (result.BodyShortened)
-            message += " " + Translate("Feedback.DraftPasteFullReport");
+            message += " " + Translate(result.OfferedAsDownloads ? "Feedback.DraftPasteFromDownload" : "Feedback.DraftPasteFullReport");
         return message;
     }
 

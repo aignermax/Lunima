@@ -8,22 +8,28 @@ namespace CAP.Avalonia.Services.Feedback;
 
 /// <summary>
 /// Collects the opt-in diagnostics: version, OS, counts describing the open design and the last
-/// error-console lines. Deliberately no file name, path, component names or geometry. Runs on the
-/// UI thread (it reads view-model collections) and only when the user ticked diagnostics.
+/// error-console lines. The design part carries counts only (no file name, component names or
+/// geometry). Log lines are passed through <see cref="FeedbackPathRedactor"/>: folders and the user's
+/// name are removed, a file name may remain. Runs on the UI thread (it reads view-model
+/// collections) and only when the user ticked diagnostics.
 /// </summary>
 public sealed class FeedbackDiagnosticsCollector
 {
     private readonly ErrorConsoleService? _console;
     private readonly FeedbackEnvironment _environment;
     private readonly Func<MainViewModel?> _main;
+    private readonly FeedbackPathRedactor _redactor;
 
     /// <summary>Creates the collector.</summary>
     /// <param name="console">The error console whose last lines are included; null for none.</param>
     /// <param name="environment">Version and OS.</param>
     /// <param name="main">The editor, for design counts; may return null (no design open).</param>
-    public FeedbackDiagnosticsCollector(ErrorConsoleService? console, FeedbackEnvironment environment, Func<MainViewModel?> main)
+    /// <param name="redactor">Removes folders and the user name from log lines; the current user's when null.</param>
+    public FeedbackDiagnosticsCollector(ErrorConsoleService? console, FeedbackEnvironment environment, Func<MainViewModel?> main,
+        FeedbackPathRedactor? redactor = null)
     {
         (_console, _environment, _main) = (console, environment, main);
+        _redactor = redactor ?? FeedbackPathRedactor.ForCurrentUser();
     }
 
     /// <summary>Collects the diagnostics now.</summary>
@@ -57,7 +63,7 @@ public sealed class FeedbackDiagnosticsCollector
         var lines = new List<string>(tail.Count);
         foreach (var entry in tail)
         {
-            var message = entry.Message.ReplaceLineEndings(" ");
+            var message = _redactor.Redact(entry.Message.ReplaceLineEndings(" "));
             if (message.Length > FeedbackLimits.MaxLogLineCharacters)
             {
                 message = message[..FeedbackLimits.MaxLogLineCharacters] + "…";

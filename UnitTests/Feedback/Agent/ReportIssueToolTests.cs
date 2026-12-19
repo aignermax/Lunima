@@ -4,6 +4,7 @@ using CAP_Core.Feedback;
 using CAP.Avalonia.Services.AgentBridge.Headless;
 using CAP.Avalonia.Services.AgentBridge.Tools;
 using CAP.Avalonia.Services.AgentBridge.Tools.Feedback;
+using CAP.Avalonia.ViewModels.Feedback;
 using Shouldly;
 using Xunit;
 
@@ -13,7 +14,7 @@ namespace UnitTests.Feedback.Agent;
 [Collection("LocalizationSingleton")]
 public class ReportIssueToolTests
 {
-    private static ReportIssueTool Tool(FeedbackTestKit kit) => new(kit.Assembler, kit.Delivery, new PreparedFeedbackReports());
+    private static ReportIssueTool Tool(FeedbackTestKit kit) => new(kit.Assembler, kit.Delivery, new PreparedFeedbackReports(), kit.ViewModel);
 
     private static async Task<JsonElement> Run(ReportIssueTool tool, object arguments, bool expectError = false)
     {
@@ -91,6 +92,35 @@ public class ReportIssueToolTests
         result.GetProperty("draft_url").GetString()!.ShouldStartWith(GitHubIssueDraftUrl.NewIssueUrl);
         kit.Urls.Urls.ShouldBeEmpty("an agent must never open a browser on the user's machine");
         kit.DraftTransport.Sent.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SubmitWithAnAttachment_SendsNothing_AndOpensThePanelOnThatPreview(bool withRelay)
+    {
+        var main = UnitTests.Helpers.MainViewModelTestHelper.CreateMainViewModel();
+        var kit = new FeedbackTestKit(() => main, withRelay);
+        var tool = Tool(kit);
+        var prepared = await Run(tool, new { action = "prepare", text = "Look at my layout", include_design = true });
+        var id = prepared.GetProperty("report_id").GetString();
+
+        var result = await Run(tool, new { action = "submit", report_id = id });
+
+        result.GetProperty("status").GetString().ShouldBe("awaiting_user_confirmation");
+        kit.RelayTransport.Sent.ShouldBeEmpty("attachments are never published without the user's Send");
+        kit.DraftTransport.Sent.ShouldBeEmpty();
+        kit.Urls.Urls.ShouldBeEmpty();
+        kit.ViewModel.IsOpen.ShouldBeTrue();
+        kit.ViewModel.Stage.ShouldBe(FeedbackStage.Preview);
+        kit.ViewModel.Preview!.Payload.ReportId.ToString("D").ShouldBe(id);
+        kit.ViewModel.Preview.Body.ShouldBe(prepared.GetProperty("body").GetString());
+        kit.ViewModel.IncludeDesign.ShouldBeTrue();
+        kit.ViewModel.ReportText.ShouldBe("Look at my layout");
+
+        await kit.ViewModel.SendCommand.ExecuteAsync(null);
+        (withRelay ? kit.RelayTransport : kit.DraftTransport).Sent.Single().ReportId.ToString("D").ShouldBe(id,
+            "the user's Send delivers exactly the prepared report");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CAP_Core.Feedback;
 using CAP.Avalonia.Services.Feedback;
+using CAP.Avalonia.ViewModels.Feedback;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Feedback;
 
@@ -8,7 +9,9 @@ namespace CAP.Avalonia.Services.AgentBridge.Tools.Feedback;
 /// <c>report_issue</c>: files a Lunima bug report, idea or praise as a GitHub issue, using the same
 /// payload builder, attachment capture and delivery as the in-app feedback panel. Two explicit
 /// steps: <c>prepare</c> returns exactly what would be sent (nothing leaves the machine), then
-/// <c>submit</c> sends it once. Without a configured relay, submit returns a prefilled GitHub link
+/// <c>submit</c> sends it once. A report with a screenshot or design copy is never published by
+/// the agent: submit opens Lunima's feedback panel on that exact preview and the user decides with
+/// Send. Without a configured relay, submit of a text-only report returns a prefilled GitHub link
 /// for the user to open instead of creating anything, and never opens a browser itself.
 /// </summary>
 public sealed class ReportIssueTool : IAgentBridgeTool
@@ -16,11 +19,13 @@ public sealed class ReportIssueTool : IAgentBridgeTool
     private readonly FeedbackReportAssembler _assembler;
     private readonly FeedbackDelivery _delivery;
     private readonly PreparedFeedbackReports _prepared;
+    private readonly FeedbackViewModel _panel;
 
     /// <summary>Creates the tool on the feedback panel's services.</summary>
-    public ReportIssueTool(FeedbackReportAssembler assembler, FeedbackDelivery delivery, PreparedFeedbackReports prepared)
+    public ReportIssueTool(FeedbackReportAssembler assembler, FeedbackDelivery delivery, PreparedFeedbackReports prepared,
+        FeedbackViewModel panel)
     {
-        (_assembler, _delivery, _prepared) = (assembler, delivery, prepared);
+        (_assembler, _delivery, _prepared, _panel) = (assembler, delivery, prepared, panel);
     }
 
     /// <inheritdoc/>
@@ -31,7 +36,9 @@ public sealed class ReportIssueTool : IAgentBridgeTool
         "Report a Lunima bug, idea or praise as a PUBLIC GitHub issue in aignermax/Lunima. Ask the user first. " +
         "action=prepare builds the report and returns exactly what would be sent plus a report_id; nothing is sent. " +
         "Show it to the user, then action=submit with that report_id sends it once (a repeated submit returns the " +
-        "first result, never a duplicate). action=cancel discards it. Attachments only when set: include_diagnostics " +
+        "first result, never a duplicate). A report with include_screenshot or include_design is not sent by submit: it " +
+        "opens Lunima's feedback panel on that preview and returns status=awaiting_user_confirmation; the user presses Send. " +
+        "action=cancel discards it. Attachments only when set: include_diagnostics " +
         "(version, OS, design counts, last 20 log lines), include_screenshot (editor screenshot), include_design " +
         "(copy of the open design; the user's file is not changed). Without a relay, submit returns status=draft " +
         "and a draft_url the USER must open and submit; no issue exists until they do.";
@@ -82,7 +89,7 @@ public sealed class ReportIssueTool : IAgentBridgeTool
             ToolArguments.GetBool(arguments, "include_design"));
         var assembly = await _assembler.AssembleAsync(Guid.NewGuid(), choices, CancellationToken.None);
         var payload = FeedbackPayloadBuilder.Build(assembly.Report);
-        _prepared.Add(payload);
+        _prepared.Add(new PreparedFeedbackReport(payload, choices, assembly.Failures));
         return AgentToolResult.Json(new
         {
             ReportId = payload.ReportId.ToString("D"),
@@ -102,6 +109,8 @@ public sealed class ReportIssueTool : IAgentBridgeTool
             return AgentToolResult.Error("Unknown report_id. Call report_issue with action=prepare first.");
         if (report.Outcome != null)
             return AgentToolResult.Json(new { AlreadySubmitted = true, Result = report.Outcome });
+        if (report.Payload.Attachments.Count > 0)
+            return AwaitUser(report);
         if (!_delivery.UsesRelay)
             return Complete(id, DraftOutcome(report.Payload));
         var result = await _delivery.Primary.SendAsync(report.Payload, CancellationToken.None);
@@ -109,6 +118,18 @@ public sealed class ReportIssueTool : IAgentBridgeTool
             return AgentToolResult.Error($"Not sent ({result.Failure}): {result.Detail}. The report is kept; " +
                 "submit the same report_id again to retry (the relay will not create a duplicate).");
         return Complete(id, new { Status = "created", result.IssueUrl });
+    }
+
+    private AgentToolResult AwaitUser(PreparedFeedbackReport report)
+    {
+        _panel.ShowForConfirmation(report.Choices, report.Payload, report.Failures);
+        return AgentToolResult.Json(new
+        {
+            Status = "awaiting_user_confirmation",
+            Attachments = report.Payload.Attachments.Select(a => a.FileName),
+            Note = "Nothing was sent. Attachments are published with the issue and cannot be withdrawn, so Lunima's " +
+                   "feedback panel now shows this exact report and the user decides with Send.",
+        });
     }
 
     private AgentToolResult Complete(Guid id, object outcome)

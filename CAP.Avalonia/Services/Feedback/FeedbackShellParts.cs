@@ -21,7 +21,7 @@ public sealed record FeedbackShellParts(FeedbackViewModel ViewModel, FeedbackScr
         var screenshot = new FeedbackScreenshotCapture(null, main);
         var assembler = new FeedbackReportAssembler(new FeedbackDiagnosticsCollector(console, environment, main),
             screenshot, new FeedbackDesignSnapshot(main));
-        var model = new FeedbackViewModel(assembler, new FeedbackDelivery(new GitHubFeedbackTransport(urls)),
+        var model = new FeedbackViewModel(assembler, new FeedbackDelivery(new GitHubFeedbackTransport(urls, offerDownloads: HostCapabilities.Current.IsBrowser)),
             new FeedbackNudgeViewModel(new FeedbackNudgePolicy()), urls);
         return new FeedbackShellParts(model, screenshot, console);
     }

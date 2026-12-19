@@ -45,7 +45,7 @@ public static class FeedbackFeatureExtensions
     /// <summary>The relay when <paramref name="relay"/> is set, always with the GitHub draft as fallback.</summary>
     public static FeedbackDelivery CreateDelivery(IUrlLauncher urls, FeedbackEnvironment environment, Uri? relay)
     {
-        var draft = new GitHubFeedbackTransport(urls);
+        var draft = new GitHubFeedbackTransport(urls, offerDownloads: HostCapabilities.Current.IsBrowser);
         if (relay == null)
             return new FeedbackDelivery(draft);
         var client = new FeedbackRelayClient(new HttpClient(), relay, $"Lunima {environment.Version}");

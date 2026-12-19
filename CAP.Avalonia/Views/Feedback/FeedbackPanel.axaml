@@ -65,7 +65,8 @@
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="16,8,16,16" Spacing="12">
                     <!-- ── 1. Compose ─────────────────────────────────────────── -->
-                    <StackPanel x:Name="FeedbackComposeSection" Spacing="10" IsVisible="{Binding IsComposing}">
+                    <StackPanel x:Name="FeedbackComposeSection" Spacing="10" IsVisible="{Binding IsComposing}"
+                                IsEnabled="{Binding IsIdle}">
                         <TextBlock Classes="caption" Text="{loc:Localize Feedback.Intro}" TextWrapping="Wrap"/>
                         <WrapPanel>
                             <RadioButton x:Name="FeedbackBugOption" GroupName="FeedbackCategory" Margin="0,0,12,0"
@@ -84,6 +85,8 @@
                         </DockPanel>
 
                         <TextBlock Classes="strong" Text="{loc:Localize Feedback.AttachHeading}" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="AttachPublicNote" Classes="caption" TextWrapping="Wrap"
+                                   Text="{loc:Localize Feedback.AttachPublicNote}"/>
                         <StackPanel Spacing="2">
                             <CheckBox x:Name="AttachScreenshotBox" IsChecked="{Binding IncludeScreenshot}"
                                       Content="{loc:Localize Feedback.AttachScreenshot}"/>

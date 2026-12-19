@@ -48,10 +48,12 @@ public enum FeedbackFailure
 /// <param name="Detail">Technical detail for the log (English), or null.</param>
 /// <param name="ManualAttachments">Attachments the user must add by hand (draft transport).</param>
 /// <param name="ManualFolder">Folder holding those attachments, or null.</param>
-/// <param name="BodyShortened">True when the draft link carries a shortened body (full text in the folder).</param>
+/// <param name="BodyShortened">True when the draft link carries a shortened body (full text in the folder or download).</param>
+/// <param name="OfferedAsDownloads">True when the files were offered as browser downloads instead of a folder (web app).</param>
 public sealed record FeedbackSendResult(FeedbackSendStatus Status, string? IssueUrl = null,
     FeedbackFailure Failure = FeedbackFailure.None, string? Detail = null,
-    IReadOnlyList<FeedbackAttachment>? ManualAttachments = null, string? ManualFolder = null, bool BodyShortened = false)
+    IReadOnlyList<FeedbackAttachment>? ManualAttachments = null, string? ManualFolder = null, bool BodyShortened = false,
+    bool OfferedAsDownloads = false)
 {
     /// <summary>A failed send.</summary>
     public static FeedbackSendResult Failed(FeedbackFailure failure, string? detail = null) =>

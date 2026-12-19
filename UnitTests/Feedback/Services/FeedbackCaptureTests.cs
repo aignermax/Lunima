@@ -29,6 +29,23 @@ public class FeedbackCaptureTests
     }
 
     [Fact]
+    public void LogLines_LoseFoldersAndTheUserName()
+    {
+        var console = new CAP_Core.ErrorConsoleService();
+        console.LogError(@"Failed to save preferences to C:\Users\Jane Doe\AppData\Roaming\Lunima\user-preferences.json: denied");
+        console.LogWarning("Python not found at /home/jdoe/.venv/bin/python3");
+        var collector = new FeedbackDiagnosticsCollector(console, new FeedbackEnvironment("1", "x"), () => null,
+            new CAP_Core.Feedback.FeedbackPathRedactor([@"C:\Users\Jane Doe", "/home/jdoe"], "jdoe"));
+
+        var lines = collector.Collect().LogLines;
+
+        lines[0].ShouldEndWith("Failed to save preferences to <path>/user-preferences.json: denied");
+        lines[1].ShouldEndWith("Python not found at <path>");
+        string.Join("\n", lines).ShouldNotContain("Jane");
+        string.Join("\n", lines).ShouldNotContain("jdoe");
+    }
+
+    [Fact]
     public void NoDesignOpen_GivesAnEmptySummary()
     {
         new FeedbackTestKit().Diagnostics.Collect().DesignSummary.ShouldBeEmpty();

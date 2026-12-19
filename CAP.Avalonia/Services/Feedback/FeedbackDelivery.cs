@@ -27,4 +27,7 @@ public sealed class FeedbackDelivery
 
     /// <summary>The browser-draft transport, offered when the relay fails.</summary>
     public IFeedbackTransport Draft { get; }
+
+    /// <summary>True when the draft hands files over as browser downloads (web app) instead of a folder.</summary>
+    public bool DraftOffersDownloads => Draft is GitHubFeedbackTransport { OffersDownloads: true };
 }

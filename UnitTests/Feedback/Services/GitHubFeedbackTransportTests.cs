@@ -81,4 +81,34 @@ public sealed class GitHubFeedbackTransportTests : IDisposable
         File.Exists(Path.Combine(result.ManualFolder!, "escape.png")).ShouldBeTrue();
         File.Exists(Path.Combine(_root, "..", "escape.png")).ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task WebApp_OffersEachFileAsADownload_AndNamesNoFolder()
+    {
+        var payload = Payload(screenshot: new FeedbackAttachment("screenshot.png", "image/png", [0x89, 0x50]));
+
+        var result = await new GitHubFeedbackTransport(_launcher, _root, offerDownloads: true).SendAsync(payload, default);
+
+        result.Status.ShouldBe(FeedbackSendStatus.DraftOpened);
+        result.OfferedAsDownloads.ShouldBeTrue();
+        result.ManualFolder.ShouldBeNull("a folder means nothing in the browser");
+        _launcher.Folders.Select(Path.GetFileName).ShouldBe([GitHubFeedbackTransport.ReportFileName, "screenshot.png"]);
+        _launcher.Folders.ShouldAllBe(file => File.Exists(file));
+    }
+
+    [Fact]
+    public async Task OldBundles_AreDeleted_RecentOnesKept()
+    {
+        var clock = new ManualClock();
+        var old = Directory.CreateDirectory(Path.Combine(_root, "old")).FullName;
+        var recent = Directory.CreateDirectory(Path.Combine(_root, "recent")).FullName;
+        Directory.SetLastWriteTimeUtc(old, clock.Now.UtcDateTime - GitHubFeedbackTransport.BundleLifetime - TimeSpan.FromHours(1));
+        Directory.SetLastWriteTimeUtc(recent, clock.Now.UtcDateTime - TimeSpan.FromDays(1));
+        var payload = Payload(screenshot: new FeedbackAttachment("screenshot.png", "image/png", [1]));
+
+        await new GitHubFeedbackTransport(_launcher, _root, clock: clock).SendAsync(payload, default);
+
+        Directory.Exists(old).ShouldBeFalse();
+        Directory.Exists(recent).ShouldBeTrue();
+    }
 }

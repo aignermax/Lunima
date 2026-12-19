@@ -80,6 +80,37 @@ public class FeedbackViewModelTests
     }
 
     [Fact]
+    public async Task Timeout_OffersRetryOnly_NeverADraftThatCouldDuplicate()
+    {
+        var kit = await Previewed();
+        kit.RelayTransport.Result = FeedbackSendResult.Failed(FeedbackFailure.Timeout, "slow");
+
+        await kit.ViewModel.SendCommand.ExecuteAsync(null);
+
+        kit.ViewModel.Outcome!.CanRetry.ShouldBeTrue();
+        kit.ViewModel.Outcome.CanFallBackToDraft.ShouldBeFalse("the relay may already have filed it");
+        kit.ViewModel.Outcome.Message.ShouldContain("may already have been filed");
+    }
+
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public void EditingWhileThePreviewIsAssembled_LocksTheInputs_AndDropsTheStaleResult()
+    {
+        var kit = new FeedbackTestKit();
+        kit.ViewModel.ReportText = "first";
+        kit.ViewModel.IncludeScreenshot = true;
+
+        var assembling = kit.ViewModel.ShowPreviewCommand.ExecuteAsync(null);
+        kit.ViewModel.IsIdle.ShouldBeFalse("the compose inputs are disabled while attachments are captured");
+        kit.ViewModel.ReportText = "changed meanwhile";
+        while (!assembling.IsCompleted)
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        kit.ViewModel.Stage.ShouldBe(FeedbackStage.Compose, "a preview of the old text must not appear");
+        kit.ViewModel.Preview.ShouldBeNull();
+        kit.ViewModel.IsIdle.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task EditingAfterPreview_GoesBackToCompose_WithANewReportId()
     {
         var kit = await Previewed();

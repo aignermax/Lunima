@@ -1,11 +1,15 @@
 using CAP_Core.Feedback;
+using CAP.Avalonia.Services.Feedback;
 
 namespace CAP.Avalonia.Services.AgentBridge.Tools.Feedback;
 
 /// <summary>A report an agent prepared, and its outcome once submitted.</summary>
 /// <param name="Payload">The exact payload shown to the agent at prepare.</param>
+/// <param name="Choices">What the agent asked for, to show the same state in the panel.</param>
+/// <param name="Failures">Ticked parts that could not be captured.</param>
 /// <param name="Outcome">The result of the first successful submit; null until then.</param>
-public sealed record PreparedFeedbackReport(FeedbackPayload Payload, object? Outcome = null);
+public sealed record PreparedFeedbackReport(FeedbackPayload Payload, FeedbackChoices Choices,
+    IReadOnlyDictionary<FeedbackPart, string> Failures, object? Outcome = null);
 
 /// <summary>
 /// Reports prepared through <c>report_issue</c> and not yet discarded. A report is sent at most once:
@@ -18,11 +22,12 @@ public sealed class PreparedFeedbackReports
 
     private readonly List<KeyValuePair<Guid, PreparedFeedbackReport>> _reports = new();
 
-    /// <summary>Stores a freshly prepared payload.</summary>
-    public void Add(FeedbackPayload payload)
+    /// <summary>Stores a freshly prepared report.</summary>
+    public void Add(PreparedFeedbackReport report)
     {
+        var payload = report.Payload;
         _reports.RemoveAll(entry => entry.Key == payload.ReportId);
-        _reports.Add(new(payload.ReportId, new PreparedFeedbackReport(payload)));
+        _reports.Add(new(payload.ReportId, report));
         if (_reports.Count > Capacity)
             _reports.RemoveAt(0);
     }

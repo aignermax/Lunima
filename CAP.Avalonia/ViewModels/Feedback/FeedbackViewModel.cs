@@ -24,6 +24,7 @@ public enum FeedbackStage
 /// </summary>
 public partial class FeedbackViewModel : ObservableObject
 {
+    private bool _applyingPrepared;
     private readonly FeedbackReportAssembler _assembler;
     private readonly FeedbackDelivery _delivery;
     private readonly IUrlLauncher _urls;
@@ -107,11 +108,14 @@ public partial class FeedbackViewModel : ObservableObject
     private async Task ShowPreview()
     {
         var choices = new FeedbackChoices(Category, ReportText, IncludeDiagnostics, IncludeScreenshot, IncludeDesign);
+        var reportId = _reportId;
         await RunBusy(async token =>
         {
-            var assembly = await _assembler.AssembleAsync(_reportId, choices, token);
-            Preview = new FeedbackPreview(FeedbackPayloadBuilder.Build(assembly.Report), assembly.Failures, UsesRelay);
-            Stage = FeedbackStage.Preview;
+            var assembly = await _assembler.AssembleAsync(reportId, choices, token);
+            // Edited while the attachments were captured: this preview no longer matches the panel.
+            if (reportId != _reportId)
+                return;
+            ShowPreviewOf(FeedbackPayloadBuilder.Build(assembly.Report), assembly.Failures);
         });
     }
 
@@ -207,7 +211,11 @@ public partial class FeedbackViewModel : ObservableObject
     partial void OnIncludeDiagnosticsChanged(bool value) => ContentChanged();
     partial void OnIncludeScreenshotChanged(bool value) => ContentChanged();
     partial void OnIncludeDesignChanged(bool value) => ContentChanged();
-    partial void OnIsBusyChanged(bool value) => RefreshCommands();
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsIdle));
+        RefreshCommands();
+    }
     partial void OnPreviewChanged(FeedbackPreview? value)
     {
         OnPropertyChanged(nameof(CopyableReport));
@@ -217,6 +225,8 @@ public partial class FeedbackViewModel : ObservableObject
     /// <summary>Any edit makes it a new report: a fresh id, so a retry can never resend stale text.</summary>
     private void ContentChanged()
     {
+        if (_applyingPrepared)
+            return;
         _reportId = Guid.NewGuid();
         if (Stage != FeedbackStage.Compose)
             Back();

@@ -7,18 +7,25 @@ namespace CAP.Avalonia.ViewModels.Feedback;
 
 /// <summary>
 /// The exact payload shown before sending: title, body, labels, attachments and where it goes.
-/// Read-only on purpose: what the user sees here is byte for byte what Send hands to the transport.
+/// Read-only on purpose: what the user sees here is what Send hands to the transport. On the way to
+/// GitHub the relay adds only links to the stored attachments and keeps "@name" from notifying
+/// anyone (an invisible character after the @); the text itself is not changed.
 /// </summary>
 public sealed class FeedbackPreview
 {
+    private readonly bool _draftOffersDownloads;
+
     /// <summary>Creates the preview of <paramref name="payload"/>.</summary>
     /// <param name="payload">The payload Send will deliver.</param>
     /// <param name="failures">Ticked parts that could not be captured.</param>
     /// <param name="usesRelay">True when the relay files the issue, false for a browser draft.</param>
-    public FeedbackPreview(FeedbackPayload payload, IReadOnlyDictionary<FeedbackPart, string> failures, bool usesRelay)
+    /// <param name="draftOffersDownloads">True in the web app: the draft hands files over as downloads.</param>
+    public FeedbackPreview(FeedbackPayload payload, IReadOnlyDictionary<FeedbackPart, string> failures, bool usesRelay,
+        bool draftOffersDownloads = false)
     {
         Payload = payload;
         UsesRelay = usesRelay;
+        _draftOffersDownloads = draftOffersDownloads;
         AttachmentLines = payload.Attachments
             .Select(a => $"{a.FileName} · {FeedbackPayloadBuilder.FormatSize(a.Content.LongLength)}").ToArray();
         FailureText = failures.Count == 0 ? null : string.Format(Translate("Feedback.PartFailed"),
@@ -67,7 +74,8 @@ public sealed class FeedbackPreview
     public string SendLabel => Translate(UsesRelay ? "Feedback.Send" : "Feedback.OpenDraft");
 
     /// <summary>Extra note for the browser draft: files and long text must be added by hand.</summary>
-    public string? DraftNote => UsesRelay ? null
+    public string? DraftNote => UsesRelay || !(LinkShortened || HasAttachments) ? null
+        : _draftOffersDownloads ? Translate("Feedback.DraftNoteDownloads")
         : LinkShortened ? Translate("Feedback.DraftNoteShortened")
         : HasAttachments ? Translate("Feedback.DraftNoteAttachments") : null;
 
