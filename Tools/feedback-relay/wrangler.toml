@@ -1,0 +1,17 @@
+# Cloudflare Worker configuration for the Lunima feedback relay. No secrets here:
+#   wrangler secret put GITHUB_TOKEN
+# Create the KV namespace first (wrangler kv namespace create FEEDBACK_KV) and paste its id below.
+name = "lunima-feedback-relay"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPOSITORY = "aignermax/Lunima"
+ATTACHMENT_BRANCH = "feedback-attachments"
+HOURLY_LIMIT_PER_CLIENT = "5"
+DAILY_LIMIT = "200"
+ALLOWED_ORIGINS = "https://aignermax.github.io"
+
+[[kv_namespaces]]
+binding = "FEEDBACK_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

@@ -1,0 +1,14 @@
+{
+  "name": "lunima-feedback-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Files Lunima in-app feedback as GitHub issues without shipping credentials in the app.",
+  "type": "module",
+  "main": "src/worker.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
