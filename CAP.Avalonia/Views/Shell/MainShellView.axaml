@@ -20,6 +20,21 @@
              x:Class="CAP.Avalonia.Views.Shell.MainShellView"
              x:DataType="vm:MainViewModel">
 
+    <UserControl.Styles>
+        <Style Selector="Border.statusbar">
+            <Setter Property="Height" Value="26"/>
+        </Style>
+        <Style Selector="Border.statusbar.compact">
+            <Setter Property="Height" Value="42"/>
+        </Style>
+        <Style Selector="ScrollViewer.statusViewport">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+        <Style Selector="ScrollViewer.statusViewport.compact">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+        </Style>
+    </UserControl.Styles>
+
     <!-- The whole editor: hosted by MainWindow on desktop and as the single view in the browser. -->
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+G" Command="{Binding CreateGroupCommand}" />
@@ -50,7 +65,10 @@
         <!-- Accent line in the active workspace's hue: the switch shows beyond its toolbar segment. -->
         <Border DockPanel.Dock="Top" x:Name="WorkspaceAccentLine" Classes="wsAccentLine"/>
         <!-- ══ Status bar: fixed fields ═══════════════════════════════════════════ -->
-        <Border DockPanel.Dock="Bottom" Classes="statusbar" Height="26">
+        <Border DockPanel.Dock="Bottom" Classes="statusbar" Classes.compact="{Binding CompactLayout.IsCompact}">
+            <ScrollViewer x:Name="StatusBarViewport" Classes="statusViewport"
+                          Classes.compact="{Binding CompactLayout.IsCompact}"
+                          VerticalScrollBarVisibility="Disabled">
             <DockPanel x:Name="StatusBarRoot" LastChildFill="True">
                 <!-- Full keyboard-shortcut reference; the bar itself carries no cheat sheet. -->
                 <controls:HelpFlyoutButton DockPanel.Dock="Right" VerticalAlignment="Center"
@@ -174,6 +192,7 @@
                 <TextBlock Classes="statusText muted" Text="{Binding StatusText}" Margin="8,0"
                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}"/>
             </DockPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- ══ Below toolbar and status bar: the editor, with the feedback panel overlaid at its
