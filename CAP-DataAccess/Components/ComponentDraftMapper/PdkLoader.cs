@@ -74,7 +74,7 @@ namespace CAP_DataAccess.Components.ComponentDraftMapper
             }
 
             var pdks = new List<PdkDraft>();
-            var jsonFiles = Directory.GetFiles(directoryPath, "*.json");
+            var jsonFiles = PdkFileOrder.Sorted(Directory.GetFiles(directoryPath, "*.json"));
 
             foreach (var file in jsonFiles)
             {

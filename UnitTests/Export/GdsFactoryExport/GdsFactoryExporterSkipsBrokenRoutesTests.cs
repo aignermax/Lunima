@@ -108,6 +108,32 @@ public class GdsFactoryExporterSkipsBrokenRoutesTests
         skipped[0].ShouldBe("CompC.p0 → CompD.p0");
     }
 
+    [Fact]
+    public void Export_FrozenAsDrawnPathWithInvalidRoute_IsSkippedAndReported()
+    {
+        // gdsfactory draws an as-drawn path's centre line, not its polygons, so an invalid
+        // centre line must stay out even though Nazca writes the polygons verbatim.
+        var canvas = new DesignCanvasViewModel();
+        var (a, b) = (ComponentAt("CompA", 0), ComponentAt("CompB", 200));
+        canvas.Components.Add(new ComponentViewModel(a));
+        canvas.Components.Add(new ComponentViewModel(b));
+        var path = new RoutedPath();
+        path.Segments.Add(new StraightSegment(0, 0, 200, 0, 0));
+        var frozen = new FrozenWaveguidePath { Path = path, StartPin = a.PhysicalPins.Single(), EndPin = b.PhysicalPins.Single() };
+        frozen.AsDrawnGeometry = new AsDrawnGeometry(new[]
+        {
+            new OutlinePolygon { Layer = 1, Points = new[] { new OutlinePoint(0, -1), new OutlinePoint(200, -1), new OutlinePoint(200, 1), new OutlinePoint(0, 1) } },
+        });
+        path.IsInvalidGeometry = true;
+        canvas.CanvasFrozenPaths.Add(new CanvasFrozenPathViewModel(frozen));
+
+        var skipped = new List<string>();
+        var script = ExportStandalone(canvas, skipped);
+
+        script.ShouldNotContain("gf.components.straight(length=200.00");
+        skipped.ShouldBe(new[] { "CompA.p0 → CompB.p0" });
+    }
+
     private static string ExportStandalone(DesignCanvasViewModel canvas, List<string>? skipped = null) =>
         new GdsFactoryExporter().Export(
             canvas, new GdsFactoryExportOptions(GdsFactoryComponentMode.StandaloneStubs),

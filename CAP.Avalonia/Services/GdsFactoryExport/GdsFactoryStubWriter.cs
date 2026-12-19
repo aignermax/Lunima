@@ -95,7 +95,7 @@ public static class GdsFactoryStubWriter
         var y1 = NazcaCoordinateMapper.NormalizeZero(oy).ToString("F2", ci);
 
         sb.AppendLine($"def {name}() -> gf.Component:");
-        sb.AppendLine($"    \"\"\"Stub for {comp.NazcaFunctionName} ({w}x{h} um).\"\"\"");
+        sb.AppendLine($"    \"\"\"Stub for {comp.NazcaFunctionName} ({w.ToString(ci)}x{h.ToString(ci)} um).\"\"\"");
         sb.AppendLine("    comp = gf.Component()");
         sb.AppendLine($"    comp.add_polygon([({x0}, {y0}), ({x1}, {y0}), ({x1}, {y1}), ({x0}, {y1})], layer=(1, 0))");
 

@@ -1,0 +1,151 @@
+import nazca as nd
+import nazca.demofab as demo
+from nazca.interconnects import Interconnect
+
+# PDK Configuration
+WG_WIDTH = 0.45  # Waveguide width in µm
+BEND_RADIUS = 50  # Minimum bend radius in µm
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # Metal trace width in µm
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+# Create interconnect for waveguide routing
+ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS)
+
+# Raw-code component 'mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1' (PDK 'GDS Import - gdsfactory_mzi_like'): real geometry
+# from its raw-code cell, re-anchored to the geometry bbox bottom-left (Nazca Y-up),
+# the app-space bbox top-left the placement math anchors on.
+_prev_component = globals().get('component')
+import nazca as nd
+
+# Loads GDS cell "mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353$1" and re-anchors it to the bbox bottom-left (Nazca Y-up), the
+# app-space bbox top-left the exporter/preview placement math anchors on.
+# <GDSCACHE>/3aaa1623be9a4251.gds is a placeholder: the service replaces it with the absolute
+# path of the .gds file copied next to the user-PDK JSON. topcellsonly=False because the
+# imported cell is usually a SUBcell of the file's top cell.
+def component():
+    with nd.Cell(name="mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353$1_aligned") as cell:
+        _loaded = nd.load_gds(filename="<GDSCACHE>/3aaa1623be9a4251.gds", cellname="mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353$1", topcellsonly=False)
+        _bb = _loaded.bbox
+        _loaded.put(-_bb[0], -_bb[1])
+    return cell
+
+_raw_component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1 = component() if callable(globals().get('component')) and globals().get('component') is not _prev_component else cell
+with nd.Cell(name='component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1') as _component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1_cell:
+    """Raw-code cell of mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1, bbox-aligned, with the app's pins."""
+    _bb = _raw_component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1.bbox
+    _raw_component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1.put(-_bb[0], -_bb[1])
+    nd.Pin('o1').put(0.00, 1.25, -180)
+    nd.Annotation(text='o1', layer=(1, 10)).put(0.00, 1.25)
+    nd.Pin('o2').put(25.50, 1.88, 0)
+    nd.Annotation(text='o2', layer=(1, 10)).put(25.50, 1.88)
+    nd.Pin('o3').put(25.50, 0.62, 0)
+    nd.Annotation(text='o3', layer=(1, 10)).put(25.50, 0.62)
+
+def component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1(**kwargs):
+    return _component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1_cell
+
+# Raw-code component 'bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1' (PDK 'GDS Import - gdsfactory_mzi_like'): real geometry
+# from its raw-code cell, re-anchored to the geometry bbox bottom-left (Nazca Y-up),
+# the app-space bbox top-left the placement math anchors on.
+_prev_component = globals().get('component')
+import nazca as nd
+
+# Loads GDS cell "bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407$1" and re-anchors it to the bbox bottom-left (Nazca Y-up), the
+# app-space bbox top-left the exporter/preview placement math anchors on.
+# <GDSCACHE>/3aaa1623be9a4251.gds is a placeholder: the service replaces it with the absolute
+# path of the .gds file copied next to the user-PDK JSON. topcellsonly=False because the
+# imported cell is usually a SUBcell of the file's top cell.
+def component():
+    with nd.Cell(name="bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407$1_aligned") as cell:
+        _loaded = nd.load_gds(filename="<GDSCACHE>/3aaa1623be9a4251.gds", cellname="bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407$1", topcellsonly=False)
+        _bb = _loaded.bbox
+        _loaded.put(-_bb[0], -_bb[1])
+    return cell
+
+_raw_component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1 = component() if callable(globals().get('component')) and globals().get('component') is not _prev_component else cell
+with nd.Cell(name='component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1') as _component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1_cell:
+    """Raw-code cell of bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1, bbox-aligned, with the app's pins."""
+    _bb = _raw_component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1.bbox
+    _raw_component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1.put(-_bb[0], -_bb[1])
+    nd.Pin('o1').put(0.00, 0.25, -180)
+    nd.Annotation(text='o1', layer=(1, 10)).put(0.00, 0.25)
+    nd.Pin('o2').put(10.00, 10.25, -270)
+    nd.Annotation(text='o2', layer=(1, 10)).put(10.00, 10.25)
+
+def component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1(**kwargs):
+    return _component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1_cell
+
+# Raw-code component 'straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1' (PDK 'GDS Import - gdsfactory_mzi_like'): real geometry
+# from its raw-code cell, re-anchored to the geometry bbox bottom-left (Nazca Y-up),
+# the app-space bbox top-left the placement math anchors on.
+_prev_component = globals().get('component')
+import nazca as nd
+
+# Loads GDS cell "straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423$1" and re-anchors it to the bbox bottom-left (Nazca Y-up), the
+# app-space bbox top-left the exporter/preview placement math anchors on.
+# <GDSCACHE>/3aaa1623be9a4251.gds is a placeholder: the service replaces it with the absolute
+# path of the .gds file copied next to the user-PDK JSON. topcellsonly=False because the
+# imported cell is usually a SUBcell of the file's top cell.
+def component():
+    with nd.Cell(name="straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423$1_aligned") as cell:
+        _loaded = nd.load_gds(filename="<GDSCACHE>/3aaa1623be9a4251.gds", cellname="straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423$1", topcellsonly=False)
+        _bb = _loaded.bbox
+        _loaded.put(-_bb[0], -_bb[1])
+    return cell
+
+_raw_component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1 = component() if callable(globals().get('component')) and globals().get('component') is not _prev_component else cell
+with nd.Cell(name='component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1') as _component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_cell:
+    """Raw-code cell of straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1, bbox-aligned, with the app's pins."""
+    _bb = _raw_component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1.bbox
+    _raw_component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1.put(-_bb[0], -_bb[1])
+    nd.Pin('o1').put(0.00, 0.25, -180)
+    nd.Annotation(text='o1', layer=(1, 10)).put(0.00, 0.25)
+    nd.Pin('o2').put(10.00, 0.25, 0)
+    nd.Annotation(text='o2', layer=(1, 10)).put(10.00, 0.25)
+
+def component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1(**kwargs):
+    return _component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_cell
+
+def create_design():
+    with nd.Cell(name='ConnectAPIC_Design') as design:
+
+        # Components
+        # COORD: mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1_575 editor=(0.00,19.38) originOffset=(0.00,2.50) nazca=(0.00,-21.88) rot=0
+        # PIN: o1 expected_nazca=(0.00,-20.62)
+        # PIN: o2 expected_nazca=(25.50,-20.00)
+        # PIN: o3 expected_nazca=(25.50,-21.25)
+        comp_0 = component_mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1().put('org', 0.00, -21.88, 0)  # mmi1x2_gdsfactorypcomponentspmmispmmi1x2_WNone_WT1_LT10_1f097353_1_575
+        # COORD: bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1_576 editor=(25.50,10.00) originOffset=(0.00,10.25) nazca=(25.50,-20.25) rot=0
+        # PIN: o1 expected_nazca=(25.50,-20.00)
+        # PIN: o2 expected_nazca=(35.50,-10.00)
+        comp_1 = component_bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1().put('org', 25.50, -20.25, 0)  # bend_euler_gdsfactorypcomponentspbendspbend_euler_R10_A_a86bc407_1_576
+        # COORD: straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_577 editor=(35.25,0.00) originOffset=(0.50,10.00) nazca=(35.75,-10.00) rot=-270
+        # PIN: o1 expected_nazca=(35.50,-10.00)
+        # PIN: o2 expected_nazca=(35.50,0.00)
+        comp_2 = component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1().put('org', 35.75, -10.00, -270)  # straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_577
+        # COORD: straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_578 editor=(25.50,21.00) originOffset=(0.00,0.50) nazca=(25.50,-21.50) rot=0
+        # PIN: o1 expected_nazca=(25.50,-21.25)
+        # PIN: o2 expected_nazca=(35.50,-21.25)
+        comp_3 = component_straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1().put('org', 25.50, -21.50, 0)  # straight_gdsfactorypcomponentspwaveguidespstraight_L10__f2286423_1_578
+
+        # Waveguide Connections
+        nd.strt(length=0.00).put(25.50, -20.00, 0.00)
+        nd.strt(length=0.00).put(25.50, -21.25, 0.00)
+        nd.strt(length=0.00).put(35.50, -10.00, 0.00)
+
+    return design
+
+# Create and export the design
+design = create_design()
+
+# Export GDS with filename matching this script
+import os
+import sys
+script_path = os.path.abspath(__file__)
+gds_filename = os.path.splitext(script_path)[0] + '.gds'
+nd.export_gds(topcells=[design], filename=gds_filename)
+print(f'GDS exported to: {gds_filename}')
+# --- report ---

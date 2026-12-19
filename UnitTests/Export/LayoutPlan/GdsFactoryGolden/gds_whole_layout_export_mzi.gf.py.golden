@@ -1,0 +1,165 @@
+import os
+import gdsfactory as gf
+gf.gpdk.PDK.activate()
+
+WG_WIDTH = 0.45  # waveguide width in um
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # metal trace width in um
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+def stub_demo_mmi1x2_sh() -> gf.Component:
+    """Stub for demo.mmi1x2_sh (80x55 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -27.50), (80.00, -27.50), (80.00, 27.50), (0.00, 27.50)], layer=(1, 0))
+    comp.add_port(name='in', center=(0.00, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='out1', center=(80.00, 2.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='out2', center=(80.00, -2.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_demo_eopm_dc() -> gf.Component:
+    """Stub for demo.eopm_dc (500x60 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(0.00, -30.00), (500.00, -30.00), (500.00, 30.00), (0.00, 30.00)], layer=(1, 0))
+    comp.add_port(name='in', center=(0.00, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='out', center=(500.00, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_ebeam_gc_te895() -> gf.Component:
+    """Stub for ebeam_gc_te895 (59.71x38 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-59.70, -19.00), (0.01, -19.00), (0.01, 19.00), (-59.70, 19.00)], layer=(1, 0))
+    comp.add_port(name='port 2', center=(-59.69, 0.00), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+def stub_ebeam_gc_te1550() -> gf.Component:
+    """Stub for ebeam_gc_te1550 (40.019x27.169 um)."""
+    comp = gf.Component()
+    comp.add_polygon([(-39.97, -13.67), (0.05, -13.67), (0.05, 13.50), (-39.97, 13.50)], layer=(1, 0))
+    comp.add_port(name='port 2', center=(0.00, -0.17), orientation=0, width=WG_WIDTH, layer=(1, 0))
+    comp.add_port(name='port 1', center=(-39.97, 0.00), orientation=-180, width=WG_WIDTH, layer=(1, 0))
+    return comp
+
+c = gf.Component('ConnectAPIC_Design')
+
+# Components
+ref_0 = c.add_ref(stub_demo_mmi1x2_sh())  # 1x2 MMI Splitter_<id0>
+ref_0.rotate(0)
+ref_0.move((99.69, -77.65))
+ref_1 = c.add_ref(stub_demo_mmi1x2_sh())  # 1x2 MMI Splitter_<id1>
+ref_1.rotate(-180)
+ref_1.move((895.83, -104.63))
+ref_2 = c.add_ref(stub_demo_eopm_dc())  # Phase Shifter_<id2>
+ref_2.rotate(0)
+ref_2.move((207.37, -30.00))
+ref_3 = c.add_ref(stub_demo_eopm_dc())  # Phase Shifter_<id3>
+ref_3.rotate(0)
+ref_3.move((217.62, -164.19))
+ref_4 = c.add_ref(stub_ebeam_gc_te895())  # Grating Coupler TE 895_<id4>
+ref_4.rotate(-180)
+ref_4.move((968.24, -97.61))
+ref_5 = c.add_ref(stub_ebeam_gc_te1550())  # Grating Coupler TE 1550_<id5>
+ref_5.rotate(0)
+ref_5.move((39.97, -77.48))
+
+# Waveguide connections
+_seg = c.add_ref(gf.components.straight(length=47.73, width=0.50))
+_seg.rotate(0.00)
+_seg.move((39.97, -77.65))
+_seg = c.add_ref(gf.components.straight(length=11.99, width=0.50))
+_seg.rotate(0.00)
+_seg.move((87.70, -77.65))
+_seg = c.add_ref(gf.components.straight(length=2.01, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((179.69, -75.65))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-360.00)
+_seg.move((181.70, -75.65))
+_seg = c.add_ref(gf.components.straight(length=25.66, width=WG_WIDTH))
+_seg.rotate(90.00)
+_seg.move((191.70, -65.65))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-270.00)
+_seg.move((191.70, -40.00))
+_seg = c.add_ref(gf.components.straight(length=5.67, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((201.70, -30.00))
+_seg = c.add_ref(gf.components.straight(length=10.01, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((179.69, -79.65))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-0.00)
+_seg.move((189.70, -79.65))
+_seg = c.add_ref(gf.components.straight(length=64.54, width=WG_WIDTH))
+_seg.rotate(-90.00)
+_seg.move((199.70, -89.65))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-90.00)
+_seg.move((199.70, -154.19))
+_seg = c.add_ref(gf.components.straight(length=7.92, width=WG_WIDTH))
+_seg.rotate(0.00)
+_seg.move((209.70, -164.19))
+_seg = c.add_ref(gf.components.straight(length=82.13, width=WG_WIDTH))
+_seg.rotate(180.00)
+_seg.move((815.83, -102.63))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-180.00)
+_seg.move((733.70, -102.63))
+_seg = c.add_ref(gf.components.straight(length=52.63, width=WG_WIDTH))
+_seg.rotate(90.00)
+_seg.move((723.70, -92.63))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-270.00)
+_seg.move((723.70, -40.00))
+_seg = c.add_ref(gf.components.straight(length=6.33, width=WG_WIDTH))
+_seg.rotate(180.00)
+_seg.move((713.70, -30.00))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-180.00)
+_seg.move((815.83, -106.63))
+_seg = c.add_ref(gf.components.straight(length=37.56, width=WG_WIDTH))
+_seg.rotate(-90.00)
+_seg.move((805.83, -116.63))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=WG_WIDTH, allow_min_radius_violation=True))
+_seg.rotate(-90.00)
+_seg.move((805.83, -154.19))
+_seg = c.add_ref(gf.components.straight(length=68.13, width=WG_WIDTH))
+_seg.rotate(180.00)
+_seg.move((795.83, -164.19))
+_seg = c.add_ref(gf.components.straight(length=10.08, width=WG_WIDTH))
+_seg.rotate(180.00)
+_seg.move((727.70, -164.19))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-360.00)
+_seg.move((895.83, -104.63))
+_seg = c.add_ref(gf.components.straight(length=8.09, width=0.50))
+_seg.rotate(90.00)
+_seg.move((905.83, -94.63))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-270.00)
+_seg.move((905.83, -86.54))
+_seg = c.add_ref(gf.components.straight(length=9.87, width=0.50))
+_seg.rotate(0.00)
+_seg.move((915.83, -76.54))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=-90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-0.00)
+_seg.move((925.70, -76.54))
+_seg = c.add_ref(gf.components.straight(length=1.07, width=0.50))
+_seg.rotate(-90.00)
+_seg.move((935.70, -86.54))
+_seg = c.add_ref(gf.components.bend_circular(radius=10.00, angle=90.00, width=0.50, allow_min_radius_violation=True))
+_seg.rotate(-90.00)
+_seg.move((935.70, -87.61))
+_seg = c.add_ref(gf.components.straight(length=10.00, width=0.50))
+_seg.rotate(0.00)
+_seg.move((945.70, -97.61))
+_seg = c.add_ref(gf.components.straight(length=12.54, width=0.50))
+_seg.rotate(0.00)
+_seg.move((955.70, -97.61))
+
+# Export GDS with filename matching this script
+gds_path = os.path.splitext(os.path.abspath(__file__))[0] + '.gds'
+c.write_gds(gds_path)
+print(f'GDS exported to: {gds_path}')
+# --- report ---

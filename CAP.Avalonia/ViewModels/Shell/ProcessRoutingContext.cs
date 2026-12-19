@@ -59,6 +59,9 @@ public sealed class ProcessRoutingContext
         CanvasScopeProcess is { } process ? _library.ResolveLiveMemberPdkNames(process) : null;
     public MetalRoutingSpec MetalSpec() => MetalRoutingSpecFactory.FromActiveProcess(
         CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
+    /// <summary>The GDS layer the canvas-scope process draws its waveguide core on, or null.</summary>
+    public (int Layer, int DataType)? WaveguideCoreLayer() => WaveguideCoreLayerResolver.FromActiveProcess(
+        CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
     public double MinBendRadius() => WaveguideBendRadiusResolver.Resolve(
         CanvasScopeProcess, _library.GetLoadedPdkDrafts(), LiveMemberPdkNames());
 

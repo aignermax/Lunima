@@ -1,0 +1,374 @@
+import nazca as nd
+import nazca.demofab as demo
+from nazca.interconnects import Interconnect
+
+# PDK Configuration
+WG_WIDTH = 0.5  # Waveguide width in µm
+BEND_RADIUS = 50  # Minimum bend radius in µm
+WG_LAYER = 1  # Waveguide GDS layer
+
+# Electrical metal routing (process-derived)
+METAL_WIDTH = 10.00  # Metal trace width in µm
+METAL_LAYER = (11, 0)
+BRIDGE_LAYER = (12, 0)
+
+# Create interconnect for waveguide routing
+ic = Interconnect(width=WG_WIDTH, radius=BEND_RADIUS, layer=WG_LAYER)
+
+with nd.Cell(name='ebeam_gc_te1550') as _ebeam_gc_te1550_cell:
+    """Auto-generated stub for ebeam_gc_te1550 (40.019x27.169 µm)."""
+    nd.Polygon(points=[(-39.97,-13.67),(0.05,-13.67),(0.05,13.50),(-39.97,13.50)], layer=1).put(0, 0)
+    nd.Pin('port 2').put(0.00, -0.17, 0)
+    nd.Annotation(text='port 2', layer=(1, 10)).put(0.00, -0.17)
+    nd.Pin('port 1').put(-39.97, 0.00, -180)
+    nd.Annotation(text='port 1', layer=(1, 10)).put(-39.97, 0.00)
+
+def ebeam_gc_te1550(**kwargs):
+    return _ebeam_gc_te1550_cell
+
+with nd.Cell(name='ebeam_y_1550') as _ebeam_y_1550_cell:
+    """Auto-generated stub for ebeam_y_1550 (14.95x7 µm)."""
+    nd.Polygon(points=[(-7.50,-3.50),(7.45,-3.50),(7.45,3.50),(-7.50,3.50)], layer=1).put(0, 0)
+    nd.Pin('port 1').put(-7.40, 0.00, -180)
+    nd.Annotation(text='port 1', layer=(1, 10)).put(-7.40, 0.00)
+    nd.Pin('port 2').put(7.40, 2.75, 0)
+    nd.Annotation(text='port 2', layer=(1, 10)).put(7.40, 2.75)
+    nd.Pin('port 3').put(7.40, -2.75, 0)
+    nd.Annotation(text='port 3', layer=(1, 10)).put(7.40, -2.75)
+
+def ebeam_y_1550(**kwargs):
+    return _ebeam_y_1550_cell
+
+def create_design():
+    with nd.Cell(name='ConnectAPIC_Design') as design:
+
+        # Components
+        # COORD: gc_in editor=(20.00,40.00) originOffset=(39.97,13.50) nazca=(59.97,-53.50) rot=0
+        # PIN: port 2 expected_nazca=(59.97,-53.67)
+        # PIN: port 1 expected_nazca=(20.00,-53.50)
+        comp_0 = ebeam_gc_te1550().put('org', 59.97, -53.50, 0)  # gc_in
+        nd.Annotation(text='gc_in_port 2', layer=(1, 10)).put(59.97, -53.67)
+        nd.Annotation(text='gc_in_port 1', layer=(1, 10)).put(20.00, -53.50)
+        # COORD: gc_out editor=(20.00,167.00) originOffset=(39.97,13.50) nazca=(59.97,-180.50) rot=0
+        # PIN: port 2 expected_nazca=(59.97,-180.67)
+        # PIN: port 1 expected_nazca=(20.00,-180.50)
+        comp_1 = ebeam_gc_te1550().put('org', 59.97, -180.50, 0)  # gc_out
+        nd.Annotation(text='gc_out_port 2', layer=(1, 10)).put(59.97, -180.67)
+        nd.Annotation(text='gc_out_port 1', layer=(1, 10)).put(20.00, -180.50)
+        # COORD: mzi_splitter editor=(119.87,50.17) originOffset=(7.50,3.50) nazca=(127.37,-53.67) rot=0
+        # PIN: port 1 expected_nazca=(119.97,-53.67)
+        # PIN: port 2 expected_nazca=(134.77,-50.92)
+        # PIN: port 3 expected_nazca=(134.77,-56.42)
+        comp_2 = ebeam_y_1550().put('org', 127.37, -53.67, 0)  # mzi_splitter
+        # COORD: mzi_combiner editor=(319.95,50.17) originOffset=(7.45,3.50) nazca=(327.40,-53.67) rot=-180
+        # PIN: port 1 expected_nazca=(334.80,-53.67)
+        # PIN: port 2 expected_nazca=(320.00,-56.42)
+        # PIN: port 3 expected_nazca=(320.00,-50.92)
+        comp_3 = ebeam_y_1550().put('org', 327.40, -53.67, -180)  # mzi_combiner
+
+        # Waveguide Connections
+        with nd.Cell(name='Waveguide_0') as waveguide_0:
+            nd.strt(length=60.00, width=0.5, layer=1).put(59.97, -53.67, 0.00)
+        waveguide_0.put(0, 0)
+        with nd.Cell(name='Waveguide_1') as waveguide_1:
+            nd.strt(length=185.23, width=0.5, layer=1).put(134.77, -50.92, 0.00)
+        waveguide_1.put(0, 0)
+        with nd.Cell(name='Waveguide_2') as waveguide_2:
+            nd.strt(length=72.62, width=0.5, layer=1).put(134.77, -56.42, 0.00)
+            nd.bend(radius=10.00, angle=-90.00, width=0.5, layer=1).put(207.38, -56.42, 0.00)
+            nd.strt(length=10.58, width=0.5, layer=1).put(217.38, -66.42, -90.00)
+            nd.bend(radius=10.00, angle=90.00, width=0.5, layer=1).put(217.38, -77.00, -90.00)
+            nd.bend(radius=10.00, angle=90.00, width=0.5, layer=1).put(227.38, -87.00, 0.00)
+            nd.strt(length=10.58, width=0.5, layer=1).put(237.38, -77.00, 90.00)
+            nd.bend(radius=10.00, angle=-90.00, width=0.5, layer=1).put(237.38, -66.42, -270.00)
+            nd.strt(length=72.62, width=0.5, layer=1).put(247.38, -56.42, 0.00)
+        waveguide_2.put(0, 0)
+        with nd.Cell(name='Waveguide_3') as waveguide_3:
+            nd.strt(length=0.00, width=0.5, layer=1).put(334.80, -53.67, 0.00)
+            nd.bend(radius=10.00, angle=-90.00, width=0.5, layer=1).put(334.80, -53.67, 0.00)
+            nd.strt(length=67.00, width=0.5, layer=1).put(344.80, -63.67, -90.00)
+            nd.bend(radius=50.00, angle=-90.00, width=0.5, layer=1).put(344.80, -130.67, -90.00)
+            nd.strt(length=224.80, width=0.5, layer=1).put(294.80, -180.67, -180.00)
+            nd.strt(length=10.03, width=0.5, layer=1).put(70.00, -180.67, 180.00)
+        waveguide_3.put(0, 0)
+
+        # openEBL design-for-test markers (SiEPIC DFT)
+        nd.Annotation(text='opt_in_TE_1550_device_golden', layer=(10, 0)).put(59.97, -53.50)
+        nd.Polygon(points=[(20.00,-194.17),(625.00,-194.17),(625.00,215.83),(20.00,215.83)], layer=(99, 0)).put(0, 0)  # openEBL die floorplan 605 x 410 um
+    return design
+
+# Create and export the design
+design = create_design()
+
+# Export GDS with filename matching this script
+import os
+import sys
+script_path = os.path.abspath(__file__)
+gds_filename = os.path.splitext(script_path)[0] + '.gds'
+nd.export_gds(topcells=[design], filename=gds_filename)
+print(f'GDS exported to: {gds_filename}')
+
+# --- Lunima: upgrade SiEPIC stub boxes to real foundry geometry (klayout) ---
+def _lunima_upgrade_siepic_cells(gds_path, cells):
+    import sys as _sys
+    try:
+        import klayout.db as _kdb
+        import siepic_ebeam_pdk as _siepic  # noqa: F401 — registers the EBeam* KLayout libraries
+
+        def _libs():
+            for _lid in _kdb.Library.library_ids():
+                _lib = _kdb.Library.library_by_id(_lid)
+                if _lib is not None and _lib.name().startswith('EBeam'):
+                    yield _lib
+
+        def _parse_kwargs(_s):
+            _kw = {}
+            for _part in (_s or '').split(','):
+                if '=' in _part:
+                    _k, _v = _part.split('=', 1)
+                    try:
+                        _kw[_k.strip()] = float(_v)
+                    except ValueError:
+                        _v = _v.strip()
+                        # PDK strings quote text values (pol='TE') — the PCell wants the bare text.
+                        if len(_v) >= 2 and _v[0] == _v[-1] and _v[0] in "'\"":
+                            _v = _v[1:-1]
+                        _kw[_k.strip()] = _v
+            return _kw
+
+        def _resolve(_func_name, _params):
+            # Returns (layout, cell) — the layout reference MUST travel with the cell:
+            # a PCell variant's layout is owned by _resolve's local scope, and once it
+            # is garbage-collected the cell dangles ("Object has been destroyed").
+            _libraries = list(_libs())
+            for _lib in _libraries:  # 1. static cell baked into a library layout
+                for _c in _lib.layout().each_cell():
+                    if _c.name == _func_name:
+                        return _lib.layout(), _c
+            for _lib in _libraries:  # 2. PCell with the exact name
+                _lay = _lib.layout()
+                if _func_name not in _lay.pcell_names():
+                    continue
+                _pid = _lay.pcell_id(_func_name)
+                _decl = _lay.pcell_declaration(_pid)
+                _uk = _parse_kwargs(_params)
+                _vals = [_uk.get(_p.name, _p.default) for _p in _decl.get_parameters()]
+                _ly = _kdb.Layout()
+                _ly.dbu = 0.001  # 1 nm — matches what siepic_ebeam_pdk targets
+                _vid = _ly.add_pcell_variant(_lib, _pid, _vals)
+                return _ly, _ly.cell(_vid)
+            raise FileNotFoundError(_func_name)
+
+        _out = _kdb.Layout()
+        _out.read(gds_path)
+
+        # Our port-label layer: the stub carries one TEXT per app pin (name +
+        # position = the app pin anchor in the stub frame).
+        _PIN_LABEL_LP = (1, 10)
+
+        def _texts(_cell, _lp):
+            # (string, x, y) of every text on the layer, in micrometers.
+            _li = _out.find_layer(*_lp)
+            if _li is None:
+                return []
+            return [(_s.dtext.string, _s.dtext.x, _s.dtext.y)
+                    for _s in _cell.shapes(_li).each() if _s.is_text()]
+
+        _upgraded = 0
+        for _stub_name, (_func_name, _params) in cells.items():
+            _stub = _out.cell(_stub_name)
+            if _stub is None:
+                continue
+            try:
+                _src_layout, _real = _resolve(_func_name, _params)
+            except Exception as _exc:
+                print(f"[Lunima] WARN: real SiEPIC cell '{_func_name}' unavailable ({_exc}); keeping stub box.", file=_sys.stderr)
+                continue
+            # Capture the stub's frame BEFORE the swap wipes it: the (1,10) pin
+            # labels (the app pin anchors, re-emitted after the swap so the
+            # upgraded cell keeps re-importable pins) and the content bbox (the
+            # re-anchor target below).
+            _labels = _texts(_stub, _PIN_LABEL_LP)
+            _stub_bbox = _stub.dbbox()
+            # Swap content, keep the cell name so placed instances stay put.
+            for _li in list(_out.layer_indexes()):
+                _stub.shapes(_li).clear()
+            _stub.copy_tree(_real)
+            # Re-anchor the copied content into the stub frame: copy_tree keeps
+            # the real cell's OWN frame (often origin-centred — ebeam_BondPad
+            # occupies (-50..+50)^2) while the stub frame anchors at the
+            # calibrated nazca origin offset (the pad's is the left-edge middle),
+            # so an un-anchored copy lands shifted (the pad sat 50 um off along
+            # local X, metal routes hitting a pad corner). Align the
+            # real content's bbox CENTRE to the stub box's: the PDK's calibrated
+            # nazcaOriginOffset values derive from the real cells' bounding boxes
+            # (verified against SiEPIC-Tools 0.5.31: ebeam_BondPad,
+            # ebeam_crossing4, ebeam_dc_te1550, ebeam_adiabatic_te1550,
+            # ebeam_bdc_te1550, ebeam_dc_halfring_straight all match to rounding),
+            # so the translation is ~0 for well-calibrated cells and exactly
+            # compensates frame-convention mismatches like the pad's. Pin-marker
+            # centroid matching was measured WRONG here: the pad's app 'elec' pin
+            # sits at the pad's visual top EDGE while the real cell's four
+            # m_pin_* edge markers average to the pad CENTRE — centroid matching
+            # shifted the pad 50 um up (and SiEPIC marker names opt*/pin*/m_pin_*
+            # never match the app pin names 'port N'/'elec' anyway).
+            if not _stub_bbox.empty() and not _stub.dbbox().empty():
+                _dx = _stub_bbox.center().x - _stub.dbbox().center().x
+                _dy = _stub_bbox.center().y - _stub.dbbox().center().y
+            else:
+                _dx = _dy = 0.0
+            if abs(_dx) > 1e-9 or abs(_dy) > 1e-9:
+                _stub.transform(_kdb.DCplxTrans(_kdb.DVector(_dx, _dy)))
+            # Restore the stub's pin labels: the clear above wiped them, and the
+            # real cell's own (1,10) pin texts carry SiEPIC names that a re-import
+            # must NOT see doubled — drop those texts, then re-emit the app labels
+            # at their captured stub-frame positions (they are the frame's
+            # anchors, so they are NOT transformed).
+            _li_lab = _out.find_layer(*_PIN_LABEL_LP)
+            if _li_lab is not None:
+                _sh = _stub.shapes(_li_lab)
+                for _s in [_s for _s in _sh.each() if _s.is_text()]:
+                    _sh.erase(_s)
+                for _name, _x, _y in _labels:
+                    _sh.insert(_kdb.DText(_name, _x, _y))
+            _upgraded += 1
+        if _upgraded:
+            import os as _os
+            _tmp = _os.path.splitext(gds_path)[0] + '.tmp.gds'  # .gds suffix — klayout sniffs the format from the extension
+            _out.write(_tmp)
+            _os.replace(_tmp, gds_path)  # atomic — a failed write never truncates the export
+            print(f"[Lunima] {_upgraded} SiEPIC cell(s) upgraded to real foundry geometry.")
+    except Exception as _exc:
+        print(f"[Lunima] WARN: SiEPIC real-geometry upgrade skipped ({_exc}); stub boxes kept.", file=_sys.stderr)
+
+_lunima_upgrade_siepic_cells(gds_filename, {'ebeam_gc_te1550': ('ebeam_gc_te1550', ''), 'ebeam_y_1550': ('ebeam_y_1550', '')})
+def _lunima_ensure_devrec(gds_path, cell_names):
+    import sys as _sys
+    try:
+        import klayout.db as _kdb
+        _ly = _kdb.Layout()
+        _ly.read(gds_path)
+        _lp = _kdb.LayerInfo(68, 0)
+        _li = _ly.find_layer(_lp)
+        if _li is None:
+            _li = _ly.layer(_lp)
+        _added = 0
+        for _name in cell_names:
+            _c = _ly.cell(_name)
+            if _c is None:
+                continue
+            # The foundry cell's own DevRec came along with the upgrade — never duplicate it.
+            if any(True for _ in _c.shapes(_li).each()):
+                continue
+            _bb = _c.dbbox()
+            if _bb.empty():
+                continue
+            _c.shapes(_li).insert(_kdb.DBox(_bb.left, _bb.bottom, _bb.right, _bb.top))
+            _added += 1
+        if _added:
+            import os as _os
+            _tmp = _os.path.splitext(gds_path)[0] + '.tmp.gds'  # .gds suffix — klayout sniffs the format from the extension
+            _ly.write(_tmp)
+            _os.replace(_tmp, gds_path)  # atomic — a failed write never truncates the export
+            print(f"[Lunima] {_added} component cell(s) received a DevRec (68/0) footprint polygon.")
+    except Exception as _exc:
+        print(f"[Lunima] WARN: DevRec emission skipped ({_exc}).", file=_sys.stderr)
+
+_lunima_ensure_devrec(gds_filename, ['ebeam_gc_te1550', 'ebeam_y_1550'])
+
+
+# --- Lunima: SiEPIC waveguide spines (Waveguide 1/99 + DevRec + PinRec pins) ---
+def _lunima_add_waveguide_spines(gds_path, spines):
+    import sys as _sys
+    try:
+        import klayout.db as _kdb
+        _ly = _kdb.Layout()
+        _ly.read(gds_path)
+        _top = next(iter(_ly.top_cells()), None)
+        if _top is None:
+            return
+
+        def _layer(_l, _d):
+            _lp = _kdb.LayerInfo(_l, _d)
+            _li = _ly.find_layer(_lp)
+            return _li if _li is not None else _ly.layer(_lp)
+
+        _li_wg = _layer(1, 99)   # Waveguide guide
+        _li_dr = _layer(68, 0)   # DevRec
+        _li_pr = _layer(1, 10)   # PinRec
+        _dbu = _ly.dbu
+
+        # The components' optical pins: PinRec 2-point paths in top-cell space
+        # (a PinRec path points OUT of its component), excluding the waveguide
+        # cells this pass created.
+        _comp_pins = []
+        _it = _top.begin_shapes_rec(_li_pr)
+        while not _it.at_end():
+            _s = _it.shape()
+            if _s.is_path() and _it.cell().name not in spines:
+                _p = _s.path.transformed(_it.itrans())
+                _pts = list(_p.each_point())
+                if len(_pts) == 2:
+                    _comp_pins.append((_pts[0], _pts[1], _p.width))
+            _it.next()
+
+        _added = 0
+        for _name, _spec in spines.items():
+            _c = _ly.cell(_name)
+            if _c is None:
+                continue
+            _width = _spec['width']
+            _pts = [_kdb.DPoint(_x, _y) for _x, _y in _spec['points']]
+            if len(_pts) < 2:
+                continue
+            # Snap each spine end onto its partner pin and take an exact reversed
+            # copy of that pin's path as the waveguide's own PinRec pin.
+            _pins_here = []
+            for _end in (0, len(_pts) - 1):
+                _best = None
+                _best_dist = 2.0  # µm — covers export coordinate rounding only
+                for _p0, _p1, _pw in _comp_pins:
+                    _cx = (_p0.x + _p1.x) / 2.0 * _dbu
+                    _cy = (_p0.y + _p1.y) / 2.0 * _dbu
+                    _dist = ((_cx - _pts[_end].x) ** 2 + (_cy - _pts[_end].y) ** 2) ** 0.5
+                    if _dist < _best_dist:
+                        _best_dist = _dist
+                        _best = (_p0, _p1, _pw)
+                if _best is None:
+                    print(f"[Lunima] WARN: no component pin within snap radius of {_name} end "
+                          f"({_pts[_end].x}, {_pts[_end].y}); that pin stays disconnected.", file=_sys.stderr)
+                    continue
+                _p0, _p1, _pw = _best
+                _pts[_end] = _kdb.DPoint((_p0.x + _p1.x) / 2.0 * _dbu, (_p0.y + _p1.y) / 2.0 * _dbu)
+                _pins_here.append((_p1, _p0, _pw))
+
+            # Waveguide (1/99): the centreline path's outline polygon — the shape
+            # the SiEPIC Waveguide PCell stores (a >2-point PATH on 1/99 trips
+            # layout_check's "Waveguide: Path" rule).
+            _guide = _kdb.DPath(_pts, _width).polygon()
+            _c.shapes(_li_wg).insert(_guide)
+            # DevRec: the same guide-outline polygon (a bbox would falsely overlap
+            # the waveguides passing through a long detour route's bbox). It ends
+            # exactly at the pin centres, so it touches (never overlaps) the
+            # partner components' DevRec.
+            _c.shapes(_li_dr).insert(_guide)
+            # PinRec pins + labels (opt1/opt2, inside the pin bbox).
+            for _i, (_q0, _q1, _qw) in enumerate(_pins_here):
+                _c.shapes(_li_pr).insert(_kdb.Path([_q0, _q1], _qw))
+                _mx = (_q0.x + _q1.x) // 2
+                _my = (_q0.y + _q1.y) // 2
+                _c.shapes(_li_pr).insert(_kdb.Text('opt%d' % (_i + 1), _kdb.Trans(_kdb.Point(_mx, _my))))
+            _added += 1
+
+        if _added:
+            import os as _os
+            _tmp = _os.path.splitext(gds_path)[0] + '.tmp.gds'  # .gds suffix — klayout sniffs the format from the extension
+            _ly.write(_tmp)
+            _os.replace(_tmp, gds_path)  # atomic — a failed write never truncates the export
+            print(f"[Lunima] {_added} waveguide cell(s) received a Waveguide (1/99) guide, DevRec and PinRec pins.")
+    except Exception as _exc:
+        print(f"[Lunima] WARN: Waveguide spine emission skipped ({_exc}).", file=_sys.stderr)
+
+_lunima_add_waveguide_spines(gds_filename, {'Waveguide_0': {'width': 0.5, 'points': [(59.97, -53.67), (119.97, -53.67)]}, 'Waveguide_1': {'width': 0.5, 'points': [(134.77, -50.92), (320.00, -50.92)]}, 'Waveguide_2': {'width': 0.5, 'points': [(134.77, -56.42), (207.38, -56.42), (207.63, -56.42), (207.88, -56.43), (208.13, -56.45), (208.38, -56.47), (208.63, -56.50), (208.87, -56.53), (209.12, -56.57), (209.37, -56.62), (209.61, -56.67), (209.85, -56.73), (210.09, -56.79), (210.33, -56.86), (210.57, -56.94), (210.80, -57.02), (211.04, -57.11), (211.27, -57.20), (211.50, -57.30), (211.72, -57.41), (211.95, -57.52), (212.17, -57.64), (212.38, -57.76), (212.60, -57.89), (212.81, -58.02), (213.02, -58.16), (213.22, -58.30), (213.42, -58.45), (213.62, -58.60), (213.81, -58.76), (214.00, -58.92), (214.19, -59.09), (214.37, -59.26), (214.54, -59.44), (214.72, -59.62), (214.88, -59.80), (215.04, -59.99), (215.20, -60.18), (215.36, -60.38), (215.50, -60.58), (215.65, -60.79), (215.78, -60.99), (215.92, -61.20), (216.04, -61.42), (216.17, -61.64), (216.28, -61.86), (216.39, -62.08), (216.50, -62.31), (216.60, -62.53), (216.69, -62.77), (216.78, -63.00), (216.86, -63.23), (216.94, -63.47), (217.01, -63.71), (217.08, -63.95), (217.13, -64.19), (217.19, -64.44), (217.23, -64.68), (217.27, -64.93), (217.31, -65.18), (217.33, -65.42), (217.36, -65.67), (217.37, -65.92), (217.38, -66.17), (217.38, -66.42), (217.38, -77.00), (217.39, -77.25), (217.40, -77.50), (217.41, -77.75), (217.43, -78.00), (217.46, -78.25), (217.50, -78.49), (217.54, -78.74), (217.58, -78.98), (217.64, -79.23), (217.69, -79.47), (217.76, -79.71), (217.83, -79.95), (217.91, -80.19), (217.99, -80.42), (218.08, -80.66), (218.17, -80.89), (218.27, -81.12), (218.37, -81.34), (218.49, -81.57), (218.60, -81.79), (218.72, -82.00), (218.85, -82.22), (218.98, -82.43), (219.12, -82.64), (219.27, -82.84), (219.41, -83.04), (219.57, -83.24), (219.72, -83.43), (219.89, -83.62), (220.05, -83.80), (220.23, -83.99), (220.40, -84.16), (220.58, -84.33), (220.77, -84.50), (220.96, -84.66), (221.15, -84.82), (221.35, -84.97), (221.55, -85.12), (221.75, -85.27), (221.96, -85.40), (222.17, -85.54), (222.38, -85.66), (222.60, -85.79), (222.82, -85.90), (223.05, -86.01), (223.27, -86.12), (223.50, -86.22), (223.73, -86.31), (223.96, -86.40), (224.20, -86.48), (224.44, -86.56), (224.68, -86.63), (224.92, -86.69), (225.16, -86.75), (225.40, -86.80), (225.65, -86.85), (225.89, -86.89), (226.14, -86.93), (226.39, -86.95), (226.64, -86.98), (226.89, -86.99), (227.14, -87.00), (227.38, -87.00), (227.63, -87.00), (227.88, -86.99), (228.13, -86.98), (228.38, -86.95), (228.63, -86.93), (228.87, -86.89), (229.12, -86.85), (229.37, -86.80), (229.61, -86.75), (229.85, -86.69), (230.09, -86.63), (230.33, -86.56), (230.57, -86.48), (230.80, -86.40), (231.04, -86.31), (231.27, -86.22), (231.50, -86.12), (231.72, -86.01), (231.95, -85.90), (232.17, -85.79), (232.38, -85.66), (232.60, -85.54), (232.81, -85.40), (233.02, -85.27), (233.22, -85.12), (233.42, -84.97), (233.62, -84.82), (233.81, -84.66), (234.00, -84.50), (234.19, -84.33), (234.37, -84.16), (234.54, -83.99), (234.72, -83.80), (234.88, -83.62), (235.04, -83.43), (235.20, -83.24), (235.36, -83.04), (235.50, -82.84), (235.65, -82.64), (235.78, -82.43), (235.92, -82.22), (236.04, -82.00), (236.17, -81.79), (236.28, -81.57), (236.39, -81.34), (236.50, -81.12), (236.60, -80.89), (236.69, -80.66), (236.78, -80.42), (236.86, -80.19), (236.94, -79.95), (237.01, -79.71), (237.08, -79.47), (237.13, -79.23), (237.19, -78.98), (237.23, -78.74), (237.27, -78.49), (237.31, -78.25), (237.33, -78.00), (237.36, -77.75), (237.37, -77.50), (237.38, -77.25), (237.38, -77.00), (237.38, -66.42), (237.39, -66.17), (237.40, -65.92), (237.41, -65.67), (237.43, -65.42), (237.46, -65.18), (237.50, -64.93), (237.54, -64.68), (237.58, -64.44), (237.64, -64.19), (237.69, -63.95), (237.76, -63.71), (237.83, -63.47), (237.91, -63.23), (237.99, -63.00), (238.08, -62.77), (238.17, -62.53), (238.27, -62.31), (238.37, -62.08), (238.49, -61.86), (238.60, -61.64), (238.72, -61.42), (238.85, -61.20), (238.98, -60.99), (239.12, -60.79), (239.27, -60.58), (239.41, -60.38), (239.57, -60.18), (239.72, -59.99), (239.89, -59.80), (240.05, -59.62), (240.23, -59.44), (240.40, -59.26), (240.58, -59.09), (240.77, -58.92), (240.96, -58.76), (241.15, -58.60), (241.35, -58.45), (241.55, -58.30), (241.75, -58.16), (241.96, -58.02), (242.17, -57.89), (242.38, -57.76), (242.60, -57.64), (242.82, -57.52), (243.05, -57.41), (243.27, -57.30), (243.50, -57.20), (243.73, -57.11), (243.96, -57.02), (244.20, -56.94), (244.44, -56.86), (244.68, -56.79), (244.92, -56.73), (245.16, -56.67), (245.40, -56.62), (245.65, -56.57), (245.89, -56.53), (246.14, -56.50), (246.39, -56.47), (246.64, -56.45), (246.89, -56.43), (247.14, -56.42), (247.38, -56.42), (320.00, -56.42)]}, 'Waveguide_3': {'width': 0.5, 'points': [(334.80, -53.67), (335.05, -53.67), (335.30, -53.68), (335.55, -53.70), (335.80, -53.72), (336.04, -53.75), (336.29, -53.78), (336.54, -53.82), (336.78, -53.87), (337.03, -53.92), (337.27, -53.98), (337.51, -54.04), (337.75, -54.11), (337.98, -54.19), (338.22, -54.27), (338.45, -54.36), (338.68, -54.45), (338.91, -54.55), (339.14, -54.66), (339.36, -54.77), (339.58, -54.89), (339.80, -55.01), (340.01, -55.14), (340.23, -55.27), (340.43, -55.41), (340.64, -55.55), (340.84, -55.70), (341.03, -55.85), (341.23, -56.01), (341.42, -56.17), (341.60, -56.34), (341.78, -56.51), (341.96, -56.69), (342.13, -56.87), (342.30, -57.05), (342.46, -57.24), (342.62, -57.43), (342.77, -57.63), (342.92, -57.83), (343.06, -58.04), (343.20, -58.24), (343.33, -58.45), (343.46, -58.67), (343.58, -58.89), (343.70, -59.11), (343.81, -59.33), (343.92, -59.56), (344.01, -59.78), (344.11, -60.02), (344.20, -60.25), (344.28, -60.48), (344.36, -60.72), (344.43, -60.96), (344.49, -61.20), (344.55, -61.44), (344.60, -61.69), (344.65, -61.93), (344.69, -62.18), (344.72, -62.43), (344.75, -62.67), (344.77, -62.92), (344.79, -63.17), (344.80, -63.42), (344.80, -63.67), (344.80, -130.67), (344.80, -130.92), (344.80, -131.17), (344.79, -131.42), (344.79, -131.67), (344.78, -131.92), (344.78, -132.16), (344.77, -132.41), (344.76, -132.66), (344.75, -132.91), (344.74, -133.16), (344.72, -133.41), (344.71, -133.66), (344.69, -133.91), (344.68, -134.16), (344.66, -134.41), (344.64, -134.65), (344.62, -134.90), (344.60, -135.15), (344.58, -135.40), (344.55, -135.65), (344.53, -135.90), (344.50, -136.14), (344.47, -136.39), (344.44, -136.64), (344.41, -136.89), (344.38, -137.13), (344.35, -137.38), (344.31, -137.63), (344.28, -137.87), (344.24, -138.12), (344.20, -138.37), (344.16, -138.61), (344.12, -138.86), (344.08, -139.11), (344.04, -139.35), (344.00, -139.60), (343.95, -139.84), (343.90, -140.09), (343.86, -140.33), (343.81, -140.58), (343.76, -140.82), (343.71, -141.06), (343.65, -141.31), (343.60, -141.55), (343.55, -141.80), (343.49, -142.04), (343.43, -142.28), (343.37, -142.52), (343.31, -142.77), (343.25, -143.01), (343.19, -143.25), (343.13, -143.49), (343.06, -143.73), (343.00, -143.97), (342.93, -144.21), (342.86, -144.45), (342.79, -144.69), (342.72, -144.93), (342.65, -145.17), (342.58, -145.41), (342.50, -145.64), (342.43, -145.88), (342.35, -146.12), (342.28, -146.36), (342.20, -146.59), (342.12, -146.83), (342.04, -147.07), (341.95, -147.30), (341.87, -147.54), (341.78, -147.77), (341.70, -148.00), (341.61, -148.24), (341.52, -148.47), (341.43, -148.70), (341.34, -148.94), (341.25, -149.17), (341.16, -149.40), (341.07, -149.63), (340.97, -149.86), (340.87, -150.09), (340.78, -150.32), (340.68, -150.55), (340.58, -150.78), (340.48, -151.01), (340.38, -151.23), (340.27, -151.46), (340.17, -151.69), (340.06, -151.91), (339.96, -152.14), (339.85, -152.36), (339.74, -152.59), (339.63, -152.81), (339.52, -153.03), (339.41, -153.26), (339.29, -153.48), (339.18, -153.70), (339.06, -153.92), (338.95, -154.14), (338.83, -154.36), (338.71, -154.58), (338.59, -154.80), (338.47, -155.02), (338.35, -155.24), (338.23, -155.45), (338.10, -155.67), (337.98, -155.88), (337.85, -156.10), (337.72, -156.31), (337.59, -156.53), (337.46, -156.74), (337.33, -156.95), (337.20, -157.16), (337.07, -157.38), (336.94, -157.59), (336.80, -157.80), (336.67, -158.01), (336.53, -158.21), (336.39, -158.42), (336.25, -158.63), (336.11, -158.84), (335.97, -159.04), (335.83, -159.25), (335.69, -159.45), (335.54, -159.65), (335.40, -159.86), (335.25, -160.06), (335.10, -160.26), (334.96, -160.46), (334.81, -160.66), (334.66, -160.86), (334.51, -161.06), (334.35, -161.26), (334.20, -161.45), (334.05, -161.65), (333.89, -161.84), (333.74, -162.04), (333.58, -162.23), (333.42, -162.42), (333.26, -162.62), (333.10, -162.81), (332.94, -163.00), (332.78, -163.19), (332.62, -163.38), (332.45, -163.57), (332.29, -163.75), (332.12, -163.94), (331.96, -164.13), (331.79, -164.31), (331.62, -164.49), (331.45, -164.68), (331.28, -164.86), (331.11, -165.04), (330.94, -165.22), (330.77, -165.40), (330.59, -165.58), (330.42, -165.76), (330.24, -165.94), (330.07, -166.11), (329.89, -166.29), (329.71, -166.46), (329.53, -166.64), (329.35, -166.81), (329.17, -166.98), (328.99, -167.15), (328.81, -167.32), (328.63, -167.49), (328.44, -167.66), (328.26, -167.83), (328.07, -167.99), (327.88, -168.16), (327.70, -168.32), (327.51, -168.49), (327.32, -168.65), (327.13, -168.81), (326.94, -168.97), (326.75, -169.13), (326.56, -169.29), (326.36, -169.45), (326.17, -169.60), (325.97, -169.76), (325.78, -169.92), (325.58, -170.07), (325.39, -170.22), (325.19, -170.37), (324.99, -170.53), (324.79, -170.68), (324.59, -170.82), (324.39, -170.97), (324.19, -171.12), (323.99, -171.27), (323.78, -171.41), (323.58, -171.55), (323.38, -171.70), (323.17, -171.84), (322.97, -171.98), (322.76, -172.12), (322.55, -172.26), (322.34, -172.40), (322.14, -172.53), (321.93, -172.67), (321.72, -172.81), (321.51, -172.94), (321.30, -173.07), (321.08, -173.20), (320.87, -173.33), (320.66, -173.46), (320.44, -173.59), (320.23, -173.72), (320.02, -173.85), (319.80, -173.97), (319.58, -174.09), (319.37, -174.22), (319.15, -174.34), (318.93, -174.46), (318.71, -174.58), (318.49, -174.70), (318.27, -174.82), (318.05, -174.93), (317.83, -175.05), (317.61, -175.16), (317.39, -175.28), (317.17, -175.39), (316.94, -175.50), (316.72, -175.61), (316.49, -175.72), (316.27, -175.83), (316.04, -175.93), (315.82, -176.04), (315.59, -176.14), (315.36, -176.24), (315.14, -176.35), (314.91, -176.45), (314.68, -176.55), (314.45, -176.65), (314.22, -176.74), (313.99, -176.84), (313.76, -176.93), (313.53, -177.03), (313.30, -177.12), (313.07, -177.21), (312.83, -177.30), (312.60, -177.39), (312.37, -177.48), (312.14, -177.57), (311.90, -177.65), (311.67, -177.74), (311.43, -177.82), (311.20, -177.90), (310.96, -177.99), (310.72, -178.07), (310.49, -178.14), (310.25, -178.22), (310.01, -178.30), (309.78, -178.37), (309.54, -178.45), (309.30, -178.52), (309.06, -178.59), (308.82, -178.66), (308.58, -178.73), (308.34, -178.80), (308.10, -178.87), (307.86, -178.93), (307.62, -179.00), (307.38, -179.06), (307.14, -179.12), (306.90, -179.18), (306.65, -179.24), (306.41, -179.30), (306.17, -179.36), (305.93, -179.42), (305.68, -179.47), (305.44, -179.52), (305.20, -179.58), (304.95, -179.63), (304.71, -179.68), (304.46, -179.73), (304.22, -179.77), (303.97, -179.82), (303.73, -179.87), (303.48, -179.91), (303.24, -179.95), (302.99, -179.99), (302.74, -180.03), (302.50, -180.07), (302.25, -180.11), (302.01, -180.15), (301.76, -180.18), (301.51, -180.22), (301.26, -180.25), (301.02, -180.28), (300.77, -180.31), (300.52, -180.34), (300.27, -180.37), (300.03, -180.40), (299.78, -180.42), (299.53, -180.44), (299.28, -180.47), (299.03, -180.49), (298.79, -180.51), (298.54, -180.53), (298.29, -180.55), (298.04, -180.56), (297.79, -180.58), (297.54, -180.59), (297.29, -180.61), (297.04, -180.62), (296.79, -180.63), (296.54, -180.64), (296.30, -180.65), (296.05, -180.65), (295.80, -180.66), (295.55, -180.66), (295.30, -180.67), (295.05, -180.67), (294.80, -180.67), (70.00, -180.67), (59.97, -180.67)]}})
+
+# --- report ---

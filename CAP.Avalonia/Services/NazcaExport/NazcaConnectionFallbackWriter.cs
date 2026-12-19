@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using CAP_Core.Components.Core;
 using CAP_Core.Export;
+using CAP_Core.Export.LayoutPlan;
 using static CAP.Avalonia.Services.NazcaExport.NazcaSegmentWriter;
 
 namespace CAP.Avalonia.Services.NazcaExport;
@@ -17,8 +18,8 @@ internal static class NazcaConnectionFallbackWriter
     /// </summary>
     internal static void AppendFallbackExport(
         StringBuilder sb,
-        PhysicalPin? startPin,
-        PhysicalPin? endPin,
+        LayoutEndpoint? startPin,
+        LayoutEndpoint? endPin,
         Dictionary<Component, string> componentNames,
         MetalTraceStyle? metal = null,
         (int Layer, int DataType)? sourceLayer = null,
@@ -49,18 +50,17 @@ internal static class NazcaConnectionFallbackWriter
     /// and direction.
     /// </summary>
     private static string? BuildEndpointReference(
-        PhysicalPin pin,
+        LayoutEndpoint pin,
         Dictionary<Component, string> componentNames)
     {
-        var component = pin.ParentComponent;
+        var component = pin.Owner;
         if (component == null || !componentNames.TryGetValue(component, out _))
             return null;
 
         var ci = CultureInfo.InvariantCulture;
-        var (x, y) = NazcaCoordinateMapper.GetPinNazcaPosition(pin);
-        var px = x.ToString("F2", ci);
-        var py = y.ToString("F2", ci);
-        var pa = NazcaCoordinateMapper.GetPinNazcaAngle(pin).ToString("F0", ci);
+        var px = pin.NazcaX.ToString("F2", ci);
+        var py = pin.NazcaY.ToString("F2", ci);
+        var pa = pin.NazcaAngleDegrees.ToString("F0", ci);
         return $"({px}, {py}, {pa})";
     }
 }
