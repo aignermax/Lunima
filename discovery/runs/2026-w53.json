@@ -4,9 +4,10 @@
     "prepare",
     "scout",
     "strategist",
-    "critic"
+    "critic",
+    "apply"
   ],
-  "pr": null,
+  "pr": 1884,
   "applied": {},
   "created": [],
   "summary": "This week's four supplied evidence entries are E1; no direct Lunima user evidence, behavioural commitment or analytics is available. The historical Nazca hierarchical-GDS reuse question gives H6 a concrete but narrow problem lead, while existing coordinate tooling and the distinction from flat reconstruction limit support for H3. PhotonForge's documented visual editing and verification and Simphony's simulation/plugin approach weaken differentiation for H1, H4, H6 and H8 without proving equivalent usability, reliability or user preference. H0 remains unvalidated, and internal demos and unattributed issue excerpts do not establish adoption. Required product-context documents and original experiment protocols are absent from the snapshots; older output evidence IDs are not reused, and the supplied critic's rejected parked interview is removed from this week's actionable list. No new opportunity, experiment, spike, Decision Record, contact, publication or spend is proposed.",
